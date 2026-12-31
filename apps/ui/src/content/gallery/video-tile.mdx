@@ -1,129 +1,70 @@
+---
+title: 'Video tile gallery'
+description: 'One person in a call: talking, the host with a menu, a microphone that is off, a hand up and a weak connection.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import MediaExamplesRuntime from '../../components/MediaExamplesRuntime.astro'
 
+import { Menu } from '@c2n/components/menu'
 import { VideoTile } from '@c2n/components/video-tile'
-import { Button } from '@c2n/components/button'
-
-## Presets
-
-Looks for `c2-video-tile`. The speaking outline, the name pill and the camera-off surface carry most of a call app's identity; the overlay inset moves the pill and the badges together.
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .vt-default {
-    width: 100%;
-  }
-</style>
-<c2-video-tile class="vt-default" name="Ana Ruiz" speaking level="0.6"></c2-video-tile>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-video-tile style="width: 100%" name="Maya Lind" avatar-src="/web-components/media/avatars/maya.jpg" speaking level="0.6"></c2-video-tile>
+<output>The outline and the small bars show who is talking.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Green speaker
+```html tag=MdxCodeBlock,label=Host with a menu,bare=true,description=A word in the badge slot and a menu that appears over the tile,useWhen=The host of a call acts on one person,accessibility=On a touch screen the menu button is always visible
 <style>
-  .vt-green {
-    width: 100%;
-    --c2-video-tile--border-radius: 14px;
-    --c2-video-tile__speaking--color: #16a34a;
-    --c2-video-tile__speaking--width: 4px;
+  .video-tile-menu {
+    --c2-icon-button__state-layer--size: 32px;
+    --c2-icon-button__icon--width: 18px;
+    --c2-icon-button__icon--height: 18px;
+    --c2-icon-button--background-color: rgba(0, 0, 0, 0.55);
+    --c2-icon-button__icon--color: #ffffff;
+    --c2-icon-button__hover--background-color: rgba(0, 0, 0, 0.75);
   }
 </style>
-<c2-video-tile class="vt-green" name="Kenji Watanabe" speaking level="0.5"></c2-video-tile>
-```
-
-```html tag=MdxCodeBlock,label=Light pill
-<style>
-  .vt-light {
-    width: 100%;
-    --c2-video-tile__name--background: rgba(255, 255, 255, 0.92);
-    --c2-video-tile__name--color: #18181b;
-    --c2-video-tile__name--border-radius: 999px;
-    --c2-video-tile__surface--background: light-dark(#dbeafe, #172554);
-  }
-</style>
-<c2-video-tile class="vt-light" name="Diego Fernández" muted></c2-video-tile>
-```
-
-```html tag=MdxCodeBlock,label=Square corners
-<style>
-  .vt-square {
-    width: 100%;
-    --c2-video-tile--border-radius: 0px;
-    --c2-video-tile__name--border-radius: 0px;
-    --c2-video-tile__overlay--inset: 0px;
-    --c2-video-tile__name--background: rgba(0, 0, 0, 0.75);
-  }
-</style>
-<c2-video-tile class="vt-square" name="Lea Müller" hand-raised></c2-video-tile>
-```
-
-```html tag=MdxCodeBlock,label=Portrait, for mobile
-<style>
-  .vt-portrait {
-    width: 180px;
-    --c2-video-tile--aspect-ratio: 3 / 4;
-    --c2-video-tile--border-radius: 14px;
-  }
-</style>
-<c2-video-tile class="vt-portrait" name="Priya Shah" pinned connection="fair"></c2-video-tile>
-```
-
-```html tag=MdxCodeBlock,label=Large name
-<style>
-  .vt-large {
-    width: 100%;
-    --c2-video-tile__name--font-size: 14px;
-    --c2-video-tile__name--font-weight: 600;
-    --c2-video-tile__overlay--inset: 12px;
-    --c2-video-tile__avatar--size: clamp(40px, 40cqh, 120px);
-  }
-</style>
-<c2-video-tile class="vt-large" name="Olu Adeyemi" level="0.3"></c2-video-tile>
-```
-
-```html tag=MdxCodeBlock,label=Violet hand
-<style>
-  .vt-violet {
-    width: 100%;
-    --c2-video-tile__hand--background: #7c3aed;
-    --c2-video-tile__hand--color: #ffffff;
-    --c2-video-tile__speaking--color: #7c3aed;
-  }
-</style>
-<c2-video-tile class="vt-violet" name="Mia Chen" hand-raised speaking level="0.6"></c2-video-tile>
-```
-
-```html tag=MdxCodeBlock,label=No status icons
-<style>
-  .vt-bare {
-    width: 100%;
-  }
-  .vt-bare::part(mic-off),
-  .vt-bare::part(hand-badge),
-  .vt-bare::part(pin-badge),
-  .vt-bare::part(signal) {
-    display: none;
-  }
-</style>
-<c2-video-tile class="vt-bare" name="Noor Haddad" muted hand-raised pinned connection="poor"></c2-video-tile>
-```
-
-</GalleryGrid>
-
-## Slots
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Slotted content
-<style>
-  .vt-default {
-    width: 100%;
-  }
-</style>
-<c2-video-tile class="vt-default" name="Ana Ruiz" speaking level="0.6">
+<c2-video-tile style="width: 100%" name="Lin Aoki" avatar-src="/web-components/media/avatars/lin.jpg" data-media-example="tile">
   <span slot="badge">Host</span>
-  <c2-button slot="actions">Pin</c2-button>
+  <c2-menu client:only="lit" slot="actions" class="video-tile-menu" placement="bottom-end" aria-label="Lin Aoki">
+    <c2-icon-button slot="trigger" aria-label="Lin Aoki, menu"><c2-feather-more-horizontal></c2-feather-more-horizontal></c2-icon-button>
+    <c2-menu-item value="pin">Pin</c2-menu-item>
+    <c2-menu-item value="mute">Mute</c2-menu-item>
+    <c2-menu-item value="host">Remove as host</c2-menu-item>
+  </c2-menu>
 </c2-video-tile>
+<output>Its menu is at the top right.</output>
 ```
 
 </GalleryGrid>
+
+<GalleryGrid columns="3">
+
+```html tag=MdxCodeBlock,label=Microphone off,bare=true,description=A struck-through microphone takes the place of the meter,useWhen=Somebody listens without talking
+<c2-video-tile style="width: 100%" name="Jordan Reyes" avatar-src="/web-components/media/avatars/jordan.jpg" muted></c2-video-tile>
+```
+
+```html tag=MdxCodeBlock,label=Hand up,bare=true,description=A raised hand in the colour of the theme,useWhen=People ask for their turn
+<style>
+  .video-tile-hand {
+    --c2-video-tile__hand--background: var(--c2-theme--color-primary, #0265dc);
+    --c2-video-tile__hand--color: var(--c2-theme--color-on-primary, #ffffff);
+  }
+</style>
+<c2-video-tile style="width: 100%" class="video-tile-hand" name="Tom Becker" muted hand-raised></c2-video-tile>
+```
+
+```html tag=MdxCodeBlock,label=Weak connection,bare=true,description=One bar of three at the top right,useWhen=The picture of a person stops or is not clear
+<c2-video-tile style="width: 100%" name="Lea Fontaine" connection="poor" level="0.1"></c2-video-tile>
+```
+
+</GalleryGrid>
+
+<ExampleModules />
+
+<MediaExamplesRuntime />

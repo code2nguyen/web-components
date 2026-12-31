@@ -1,44 +1,62 @@
 ---
 /**
- * Plays the application's part in the text annotator examples: buttons that apply a label to the selection, a list of
- * the spans by label kept in step with `ranges-change`, and a `renderTag` that adds the score stored on each range.
+ * Plays the application's part in the text annotator examples: buttons that label the selected words, the list of what
+ * is labelled, and tags that show how sure a model is. Goes at the end of the page.
  */
 ---
 
 <script>
-  import type { TextAnnotator } from '@c2n/components/highlight/text-annotator'
+  import type { TextAnnotation, TextAnnotator } from '@c2n/components/highlight/text-annotator'
 
-  for (const example of document.querySelectorAll<HTMLElement>('[data-text-annotator-example]')) {
-    const annotator = example.querySelector<TextAnnotator>('c2-text-annotator')
-    if (!annotator) continue
-
-    // A label button: pressing it must not move focus, which would clear the selection it labels.
-    example.addEventListener('mousedown', (event) => {
-      if ((event.target as Element).closest('[data-label]')) event.preventDefault()
-    })
-    example.addEventListener('click', (event) => {
+  /** The buttons over a text, and the list beside it. */
+  function setUpLabels(card: HTMLElement, annotator: TextAnnotator) {
+    const bar = card.querySelector('[role="toolbar"]')
+    const list = card.querySelector('[data-annotation-list]')
+    const line = card.querySelector('output')
+    if (!bar || !list || !line) return
+    // Pressing a button must not move the focus, which would clear the selection it labels.
+    bar.addEventListener('mousedown', (event) => event.preventDefault())
+    bar.addEventListener('click', async (event) => {
       const value = (event.target as Element).closest<HTMLElement>('[data-label]')?.dataset.label
-      if (value) void annotator.annotate(value)
+      if (value && !(await annotator.annotate(value))) line.textContent = 'Select words in the text first.'
     })
-
-    if (example.dataset.textAnnotatorExample === 'score') {
-      annotator.renderTag = ({ range, label }) => `${label?.label ?? range.label} ${(range as { score?: number }).score?.toFixed(2) ?? ''}`
-    }
-
-    const list = example.querySelector<HTMLElement>('[data-annotation-list]')
-    if (!list) continue
-    const draw = () => {
+    const draw = (ranges: TextAnnotation[]) => {
       const text = annotator.textContent ?? ''
-      list.replaceChildren(
-        ...annotator.labels.map((label) => {
-          const item = document.createElement('li')
-          const spans = annotator.ranges.filter((range) => range.label === label.value).map((range) => text.slice(range.start, range.end))
-          item.textContent = `${label.label ?? label.value} (${spans.length}): ${spans.join(', ') || '–'}`
-          return item
-        }),
-      )
+      for (const row of list.querySelectorAll<HTMLElement>('[data-label]')) {
+        const found = ranges.filter((range) => range.label === row.dataset.label).sort((a, b) => a.start - b.start)
+        row.querySelector('small')!.textContent = String(found.length)
+        row.querySelector('span')!.textContent = found.map((range) => text.slice(range.start, range.end)).join(', ') || 'None yet'
+      }
     }
-    annotator.addEventListener('ranges-change', draw)
-    customElements.whenDefined('c2-text-annotator').then(draw)
+    annotator.addEventListener('ranges-change', ({ detail }) => {
+      draw(detail)
+      line.textContent = `${detail.length} ${detail.length === 1 ? 'label' : 'labels'} in this text.`
+    })
   }
+
+  /** A model stores how sure it is on each span; the tag shows it. */
+  function showScores(annotator: TextAnnotator) {
+    annotator.renderTag = ({ range, label }) => `${label?.label ?? range.label} ${(range as TextAnnotation & { score?: number }).score ?? ''}%`
+  }
+
+  // Each example is set up once, also when the page is opened again by a client navigation.
+  const done = new WeakSet<Element>()
+  function setup() {
+    for (const host of document.querySelectorAll<HTMLElement>('[data-text-annotator-example]')) {
+      if (done.has(host)) continue
+      done.add(host)
+      const annotator = host.querySelector<TextAnnotator>('c2-text-annotator')
+      if (!annotator) continue
+      // Once its island has taken over what the server drew.
+      void customElements
+        .whenDefined('c2-text-annotator')
+        .then(() => annotator.updateComplete)
+        .then(() => {
+          if (host.dataset.textAnnotatorExample === 'score') showScores(annotator)
+          else setUpLabels(host.closest<HTMLElement>('.example')!, annotator)
+        })
+    }
+  }
+  setup()
+  document.addEventListener('astro:page-load', setup)
 </script>

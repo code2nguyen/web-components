@@ -1,5 +1,5 @@
 ---
-title: 'Video Tile'
+title: 'Video tile'
 description: 'One participant of a call: their video or avatar, with their name, a live microphone meter and status badges.'
 category: 'Data display'
 intents:
@@ -11,9 +11,10 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import MediaExamplesRuntime from '../../components/MediaExamplesRuntime.astro'
 
-import { VideoTile } from '@c2n/components/video-tile'
 import { Button } from '@c2n/components/button'
+import { VideoTile } from '@c2n/components/video-tile'
 
 `c2-video-tile` draws one participant of a call the way Meet, Zoom and Teams do: their video, or their avatar while the camera is off, a name pill with a live microphone meter, and badges for a raised hand, a pin and a weak connection. It connects to nothing: your call SDK supplies the stream and the state, and the tile draws them.
 
@@ -27,30 +28,48 @@ import '@c2n/components/video-tile'
 
 ```html tag=UsageBlock,package=@c2n/video-tile,columns=1
 <style>
-  .vt-row {
+  .video-tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    gap: 16px;
     width: 100%;
   }
+  .video-tile-camera {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    width: 100%;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-button__container--height: 32px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  .video-tile-camera c2-video-tile {
+    width: min(480px, 100%);
+  }
 </style>
-<div data-label="Speaking, muted, camera off">
-  <div class="vt-row">
-    <c2-video-tile name="Ana Ruiz" speaking level="0.6"></c2-video-tile>
-    <c2-video-tile name="Kenji Watanabe" muted></c2-video-tile>
+<div data-label="Speaking and muted">
+  <div class="video-tiles">
+    <c2-video-tile name="Maya Lind" avatar-src="/web-components/media/avatars/maya.jpg" speaking level="0.6"></c2-video-tile>
+    <c2-video-tile name="Jordan Reyes" avatar-src="/web-components/media/avatars/jordan.jpg" muted></c2-video-tile>
   </div>
 </div>
 <div data-label="Badges">
-  <div class="vt-row">
-    <c2-video-tile name="Diego Fernández" hand-raised pinned></c2-video-tile>
-    <c2-video-tile name="Lea Müller" connection="poor" level="0.2"></c2-video-tile>
+  <div class="video-tiles">
+    <c2-video-tile name="Tom Becker" hand-raised pinned></c2-video-tile>
+    <c2-video-tile name="Lea Fontaine" connection="poor" level="0.2"></c2-video-tile>
   </div>
 </div>
 <div data-label="Your camera">
-  <div class="vt-row">
-    <c2-video-tile id="vt-self" name="Sam Lee" local detect-speaking></c2-video-tile>
+  <div class="video-tile-camera" data-media-example="camera">
+    <c2-video-tile name="Sam Lee" local detect-speaking></c2-video-tile>
+    <c2-button>Use my camera</c2-button>
+    <span role="status">Your picture stays on this page.</span>
   </div>
-  <c2-button onclick="navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then((stream) => (document.getElementById('vt-self').stream = stream))">Use my camera</c2-button>
 </div>
 ```
 
@@ -65,7 +84,7 @@ tile.stream = new MediaStream([participant.videoTrack, participant.audioTrack])
 tile.muted = !participant.audioEnabled
 ```
 
-Without a live, enabled video track, or with `video-off`, the tile shows a `c2-avatar` of `avatar-src` or the name's initials. `local` mirrors your own camera and adds "(You)" to the name; `kind="screen"` shows a screen share, fitted inside the tile, never mirrored, and named "Ana Ruiz's screen".
+Without a live, enabled video track, or with `video-off`, the tile shows a `c2-avatar` of `avatar-src` or the name's initials. `local` mirrors your own camera and adds "(You)" to the name; `kind="screen"` shows a screen share, fitted inside the tile, never mirrored, and named "Maya Lind's screen".
 
 ### State
 
@@ -76,4 +95,6 @@ Without a live, enabled video track, or with `video-off`, the tile shows a `c2-a
 
 ### Accessibility
 
-The tile is a group named by the participant and their state: "Ana Ruiz, muted, hand raised". Speaking is not part of the name, since it changes several times a second. A hand raised after the tile appeared is announced once.
+The tile is a group named by the participant and their state: "Maya Lind, muted, hand raised". Speaking is not part of the name, since it changes several times a second. A hand raised after the tile appeared is announced once.
+
+<MediaExamplesRuntime />

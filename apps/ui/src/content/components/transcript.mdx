@@ -24,27 +24,60 @@ import '@c2n/components/transcript'
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/transcript
+```html tag=UsageBlock,package=@c2n/transcript,columns=1
 <style>
-  .transcript-demo {
+  .transcript-box {
     width: 100%;
-    max-width: 520px;
-    height: 300px;
     border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     border-radius: 8px;
   }
-  .transcript-demo--short {
-    height: auto;
-  }
 </style>
 <div data-label="Playing">
-  <c2-transcript class="transcript-demo" current-time="67.4" speakers='{"ana":{"name":"Ana Ruiz"},"marcus":{"name":"Marcus Lee"},"priya":{"name":"Priya Shah"}}' segments='[{"speaker":"ana","start":42,"end":50,"text":"Thanks for joining. I want to walk through the Q3 launch plan and where we landed on pricing."},{"speaker":"ana","start":50,"end":58,"text":"Short version: we keep the free tier, and the team plan moves to per-seat billing."},{"speaker":"marcus","start":65,"end":72,"text":"That works for sales. Do we have a migration path for annual customers?","words":[{"text":"That","start":65.0},{"text":"works","start":65.45},{"text":"for","start":65.9},{"text":"sales.","start":66.35},{"text":"Do","start":66.8},{"text":"we","start":67.25},{"text":"have","start":67.7},{"text":"a","start":68.15},{"text":"migration","start":68.6},{"text":"path","start":69.05},{"text":"for","start":69.5},{"text":"annual","start":69.95},{"text":"customers?","start":70.4}]},{"speaker":"ana","start":78,"end":84,"text":"Yes, they keep their price until renewal. Priya has the numbers."},{"speaker":"priya","start":151,"end":160,"text":"About eleven percent of revenue is annual prepaid, and most of it renews in January."}]'></c2-transcript>
+  <c2-transcript
+    class="transcript-box"
+    current-time="8.2"
+    speakers='{
+      "maya": { "name": "Maya Lind", "avatar": "/web-components/media/avatars/maya.jpg" },
+      "jordan": { "name": "Jordan Reyes", "avatar": "/web-components/media/avatars/jordan.jpg" }
+    }'
+    segments='[
+      { "speaker": "maya", "start": 0, "end": 6, "text": "Morning. We have the room until noon, and six cups to photograph." },
+      { "speaker": "jordan", "start": 6, "end": 12, "words": [{ "text": "Then", "start": 6.0 }, { "text": "the", "start": 6.5 }, { "text": "moss", "start": 7.0 }, { "text": "cup", "start": 7.5 }, { "text": "first.", "start": 8.0 }, { "text": "It", "start": 8.5 }, { "text": "needs", "start": 9.0 }, { "text": "the", "start": 9.5 }, { "text": "morning", "start": 10.0 }, { "text": "light.", "start": 10.5 }] },
+      { "speaker": "maya", "start": 12, "end": 17, "text": "Good. Can we keep the window in the frame?" },
+      { "speaker": "jordan", "start": 17, "end": 23, "text": "Yes, if the table moves half a metre to the left." }
+    ]'
+  ></c2-transcript>
 </div>
 <div data-label="Search">
-  <c2-transcript class="transcript-demo" query="price" speakers='{"ana":{"name":"Ana Ruiz"},"marcus":{"name":"Marcus Lee"},"priya":{"name":"Priya Shah"}}' segments='[{"speaker":"ana","start":42,"end":50,"text":"Thanks for joining. I want to walk through the Q3 launch plan and where we landed on pricing."},{"speaker":"ana","start":50,"end":58,"text":"Short version: we keep the free tier, and the team plan moves to per-seat billing."},{"speaker":"marcus","start":65,"end":72,"text":"That works for sales. Do we have a migration path for annual customers?","words":[{"text":"That","start":65.0},{"text":"works","start":65.45},{"text":"for","start":65.9},{"text":"sales.","start":66.35},{"text":"Do","start":66.8},{"text":"we","start":67.25},{"text":"have","start":67.7},{"text":"a","start":68.15},{"text":"migration","start":68.6},{"text":"path","start":69.05},{"text":"for","start":69.5},{"text":"annual","start":69.95},{"text":"customers?","start":70.4}]},{"speaker":"ana","start":78,"end":84,"text":"Yes, they keep their price until renewal. Priya has the numbers."},{"speaker":"priya","start":151,"end":160,"text":"About eleven percent of revenue is annual prepaid, and most of it renews in January."}]'></c2-transcript>
+  <c2-transcript
+    class="transcript-box"
+    query="window"
+    speakers='{
+      "lin": { "name": "Lin Aoki", "avatar": "/web-components/media/avatars/lin.jpg" },
+      "maya": { "name": "Maya Lind", "avatar": "/web-components/media/avatars/maya.jpg" }
+    }'
+    segments='[
+      { "speaker": "maya", "start": 3, "end": 8, "text": "Under the window. The light stays there all morning." },
+      { "speaker": "lin", "start": 8, "end": 11, "text": "The left window or the right one?" },
+      { "speaker": "maya", "start": 11, "end": 16, "text": "The left window. The right one has the sun in it after ten." }
+    ]'
+  ></c2-transcript>
 </div>
 <div data-label="Live, compact">
-  <c2-transcript class="transcript-demo transcript-demo--short" layout="compact" speakers='{"ana":{"name":"Ana Ruiz"},"marcus":{"name":"Marcus Lee"},"priya":{"name":"Priya Shah"}}' segments='[{"speaker":"ana","start":0,"text":"Can everyone hear me?"},{"speaker":"marcus","start":3,"text":"Loud and clear."},{"speaker":"priya","start":5,"text":"Yes. Starting with the numbers from","interim":true}]'></c2-transcript>
+  <c2-transcript
+    class="transcript-box"
+    layout="compact"
+    speakers='{
+      "maya": { "name": "Maya Lind", "avatar": "/web-components/media/avatars/maya.jpg" },
+      "jordan": { "name": "Jordan Reyes", "avatar": "/web-components/media/avatars/jordan.jpg" },
+      "lin": { "name": "Lin Aoki", "avatar": "/web-components/media/avatars/lin.jpg" }
+    }'
+    segments='[
+      { "speaker": "maya", "start": 0, "text": "Can everyone hear me?" },
+      { "speaker": "jordan", "start": 3, "text": "Loud and clear." },
+      { "speaker": "lin", "start": 5, "text": "Yes. The cups are on", "interim": true }
+    ]'
+  ></c2-transcript>
 </div>
 ```
 
@@ -74,4 +107,4 @@ Give the element a height and it scrolls by itself, keeping the segment playing 
 
 ### Keyboard and screen readers
 
-The segments are one tab stop: the arrow keys, Home and End move between them, and Enter or Space plays from the one focused. Each speaker group is an article named "Ana Ruiz, 0:42", and the segment playing carries `aria-current="time"`. The playing position is never announced, since it changes all the time.
+The segments are one tab stop: the arrow keys, Home and End move between them, and Enter or Space plays from the one focused. Each speaker group is an article named "Maya Lind, 0:12", and the segment playing carries `aria-current="time"`. The playing position is never announced, since it changes all the time.

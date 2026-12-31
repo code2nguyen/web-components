@@ -1,71 +1,188 @@
+---
+title: 'Transcript gallery'
+description: 'Who said what, live captions, the text of a film beside it, words marked while a recording plays and a search.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import MediaExamplesRuntime from '../../components/MediaExamplesRuntime.astro'
 
+import { AudioPlayer } from '@c2n/components/audio-player'
+import { IconButton } from '@c2n/components/icon-button'
+import { SearchField } from '@c2n/components/search-field'
 import { Transcript } from '@c2n/components/transcript'
+import { VideoPlayer } from '@c2n/components/video-player'
+import { FeatherChevronDownIcon as FeatherChevronDown } from '@c2n/feather-icons/icons/chevron-down.js'
+import { FeatherChevronUpIcon as FeatherChevronUp } from '@c2n/feather-icons/icons/chevron-up.js'
 
-## Presets
+<GalleryGrid columns="2">
 
-A meeting recap, a podcast page and a captions panel. The segment and word highlights, the speaker palette and the avatar size are variables.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Default
-<c2-transcript speakers='{"ana":{"name":"Ana Ruiz"},"marcus":{"name":"Marcus Lee"},"priya":{"name":"Priya Shah"}}' segments='[{"speaker":"ana","start":42,"end":50,"text":"Thanks for joining. I want to walk through the Q3 launch plan and where we landed on pricing."},{"speaker":"ana","start":50,"end":58,"text":"Short version: we keep the free tier, and the team plan moves to per-seat billing."},{"speaker":"marcus","start":65,"end":72,"text":"That works for sales. Do we have a migration path for annual customers?","words":[{"text":"That","start":65.0},{"text":"works","start":65.45},{"text":"for","start":65.9},{"text":"sales.","start":66.35},{"text":"Do","start":66.8},{"text":"we","start":67.25},{"text":"have","start":67.7},{"text":"a","start":68.15},{"text":"migration","start":68.6},{"text":"path","start":69.05},{"text":"for","start":69.5},{"text":"annual","start":69.95},{"text":"customers?","start":70.4}]},{"speaker":"ana","start":78,"end":84,"text":"Yes, they keep their price until renewal. Priya has the numbers."},{"speaker":"priya","start":151,"end":160,"text":"About eleven percent of revenue is annual prepaid, and most of it renews in January."}]'></c2-transcript>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-transcript
+  speakers='{
+    "maya": { "name": "Maya Lind", "avatar": "/web-components/media/avatars/maya.jpg" },
+    "jordan": { "name": "Jordan Reyes", "avatar": "/web-components/media/avatars/jordan.jpg" }
+  }'
+  segments='[
+    { "speaker": "maya", "start": 0, "end": 6, "text": "Morning. We have the room until noon, and six cups to photograph." },
+    { "speaker": "jordan", "start": 6, "end": 12, "text": "Then the moss cup first. It needs the morning light." },
+    { "speaker": "maya", "start": 12, "end": 17, "text": "Good. Can we keep the window in the frame?" },
+    { "speaker": "jordan", "start": 17, "end": 23, "text": "Yes, if the table moves half a metre to the left." },
+    { "speaker": "maya", "start": 23, "end": 29, "text": "I will move it. Lin brings the others at ten." }
+  ]'
+></c2-transcript>
 ```
 
-```html tag=MdxCodeBlock,label=Meeting recap
+```html tag=MdxCodeBlock,label=Live captions,bare=true,description=Short lines with a time; the last one is grey until it is final,useWhen=Captions run beside a call,accessibility=Let the reader pause the text
 <style>
-  .recap {
-    width: 420px;
-    height: 280px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 14px;
+  .transcript-live {
+    height: 288px;
   }
 </style>
-<c2-transcript class="recap" current-time="67.4" speakers='{"ana":{"name":"Ana Ruiz"},"marcus":{"name":"Marcus Lee"},"priya":{"name":"Priya Shah"}}' segments='[{"speaker":"ana","start":42,"end":50,"text":"Thanks for joining. I want to walk through the Q3 launch plan and where we landed on pricing."},{"speaker":"ana","start":50,"end":58,"text":"Short version: we keep the free tier, and the team plan moves to per-seat billing."},{"speaker":"marcus","start":65,"end":72,"text":"That works for sales. Do we have a migration path for annual customers?","words":[{"text":"That","start":65.0},{"text":"works","start":65.45},{"text":"for","start":65.9},{"text":"sales.","start":66.35},{"text":"Do","start":66.8},{"text":"we","start":67.25},{"text":"have","start":67.7},{"text":"a","start":68.15},{"text":"migration","start":68.6},{"text":"path","start":69.05},{"text":"for","start":69.5},{"text":"annual","start":69.95},{"text":"customers?","start":70.4}]},{"speaker":"ana","start":78,"end":84,"text":"Yes, they keep their price until renewal. Priya has the numbers."},{"speaker":"priya","start":151,"end":160,"text":"About eleven percent of revenue is annual prepaid, and most of it renews in January."}]'></c2-transcript>
-```
-
-```html tag=MdxCodeBlock,label=Podcast page
-<style>
-  .podcast {
-    width: 420px;
-    height: 280px;
-    --c2-transcript--font-size: 16px;
-    --c2-transcript--line-height: 1.7;
-    --c2-transcript__avatar--size: 36px;
-    --c2-transcript__segment__active--background-color: transparent;
-    --c2-transcript__word__active--decoration-color: #db2777;
-    --c2-transcript__speaker-1--color: #db2777;
-    --c2-transcript__speaker-2--color: #0f766e;
-  }
-</style>
-<c2-transcript class="podcast" current-time="67.4" speakers='{"ana":{"name":"Ana Ruiz"},"marcus":{"name":"Marcus Lee"},"priya":{"name":"Priya Shah"}}' segments='[{"speaker":"ana","start":42,"end":50,"text":"Thanks for joining. I want to walk through the Q3 launch plan and where we landed on pricing."},{"speaker":"ana","start":50,"end":58,"text":"Short version: we keep the free tier, and the team plan moves to per-seat billing."},{"speaker":"marcus","start":65,"end":72,"text":"That works for sales. Do we have a migration path for annual customers?","words":[{"text":"That","start":65.0},{"text":"works","start":65.45},{"text":"for","start":65.9},{"text":"sales.","start":66.35},{"text":"Do","start":66.8},{"text":"we","start":67.25},{"text":"have","start":67.7},{"text":"a","start":68.15},{"text":"migration","start":68.6},{"text":"path","start":69.05},{"text":"for","start":69.5},{"text":"annual","start":69.95},{"text":"customers?","start":70.4}]},{"speaker":"ana","start":78,"end":84,"text":"Yes, they keep their price until renewal. Priya has the numbers."},{"speaker":"priya","start":151,"end":160,"text":"About eleven percent of revenue is annual prepaid, and most of it renews in January."}]'></c2-transcript>
-```
-
-```html tag=MdxCodeBlock,label=Captions panel
-<style>
-  .captions {
-    width: 320px;
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 5%, var(--c2-theme--color-surface, #ffffff));
-    --c2-transcript--font-size: 13px;
-  }
-</style>
-<c2-transcript class="captions" layout="compact" speakers='{"ana":{"name":"Ana Ruiz"},"marcus":{"name":"Marcus Lee"},"priya":{"name":"Priya Shah"}}' segments='[{"speaker":"ana","start":0,"text":"Can everyone hear me?"},{"speaker":"marcus","start":3,"text":"Loud and clear."},{"speaker":"priya","start":5,"text":"Yes. Starting with the numbers from","interim":true}]'></c2-transcript>
-```
-
-```html tag=MdxCodeBlock,label=No speaker dot
-<style>
-  .captions-plain {
-    width: 320px;
-    --c2-transcript--font-size: 13px;
-    --c2-transcript__speaker-dot--display: none;
-  }
-  .captions-plain::part(jump-icon) {
-    display: none;
-  }
-</style>
-<c2-transcript class="captions-plain" layout="compact" speakers='{"ana":{"name":"Ana Ruiz"},"marcus":{"name":"Marcus Lee"},"priya":{"name":"Priya Shah"}}' segments='[{"speaker":"ana","start":0,"text":"Can everyone hear me?"},{"speaker":"marcus","start":3,"text":"Loud and clear."},{"speaker":"priya","start":5,"text":"Yes. Starting with the numbers from","interim":true}]'></c2-transcript>
+<c2-transcript
+  class="transcript-live"
+  data-media-example="live"
+  layout="compact"
+  speakers='{
+    "maya": { "name": "Maya Lind", "avatar": "/web-components/media/avatars/maya.jpg" },
+    "jordan": { "name": "Jordan Reyes", "avatar": "/web-components/media/avatars/jordan.jpg" },
+    "lin": { "name": "Lin Aoki", "avatar": "/web-components/media/avatars/lin.jpg" }
+  }'
+  segments='[
+    { "speaker": "maya", "start": 0, "text": "Can everyone hear me?" },
+    { "speaker": "jordan", "start": 3, "text": "Loud and clear." },
+    { "speaker": "lin", "start": 5, "text": "Yes. The cups are on the table." },
+    { "speaker": "maya", "start": 9, "text": "Then we start with the moss cup." },
+    { "speaker": "jordan", "start": 13, "text": "The light is good until eleven." },
+    { "speaker": "lin", "start": 17, "text": "I turn the handle to the window." },
+    { "speaker": "maya", "start": 21, "text": "Perfect. Hold it there." },
+    { "speaker": "jordan", "start": 24, "text": "Got it. The next one, please." }
+  ]'
+></c2-transcript>
+<output>Three people are talking.</output>
 ```
 
 </GalleryGrid>
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Beside a film,bare=true,description=The captions of a film as text beside it; a press on a sentence moves the film,useWhen=People look for a moment in a film,accessibility=Write the sounds between brackets
+<style>
+  .transcript-film {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    overflow: hidden;
+    border-radius: 0 0 11px 11px;
+    --c2-transcript--padding: 16px 16px 16px 0;
+  }
+  .transcript-film c2-video-player {
+    --c2-video-player--border-radius: 0;
+  }
+  @media (max-width: 700px) {
+    .transcript-film {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
+<div class="transcript-film" data-media-example="follow">
+  <c2-video-player label="Quay House" src="/web-components/media/quay-house.webm" poster="/web-components/media/quay-house-poster.jpg"></c2-video-player>
+  <c2-transcript
+    layout="compact"
+    segments='[
+      { "start": 0.5, "end": 3.7, "text": "[Waves against the quay]" },
+      { "start": 4, "end": 7.5, "text": "The harbour, two steps from the door." },
+      { "start": 8.5, "end": 12, "text": "The living room, with the window to the water." },
+      { "start": 12.5, "end": 15.5, "text": "[Waves, far away]" },
+      { "start": 16.5, "end": 20, "text": "The long table, to work or to eat." },
+      { "start": 20.5, "end": 23.5, "text": "[The waves fade out]" }
+    ]'
+  ></c2-transcript>
+</div>
+```
+
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Follows the recording,bare=true,description=Every word has its time; the one you hear is underlined and the text stays in view,useWhen=A recording and its text are read together
+<style>
+  .transcript-recording div {
+    --c2-audio-player--padding: 16px;
+    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .transcript-recording c2-transcript {
+    height: 280px;
+  }
+</style>
+<div class="transcript-recording" data-media-example="follow">
+  <div>
+    <c2-audio-player src="/web-components/media/voice-note.webm" label="voice note from Maya Lind" duration="12"></c2-audio-player>
+  </div>
+  <c2-transcript
+    layout="compact"
+    speakers='{
+      "maya": { "name": "Maya Lind", "avatar": "/web-components/media/avatars/maya.jpg" }
+    }'
+    segments='[
+      { "speaker": "maya", "start": 0.2, "end": 1.5, "words": [{ "text": "Hmm", "start": 0.2 }, { "text": "hmmmm,", "start": 0.5 }, { "text": "hm.", "start": 1.2 }] },
+      { "speaker": "maya", "start": 2, "end": 3.0, "words": [{ "text": "Hm", "start": 2 }, { "text": "hm", "start": 2.35 }, { "text": "hm", "start": 2.55 }, { "text": "hmm.", "start": 2.75 }] },
+      { "speaker": "maya", "start": 3.4, "end": 4.1, "words": [{ "text": "Hmmm,", "start": 3.4 }, { "text": "hm.", "start": 3.9 }] },
+      { "speaker": "maya", "start": 4.4, "end": 5.3, "words": [{ "text": "Hm,", "start": 4.4 }, { "text": "hmmmm.", "start": 4.7 }] },
+      { "speaker": "maya", "start": 5.6, "end": 6.6, "words": [{ "text": "Hmmmm,", "start": 5.6 }, { "text": "hm.", "start": 6.3 }] },
+      { "speaker": "maya", "start": 6.95, "end": 7.9, "words": [{ "text": "Hmmmm,", "start": 6.95 }, { "text": "hm.", "start": 7.7 }] },
+      { "speaker": "maya", "start": 8.5, "end": 9.8, "words": [{ "text": "Hm", "start": 8.5 }, { "text": "hm", "start": 8.7 }, { "text": "hmmmm.", "start": 9.0 }] },
+      { "speaker": "maya", "start": 10.15, "end": 11.3, "words": [{ "text": "Hmm,", "start": 10.15 }, { "text": "hm,", "start": 10.6 }, { "text": "hmm.", "start": 10.9 }] }
+    ]'
+  ></c2-transcript>
+</div>
+<output>A sample recording: somebody hums. Press play, or a word.</output>
+```
+
+```html tag=MdxCodeBlock,label=Find a word,bare=true,description=A search field over the text with the place among the matches and two buttons to move,useWhen=The text is long,accessibility=The place among the matches is read out
+<style>
+  .transcript-find {
+    --c2-search-field--min-height: 32px;
+    --c2-icon-button__state-layer--size: 32px;
+    --c2-icon-button__icon--width: 18px;
+    --c2-icon-button__icon--height: 18px;
+    --c2-icon-button--border-radius: 6px;
+    --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-icon-button__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    font-size: 13px;
+  }
+  .transcript-find c2-search-field {
+    flex: 1;
+    min-width: 0;
+  }
+  .transcript-text {
+    height: 340px;
+  }
+</style>
+<div class="transcript-find" role="toolbar" aria-label="Search the text" data-media-example="find">
+  <c2-search-field value="window" aria-label="Find a word" placeholder="Find a word"></c2-search-field>
+  <span role="status">1 of 5</span>
+  <c2-icon-button data-find="previous" aria-label="Previous match"><c2-feather-chevron-up></c2-feather-chevron-up></c2-icon-button>
+  <c2-icon-button data-find="next" aria-label="Next match"><c2-feather-chevron-down></c2-feather-chevron-down></c2-icon-button>
+</div>
+<c2-transcript
+  class="transcript-text"
+  query="window"
+  speakers='{
+    "lin": { "name": "Lin Aoki", "avatar": "/web-components/media/avatars/lin.jpg" },
+    "maya": { "name": "Maya Lind", "avatar": "/web-components/media/avatars/maya.jpg" }
+  }'
+  segments='[
+    { "speaker": "lin", "start": 0, "end": 3, "text": "Where do we put the table?" },
+    { "speaker": "maya", "start": 3, "end": 8, "text": "Under the window. The light stays there all morning." },
+    { "speaker": "lin", "start": 8, "end": 11, "text": "The left window or the right one?" },
+    { "speaker": "maya", "start": 11, "end": 16, "text": "The left window. The right one has the sun in it after ten." },
+    { "speaker": "lin", "start": 16, "end": 18, "text": "And the curtain?" },
+    { "speaker": "maya", "start": 18, "end": 23, "text": "Open. I want to see the harbour through the window." },
+    { "speaker": "lin", "start": 23, "end": 26, "text": "Then I clean the window first." }
+  ]'
+></c2-transcript>
+```
+
+</GalleryGrid>
+
+<MediaExamplesRuntime />
