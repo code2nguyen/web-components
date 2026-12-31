@@ -12,9 +12,10 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import AttachmentExamplesRuntime from '../../components/AttachmentExamplesRuntime.astro'
 import { Attachment, AttachmentGroup } from '@c2n/components/attachment'
 
-`c2-attachment` presents a file or image without owning the upload itself. Set `status` and `progress` from your uploader, and respond to `attachment-remove` or `attachment-retry` to perform the corresponding operation. `c2-attachment-group` arranges related attachments as a list or responsive grid.
+`c2-attachment` presents a file or image without owning the upload itself. Set `status` and `progress` from your uploader, and respond to `attachment-remove` or `attachment-retry` to perform the corresponding operation. `c2-attachment-group` arranges related attachments as a list or responsive grid. To let people choose the files, use the [upload](../upload); an attachment shows the ones they chose or received.
 
 ## Import
 
@@ -26,30 +27,26 @@ import '@c2n/components/attachment'
 
 ```html tag=UsageBlock,package=@c2n/attachment
 <style>
-  .attachments { width: min(100%, 420px); }
+  .attachments {
+    width: 100%;
+  }
 </style>
 <div data-label="File">
-  <c2-attachment class="attachments" name="project-brief.pdf" type="PDF" size="2.4 MB" removable></c2-attachment>
+  <c2-attachment class="attachments" name="floor-plan.svg" type="SVG" size="5 KB" removable></c2-attachment>
 </div>
-<div data-label="Image">
-  <c2-attachment class="attachments" name="team-photo.jpg" type="JPG" size="1.8 MB" src="/web-components/chat.avif" removable></c2-attachment>
+<div data-label="Picture">
+  <c2-attachment class="attachments" layout="row" name="living-room.svg" type="SVG" size="1 KB" src="/web-components/images/compare-after.svg" alt="Living room with a coral sofa" removable></c2-attachment>
 </div>
 <div data-label="Uploading">
-  <c2-attachment class="attachments" name="research.zip" type="ZIP" size="18.6 MB" status="uploading" progress="64" removable></c2-attachment>
+  <c2-attachment class="attachments" name="autumn-photos.zip" type="ZIP" size="18 MB" status="uploading" progress="64" removable></c2-attachment>
 </div>
-<div data-label="Upload failed">
-  <c2-attachment class="attachments" name="invoice.csv" type="CSV" size="84 KB" status="error" removable></c2-attachment>
-</div>
-<div data-label="Preview">
-  <c2-attachment-group class="attachments">
-    <c2-attachment preview name="mountains.svg" type="SVG" size="3 KB" src="/web-components/images/image-mountains.svg" layout="row"></c2-attachment>
-    <c2-attachment preview name="quarterly-report.pdf" type="PDF" size="1 KB" href="/web-components/media/quarterly-report.pdf"></c2-attachment>
-  </c2-attachment-group>
+<div data-label="Failed">
+  <c2-attachment class="attachments" name="shelf-plan.png" type="PNG" size="1.2 MB" status="error" removable></c2-attachment>
 </div>
 <div data-label="Group">
-  <c2-attachment-group class="attachments">
-    <c2-attachment name="brand-assets.zip" type="ZIP" size="12 MB" status="complete" removable></c2-attachment>
-    <c2-attachment name="readme.md" type="Markdown" size="6 KB" removable></c2-attachment>
+  <c2-attachment-group class="attachments" aria-label="Files of the harbour project">
+    <c2-attachment preview layout="row" name="image-harbour.svg" type="SVG" size="7 KB" src="/web-components/images/image-harbour.svg"></c2-attachment>
+    <c2-attachment preview name="q3-report.pdf" type="PDF" size="4 KB" href="/web-components/media/q3-report.pdf"></c2-attachment>
   </c2-attachment-group>
 </div>
 ```
@@ -91,3 +88,5 @@ attachment.addEventListener('attachment-preview', (event) => {
   }
 })
 ```
+
+<AttachmentExamplesRuntime />

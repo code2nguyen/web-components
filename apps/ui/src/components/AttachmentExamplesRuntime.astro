@@ -1,68 +1,124 @@
 ---
 /**
- * Plays the application's part in the attachment gallery's preview cards: the French of the attachments and their preview under
- * `lang="fr"`, the `File` of the Uploaded file card (a property, so it cannot be written in the fence) and the
- * Preview button of the Own preview action card, which calls `openPreview()`.
+ * Plays the application's part in the attachment gallery: it takes a file away and brings it back, uploads the one that
+ * failed, and sends the message. In the Docs a file that is taken away comes back after a moment. Goes at the end of
+ * the page.
  */
 ---
 
 <script>
-  import { addTranslations } from '@c2n/core/localize.js'
   import type { Attachment } from '@c2n/components/attachment'
+  import type { ChatInput } from '@c2n/components/chat-input'
+  import type { LinkButton } from '@c2n/components/link-button'
+  import '@c2n/components/link-button'
 
-  addTranslations({
-    fr: {
-      attachment: {
-        group: 'Pièces jointes',
-        untitled: 'Pièce jointe sans nom',
-        unnamed: 'pièce jointe',
-        uploadingName: 'Envoi de {0}',
-        uploading: 'Envoi · {0}',
-        uploaded: 'Envoyé',
-        failed: "Échec de l'envoi",
-        retry: 'Réessayer {0}',
-        cancelUpload: "Annuler l'envoi de {0}",
-        remove: 'Retirer {0}',
-      },
-      'file-preview': {
-        label: 'Aperçu de {0}',
-        counter: '{0} sur {1}',
-        previous: 'Fichier précédent',
-        next: 'Fichier suivant',
-        zoomIn: 'Zoom avant',
-        zoomOut: 'Zoom arrière',
-        fit: 'Ajuster à la vue',
-        download: 'Télécharger {0}',
-        close: "Fermer l'aperçu",
-        loading: "Chargement de l'aperçu…",
-        unsupported: "Aucun aperçu n'est disponible pour ce fichier.",
-        error: "Ce fichier n'a pas pu être affiché.",
-        empty: 'Aucun fichier à afficher.',
-        truncated: 'Seul le début du fichier est affiché.',
-        image: 'Image',
-        video: 'Vidéo',
-        audio: 'Audio',
-        pdf: 'PDF',
-        text: 'Texte',
-        file: 'Fichier',
-      },
-    },
-  })
+  // The events bubble: one listener on the page serves every card, also after a client navigation.
+  const cardOf = (event: Event, name: string) => (event.target as Element | null)?.closest<HTMLElement>(`[data-attachment-example="${name}"]`)
+  const outputOf = (card: HTMLElement) => card.closest('.example')!.querySelector('output')!
+  const filesOf = (card: HTMLElement) => [...card.querySelectorAll<Attachment>('c2-attachment')].filter((file) => !file.hidden)
 
-  const CSV = 'date,category,amount\n2026-11-02,Travel,412.50\n2026-11-04,Meals,38.20\n2026-11-09,Software,99.00\n'
-
-  function setUp() {
-    for (const attachment of document.querySelectorAll<Attachment>('c2-attachment[data-attachment-example="file"]')) {
-      attachment.file ??= new File([CSV], 'expenses.csv', { type: 'text/csv' })
-    }
+  /** Says what happened, with a way back when there is one. */
+  function say(card: HTMLElement, text: string, action?: { label: string; run: () => void }) {
+    const output = outputOf(card)
+    output.replaceChildren(text)
+    if (!action) return undefined
+    const button = document.createElement('c2-link-button') as LinkButton
+    button.textContent = action.label
+    button.style.cssText =
+      'margin-inline-start:8px;vertical-align:baseline;--c2-link-button__container--padding-top:0;--c2-link-button__container--padding-bottom:0;--c2-link-button__container--font-size:13px;--c2-link-button__container--color:var(--c2-theme--color-primary,#0265dc)'
+    button.addEventListener('click', action.run)
+    output.append(button)
+    return button
   }
 
-  setUp()
-  // The attachments are islands: one that upgrades after this script ran gets its file when it is defined.
-  customElements.whenDefined('c2-attachment').then(setUp)
+  const count = (n: number) => (n === 1 ? '1 file' : `${n} files`)
 
-  document.addEventListener('click', (event) => {
-    const button = (event.target as Element | null)?.closest('[data-attachment-example="open"]')
-    void button?.closest<Attachment>('c2-attachment')?.openPreview()
+  /** The state of the files of a message, in one sentence. */
+  function report(card: HTMLElement) {
+    const files = filesOf(card)
+    const failed = files.filter((file) => file.status === 'error')
+    const ready = files.filter((file) => file.status === 'complete').length
+    if (!files.length) say(card, 'No files.')
+    else if (failed.length) say(card, `${failed[0].name} did not upload. Try again or take it away.`)
+    else if (ready === files.length) say(card, `${count(ready)} ready to send.`)
+    else say(card, `${ready} of ${count(files.length)} ready.`)
+  }
+
+  /** Uploads for a second or two, then says so. */
+  const uploads = new WeakMap<Attachment, number>()
+  function upload(file: Attachment, done?: () => void) {
+    if (uploads.has(file)) return
+    file.status = 'uploading'
+    const timer = window.setInterval(() => {
+      const stopped = !file.isConnected || file.hidden
+      if (!stopped) file.progress = Math.min(100, file.progress + 4)
+      if (!stopped && file.progress < 100) return
+      clearInterval(timer)
+      uploads.delete(file)
+      if (stopped) return
+      file.status = 'complete'
+      done?.()
+    }, 80)
+    uploads.set(file, timer)
+  }
+
+  document.addEventListener('attachment-remove', (event) => {
+    const file = event.target as Attachment
+    const single = cardOf(event, 'one')
+    if (single) {
+      file.hidden = true
+      const undo = say(single, `${file.name} is removed.`, {
+        label: 'Undo',
+        run: () => {
+          file.hidden = false
+          say(single, `${file.name} is back.`)
+        },
+      })
+      void undo?.updateComplete.then(() => undo.focus())
+      return
+    }
+    if (file.closest('.usage')) {
+      file.hidden = true
+      setTimeout(() => (file.hidden = false), 1500)
+      return
+    }
+    const draft = cardOf(event, 'draft')
+    if (!draft) return
+    file.hidden = true
+    report(draft)
+  })
+
+  document.addEventListener('attachment-retry', (event) => {
+    const file = event.target as Attachment
+    const draft = cardOf(event, 'draft')
+    if (!draft && !file.closest('.usage')) return
+    file.progress = 0
+    if (!draft) return upload(file)
+    for (const each of filesOf(draft)) if (each === file || each.status === 'uploading') upload(each, () => report(draft))
+    report(draft)
+  })
+
+  document.addEventListener('submit-message', (event) => {
+    const draft = cardOf(event, 'draft')
+    if (!draft) return
+    const files = filesOf(draft)
+    if (files.some((file) => file.status !== 'complete')) {
+      event.preventDefault()
+      for (const file of files) if (file.status === 'uploading') upload(file, () => report(draft))
+      report(draft)
+      return
+    }
+    const input = event.target as ChatInput
+    const text = (event as CustomEvent<string>).detail
+    const group = draft.querySelector<HTMLElement>('c2-attachment-group')!
+    group.hidden = true
+    say(draft, files.length ? `Sent with ${count(files.length)}.` : 'Sent.', {
+      label: 'Write it again',
+      run: () => {
+        group.hidden = false
+        input.value = text
+        report(draft)
+      },
+    })
   })
 </script>

@@ -12,6 +12,8 @@ intents:
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 
+import ImageExamplesRuntime from '../../components/ImageExamplesRuntime.astro'
+
 import { Image } from '@c2n/components/image'
 
 `c2-image` wraps the states every app re-implements around an `<img>`. While the image loads, it shows a shimmer, or a blurred `placeholder-src`, then fades to the image. If the image fails, it shows a fallback with the alternative text. `preview` opens the loaded image full screen in a `c2-modal`. `width` and `height` reserve the box before the image arrives, as on a native `<img>`, so nothing shifts when it loads.
@@ -29,18 +31,36 @@ import '@c2n/components/image'
 ```html tag=UsageBlock,package=@c2n/image
 <style>
   .image-demo {
+    width: 0;
+    min-width: 100%;
+    --c2-image--width: 100%;
     --c2-image--border-radius: 8px;
-    width: 280px;
+  }
+  .image-fit {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    width: 0;
+    min-width: 100%;
+  }
+  .image-fit c2-image::part(image) {
+    background: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
 <div data-label="Lazy, with preview">
-  <c2-image class="image-demo" preview src="/web-components/images/image-mountains.svg" alt="Mountains at sunset" width="800" height="600"></c2-image>
+  <c2-image class="image-demo" preview src="/web-components/images/image-mountains.svg" alt="Mountains at sunset" width="480" height="300"></c2-image>
 </div>
-<div data-label="Click-to-load (untrusted URL)">
-  <c2-image class="image-demo" loading="click" src="/web-components/images/image-chart.svg" alt="Revenue by month, bar chart" width="640" height="400"></c2-image>
+<div data-label="Click to load">
+  <c2-image class="image-demo" loading="click" src="https://photos.example.com/harbour.jpg" data-image-proxy="/web-components/images/image-harbour.svg" alt="Boats in the harbour" width="480" height="300"></c2-image>
 </div>
-<div data-label="Error fallback">
-  <c2-image class="image-demo" src="/web-components/images/not-found.png" alt="Team photo from the offsite" width="800" height="600"></c2-image>
+<div data-label="Not found">
+  <c2-image class="image-demo" src="/web-components/images/not-found.png" alt="Boats in the harbour" width="480" height="300"></c2-image>
+</div>
+<div data-label="Cover or contain">
+  <div class="image-fit">
+    <c2-image class="image-demo" src="/web-components/images/compare-after.svg" alt="Living room, cut to a square" width="240" height="240"></c2-image>
+    <c2-image class="image-demo" style="--c2-image--object-fit: contain" src="/web-components/images/compare-after.svg" alt="Living room, whole" width="240" height="240"></c2-image>
+  </div>
 </div>
 ```
 
@@ -53,3 +73,7 @@ image.addEventListener('load-request', (event) => {
   else image.src = `/image-proxy?url=${encodeURIComponent(src)}`
 })
 ```
+
+The `placeholder`, `fallback` and `load-label` slots take your own words.
+
+<ImageExamplesRuntime />

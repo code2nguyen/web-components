@@ -1,118 +1,137 @@
 ---
-description: 'Map frames, pin colours and route lines styled through their CSS variables.'
+title: 'Google map gallery'
+description: 'One place with a pin, three shops in a list beside their pins, and the way from the station with its length.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
+import GoogleMapExamplesRuntime from '../../components/GoogleMapExamplesRuntime.astro'
 
 import { GoogleMap } from '@c2n/components/google-map'
 import { GoogleMapMarker } from '@c2n/components/google-map/google-map-marker'
 import { GoogleMapRoute } from '@c2n/components/google-map/google-map-route'
-import { GoogleStreetView } from '@c2n/components/google-map/google-street-view'
-import GoogleMapExamplesRuntime from '../../components/GoogleMapExamplesRuntime.astro'
-
-<GoogleMapExamplesRuntime />
-
-## Maps
-
-The frame is the map's own variables (`--c2-google-map__container--*`). Pins and route lines are drawn by Google, so
-their colours are read from `--c2-google-map-marker__*` and `--c2-google-map-route__*` when they are drawn.
+import { List } from '@c2n/components/list'
+import { ListItem } from '@c2n/components/list-item'
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-google-map center="10.7769,106.7009" zoom="13"></c2-google-map>
-```
-
-```html tag=MdxCodeBlock,label=Rounded card
-<style>
-  .map-card {
-    width: 100%;
-    --c2-google-map__container--height: 260px;
-    --c2-google-map__container--border-radius: 14px;
-    --c2-google-map__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-  }
-</style>
-<c2-google-map class="map-card" center="21.0285,105.8542" zoom="14" disable-default-ui>
-  <c2-google-map-marker position="21.0285,105.8542" label="Hoan Kiem Lake"></c2-google-map-marker>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-google-map center="60.3971,5.3245" zoom="15" gesture-handling="cooperative" style="height: 320px">
+  <c2-google-map-marker position="60.3971,5.3245" label="Quay House"></c2-google-map-marker>
 </c2-google-map>
 ```
 
-```html tag=MdxCodeBlock,label=Coloured pins
+```html tag=MdxCodeBlock,label=Find a shop,bare=true,description=A list of three shops beside a map with a numbered pin for each,useWhen=People choose a place by its name or its address or its hours,accessibility=The list says everything the map shows
 <style>
-  .map-pins {
-    width: 100%;
-    --c2-google-map__container--height: 260px;
-  }
-  .map-pins .pin-open {
-    --c2-google-map-marker__pin--background-color: #16a34a;
-    --c2-google-map-marker__pin--border-color: #15803d;
-  }
-  .map-pins .pin-closed {
-    --c2-google-map-marker__pin--background-color: #dc2626;
-    --c2-google-map-marker__pin--border-color: #b91c1c;
-    --c2-google-map-marker__pin--scale: 0.8;
-  }
-</style>
-<c2-google-map class="map-pins" center="10.7769,106.7009" zoom="14">
-  <c2-google-map-marker class="pin-open" position="10.7725,106.6980" label="Store 1, open" glyph="1"></c2-google-map-marker>
-  <c2-google-map-marker class="pin-open" position="10.7798,106.6990" label="Store 2, open" glyph="2"></c2-google-map-marker>
-  <c2-google-map-marker class="pin-closed" position="10.7769,106.7031" label="Store 3, closed" glyph="3"></c2-google-map-marker>
-</c2-google-map>
-```
-
-```html tag=MdxCodeBlock,label=Walking route
-<style>
-  .map-walk {
-    width: 100%;
-    --c2-google-map__container--height: 260px;
-    --c2-google-map-route__line--color: #7c3aed;
-    --c2-google-map-route__line--width: 4;
-    --c2-google-map-route__outline--width: 0;
-  }
-</style>
-<c2-google-map class="map-walk">
-  <c2-google-map-route origin="Hoan Kiem Lake, Hanoi" destination="Temple of Literature, Hanoi" travel-mode="walking"></c2-google-map-route>
-</c2-google-map>
-```
-
-```html tag=MdxCodeBlock,label=Street View in French
-<style>
-  .map-fr {
+  .google-map-shops {
     display: grid;
-    gap: 8px;
-    width: 100%;
-    --c2-google-map__container--height: 180px;
-    --c2-google-street-view__container--height: 180px;
+    grid-template-columns: 320px minmax(0, 1fr);
+    overflow: hidden;
+    border-radius: 0 0 11px 11px;
+  }
+  .google-map-shops c2-list {
+    --c2-list--padding-top: 8px;
+    --c2-list--padding-right: 8px;
+    --c2-list--padding-bottom: 8px;
+    --c2-list--padding-left: 8px;
+    --c2-list-item--padding-top: 12px;
+    --c2-list-item--padding-bottom: 12px;
+    --c2-list-item--gap: 12px;
+    --c2-list-item__icon--size: 24px;
+    --c2-list-item__description--font-size: 13px;
+    --c2-list-item__description--line-height: 20px;
+    --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-list-item__selected--background: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-list-item__selected__hover--background: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  .google-map-shops .number {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--c2-theme--color-primary, #0265dc);
+    color: var(--c2-theme--color-on-primary, #ffffff);
+  }
+  .google-map-shops c2-google-map {
+    --c2-google-map__container--height: 100%;
+    --c2-google-map__container--border-radius: 0;
+    min-height: 280px;
+  }
+  @media (max-width: 700px) {
+    .google-map-shops {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>
-<div class="map-fr" lang="fr">
-  <c2-google-map id="paris-map" center="48.8584,2.2945" zoom="15"></c2-google-map>
-  <c2-google-street-view for="paris-map"></c2-google-street-view>
+<div class="google-map-shops">
+  <c2-list required aria-label="Shops" data-google-map-example="shops">
+    <c2-list-item value="60.3971,5.3245">
+      <span slot="prefix-icon" class="number">1</span>
+      Quay House shop
+      <span slot="description">4 Quay Street<br />Open until 18:00</span>
+    </c2-list-item>
+    <c2-list-item value="60.3942,5.3255">
+      <span slot="prefix-icon" class="number">2</span>
+      Market shop
+      <span slot="description">11 Market Lane<br />Open until 20:00</span>
+    </c2-list-item>
+    <c2-list-item value="60.3905,5.3318">
+      <span slot="prefix-icon" class="number">3</span>
+      Station shop
+      <span slot="description">2 Station Road<br />Closed today</span>
+    </c2-list-item>
+  </c2-list>
+  <c2-google-map center="60.3938,5.3280" zoom="15" gesture-handling="cooperative">
+    <c2-google-map-marker position="60.3971,5.3245" label="Quay House shop" glyph="1"></c2-google-map-marker>
+    <c2-google-map-marker position="60.3942,5.3255" label="Market shop" glyph="2"></c2-google-map-marker>
+    <c2-google-map-marker position="60.3905,5.3318" label="Station shop" glyph="3"></c2-google-map-marker>
+  </c2-google-map>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=The way there,bare=true,description=A walk between two places with its length and its time,useWhen=A page explains how to arrive,accessibility=The length and the time are written beside the map
+<style>
+  .google-map-way {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    overflow: hidden;
+    border-radius: 0 0 11px 11px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .google-map-way > div {
+    padding: 20px 16px;
+  }
+  .google-map-way span {
+    display: block;
+    margin-top: 4px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .google-map-way c2-google-map {
+    --c2-google-map__container--height: 280px;
+    --c2-google-map__container--border-radius: 0;
+  }
+  @media (max-width: 700px) {
+    .google-map-way {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
+<div class="google-map-way">
+  <div>
+    <strong>From the station to Quay House</strong>
+    <span>On foot</span>
+    <span role="status">The distance comes with the map.</span>
+  </div>
+  <c2-google-map gesture-handling="cooperative">
+    <c2-google-map-route data-google-map-example="way" origin="60.3904,5.3330" destination="60.3971,5.3245" travel-mode="walking"></c2-google-map-route>
+  </c2-google-map>
 </div>
 ```
 
 </GalleryGrid>
 
-The notices shown in place of a map (loading, a missing key, no imagery, the pegman hint) are message tokens. An app
-translates them once with `addTranslations`; each element shows the language of its nearest `lang`. The `map-error`
-event keeps the English text for the developer.
-
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({
-  fr: {
-    'google-map': {
-      loadingMap: 'Chargement de la carte…',
-      loadingStreetView: 'Chargement de Street View…',
-      missingKey: 'Définissez une clé API Google Maps pour afficher cette carte.',
-      loadFailed: 'La carte n’a pas pu être chargée.',
-      authFailed: 'Google Maps a refusé la clé API. Vérifiez ses restrictions de référent HTTP et d’API.',
-      noImagery: 'Street View n’a pas d’images près de ce lieu.',
-      pegman: 'Déposez le bonhomme sur la carte pour regarder autour.',
-    },
-  },
-})
-```
+<GoogleMapExamplesRuntime />

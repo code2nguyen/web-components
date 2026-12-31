@@ -1,111 +1,135 @@
 ---
-description: 'Looks for c2-editable-avatar: a photo, the initials before one is chosen, without the built-in buttons and with your own icons. Open any card in the studio to start from it.'
+title: 'Editable avatar gallery'
+description: 'A profile photo to change, a first photo to add, a settings row with its own buttons and the logo of a shop.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
 import AvatarExamplesRuntime from '../../components/AvatarExamplesRuntime.astro'
 
 import { EditableAvatar } from '@c2n/components/avatar/editable-avatar'
+import { Button } from '@c2n/components/button'
 
-## Looks
+<GalleryGrid columns="2">
 
-The size, the shape and the ring are the variables of the avatar. The scrim and the remove button have their own, `--c2-avatar__editor--*` and `--c2-avatar__remove--*`.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=Default
-<c2-editable-avatar name="Elisa Jasmin" initial-count="2" client:only="lit"></c2-editable-avatar>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<div style="display: grid; place-items: center; padding: 72px 24px">
+  <c2-editable-avatar name="Maya Lind" src="/web-components/media/avatars/maya.jpg"></c2-editable-avatar>
+</div>
+<output data-avatar-note>Press the photo to choose another.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Editable photo,description=Avatar that can be replaced or removed in place,useWhen=People manage their own profile image,accessibility=Keep the visible change and remove actions keyboard accessible
+```html tag=MdxCodeBlock,label=No photo yet,description=The initials with a camera beside a sentence that says why a photo helps,useWhen=A photo is one optional step of a new account
 <style>
-  .editable-photo {
-    --c2-avatar--size: 72px;
-    --c2-avatar--box-shadow: 0 0 0 3px var(--c2-theme--color-surface, #ffffff), 0 0 0 4px var(--c2-theme--color-outline, #d4d4d8);
+  .editable-avatar-first {
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+    max-width: 280px;
+    font-size: 14px;
+    line-height: 20px;
+    text-align: center;
+  }
+  .editable-avatar-first span {
+    display: block;
+    margin-top: 4px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
 </style>
-<c2-editable-avatar name="Elisa Jasmin" src="/web-components/chat.avif" class="editable-photo" client:only="lit"></c2-editable-avatar>
+<div class="editable-avatar-first">
+  <c2-editable-avatar name="Tom Becker" initial-count="2"></c2-editable-avatar>
+  <div>
+    <strong>Your photo</strong>
+    <span data-avatar-note>So people know who they are talking to. You can do this later.</span>
+  </div>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=No remove button,description=The photo without the built-in remove button or the hover overlay,useWhen=The page has its own commands for removing or changing the photo
+```html tag=MdxCodeBlock,label=With buttons,description=A settings row whose own buttons call browse() and removeImage(),useWhen=The settings page writes its commands out,accessibility=The message about a wrong file is a status so it is read out
 <style>
-  .editable-plain {
-    --c2-avatar--size: 72px;
+  .editable-avatar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    font-size: 14px;
+    line-height: 20px;
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
-  .editable-plain::part(remove-button),
-  .editable-plain::part(edit-overlay) {
+  .editable-avatar-row > div:nth-child(2) {
+    flex: 1 0 180px;
+  }
+  .editable-avatar-row > div:last-child {
+    display: flex;
+    gap: 8px;
+  }
+  .editable-avatar-row [data-avatar-action='remove'] {
+    --c2-button__container--border: 1px solid transparent;
+  }
+  .editable-avatar-row [role='status'] {
+    display: block;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .editable-avatar-row [role='status'].error {
+    color: var(--c2-theme--color-error, #dc2626);
+  }
+  .editable-avatar-row [role='status'].error::before {
+    content: '⚠';
+    margin-inline-end: 4px;
+  }
+  .editable-avatar-row c2-editable-avatar::part(remove-button),
+  .editable-avatar-row c2-editable-avatar::part(edit-badge) {
     display: none;
   }
 </style>
-<c2-editable-avatar name="Elisa Jasmin" src="/web-components/chat.avif" class="editable-plain" client:only="lit"></c2-editable-avatar>
+<div class="editable-avatar-row">
+  <c2-editable-avatar name="Jordan Reyes" initial-count="2" src="/web-components/media/avatars/jordan.jpg" accept="image/png, image/jpeg" max-size="2000000"></c2-editable-avatar>
+  <div>
+    <strong>Profile photo</strong>
+    <span role="status" data-avatar-note>PNG or JPEG, up to 2 MB</span>
+  </div>
+  <div>
+    <c2-button data-avatar-action="change">Change</c2-button>
+    <c2-button data-avatar-action="remove">Remove</c2-button>
+  </div>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Editable fallback,description=Initials remain useful before a profile photo is chosen,useWhen=Photo upload is optional during onboarding
+```html tag=MdxCodeBlock,label=Shop logo,description=A square with round corners for the picture of a shop or a team,useWhen=The picture stands for a company and not for a person
 <style>
-  .editable-fallback {
-    --c2-avatar--size: 72px;
-    --c2-avatar__auto-color--saturation: 65%;
-    --c2-avatar__auto-color--lightness: 45%;
+  .editable-avatar-shop {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 14px;
+    line-height: 20px;
+    --c2-avatar--border-top-left-radius: 14px;
+    --c2-avatar--border-top-right-radius: 14px;
+    --c2-avatar--border-bottom-left-radius: 14px;
+    --c2-avatar--border-bottom-right-radius: 14px;
+  }
+  .editable-avatar-shop span {
+    display: block;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
 </style>
-<c2-editable-avatar auto-color name="Ada Lovelace" initial-count="2" class="editable-fallback" client:only="lit"></c2-editable-avatar>
-```
-
-</GalleryGrid>
-
-## Slots
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Own icons,description=A pencil and a bin in place of the camera and the cross
-<style>
-  .own-icons {
-    --c2-avatar--size: 72px;
-  }
-</style>
-<c2-editable-avatar name="Elisa Jasmin" src="/web-components/chat.avif" class="own-icons" client:only="lit">
-  <svg slot="edit-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>
-  <svg slot="remove-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-</c2-editable-avatar>
-```
-
-</GalleryGrid>
-
-## Language
-
-<AvatarExamplesRuntime />
-
-The names of its two buttons are message tokens of the `editable-avatar` catalog; the names of the status dot are in `avatar`. An app translates them once with `addTranslations`.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=En français,description=The buttons named in the language of the page,useWhen=The application is translated
-<style>
-  .photo-fr {
-    --c2-avatar--size: 72px;
-  }
-</style>
-<div lang="fr">
-  <c2-editable-avatar name="Camille Durand" src="/web-components/chat.avif" class="photo-fr" client:only="lit"></c2-editable-avatar>
+<div class="editable-avatar-shop">
+  <c2-editable-avatar name="Acme" alt="Logo of Acme" src="/web-components/images/cup-clay.svg"></c2-editable-avatar>
+  <div>
+    <strong>Acme</strong>
+    <span data-avatar-note>Shown on receipts and parcels</span>
+  </div>
 </div>
 ```
 
 </GalleryGrid>
 
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({
-  fr: {
-    'editable-avatar': {
-      subject: 'avatar de {0}',
-      subjectUnnamed: "l'avatar",
-      upload: 'Téléverser {0}',
-      change: 'Changer {0}',
-      remove: 'Retirer {0}',
-    },
-  },
-})
-```
+<AvatarExamplesRuntime />

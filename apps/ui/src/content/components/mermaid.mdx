@@ -14,7 +14,7 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { Mermaid } from '@c2n/components/mermaid'
 
-`c2-mermaid` draws a [Mermaid](https://mermaid.js.org) diagram (flowchart, sequence, class, state, ER, gantt, pie and the rest) from its text source. Put the source in `value`, or in a `<script type="text/mermaid">` child so the browser leaves it alone.
+`c2-mermaid` draws a [Mermaid](https://mermaid.js.org) diagram (flowchart, sequence, class, state, ER, gantt, pie and the rest) from its text source. Put the source in `value`, or in a `<script type="text/mermaid">` child so the browser leaves it alone. For a canvas your application builds from nodes of its own, use the [flow](../flow).
 
 **Colours.** They come from the element's `--c2-mermaid…` variables, which map onto the `@c2n/theme` tokens, so diagrams follow light and dark mode. A diagram re-renders whenever one of those colours changes, whether from a theme switch or an override on one element.
 
@@ -44,19 +44,21 @@ npm install mermaid
 ```html tag=UsageBlock,package=@c2n/mermaid
 <style>
   .mermaid-demo {
-    width: 520px;
-    max-width: 100%;
+    width: 0;
+    min-width: 100%;
+    --c2-mermaid--font-size: 16px;
+    --c2-mermaid__diagram--min-scale: 0.7;
   }
 </style>
 <div data-label="Flowchart">
-  <c2-mermaid class="mermaid-demo" value="flowchart LR
-  Cart[Cart] --> Checkout{Payment ok?}
-  Checkout -- yes --> Paid([Order paid])
-  Checkout -- no --> Retry[Retry card]
-  Retry --> Checkout"></c2-mermaid>
+  <c2-mermaid class="mermaid-demo" label="Paying for a cart" value="flowchart TD
+  cart[Cart] --> ok{Payment ok?}
+  ok -- yes --> paid([Order paid])
+  ok -- no --> retry[Try another card]
+  retry --> ok"></c2-mermaid>
 </div>
 <div data-label="Sequence">
-  <c2-mermaid class="mermaid-demo" value="sequenceDiagram
+  <c2-mermaid class="mermaid-demo" label="An order and its answer" value="sequenceDiagram
   participant App
   participant API
   App->>API: POST /orders
@@ -64,9 +66,9 @@ npm install mermaid
   App->>API: GET /orders/42
   API-->>App: 200 OK"></c2-mermaid>
 </div>
-<div data-label="Parse error">
-  <c2-mermaid class="mermaid-demo" value="flowchart LR
-  A --> --> B"></c2-mermaid>
+<div data-label="A mistake in the text">
+  <c2-mermaid class="mermaid-demo" value="flowchart TD
+  cart --> --> paid"></c2-mermaid>
 </div>
 ```
 

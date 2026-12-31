@@ -1,25 +1,60 @@
 ---
 /**
- * Registers the French of the google-map "Street View in French" card: the library ships its text in English only, so an app
- * adds its languages with `addTranslations`.
+ * Plays the application's part in the map pages: gives the key of the site to the maps, moves the map to the shop that
+ * is pressed and writes the length of the route. In a build without a key it says so once, in a line under the first map.
  */
 ---
 
 <script>
   import '../data/google-maps-config'
-  import { addTranslations } from '@c2n/core/localize.js'
+  import type { GoogleMap } from '@c2n/components/google-map'
+  import type { GoogleMapRoute } from '@c2n/components/google-map/google-map-route'
+  import type { List } from '@c2n/components/list'
 
-  addTranslations({
-    fr: {
-      'google-map': {
-        loadingMap: 'Chargement de la carte…',
-        loadingStreetView: 'Chargement de Street View…',
-        missingKey: 'Définissez une clé API Google Maps pour afficher cette carte.',
-        loadFailed: 'La carte n’a pas pu être chargée.',
-        authFailed: 'Google Maps a refusé la clé API. Vérifiez ses restrictions de référent HTTP et d’API.',
-        noImagery: 'Street View n’a pas d’images près de ce lieu.',
-        pegman: 'Déposez le bonhomme sur la carte pour regarder autour.',
-      },
-    },
-  })
+  const wired = new WeakSet<Element>()
+
+  /** Without a key: one calm line for the visitor. The message in each map is written for its developer. */
+  function explain() {
+    const maps = [...document.querySelectorAll<HTMLElement>('.example c2-google-map, .usage :is(c2-google-map, c2-google-street-view)')]
+    for (const map of maps) {
+      const name = map.localName
+      map.style.setProperty(`--${name}__message__error--color`, 'var(--c2-theme--color-on-surface-variant, #52525b)')
+      map.style.setProperty(`--${name}__container--background-color`, 'var(--c2-theme--color-surface-container, #f4f4f5)')
+    }
+    const canvas = maps[0]?.closest('.example__canvas')
+    if (!canvas || canvas.querySelector('output')) return
+    const line = document.createElement('output')
+    line.textContent = 'This page has no Google key, so the map is empty. With yours, it shows here.'
+    canvas.append(line)
+    // The lower corners of the card are now those of the line.
+    maps[0].style.setProperty('--c2-google-map__container--border-radius', '0', 'important')
+  }
+
+  function setup() {
+    for (const list of document.querySelectorAll<List>('c2-list[data-google-map-example="shops"]')) {
+      if (wired.has(list)) continue
+      wired.add(list)
+      const map = list.closest('.example')!.querySelector<GoogleMap>('c2-google-map')!
+      list.addEventListener('selection-change', (event) => {
+        const [lat, lng] = event.detail.value[0].split(',').map(Number)
+        map.center = { lat, lng }
+        map.zoom = 17
+      })
+    }
+
+    for (const route of document.querySelectorAll<GoogleMapRoute>('c2-google-map-route[data-google-map-example]')) {
+      if (wired.has(route)) continue
+      wired.add(route)
+      const answer = route.closest('.example')!.querySelector('[role="status"]')!
+      route.addEventListener('route-change', (event) => (answer.textContent = `${event.detail.distanceText}, ${event.detail.durationText}`))
+      route.addEventListener('route-error', () => (answer.textContent = 'No way was found.'))
+    }
+
+    if (!import.meta.env.PUBLIC_GOOGLE_MAPS_API_KEY) explain()
+  }
+
+  // A map draws its line under itself once its island has taken over what the server drew.
+  const start = () => void customElements.whenDefined('c2-google-map').then(setup)
+  start()
+  document.addEventListener('astro:page-load', start)
 </script>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" style="color-scheme: light dark">
+  <title>A drawing of a small harbour town seen from above, with three numbered pins</title>
+  <style>
+    .land { fill: #f4f1ea; fill: light-dark(#f4f1ea, #1c1d20) }
+    .water { fill: #cfe3ee; fill: light-dark(#cfe3ee, #16303d) }
+    .park { fill: #d6e6cf; fill: light-dark(#d6e6cf, #20321f) }
+    .block { fill: #e8e3d8; fill: light-dark(#e8e3d8, #26282c) }
+    .street { fill: none; stroke: #ffffff; stroke: light-dark(#ffffff, #3a3d43); stroke-linecap: round; stroke-linejoin: round }
+    .quay { fill: none; stroke: #b8ad98; stroke: light-dark(#b8ad98, #5a5548); stroke-width: 4; stroke-linejoin: round }
+    .pier { stroke: #b8ad98; stroke: light-dark(#b8ad98, #5a5548); stroke-width: 6; stroke-linecap: round }
+    text { font: 500 13px system-ui, sans-serif; fill: #52525b; fill: light-dark(#52525b, #c4c4cc) }
+    .sea { font-style: italic; fill: #3b6b85; fill: light-dark(#3b6b85, #8fb9cf) }
+    .pin path { fill: #0265dc; stroke: #ffffff; stroke-width: 2 }
+    .pin text { font-weight: 700; fill: #ffffff; text-anchor: middle }
+  </style>
+  <rect class="land" width="960" height="400"/>
+  <path class="park" d="M640 40q60-24 130 0t120 50q10 50-40 70t-130 10-90-50 10-80Z"/>
+  <g class="block">
+    <rect x="60" y="40" width="120" height="52" rx="4"/><rect x="60" y="126" width="120" height="50" rx="4"/>
+    <rect x="216" y="40" width="96" height="52" rx="4"/><rect x="216" y="126" width="96" height="50" rx="4"/>
+    <rect x="352" y="40" width="110" height="52" rx="4"/><rect x="352" y="126" width="110" height="50" rx="4"/>
+    <rect x="502" y="40" width="92" height="52" rx="4"/><rect x="502" y="126" width="92" height="50" rx="4"/>
+    <rect x="640" y="208" width="120" height="44" rx="4"/><rect x="796" y="208" width="110" height="44" rx="4"/>
+  </g>
+  <g class="street">
+    <path stroke-width="12" d="M-10 192H620q60 0 90 0H970"/>
+    <path stroke-width="8" d="M-10 109H610"/>
+    <path stroke-width="8" d="M198-10V240"/>
+    <path stroke-width="8" d="M332-10V240"/>
+    <path stroke-width="10" d="M482-10V230"/>
+    <path stroke-width="6" d="M618-10V192l0 70M778 192V270"/>
+  </g>
+  <path class="water" d="M0 246H400q24 0 24 24v34h120v-34q0-10 10-10h226q40 0 60 24t60 24h60V400H0Z"/>
+  <path class="quay" d="M0 246H400q24 0 24 24v34h120v-34q0-10 10-10h226q40 0 60 24t60 24h60"/>
+  <path class="pier" d="M120 248v54M240 248v54M660 262v44"/>
+  <text x="26" y="230">Harbour Street</text>
+  <text x="712" y="106">Hill Park</text>
+  <text class="sea" x="250" y="354">Inner harbour</text>
+  <g class="pin">
+    <path d="M330 190q-17-20-17-34a17 17 0 1 1 34 0q0 14-17 34Z"/><text x="330" y="161">1</text>
+    <path d="M482 107q-17-20-17-34a17 17 0 1 1 34 0q0 14-17 34Z"/><text x="482" y="78">2</text>
+    <path d="M778 234q-17-20-17-34a17 17 0 1 1 34 0q0 14-17 34Z"/><text x="778" y="205">3</text>
+  </g>
+</svg>

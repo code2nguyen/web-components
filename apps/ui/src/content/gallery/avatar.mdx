@@ -1,265 +1,225 @@
+---
+title: 'Avatar gallery'
+description: 'People beside their messages, who is online, a group with a count, new messages, places and teams, and a colour from the name.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
-import AvatarExamplesRuntime from '../../components/AvatarExamplesRuntime.astro'
 
 import { Avatar, AvatarGroup } from '@c2n/components/avatar'
 
-## Presets
-
-Curated looks for `c2-avatar`. Open any card in the studio to start from it. `--c2-avatar--size` sets the box and the font follows; `--c2-avatar--box-shadow` draws rings without touching layout; the `auto-color` hue is tuned with the `__auto-color` tokens and the dot or slotted badge with `__badge`.
-
-<GalleryGrid>
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-avatar name="Elisa Jasmin" initial-count="2" client:only="lit"></c2-avatar>
+<div style="display: grid; grid-template-columns: auto 1fr; gap: 20px 12px; width: 100%; font-size: 14px; line-height: 20px">
+  <c2-avatar name="Maya Lind" src="/web-components/media/avatars/maya.jpg"></c2-avatar>
+  <div>
+    <strong>Maya Lind</strong> <small style="color: var(--c2-theme--color-on-surface-variant, #52525b)">10:24</small><br />
+    The moss cup looks best in morning light. Can we keep the window in the frame?
+  </div>
+  <c2-avatar name="Tom Becker" initial-count="2"></c2-avatar>
+  <div>
+    <strong>Tom Becker</strong> <small style="color: var(--c2-theme--color-on-surface-variant, #52525b)">10:31</small><br />
+    Yes. I moved the table closer.
+  </div>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Large soft
+```html tag=MdxCodeBlock,label=Who is online,bare=true,description=A presence dot on each photo with its meaning written at the end of the row,useWhen=People need to know who can answer now,accessibility=A colour never says it alone: write the status beside the dot
 <style>
-  .large-soft {
-    --c2-avatar--size: 48px;
-    --c2-avatar--background: light-dark(#ede9fe, #1b1539);
-    --c2-avatar--color: light-dark(#5b21b6, #9875cf);
+  .avatar-online {
+    --c2-avatar--size: 36px;
+    --c2-avatar__badge--border: 2px solid var(--c2-theme--color-surface, #ffffff);
+    --c2-avatar__badge--offset: 3px;
+  }
+  .avatar-online li {
+    height: 64px;
+  }
+  .avatar-online small {
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
 </style>
-<c2-avatar name="Elisa Jasmin" initial-count="2" class="large-soft" client:only="lit"></c2-avatar>
+<ul class="rows avatar-online">
+  <li>
+    <c2-avatar name="Lin Aoki" src="/web-components/media/avatars/lin.jpg" status="online"></c2-avatar>
+    <strong>Lin Aoki</strong> <small>Online</small>
+  </li>
+  <li>
+    <c2-avatar name="Jordan Reyes" src="/web-components/media/avatars/jordan.jpg" status="busy"></c2-avatar>
+    <strong>Jordan Reyes</strong> <small>In a call until 11:30</small>
+  </li>
+  <li>
+    <c2-avatar name="Maya Lind" src="/web-components/media/avatars/maya.jpg" status="away"></c2-avatar>
+    <strong>Maya Lind</strong> <small>Away</small>
+  </li>
+  <li>
+    <c2-avatar auto-color name="Lea Fontaine" initial-count="2" status="offline"></c2-avatar>
+    <strong>Lea Fontaine</strong> <small>Last seen 17:20</small>
+  </li>
+</ul>
 ```
 
-```html tag=MdxCodeBlock,label=Squircle
+</GalleryGrid>
+
+<GalleryGrid columns="3">
+
+```html tag=MdxCodeBlock,label=Group,description=Seven people of whom five are shown and the rest are counted,useWhen=Many people share a meeting or a project and the space is small,accessibility=Name the group with aria-label
 <style>
-  .squircle {
+  .avatar-shoot {
+    display: grid;
+    gap: 16px;
+    width: 100%;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .avatar-shoot small {
+    display: block;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .avatar-shoot c2-avatar-group {
     --c2-avatar--size: 40px;
-    --c2-avatar--border-top-left-radius: 10px;
-    --c2-avatar--border-top-right-radius: 10px;
-    --c2-avatar--border-bottom-left-radius: 10px;
-    --c2-avatar--border-bottom-right-radius: 10px;
-    --c2-avatar--background: #0f766e;
+    --c2-avatar-group--overlap: 8px;
+    --c2-avatar-group__avatar--box-shadow: 0 0 0 2px var(--c2-theme--color-surface, #ffffff);
+    --c2-avatar-group__overflow--size: 44px;
+    --c2-avatar-group__overflow--background: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-avatar-group__overflow--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-avatar-group__overflow--border: 2px solid var(--c2-theme--color-surface, #ffffff);
   }
 </style>
-<c2-avatar name="Elisa Jasmin" initial-count="2" class="squircle" client:only="lit"></c2-avatar>
+<div class="avatar-shoot">
+  <div><strong>Autumn photo shoot</strong> <small>Friday, 10:00 to 12:00</small></div>
+  <c2-avatar-group max-visible="5" aria-label="Seven people at the photo shoot" client:only="lit">
+    <c2-avatar name="Maya Lind" src="/web-components/media/avatars/maya.jpg"></c2-avatar>
+    <c2-avatar name="Jordan Reyes" src="/web-components/media/avatars/jordan.jpg"></c2-avatar>
+    <c2-avatar name="Lin Aoki" src="/web-components/media/avatars/lin.jpg"></c2-avatar>
+    <c2-avatar auto-color name="Tom Becker"></c2-avatar>
+    <c2-avatar auto-color name="Lea Fontaine"></c2-avatar>
+    <c2-avatar auto-color name="Noor Haddad"></c2-avatar>
+    <c2-avatar auto-color name="Elif Demir"></c2-avatar>
+  </c2-avatar-group>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Outlined
+```html tag=MdxCodeBlock,label=New messages,description=The number of unread messages in the badge slot,useWhen=A row of people opens their conversations
 <style>
-  .outlined {
-    --c2-avatar--size: 40px;
-    --c2-avatar--background: transparent;
-    --c2-avatar--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-avatar--border-top: 2px solid var(--c2-theme--color-inverse-surface, #18181b);
-    --c2-avatar--border-right: 2px solid var(--c2-theme--color-inverse-surface, #18181b);
-    --c2-avatar--border-bottom: 2px solid var(--c2-theme--color-inverse-surface, #18181b);
-    --c2-avatar--border-left: 2px solid var(--c2-theme--color-inverse-surface, #18181b);
+  .avatar-unread {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-avatar--size: 56px;
+    --c2-avatar__badge--offset: 2px;
+    --c2-avatar__badge--border: 2px solid var(--c2-theme--color-surface, #ffffff);
+  }
+  .avatar-unread > div {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+  }
+  .avatar-unread .count {
+    display: grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--c2-theme--color-primary, #0265dc);
+    color: var(--c2-theme--color-on-primary, #ffffff);
   }
 </style>
-<c2-avatar name="Elisa Jasmin" initial-count="2" class="outlined" client:only="lit"></c2-avatar>
+<div class="avatar-unread">
+  <div>
+    <c2-avatar name="Jordan Reyes" src="/web-components/media/avatars/jordan.jpg"><span slot="badge" class="count" role="img" aria-label="3 new messages">3</span></c2-avatar>
+    Jordan
+  </div>
+  <div>
+    <c2-avatar name="Lin Aoki" src="/web-components/media/avatars/lin.jpg"><span slot="badge" class="count" role="img" aria-label="1 new message">1</span></c2-avatar>
+    Lin
+  </div>
+  <div>
+    <c2-avatar name="Maya Lind" src="/web-components/media/avatars/maya.jpg"></c2-avatar>
+    Maya
+  </div>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Gradient
+```html tag=MdxCodeBlock,label=Places and teams,description=A square with round corners for what is not a person: a place and a shop and a team with an icon,useWhen=People and places stand in the same list
 <style>
-  .gradient {
-    --c2-avatar--size: 48px;
-    --c2-avatar--background: linear-gradient(135deg, #f97316, #ec4899 60%, #8b5cf6);
-    --c2-avatar--font-weight: 700;
-    --c2-avatar--box-shadow: 0 6px 16px rgba(236, 72, 153, 0.35);
-  }
-</style>
-<c2-avatar name="Elisa Jasmin" initial-count="2" class="gradient" client:only="lit"></c2-avatar>
-```
-
-```html tag=MdxCodeBlock,label=Ring
-<style>
-  .ring {
-    --c2-avatar--size: 44px;
-    --c2-avatar--background: #2563eb;
-    --c2-avatar--box-shadow: 0 0 0 2px var(--c2-theme--color-surface, #ffffff), 0 0 0 4px #2563eb;
-  }
-</style>
-<c2-avatar name="Elisa Jasmin" initial-count="2" class="ring" client:only="lit"></c2-avatar>
-```
-
-```html tag=MdxCodeBlock,label=Photo
-<style>
-  .photo {
+  .avatar-places {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
     --c2-avatar--size: 56px;
     --c2-avatar--border-top-left-radius: 14px;
     --c2-avatar--border-top-right-radius: 14px;
     --c2-avatar--border-bottom-left-radius: 14px;
     --c2-avatar--border-bottom-right-radius: 14px;
-    --c2-avatar--box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-  }
-</style>
-<c2-avatar name="Elisa Jasmin" src="/web-components/chat.avif" class="photo" client:only="lit"></c2-avatar>
-```
-
-```html tag=MdxCodeBlock,label=Online
-<style>
-  .online {
-    --c2-avatar--size: 44px;
-    --c2-avatar__badge--size: 12px;
-    --c2-avatar__badge--border: 2px solid var(--c2-theme--color-surface, #ffffff);
-  }
-</style>
-<c2-avatar name="Elisa Jasmin" initial-count="2" class="online" status="online" client:only="lit"></c2-avatar>
-```
-
-```html tag=MdxCodeBlock,label=Count badge
-<style>
-  .count-badge {
-    --c2-avatar--size: 44px;
-    --c2-avatar--background: var(--c2-theme--color-inverse-surface, #18181b);
-    --c2-avatar--color: var(--c2-theme--color-on-inverse-surface, #ffffff);
-    --c2-avatar__badge--offset: 2px;
-  }
-  .count-badge .count {
-    background: #dc2626;
-    color: var(--c2-theme--color-on-fill, #ffffff);
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 1;
-    padding: 2px 5px;
-  }
-</style>
-<c2-avatar name="Elisa Jasmin" initial-count="2" class="count-badge" client:only="lit"><span slot="badge" class="count">3</span></c2-avatar>
-```
-
-```html tag=MdxCodeBlock,label=Auto color
-<style>
-  .auto {
-    --c2-avatar--size: 36px;
-    --c2-avatar__auto-color--saturation: 65%;
-    --c2-avatar__auto-color--lightness: 28%;
-  }
-  .auto-row {
-    display: flex;
-    gap: 8px;
-  }
-</style>
-<div class="auto-row">
-  <c2-avatar auto-color name="Ada Lovelace" initial-count="2" class="auto" client:only="lit"></c2-avatar>
-  <c2-avatar auto-color name="Grace Hopper" initial-count="2" class="auto" client:only="lit"></c2-avatar>
-  <c2-avatar auto-color name="Alan Turing" initial-count="2" class="auto" client:only="lit"></c2-avatar>
-  <c2-avatar auto-color name="Katherine Johnson" initial-count="2" class="auto" client:only="lit"></c2-avatar>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Pastel auto color
-<style>
-  .pastel {
-    --c2-avatar--size: 36px;
-    --c2-avatar--color: #18181b;
-    --c2-avatar__auto-color--saturation: 70%;
-    --c2-avatar__auto-color--lightness: 85%;
-  }
-  .pastel-row {
-    display: flex;
-    gap: 8px;
-  }
-</style>
-<div class="pastel-row">
-  <c2-avatar auto-color name="Ada Lovelace" initial-count="2" class="pastel" client:only="lit"></c2-avatar>
-  <c2-avatar auto-color name="Grace Hopper" initial-count="2" class="pastel" client:only="lit"></c2-avatar>
-  <c2-avatar auto-color name="Alan Turing" initial-count="2" class="pastel" client:only="lit"></c2-avatar>
-  <c2-avatar auto-color name="Katherine Johnson" initial-count="2" class="pastel" client:only="lit"></c2-avatar>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Responsive group
-<style>
-  .responsive-group {
-    --c2-avatar-group--max-width: 152px;
-    --c2-avatar-group--overlap: 12px;
-  }
-  .responsive-group c2-avatar {
-    --c2-avatar--size: 36px;
-  }
-</style>
-<c2-avatar-group class="responsive-group" aria-label="Project contributors" client:only="lit">
-  <c2-avatar auto-color name="Ada Lovelace" initial-count="2"></c2-avatar>
-  <c2-avatar auto-color name="Grace Hopper" initial-count="2"></c2-avatar>
-  <c2-avatar auto-color name="Alan Turing" initial-count="2"></c2-avatar>
-  <c2-avatar auto-color name="Katherine Johnson" initial-count="2"></c2-avatar>
-  <c2-avatar auto-color name="Margaret Hamilton" initial-count="2"></c2-avatar>
-  <c2-avatar auto-color name="Radia Perlman" initial-count="2"></c2-avatar>
-</c2-avatar-group>
-```
-
-```html tag=MdxCodeBlock,label=Total count
-<style>
-  .total-group {
-    --c2-avatar-group--max-width: 132px;
-    --c2-avatar-group--overlap: 8px;
-    --c2-avatar-group__overflow--background: var(--c2-theme--color-inverse-surface, #18181b);
-  }
-  .total-group c2-avatar {
-    --c2-avatar--size: 32px;
-  }
-</style>
-<c2-avatar-group class="total-group" count-mode="total" max-visible="3" aria-label="Design team" client:only="lit">
-  <c2-avatar auto-color name="Dieter Rams" initial-count="2"></c2-avatar>
-  <c2-avatar auto-color name="Susan Kare" initial-count="2"></c2-avatar>
-  <c2-avatar auto-color name="Paula Scher" initial-count="2"></c2-avatar>
-  <c2-avatar auto-color name="Don Norman" initial-count="2"></c2-avatar>
-  <c2-avatar auto-color name="Irene Au" initial-count="2"></c2-avatar>
-</c2-avatar-group>
-```
-
-```html tag=MdxCodeBlock,label=Icon
-<style>
-  .icon {
-    --c2-avatar--size: 44px;
     --c2-avatar--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-avatar--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 74%, var(--c2-theme--color-surface, #ffffff));
+    --c2-avatar--color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .avatar-places > div {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
   }
 </style>
-<c2-avatar name="Team" class="icon" client:only="lit">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-</c2-avatar>
-```
-
-</GalleryGrid>
-
-For a photo that people change themselves, see the [editable avatar gallery](../../editable-avatar/gallery/).
-
-## Language
-
-<AvatarExamplesRuntime />
-
-The names a screen reader hears (the group, its `+N` indicator and each status dot) are message tokens: an app translates them once with `addTranslations`, and each avatar speaks the language of its nearest `lang`.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=En français,description=The group and its status dots named in the language of the page,useWhen=The application is translated
-<div lang="fr">
-  <c2-avatar-group client:only="lit" max-visible="3">
-    <c2-avatar auto-color name="Camille Durand" initial-count="2" status="online"></c2-avatar>
-    <c2-avatar auto-color name="Lucas Martin" initial-count="2" status="busy"></c2-avatar>
-    <c2-avatar auto-color name="Chloé Bernard" initial-count="2" status="away"></c2-avatar>
-    <c2-avatar auto-color name="Hugo Petit" initial-count="2"></c2-avatar>
-    <c2-avatar auto-color name="Léa Moreau" initial-count="2"></c2-avatar>
-  </c2-avatar-group>
+<div class="avatar-places">
+  <div>
+    <c2-avatar name="Quay House" src="/web-components/images/compare-after.svg"></c2-avatar>
+    Quay House
+  </div>
+  <div>
+    <c2-avatar name="Acme" src="/web-components/images/cup-clay.svg"></c2-avatar>
+    Acme
+  </div>
+  <div>
+    <c2-avatar name="Packing">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z M3 8l9 5 9-5 M12 13v8"></path></svg>
+    </c2-avatar>
+    Packing
+  </div>
 </div>
 ```
 
 </GalleryGrid>
 
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
+<GalleryGrid columns="1">
 
-addTranslations({
-  fr: {
-    avatar: {
-      group: "Groupe d'avatars",
-      hidden: {
-        one: '{0} autre avatar',
-        other: '{0} autres avatars',
-      },
-      total: '{0} avatars au total',
-      online: 'En ligne',
-      away: 'Absent',
-      busy: 'Occupé',
-      offline: 'Hors ligne',
-    },
-  },
-})
+```html tag=MdxCodeBlock,label=Colour from the name,description=Pale colours that stay the same for the same name,useWhen=Most people have no photo and still have to be told apart
+<style>
+  .avatar-colours {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+    gap: 20px 0;
+    width: min(880px, 100%);
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-avatar--size: 48px;
+    --c2-avatar--color: #18181b;
+    --c2-avatar__auto-color--saturation: 62%;
+    --c2-avatar__auto-color--lightness: 84%;
+  }
+  .avatar-colours > div {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+  }
+</style>
+<div class="avatar-colours">
+  <div><c2-avatar auto-color name="Mira Olsen" initial-count="2"></c2-avatar> Mira</div>
+  <div><c2-avatar auto-color name="Jonas Reyes" initial-count="2"></c2-avatar> Jonas</div>
+  <div><c2-avatar auto-color name="Amara Lind" initial-count="2"></c2-avatar> Amara</div>
+  <div><c2-avatar auto-color name="Noor Haddad" initial-count="2"></c2-avatar> Noor</div>
+  <div><c2-avatar auto-color name="Elif Demir" initial-count="2"></c2-avatar> Elif</div>
+  <div><c2-avatar auto-color name="Tomas Berg" initial-count="2"></c2-avatar> Tomas</div>
+  <div><c2-avatar auto-color name="Lea Fontaine" initial-count="2"></c2-avatar> Lea</div>
+  <div><c2-avatar auto-color name="Ines Costa" initial-count="2"></c2-avatar> Ines</div>
+</div>
 ```
+
+</GalleryGrid>
