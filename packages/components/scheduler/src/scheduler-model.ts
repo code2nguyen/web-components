@@ -43,6 +43,11 @@ export function startOfDay(minutes: number): number {
   return Math.floor(minutes / MINUTES_PER_DAY) * MINUTES_PER_DAY
 }
 
+/** Whether a range covers whole days, midnight to midnight: a vacation, not a meeting. */
+export function isWholeDays(start: number, end: number): boolean {
+  return start === startOfDay(start) && end === startOfDay(end)
+}
+
 /** Weekday of the day holding `minutes`, as `Date#getDay` numbers it (Sunday is 0). */
 export function weekdayOf(minutes: number): number {
   return new Date(minutes * 60_000).getUTCDay()

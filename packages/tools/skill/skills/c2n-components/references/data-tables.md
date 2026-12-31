@@ -11,7 +11,7 @@ A list of records to scan, sort, filter, select and act on: orders, users, invoi
 | Rows nested to any depth                   | `c2-tree-table`                                                                                                            |
 | Totals by row and column fields            | `c2-pivot-table`                                                                                                           |
 | Cells the user edits like a sheet          | `c2-table` with `editable` and an `editor` per column; `c2-spreadsheet` for formulas                                       |
-| Paging                                     | `c2-pagination` in the table's `footer` slot                                                                               |
+| Paging                                     | `c2-table-pagination` in the table's `footer` slot                                                                         |
 | Search and filters above the table         | `c2-search-field`, `c2-filter-builder` (sentence chips), `c2-query-input` (`key:value` text), `c2-facet-list` in a sidebar |
 | Columns, grouping and order the user picks | `c2-view-options`                                                                                                          |
 | Bulk actions on the selection              | `c2-action-bar`                                                                                                            |

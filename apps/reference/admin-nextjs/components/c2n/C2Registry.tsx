@@ -34,6 +34,7 @@ export function registerC2Elements(): Promise<unknown> {
     import('@c2n/components/otp-input'),
     import('@c2n/components/page-header'),
     import('@c2n/components/password-field'),
+    import('@c2n/components/password-field/new-password-field'),
     import('@c2n/components/relative-time'),
     import('@c2n/components/search-field'),
     import('@c2n/components/select'),

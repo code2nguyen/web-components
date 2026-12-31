@@ -6,7 +6,7 @@ import { Button } from '@c2n/components/button'
 
 ## Gallery
 
-Two dashboard-sized examples show the packing, not just isolated tiles. The first keeps the masonry elements at their defaults and styles only application-owned card content. The second themes the grid, tile surfaces, edit controls, and destination preview through public CSS variables. Narrow either example to see the same cards stack in order.
+Dashboard-sized examples show the packing, not just isolated tiles. They keep the masonry elements at their defaults and style only application-owned card content. Narrow either example to see the same cards stack in order. Tiles that people move and resize are on the [editable masonry](../../editable-masonry/gallery/).
 
 <GalleryGrid columns="1">
 
@@ -126,7 +126,7 @@ Two dashboard-sized examples show the packing, not just isolated tiles. The firs
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Custom icons and slotted content
+```html tag=MdxCodeBlock,label=Slotted actions
 <style>
   .masonry-default {
     display: block;
@@ -223,7 +223,6 @@ Two dashboard-sized examples show the packing, not just isolated tiles. The firs
 <c2-masonry client:only="lit" class="masonry-default">
   <c2-masonry-item item-id="throughput" label="Throughput" rows="12" cols="3" cols-sm="4" cols-md="5" cols-lg="6">
     <div class="masonry-default-tile"><h3>Orders processed</h3><strong>18,642</strong><p><span class="positive">↑ 8.2%</span> from last week</p><svg class="sparkline" viewBox="0 0 240 50" preserveAspectRatio="none" aria-hidden="true"><path d="M2 42 27 35 53 39 79 27 104 31 130 18 156 23 183 12 208 16 238 5" /></svg></div>
-    <svg slot="move-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
     <c2-button slot="actions">Pin</c2-button>
   </c2-masonry-item>
   <c2-masonry-item item-id="queue" label="Queue" rows="12" cols="2" cols-sm="2" cols-md="2" cols-lg="3">

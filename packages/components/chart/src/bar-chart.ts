@@ -2,14 +2,34 @@ import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import type uPlot from 'uplot'
-import type { Options } from 'uplot'
+import type { Options, PaddingSide } from 'uplot'
 import { UplotChartBase, type UplotSeriesStyle } from './uplot-chart-base.js'
-import { bandStep, barPaths, layout, stackExtents, stackRange, stackedBarPaths, type BarStack } from './engines/uplot-paths.js'
+import {
+  bandStep,
+  barPaths,
+  drawCasing,
+  isOverlay,
+  layout,
+  onlyX,
+  overlayExtent,
+  stackExtents,
+  stackRange,
+  stackedBarPaths,
+  withAlpha,
+  type BarStack,
+} from './engines/uplot-paths.js'
+import { lineStyle } from './line-style.js'
 import { createUplotAdapter } from './engines/uplot-adapter.js'
 import { loadedUplot } from './engines/uplot-loader.js'
+import { ticks } from './engines/native/ticks.js'
 import type { ChartEventMap } from './chart-base.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
-import type { ChartSeriesConfig } from './chart-types.js'
+import { barBands, type BarBands, type NamedBands } from './bar-bands.js'
+import type { NamedBars } from './bar-names.js'
+import { placedAdapter } from './bar-places.js'
+import { BarFrameBuilder } from './bar-data.js'
+import { columnValue, type NormalizeContext } from './chart-data.js'
+import type { ChartFrame, ChartPointEventDetail, ChartSeriesConfig, ChartTooltipContext } from './chart-types.js'
 import { readableOn } from './chart-contrast.js'
 import './chart-series.js'
 import type { ChartKindMessage } from './messages.js'
@@ -19,22 +39,44 @@ export type { BarStack } from './engines/uplot-paths.js'
 /** Which way the bars run: up from a bottom baseline, or rightwards from a left one. */
 export type BarOrientation = 'vertical' | 'horizontal'
 
-/** Formats one bar's value label. `value` is the series' own value, never the stacked total. */
+/**
+ * Formats one bar's value label. `value` is the series' own value, never the stacked total, and `index` the row that holds it:
+ * for a bar of several rows, their sum and the first of them.
+ */
 export type BarLabelFormatter = (value: number, series: ChartSeriesConfig, index: number) => string
+
+/** The decimals a number has, but for float noise, or `undefined` when there are more than `most`. */
+function decimalsOf(value: number, most: number): number | undefined {
+  for (let digits = 0; digits <= most; digits += 1) {
+    const whole = Math.abs(value) * 10 ** digits
+    if (Math.abs(whole - Math.round(whole)) <= whole * 2 ** -48) return digits
+  }
+  return undefined
+}
 
 export interface BarChart {
   addEventListener: TypedAddEventListener<BarChart, ChartEventMap>
   removeEventListener: TypedRemoveEventListener<BarChart, ChartEventMap>
 }
 
+/** How near a line's point the pointer takes the line rather than the bar under it, in CSS pixels. */
+const LINE_REACH = 10
+
+/** Whether a series is a line or an area over the bars. */
+const drawnOver = (series: ChartSeriesConfig): boolean => series.type === 'line' || series.type === 'area'
+
 /** Space between a bar's value end and its outside label, and the inside label's margin, in CSS pixels. */
 const LABEL_OFFSET = 4
+
+/** The room the engines leave at the right of a plot by themselves. */
+const ENGINE_PADDING = 25
 
 /**
  * A bar chart drawn by uPlot's bars path builder, for categorical or time-bucketed values. Several series are
  * drawn side by side within each band, or stacked into one bar with `stack`. `orientation="horizontal"` lays the
  * categories down the left edge, which suits long category names and rankings, and `value-labels` prints each
- * bar's value on the chart.
+ * bar's value on the chart. Several values of a series at one x are added up into one bar, or into one for each name when they
+ * have several in `label-field`.
  *
  * ```html
  * <c2-bar-chart label-field="team" legend="bottom" data='[{ "team": "Core", "shipped": 18 }]'>
@@ -42,17 +84,25 @@ const LABEL_OFFSET = 4
  * </c2-bar-chart>
  * ```
  *
+ * A series of `type="line"` or `type="area"` is drawn over the bars, which makes a combo chart: a target, last year's
+ * figures, or with `axis="right"` a rate or a running total on a scale of its own. Series are painted in their order, so
+ * list the lines after the bars. They take no place in a group or a stack, and `value-labels` leaves them out.
+ *
  * @tag c2-bar-chart
  *
  * @slotcomponent c2-chart-series
  * @accepts default c2-chart-series closed
  *
  * @cssproperty {number} [--c2-chart__bar--border-radius=0] - Roundedness of a bar's value end, from 0 (square) to 0.5 (fully rounded).
+ * @cssproperty {pixel} [--c2-chart__line--width=2px] - Stroke width of a series of `type="line"` or `type="area"`.
+ * @cssproperty {pixel} [--c2-chart__point--radius=2.5px] - Radius of the point markers of such a series.
+ * @cssproperty {opacity} [--c2-chart__area--opacity=0.15] - Opacity of the fill under a series of `type="area"`.
  */
 @customElement('c2-bar-chart')
 export class BarChart extends UplotChartBase {
   protected override get chartKind(): ChartKindMessage {
-    return 'barChart'
+    const series = this.resolvedSeries
+    return series.some(drawnOver) && !series.every(drawnOver) ? 'comboChart' : 'barChart'
   }
 
   /** Share of each band a bar group occupies, from 0 to 1. */
@@ -82,13 +132,253 @@ export class BarChart extends UplotChartBase {
   /** Formats the value labels. Defaults to the series' own `format`, then the chart's number format. Property only. */
   @property({ attribute: false }) formatLabel?: BarLabelFormatter
 
-  protected override createAdapter(): Promise<ChartAdapter> {
-    return createUplotAdapter(
+  /** A single band stays where it is, so a drag over it is not a zoom to tell of. */
+  protected override get zooms(): boolean {
+    const { frame } = this
+    if (!super.zooms || !frame) return super.zooms
+    if (this.#named) return this.#named.rows.length > 1
+    for (let index = 1; index < frame.length; index += 1) if (frame.x[index] !== frame.x[0]) return true
+    return false
+  }
+
+  protected override frameBuilder = new BarFrameBuilder()
+
+  protected override normalizeContext(): NormalizeContext {
+    return { ...super.normalizeContext(), bandStep: this.xType === 'time' ? 86_400_000 : 1 }
+  }
+
+  /** Which series are lines, "001": one can become a line, or a bar again, over the same rows. Read once per draw, not per bar. */
+  #lines = ''
+
+  protected override buildContext(): ChartBuildContext {
+    const context = super.buildContext()
+    this.#lines = context.series.map((series) => (drawnOver(series) ? 1 : 0)).join('')
+    return context
+  }
+
+  #banded?: { rows: unknown[]; lines: string; bands?: BarBands }
+
+  /** The bands of the rows on show, when they are not one row each, in order. */
+  #bandsOf(frame: ChartFrame): BarBands | undefined {
+    // The same array until the rows change.
+    const rows = this.frameBuilder.uplotView(frame)
+    const lines = this.#lines
+    if (this.#banded?.rows !== rows || this.#banded.lines !== lines) {
+      const bands = barBands(frame, (index) => lines[index] === '1', this.#names?.has(frame), this.#names?.bands)
+      // Until its names are there, the chart draws the rows as they are: a sum of several would be under one of them.
+      this.#banded = { rows, lines, bands: bands === 'names' ? undefined : bands }
+      if (!this.#names && frame !== this.#unnamed && (frame.unplaced || bands === 'names')) this.#loadNames()
+      const { named, view = [] } = this.#banded.bands ?? {}
+      if (named) this.#names?.place(frame, view, named)
+    }
+    return this.#banded.bands
+  }
+
+  #names?: NamedBars
+  #loading?: Promise<void>
+  /** The rows whose names could not be loaded. Others ask again, and the points that come to these do not. */
+  #unnamed?: ChartFrame
+
+  /** Loads what names bars that are at no date, and gives each name of a date its bars, for the first rows that need it. */
+  #loadNames(): void {
+    this.#loading ??= import('./bar-names.js')
+      .then(({ NamedBars }) => {
+        this.#names = new NamedBars(this, {
+          number: (x) => this.#writeNumber(x),
+          unplacedAt: (x) => this.#unplacedAt(x) ?? '',
+          thinned: (at, need, position) => this.#thinned(at, need, position),
+        })
+        this.#banded = this.#unplaced = undefined
+        // The bar under the pointer may be another one now.
+        if (this.#hovered) this.handleEngineHover(null)
+        this.themeRevision += 1
+      })
+      .catch((error: unknown) => {
+        this.#loading = undefined
+        this.#unnamed = this.frame
+        this.dispatchEvent(new CustomEvent('chart-error', { detail: { error } }))
+      })
+  }
+
+  /** The bands when each name of a date has its own bars. */
+  get #named(): NamedBands | undefined {
+    return this.#names && this.frame?.labels ? this.#bandsOf(this.frame)?.named : undefined
+  }
+
+  /** Where a date has several names, its x is named by the date. */
+  protected override labelsByX(): Map<number, string> | undefined {
+    const named = this.#named
+    return named && this.frame ? this.#names?.labels(this.frame, named) : super.labelsByX()
+  }
+
+  protected override projectData(frame: ChartFrame): unknown {
+    return this.#bandsOf(frame)?.view ?? super.projectData(frame)
+  }
+
+  protected override rowOf(seriesIndex: number, index: number): number {
+    return (this.frame && this.#bandsOf(this.frame)?.rowOf(seriesIndex, index)) ?? index
+  }
+
+  /** The value of a bar: that of its row, or the sum of several. */
+  #valueAt(seriesIndex: number, index: number): number | null {
+    const { frame } = this
+    const column = frame?.columns[seriesIndex]
+    if (!frame || !column) return null
+    const bands = this.#bandsOf(frame)
+    return bands ? (bands.view[seriesIndex + 1]?.[index] ?? null) : columnValue(column, index)
+  }
+
+  protected override tooltipContextAt(detail: { index: number; seriesIndex: number; px: number; py: number }): ChartTooltipContext {
+    const context = super.tooltipContextAt(detail)
+    for (const entry of context.entries) {
+      const value = this.#valueAt(entry.seriesIndex, detail.index)
+      if (value === null || value === entry.value) continue
+      entry.value = value
+      entry.formatted = entry.series.format?.(value) ?? this.formatValue(value)
+    }
+    return context
+  }
+
+  protected override pointAt(index: number, seriesIndex: number): ChartPointEventDetail | undefined {
+    const point = super.pointAt(index, seriesIndex)
+    if (!point) return undefined
+    const named = this.#named
+    return { ...point, y: this.#valueAt(seriesIndex, index), label: named ? this.#names?.nameOf(named, index) : point.label }
+  }
+
+  #hovered?: { detail: { index: number; seriesIndex: number; px: number; py: number }; x: number; name?: string; rows: unknown[] }
+
+  protected override handleEngineHover(detail: { index: number; seriesIndex: number; px: number; py: number } | null): void {
+    const { frame } = this
+    const before = this.#hovered?.rows
+    const rows = frame && this.frameBuilder.uplotView(frame)
+    this.#hovered =
+      detail && frame && rows
+        ? { detail, x: Number(frame.x[this.rowOf(detail.seriesIndex, detail.index)]), name: this.#named?.names[detail.index], rows }
+        : undefined
+    // A point that comes may add to the bar under the pointer, whose row stays the same: the tooltip is written again.
+    if (detail && rows !== before) this.hoverContext = null
+    super.handleEngineHover(detail)
+  }
+
+  override appendPoint(x: number, values: readonly (number | null)[]): void {
+    this.frameBuilder.dated = this.xType === 'time'
+    super.appendPoint(x, values)
+    const { frame } = this
+    const hovered = this.#hovered
+    if (!frame || hovered?.x !== x) return
+    // An engine tells of the pointer again when its scales change only, and in a zoom they may not.
+    const { xs = Array.from(frame.x).slice(0, frame.length) } = this.#bandsOf(frame) ?? {}
+    const names = this.#named?.names
+    const under = (index: number) => xs[index] === x && names?.[index] === hovered.name
+    const index = under(hovered.detail.index) ? hovered.detail.index : xs.findIndex((_, at) => under(at))
+    if (index >= 0) this.handleEngineHover({ ...hovered.detail, index })
+  }
+
+  /** A band's name may be on any of its rows. */
+  protected override labelOf(row: number): string | undefined {
+    const { frame } = this
+    if (!frame) return undefined
+    const named = this.#named
+    if (named) return this.#names?.fullNameOf(named, named.bandOf[row])
+    const x = Number(frame.x[row])
+    return this.#unplacedAt(x) ?? super.labelOf(row) ?? (frame.labels && this.#bandsOf(frame) ? this.labelsByX()?.get(x) : undefined)
+  }
+
+  #unplaced?: { frame: ChartFrame; revision: number; names: Map<number, string>; span: number }
+
+  /**
+   * What the rows without a date or a number hold instead of it, by the place they stand on, and the span of the others. One
+   * with a label has its name.
+   */
+  get #unplacedRows(): { names: Map<number, string>; span: number } | undefined {
+    const { frame } = this
+    if (!frame?.unplaced) return undefined
+    if (this.#unplaced?.frame !== frame || this.#unplaced.revision !== frame.revision) {
+      const names = new Map<number, string>()
+      const labels = this.labelsByX()
+      // An entry per such row, and none for the others.
+      frame.unplaced.forEach((held, row) => {
+        const x = Number(frame.x[row])
+        if (!labels?.get(x)) names.set(x, held)
+      })
+      let [first, last] = [Infinity, -Infinity]
+      for (let row = 0; row < frame.length; row += 1) {
+        if (frame.unplaced[row] !== undefined) continue
+        first = Math.min(first, Number(frame.x[row]))
+        last = Math.max(last, Number(frame.x[row]))
+      }
+      this.#unplaced = { frame, revision: frame.revision, names, span: Math.max(0, last - first) }
+    }
+    return this.#unplaced
+  }
+
+  /** The chart's own name for a date or a number that is missing. */
+  get #missing(): string {
+    return this.chartMsg.t(this.xType === 'time' ? 'noDate' : 'notSet')
+  }
+
+  /** The name of the bars at an x that is only a place: the axis would write a date that is not in the data. */
+  #unplacedAt(x: number): string | undefined {
+    const held = this.#unplacedRows?.names.get(x)
+    return held === undefined ? undefined : held || this.#missing
+  }
+
+  protected override formatAxisX(value: number): string {
+    if (this.#named) return this.#names?.texts.get(value) ?? ''
+    const name = this.#unplacedAt(value)
+    if (name !== undefined) return this.#names?.shortened.get(value) ?? name
+    return this.xType === 'time' || this.frame?.labels ? super.formatAxisX(value) : this.#writeNumber(value)
+  }
+
+  protected override formatX(value: number): string {
+    return this.xType === 'time' ? super.formatX(value) : this.#writeNumber(value)
+  }
+
+  #numberBand?: { rows: unknown; band: number }
+
+  /** The smallest distance between two numbers of the data: a bar without one stands between two others, or past them. */
+  get #band(): number {
+    const { frame } = this
+    if (!frame) return 1
+    const rows = this.frameBuilder.uplotView(frame)
+    if (this.#numberBand?.rows !== rows) {
+      const xs: number[] = []
+      for (let row = 0; row < frame.length; row += 1) if (frame.unplaced?.[row] === undefined) xs.push(Number(frame.x[row]))
+      xs.sort((a, b) => a - b)
+      let band = Infinity
+      for (let index = 1; index < xs.length; index += 1) if (xs[index] > xs[index - 1]) band = Math.min(band, xs[index] - xs[index - 1])
+      this.#numberBand = { rows, band: Number.isFinite(band) ? band : 1 }
+    }
+    return this.#numberBand.band
+  }
+
+  /** A number of the data as it is, since 0.125 is no 0.13. One with no end of decimals has those that tell the bars apart. */
+  #writeNumber(value: number): string {
+    const apart = Math.min(15, Math.max(2, 2 - Math.floor(Math.log10(this.#band))))
+    const digits = decimalsOf(value, apart + 3) ?? apart
+    // What a subtraction leaves of a zero is not written as "-0".
+    return this.formatNumberX(Number(value.toFixed(digits)) || 0, digits)
+  }
+
+  protected override xSpan(): number {
+    const placed = this.#unplacedRows
+    if (placed) return placed.span
+    const xs = this.frame && this.#bandsOf(this.frame)?.xs
+    return xs ? xs[xs.length - 1] - xs[0] : super.xSpan()
+  }
+
+  protected override async createAdapter(): Promise<ChartAdapter> {
+    // The first draw has all of its names.
+    if (this.frame) this.#bandsOf(this.frame)
+    await this.#loading
+    const adapter = await createUplotAdapter(
       this.drawsWith,
       this.hitMode,
       (self, index) => this.#pick(self, index),
       (self, seriesIndex, index) => this.#mark(self, seriesIndex, index),
-    ) as unknown as Promise<ChartAdapter>
+    )
+    return placedAdapter(adapter as unknown as ChartAdapter, (data) => this.#names?.placesOf(data as object))
   }
 
   /** A stacked bar's segments depend on which series are shown, so a toggle has to repaint all of them. */
@@ -99,6 +389,11 @@ export class BarChart extends UplotChartBase {
 
   protected override seriesStyle(series: ChartSeriesConfig, index: number, context: ChartBuildContext): UplotSeriesStyle {
     const color = this.colorOf(series, index, context.theme)
+    if (drawnOver(series)) {
+      const style = lineStyle(this.drawsWith, series, color, context.theme, { curve: 'linear', points: series.points ?? 'auto' })
+      return { ...style, ...(series.type === 'area' ? { fill: withAlpha(color, this.areaOpacity) } : {}), overlay: true }
+    }
+    const bars = context.series.filter((item) => !drawnOver(item))
     return {
       stroke: color,
       fill: color,
@@ -106,7 +401,7 @@ export class BarChart extends UplotChartBase {
       // The builder places this series within the group, so it has to know how many there are.
       paths:
         this.stack === 'none'
-          ? barPaths(this.drawsWith, this.barWidth, this.barGap, index, context.series.length, context.theme.barRadius)
+          ? barPaths(this.drawsWith, this.barWidth, this.barGap, bars.indexOf(series), bars.length, context.theme.barRadius)
           : stackedBarPaths(this.drawsWith, this.barWidth, this.stack, context.theme.barRadius),
       // A bar already marks its value; a dot on top of it is uPlot's line default showing through.
       points: { show: false },
@@ -123,7 +418,24 @@ export class BarChart extends UplotChartBase {
     scales.x = {
       ...scales.x,
       time: false,
-      range: (_self, min, max) => [min - 0.5, max + 0.5],
+      range: (self, min, max) => {
+        const only = onlyX(self)
+        if (only !== undefined) {
+          // The engine widens a lone x, and not evenly: its band is centred, and stays there, since a zoom could only lose it.
+          // The room beside a date or a number is as wide as the engine's, for a marker near it; a named row without an x is
+          // number 0, and has no neighbours.
+          const [low, high] = loadedUplot(this.drawsWith)?.rangeNum(only, only, 0.1, true) ?? [min, max]
+          const room = only === 0 && this.frame?.labels ? 0.5 : Math.max(only - (low ?? only), (high ?? only) - only)
+          return [only - room, only + room]
+        }
+        // Half a band beside the first and the last bar: half a day for daily dates. A zoom ends about where it was drawn.
+        const xs = self.data[0] as unknown as number[]
+        const half = bandStep(self) / 2
+        const room = (end: number) => (end === xs[0] || end === xs[xs.length - 1] ? half : Math.min(0.5, half))
+        // Rows may be newest first, and only uPlot puts the ends in order.
+        const [low, high] = min <= max ? [min, max] : [max, min]
+        return [low - room(low), high + room(high)]
+      },
       // Down the left edge, first category at the top, the way a ranked list reads.
       ...(horizontal ? { ori: 1 as const, dir: -1 as const } : {}),
     }
@@ -135,38 +447,64 @@ export class BarChart extends UplotChartBase {
     // uPlot auto-ranges a scale on the raw values, which for a stack is the height of one segment, not the bar.
     // A bar's length is its value, so a value axis always reaches zero, which uPlot does only when the values come near it.
     // An explicit `y-min` or `y-max` wins, each for its own end.
-    const bounds = this.yBounds
-    const ends = (autoLow: number, autoHigh: number): [number, number] => {
+    const { yBounds, y2Bounds } = this
+    type Bounds = typeof yBounds
+    const ends = (bounds: Bounds, autoLow: number, autoHigh: number): [number, number] => {
       const low = bounds.low ?? autoLow
       const high = bounds.high ?? autoHigh
       if (low < high) return [low, high]
       // Every value is past the one bound that is set: the axis keeps its direction, and the bound.
       return bounds.low === undefined ? [high - (Math.abs(high) || 1), high] : [low, low + (Math.abs(low) || 1)]
     }
-    const fromZero = (low: number, high: number): [number, number] => {
+    const fromZero = (bounds: Bounds, low: number, high: number): [number, number] => {
       const nice = loadedUplot(this.drawsWith)?.rangeNum(low, high, 0.1, true) ?? [low, high]
-      return ends(Math.min(0, nice[0] ?? low), Math.max(0, nice[1] ?? high))
+      return ends(bounds, Math.min(0, nice[0] ?? low), Math.max(0, nice[1] ?? high))
     }
-    if (bounds.low === undefined || bounds.high === undefined) {
+    // Lines alone on an axis need no zero: it fits them, as a line chart's does. An area stands on it, like a bar.
+    const reachesZero = (right: boolean) =>
+      !context.series.some((item) => (item.axis === 'right') === right) ||
+      context.series.some((item) => (item.axis === 'right') === right && item.type !== 'line')
+    if ((yBounds.low === undefined || yBounds.high === undefined) && reachesZero(false)) {
       scales.y = {
         ...scales.y,
         range: (self, min, max) => {
           // With every series hidden, a bound alone does not make a scale.
-          if ((min === null || max === null) && (bounds.low !== undefined || bounds.high !== undefined)) return [null, null]
+          if ((min === null || max === null) && (yBounds.low !== undefined || yBounds.high !== undefined)) return [null, null]
           const [low, high] = stacked ? stackRange(self, this.stack) : [Math.min(0, min ?? 0), Math.max(0, max ?? 0)]
-          if (this.stack === 'percent') return ends(low < 0 ? -100 : 0, high > 0 || low >= 0 ? 100 : 0)
-          return fromZero(low, high)
+          // A stack is as high as its segments together; a line over it may be higher.
+          const over = stacked ? overlayExtent(self, 'y') : [0, 0]
+          if (this.stack === 'percent') return ends(yBounds, Math.min(low < 0 ? -100 : 0, over[0]), Math.max(high > 0 || low >= 0 ? 100 : 0, over[1]))
+          return fromZero(yBounds, Math.min(low, over[0]), Math.max(high, over[1]))
         },
       }
+    }
+    if ((y2Bounds.low === undefined || y2Bounds.high === undefined) && reachesZero(true)) {
       // With none of its series shown, the right axis has no range and goes with them.
       if (scales.y2)
-        scales.y2 = { ...scales.y2, range: (_self, min, max) => (min === null || max === null ? [null, null] : fromZero(Math.min(0, min), Math.max(0, max))) }
+        scales.y2 = {
+          ...scales.y2,
+          range: (_self, min, max) => (min === null || max === null ? [null, null] : fromZero(y2Bounds, Math.min(0, min), Math.max(0, max))),
+        }
     }
 
     // One tick per named band. uPlot spaces ticks by pixels and would label every other band once they are narrow;
     // only when even the labels would collide does it thin out, to every second or third band.
-    if (this.frame?.labels && axes[0]) {
-      axes[0] = { ...axes[0], splits: (self) => this.#categorySplits(self, context) }
+    // Dates and numbers stand under their bars too, and a single band has its one tick.
+    if (axes[0]) {
+      axes[0] = {
+        ...axes[0],
+        // Asked at each draw: other rows may have names where these have none.
+        splits: (self, _axis, min, max, step) => {
+          const named = this.#named
+          if (named && this.#names) return this.#names.splits(self, named, min, max, context)
+          if (this.frame?.labels) return this.#withUnplaced(self, min, max, context, () => this.#categorySplits(self, context))
+          const only = onlyX(self)
+          if (only !== undefined) return [only]
+          return this.#withUnplaced(self, min, max, context, (bars) =>
+            this.xType === 'time' ? this.#dateSplits(self, bars, min, max, step, context) : this.#numberSplits(self, bars, min, max, step, context),
+          )
+        },
+      }
     }
 
     if (horizontal) {
@@ -179,16 +517,29 @@ export class BarChart extends UplotChartBase {
       axes[1] = { ...axes[1], values: (_self: unknown, splits: number[]) => splits.map((value) => `${this.formatValue(value)}%`) }
     }
 
+    // Asked again at each layout, since rows without a date may come later.
+    const right = horizontal ? null : this.#nameRoom
+
     return {
       ...options,
       scales,
       axes,
       // An outside label sits past the tallest bar, so the plot gives up that much room on the value end.
-      ...(this.valueLabels && !stacked ? { padding: this.#labelPadding(context) } : {}),
+      padding: this.valueLabels && !stacked ? this.#labelPadding(context, right) : [null, right, null, null],
       // A bar chart's cursor belongs on the band, not between two points, and uPlot's hover points stand in the middle of the
       // band, where a group has no bar of that series.
       cursor: { ...options.cursor, x: true, y: false, points: { show: false } },
-      hooks: { ...options.hooks, draw: [...(options.hooks?.draw ?? []), (self: uPlot) => this.#drawLabels(self, context)] },
+      hooks: {
+        ...options.hooks,
+        drawSeries: [...(options.hooks?.drawSeries ?? []), (self: uPlot, index: number) => drawCasing(self, index, context.theme.surface)],
+        draw: [
+          ...(options.hooks?.draw ?? []),
+          (self: uPlot) => {
+            if (this.#named) this.#names?.draw(self, context)
+            this.#drawLabels(self, context)
+          },
+        ],
+      },
     }
   }
 
@@ -197,6 +548,24 @@ export class BarChart extends UplotChartBase {
     const horizontal = this.orientation === 'horizontal'
     const along = (horizontal ? self.cursor.top : self.cursor.left) ?? 0
     const across = (horizontal ? self.cursor.left : self.cursor.top) ?? 0
+    const xs = self.data[0] as unknown as number[]
+    const bars: number[] = []
+
+    let nearest = LINE_REACH
+    let line: number | undefined
+    for (let seriesIndex = 1; seriesIndex < self.series.length; seriesIndex += 1) {
+      if (!isOverlay(self, seriesIndex)) {
+        bars.push(seriesIndex - 1)
+        continue
+      }
+      const value = self.data[seriesIndex]?.[index]
+      if (self.series[seriesIndex].show === false || value === null || value === undefined) continue
+      const distance = Math.hypot(self.valToPos(xs[index], 'x') - along, self.valToPos(value, self.series[seriesIndex].scale ?? 'y') - across)
+      if (distance > nearest) continue
+      nearest = distance
+      line = seriesIndex - 1
+    }
+    if (line !== undefined) return line
 
     if (this.stack !== 'none') {
       const value = self.posToVal(across, 'y')
@@ -210,35 +579,39 @@ export class BarChart extends UplotChartBase {
       return undefined
     }
 
-    const count = self.series.length - 1
-    if (count < 2) return undefined
-    const xs = self.data[0] as unknown as number[]
-    const band = bandStep(xs) * this.barWidth
+    const count = bars.length
+    if (self.series.length < 3 || !count) return undefined
+    const band = bandStep(self) * this.barWidth
     const offset = self.posToVal(along, 'x') - (xs[index] - band / 2)
     if (offset < 0 || offset > band) return undefined
     const slot = Math.min(count - 1, Math.floor(offset / (band / count)))
-    return self.series[slot + 1]?.show === false ? undefined : slot
+    return self.series[bars[slot] + 1]?.show === false ? undefined : bars[slot]
   }
 
-  /** The rectangle of one bar, in scale values: its slot in a group, or its segment in a stack. */
+  /** The rectangle of one bar, in scale values: its slot in a group, or its segment in a stack. A line has its point. */
   #mark(self: uPlot, seriesIndex: number, index: number): { x: [number, number]; y: [number, number] } | undefined {
     const xs = self.data[0] as unknown as number[]
+    if (isOverlay(self, seriesIndex + 1)) {
+      const at = self.data[seriesIndex + 1][index]
+      return typeof at === 'number' ? { x: [xs[index], xs[index]], y: [at, at] } : undefined
+    }
     if (this.stack !== 'none') {
       const { y0, y1 } = stackExtents(self, this.stack)
       const start = y0[seriesIndex + 1]?.[index]
       const end = y1[seriesIndex + 1]?.[index]
       if (start === null || start === undefined || end === null || end === undefined || start === end) return undefined
-      const half = (bandStep(xs) * this.barWidth) / 2
+      const half = (bandStep(self) * this.barWidth) / 2
       return { x: [xs[index] - half, xs[index] + half], y: [start, end] }
     }
     const value = self.data[seriesIndex + 1][index]
     // A bar of nothing is not there to be touched.
     if (!value) return undefined
-    const slots = Math.max(1, self.series.length - 1)
-    const slot = (bandStep(xs) * this.barWidth) / slots
+    const bars = self.series.map((_, index) => index).filter((index) => index > 0 && !isOverlay(self, index))
+    const slots = Math.max(1, bars.length)
+    const slot = (bandStep(self) * this.barWidth) / slots
     // The gap is between the bars of a group: a series on its own fills the band.
     const width = slots > 1 ? slot * (1 - this.barGap) : slot
-    const left = xs[index] - (slot * slots) / 2 + slot * seriesIndex + (slot - width) / 2
+    const left = xs[index] - (slot * slots) / 2 + slot * bars.indexOf(seriesIndex + 1) + (slot - width) / 2
     return { x: [left, left + width], y: [0, value] }
   }
 
@@ -258,7 +631,130 @@ export class BarChart extends UplotChartBase {
       ctx.restore()
     }
     const step = band > 0 ? Math.max(1, Math.ceil(need / band)) : 1
-    return xs.filter((_, index) => index % step === 0)
+    const unplaced = this.#unplacedRows?.names
+    return xs.filter((x, index) => index % step === 0 && !unplaced?.has(x))
+  }
+
+  /** The ticks of the dates or the numbers, and those of the bars that are at none. */
+  #withUnplaced(self: uPlot, min: number, max: number, context: ChartBuildContext, ticksOf: (bars: number[]) => number[]): number[] {
+    // Each x once and in order, whatever the order of the rows.
+    const bars = [...new Set(self.data[0] as unknown as number[])].filter((x) => x >= min && x <= max).sort((a, b) => a - b)
+    const names = this.#unplacedRows?.names
+    if (!names) return ticksOf(bars)
+    // Without what makes room for them, they are written all the same.
+    return (
+      this.#names?.unplaced(self, bars, names, context, ticksOf) ?? [...new Set([...ticksOf(bars), ...bars.filter((x) => names.has(x))])].sort((a, b) => a - b)
+    )
+  }
+
+  /**
+   * A date under its own bar: uPlot's round steps are of milliseconds, so its ticks stand between the bars. Bars that would
+   * write the same text, as the hours of a day do, share the tick of the first, and what does not fit is thinned out. Between
+   * the bars only when a zoom shows the middle of none.
+   */
+  #dateSplits(self: uPlot, bars: number[], min: number, max: number, step: number, context: ChartBuildContext): number[] {
+    const written = this.#barTexts(bars)
+    const texts: string[] = []
+    const dates = (bars.length ? bars : ticks(min, max, step)).filter((x) => {
+      const text = written.get(x) ?? this.formatAxisX(x)
+      return text !== texts[texts.length - 1] && texts.push(text)
+    })
+    let need = context.theme.axisFontSize * 1.6
+    if (this.orientation !== 'horizontal') {
+      const ctx = self.ctx
+      ctx.save()
+      ctx.font = this.#font(context, context.theme.axisFontSize)
+      // Dates in one format are about as wide as each other: a few of them tell, however many there are.
+      const every = Math.max(1, Math.floor(texts.length / 8))
+      need = Math.max(0, ...texts.filter((_, index) => index % every === 0).map((text) => ctx.measureText(text).width)) / devicePixelRatio + 8
+      ctx.restore()
+    }
+    const position = (x: number) => self.valToPos(x, 'x')
+    const gaps = dates.slice(1).map((x, index) => Math.abs(position(x) - position(dates[index])))
+    // The first day of hours, or month of weeks, may be only its end: its name makes way for the next, which has more bars.
+    if (dates.length < bars.length && gaps[0] < need && gaps[0] * 1.3 < (gaps[1] ?? Infinity)) {
+      dates.shift()
+      gaps.shift()
+    }
+    return this.#thinned(dates, need, position)
+  }
+
+  /** The ticks that have room for `need` pixels, at a constant step where they are at about one distance. */
+  #thinned(at: number[], need: number, position: (x: number) => number): number[] {
+    let narrowest = Infinity
+    let widest = 0
+    for (let index = 1; index < at.length; index += 1) {
+      const gap = Math.abs(position(at[index]) - position(at[index - 1]))
+      narrowest = Math.min(narrowest, gap)
+      widest = Math.max(widest, gap)
+    }
+    if (narrowest >= need) return at
+    // Months are not all as long, of days or of four and five weeks.
+    if (widest <= narrowest * 1.3) {
+      const nth = Math.ceil(need / narrowest)
+      return at.filter((_, index) => index % nth === 0)
+    }
+    let last = -Infinity
+    return at.filter((x) => {
+      if (Math.abs(position(x) - last) < need) return false
+      last = position(x)
+      return true
+    })
+  }
+
+  /**
+   * A number under its own bar: the engine's round steps stand between the bars, at values that are not in the data. Without
+   * room for all, they are counted in round steps, 0, 10, 20 and not 0, 7, 14, where bars can stand at those. Between the
+   * bars only when a zoom shows the middle of none.
+   */
+  #numberSplits(self: uPlot, bars: number[], min: number, max: number, step: number, context: ChartBuildContext): number[] {
+    if (bars.length === 0) return ticks(min, max, step)
+    const position = (x: number) => self.valToPos(x, 'x')
+    let need = context.theme.axisFontSize * 1.6
+    if (this.orientation !== 'horizontal') {
+      let longest = ''
+      for (const text of this.#barTexts(bars).values()) if (text.length > longest.length) longest = text
+      self.ctx.save()
+      self.ctx.font = this.#font(context, context.theme.axisFontSize)
+      // The other numbers of that length may have wider digits.
+      need = self.ctx.measureText(longest.replace(/\d/g, '0')).width / devicePixelRatio + 8
+      self.ctx.restore()
+    }
+    const thinned = this.#thinned(bars, need, position)
+    if (thinned.length === bars.length) return bars
+
+    // A round number may miss its bar: it is a place where one could stand, when most of the places and of those have theirs.
+    const [first, last] = [bars[0], bars[bars.length - 1]]
+    const band = this.#band
+    if ((last - first) / band + 1 > bars.length * 2) return thinned
+    const placeOf = (x: number) => (x - first) / band
+    const placed = (x: number) => Math.abs(placeOf(x) - Math.round(placeOf(x))) < 0.001
+    if (!bars.every(placed)) return thinned
+    const taken = new Set(bars.map((x) => Math.round(placeOf(x))))
+    const least = (need * (last - first)) / Math.abs(position(last) - position(first))
+    const size = 10 ** Math.floor(Math.log10(least))
+    for (const times of [1, 2, 2.5, 5, 10, 20, 25]) {
+      // A step that is much wider than it has to be leaves out more than every nth bar does.
+      if (size * times < least || size * times > least * 3) continue
+      const round = ticks(first, last, size * times)
+      if (round.length > 1 && round.every(placed) && round.filter((x) => taken.has(Math.round(placeOf(x)))).length * 2 > round.length) return round
+    }
+    // Every nth place, counted from zero and not from the first bar: that one goes when points come, and all would change.
+    const nth = Math.ceil(least / band)
+    const counted = bars.filter((x) => Math.floor(x / band + 0.001) % nth === 0)
+    // Unless too many of those miss their bar.
+    return counted.length * 4 >= thinned.length * 3 ? counted : thinned
+  }
+
+  #texts?: { format: unknown; byX: Map<number, string> }
+
+  /** The text of each bar's date or number, kept from one draw to the next: a live chart of thousands of bars adds a few at a time. */
+  #barTexts(bars: number[]): Map<number, string> {
+    const format = this.xType === 'time' ? this.axisDates : `${this.#band}|${this.countsYears}|${this.intlLocale}`
+    const known = this.#texts?.format === format ? this.#texts.byX : undefined
+    const byX = new Map(bars.map((x) => [x, known?.get(x) ?? this.formatAxisX(x)]))
+    this.#texts = { format, byX }
+    return byX
   }
 
   #widest?: { frame: unknown; revision: number; font: string; width: number }
@@ -284,26 +780,38 @@ export class BarChart extends UplotChartBase {
     const widest = Math.max(...values.map((value) => context2d.measureText(String(value)).width))
     context2d.restore()
     // The font is scaled to canvas pixels, the axis size is CSS pixels.
-    return Math.ceil(widest / devicePixelRatio) + 18
+    const size = Math.ceil(widest / devicePixelRatio) + 18
+    return (this.#named && this.#names?.sizeOf(size)) ?? size
   }
 
   /** uPlot's `padding` with the value end widened for outside labels; `null` keeps uPlot's own for that side. */
-  #labelPadding(context: ChartBuildContext): Options['padding'] {
+  #labelPadding(context: ChartBuildContext, right: PaddingSide | null): Options['padding'] {
     const size = context.theme.fontSize
-    if (this.orientation !== 'horizontal') return [size + LABEL_OFFSET * 2, null, null, null]
+    if (this.orientation !== 'horizontal') return [size + LABEL_OFFSET * 2, right, null, null]
     // Text width is not known until the canvas exists, so the widest label is estimated from its length.
     const frame = this.frame
     let longest = 0
     if (frame) {
+      const bars = this.#bandsOf(frame)?.view[0].length ?? frame.length
       context.series.forEach((series, seriesIndex) => {
-        const column = frame.columns[seriesIndex]
-        for (let index = 0; index < frame.length; index += 1) {
-          const value = column?.[index]
-          if (typeof value === 'number' && Number.isFinite(value)) longest = Math.max(longest, this.#labelText(value, series, index).length)
+        if (drawnOver(series)) return
+        for (let index = 0; index < bars; index += 1) {
+          const value = this.#valueAt(seriesIndex, index)
+          if (value !== null && Number.isFinite(value)) longest = Math.max(longest, this.#labelText(value, series, this.rowOf(seriesIndex, index)).length)
         }
       })
     }
     return [null, Math.ceil(longest * size * 0.62) + LABEL_OFFSET * 2, null, null]
+  }
+
+  /** The room at the right of a vertical chart, where the chart's own name of a last bar without a date needs more than the engine leaves. */
+  readonly #nameRoom = (_self: uPlot, _side: number, [top, right, bottom]: boolean[]): number => {
+    // The engine leaves none beside an axis on the right, or without one along the bars.
+    if (right || !(top || bottom)) return 0
+    if (![...(this.#unplacedRows?.names.values() ?? [])].includes('')) return ENGINE_PADDING
+    // Half of it stands past the middle of the bar. Its width is estimated, as that of the value labels.
+    const name = this.#missing
+    return Math.max(ENGINE_PADDING, Math.ceil((name.length * this.themeController.theme.axisFontSize * 0.62) / 2))
   }
 
   #labelText(value: number, series: ChartSeriesConfig, index: number): string {
@@ -323,9 +831,10 @@ export class BarChart extends UplotChartBase {
     const ratio = devicePixelRatio
     const ctx = self.ctx
     const xs = self.data[0] as unknown as number[]
-    const count = self.series.length - 1
+    const bars = self.series.map((_, index) => index).filter((index) => index > 0 && !isOverlay(self, index))
+    const count = bars.length
     const group = layout(self, this.barWidth, this.barGap, Math.max(1, count))
-    const band = bandStep(xs) * this.barWidth
+    const band = bandStep(self) * this.barWidth
     // A bar's thickness in canvas pixels, which decides whether an inside label fits across it.
     const thickness = Math.abs(self.valToPos(band / (stacked ? 1 : Math.max(1, count)), 'x', true) - self.valToPos(0, 'x', true))
     const extents = stacked ? stackExtents(self, this.stack) : undefined
@@ -334,13 +843,13 @@ export class BarChart extends UplotChartBase {
 
     ctx.save()
     ctx.font = this.#font(context, context.theme.fontSize)
-    for (let seriesIndex = 1; seriesIndex <= count; seriesIndex += 1) {
+    for (const [slot, seriesIndex] of bars.entries()) {
       const engineSeries = self.series[seriesIndex]
       const series = context.series[seriesIndex - 1]
       if (!series || engineSeries?.show === false) continue
       const scale = engineSeries?.scale ?? 'y'
       const column = self.data[seriesIndex] as unknown as (number | null | undefined)[]
-      const lefts = stacked || count < 2 ? undefined : group.left(seriesIndex - 1)
+      const lefts = stacked || count < 2 ? undefined : group.left(slot)
 
       for (let index = 0; index < xs.length; index += 1) {
         const value = column[index]
@@ -356,7 +865,7 @@ export class BarChart extends UplotChartBase {
           const length = Math.abs(to - from)
           // The height is known without the text, and a dense stack fails on it: leave before formatting and measuring.
           if ((horizontal ? thickness : length) < fontSize + offset) continue
-          const text = this.#labelText(value, series, index)
+          const text = this.#labelText(value, series, this.rowOf(seriesIndex - 1, index))
           const width = ctx.measureText(text).width
           // Along the bar the segment has to hold the text; across it, the bar has to be thicker than the text.
           if ((horizontal ? length : thickness) < width + offset * 2) continue
@@ -370,7 +879,7 @@ export class BarChart extends UplotChartBase {
         }
 
         const end = self.valToPos(value, scale, true)
-        const text = this.#labelText(value, series, index)
+        const text = this.#labelText(value, series, this.rowOf(seriesIndex - 1, index))
         const negative = value < 0
         ctx.fillStyle = context.theme.color
         if (horizontal) {

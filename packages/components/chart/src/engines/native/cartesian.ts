@@ -9,7 +9,8 @@
  * however many changes there were; {@link CartesianPlot.batch} does it at once.
  */
 import { bars, linear, pointPath, spline, stepped, type PathBuilder, type SeriesPaths } from './paths.js'
-import { closestIndex, findStep, rangeNum, ticks, type RangeConfig, type RangePart } from './scale.js'
+import { closestIndex, findStep, rangeNum, type RangeConfig, type RangePart } from './scale.js'
+import { ticks } from './ticks.js'
 
 /** The height of a line of an axis label, in font sizes: the charts reserve this much room for each. */
 const AXIS_LINE_HEIGHT = 1.5
@@ -94,6 +95,10 @@ interface PlotSeries extends PlotSeriesOptions {
 }
 
 type Hook = (plot: CartesianPlot) => void
+type SeriesHook = (plot: CartesianPlot, index: number) => void
+
+/** The room of one side, asked for at each layout with the sides (top, right, bottom, left) that have an axis. */
+type PaddingRoom = (self: unknown, side: number, sidesWithAxes: boolean[]) => number
 
 export interface PlotOptions {
   width: number
@@ -102,9 +107,9 @@ export interface PlotOptions {
   axes?: PlotAxisOptions[]
   series: PlotSeriesOptions[]
   /** Extra room at the top, right, bottom and left. `null` leaves a side to the plot. */
-  padding?: (number | null | undefined)[]
+  padding?: (number | PaddingRoom | null | undefined)[]
   cursor?: { show?: boolean; x?: boolean; y?: boolean; points?: { show?: boolean }; drag?: { x?: boolean; y?: boolean; setScale?: boolean; dist?: number } }
-  hooks?: Partial<Record<'setCursor' | 'setSelect' | 'drawAxes' | 'draw', Hook[]>>
+  hooks?: Partial<Record<'setCursor' | 'setSelect' | 'drawAxes' | 'draw', Hook[]>> & { drawSeries?: SeriesHook[] }
 }
 
 const AXIS_SIZE = 50
@@ -164,7 +169,7 @@ export class CartesianPlot {
 
   readonly #canvas = document.createElement('canvas')
   readonly #wrap: HTMLElement
-  readonly #padding: (number | null | undefined)[]
+  readonly #padding: (number | PaddingRoom | null | undefined)[]
   readonly #hooks: NonNullable<PlotOptions['hooks']>
   readonly #listeners = new AbortController()
   #lines: { x?: HTMLElement; y?: HTMLElement } = {}
@@ -404,9 +409,11 @@ export class CartesianPlot {
     for (const axis of this.axes) if (axis.element && axis.live) sides[axis.side] += axis.room
     const across = sides[1] > 0 || sides[3] > 0
     const along = sides[0] > 0 || sides[2] > 0
+    const beside = sides.map((size) => size > 0)
     // A label centred on the first or last tick reaches past the plot: a side with no axis of its own keeps room for half of it.
     const inset = sides.map((size, side) => {
-      const own = this.#padding[side]
+      const padding = this.#padding[side]
+      const own = typeof padding === 'function' ? padding(this, side, beside) : padding
       if (own != null) return size + own
       if (size > 0) return size
       return side % 2 === 0 ? (across ? Math.round(AXIS_SIZE / 3) : 0) : along ? Math.round(AXIS_SIZE / 2) : 0
@@ -494,10 +501,15 @@ export class CartesianPlot {
     if (this.#plot.width > 0 && this.#plot.height > 0) {
       this.axes.forEach((axis) => axis.element && axis.live && this.#paintAxis(axis))
       this.#fire('drawAxes')
-      if (this.data[0]?.length && this.scales.x.min !== null)
-        series.forEach((item, index) => {
-          if (index && item.show && this.scales[item.scale]?.min != null) this.#paintSeries(item, index)
-        })
+      if (this.data[0]?.length && this.scales.x.min !== null) {
+        const drawn = series.map((_, index) => index).filter((index) => index && series[index].show && this.scales[series[index].scale]?.min != null)
+        // All of them first: what is drawn around a series may depend on the next one.
+        for (const index of drawn) this.#build(series[index], index)
+        for (const index of drawn) {
+          this.#paintSeries(series[index], index)
+          for (const hook of this.#hooks.drawSeries ?? []) hook(this, index)
+        }
+      }
     }
     this.#fire('draw')
   }
@@ -568,15 +580,17 @@ export class CartesianPlot {
     return [from, to]
   }
 
+  #build(series: PlotSeries, index: number): void {
+    const column = this.data[index]
+    if (!column || series.built !== undefined) return
+    const builder = series.paths ?? straight
+    series.built = builder(this, index, ...this.#outer(column))
+  }
+
   #paintSeries(series: PlotSeries, index: number): void {
     const { ctx, bbox } = this
     const ratio = this.#ratio
-    const column = this.data[index]
-    if (!column) return
-    if (series.built === undefined) {
-      const builder = series.paths ?? straight
-      series.built = builder(this, index, ...this.#outer(column))
-    }
+    if (!this.data[index]) return
     const paths = series.built
     const width = Number(((paths?.width ?? series.width) * ratio).toFixed(3))
     const shift = (width % 2) / 2
@@ -624,7 +638,7 @@ export class CartesianPlot {
     ctx.stroke(path)
   }
 
-  #fire(name: keyof NonNullable<PlotOptions['hooks']>): void {
+  #fire(name: Exclude<keyof NonNullable<PlotOptions['hooks']>, 'drawSeries'>): void {
     for (const hook of this.#hooks[name] ?? []) hook(this)
   }
 

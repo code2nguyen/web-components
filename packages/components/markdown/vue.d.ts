@@ -10,6 +10,7 @@
 import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { EventMapOf } from '@c2n/core/event-helper.js'
 import type { Markdown } from '@c2n/markdown'
+import type { StreamingMarkdown } from '@c2n/markdown/streaming-markdown.js'
 
 /**
  * The element's own public properties, plus every attribute Vue understands on a host element. Vue assigns a static
@@ -30,8 +31,17 @@ declare module 'vue' {
         'image-origins'?: unknown
         'heading-offset'?: unknown
         'heading-anchors'?: unknown
-        onRevealEnd?: (event: EventOf<Markdown, 'reveal-end'>) => void
         onLinkClick?: (event: EventOf<Markdown, 'link-click'>) => void
+      }
+    >
+    'c2-streaming-markdown': DefineComponent<
+      C2Props<StreamingMarkdown, 'imageOrigins', 'headingOffset'> & {
+        'image-policy'?: unknown
+        'image-origins'?: unknown
+        'heading-offset'?: unknown
+        'heading-anchors'?: unknown
+        onRevealEnd?: (event: EventOf<StreamingMarkdown, 'reveal-end'>) => void
+        onLinkClick?: (event: EventOf<StreamingMarkdown, 'link-click'>) => void
       }
     >
   }

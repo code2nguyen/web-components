@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import type { Flow, FlowEdge, FlowNode } from '../src/flow'
+import type { FlowEditor } from '../src/flow-editor'
 import { test, expect, accessible } from '../../../../tests/component-fixture'
 
 // A database schema: tables are nodes, columns are rows, foreign keys are edges between rows.
@@ -34,12 +35,18 @@ interface Recorded {
   detail: Record<string, unknown>
 }
 
-function flow({ nodes = NODES, edges = EDGES, attributes = 'edge-type="step"' }: { nodes?: FlowNode[]; edges?: FlowEdge[]; attributes?: string } = {}) {
-  return `<c2-flow aria-label="Schema" nodes='${JSON.stringify(nodes)}' edges='${JSON.stringify(edges)}' ${attributes}></c2-flow>`
+function flow({
+  nodes = NODES,
+  edges = EDGES,
+  attributes = 'edge-type="step"',
+  tag = 'c2-flow',
+}: { nodes?: FlowNode[]; edges?: FlowEdge[]; attributes?: string; tag?: string } = {}) {
+  return `<${tag} aria-label="Schema" nodes='${JSON.stringify(nodes)}' edges='${JSON.stringify(edges)}' ${attributes}></${tag}>`
 }
+const editor = (options: Parameters<typeof flow>[0]) => flow({ ...options, tag: 'c2-flow-editor' })
 
-const host = (page: Page) => page.locator('c2-flow')
-const node = (page: Page, id: string) => page.locator(`c2-flow .node[data-node-id="${id}"]`)
+const host = (page: Page) => page.locator(':is(c2-flow, c2-flow-editor)')
+const node = (page: Page, id: string) => page.locator(`:is(c2-flow, c2-flow-editor) .node[data-node-id="${id}"]`)
 const row = (page: Page, id: string, port: string) => node(page, id).locator(`.row[data-flow-port="${port}"]`)
 
 async function box(locator: Locator) {
@@ -224,7 +231,7 @@ test('a custom body marks its own ports with data-flow-port', async ({ page, ren
 })
 
 test('a node shows the plain arrow over its label and rows, the hand only on a row grip, the canvas and a drag', async ({ page, renderScenario }) => {
-  await render(page, renderScenario, flow({ attributes: 'editable edge-type="step"' }))
+  await render(page, renderScenario, editor({ attributes: 'edge-type="step"' }))
   const cursor = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).cursor)
   const label = node(page, 'orders').locator('.label')
   await expect.poll(() => cursor(label)).toBe('default')
@@ -317,7 +324,7 @@ test.describe('row limit', () => {
 test.describe('reordering rows', () => {
   /** Records `row-move` and answers it as an application reordering `rows` would. */
   async function wireMoves(page: Page) {
-    await host(page).evaluate((element: Flow) => {
+    await host(page).evaluate((element: FlowEditor) => {
       const moves: unknown[] = []
       ;(element as unknown as { moves: unknown[] }).moves = moves
       element.addEventListener('row-move', ({ detail }) => {
@@ -339,7 +346,7 @@ test.describe('reordering rows', () => {
       .evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.flowPort))
 
   test('dragging a row’s grip moves it, live with its edges, and asks for the move on release', async ({ page, renderScenario }) => {
-    await render(page, renderScenario, flow({ attributes: 'editable edge-type="step"' }))
+    await render(page, renderScenario, editor({ attributes: 'edge-type="step"' }))
     await wireMoves(page)
     await expect(row(page, 'orders', 'id').locator('.row-grip')).toHaveCount(1)
     await row(page, 'orders', 'customer_id').hover()
@@ -373,7 +380,7 @@ test.describe('reordering rows', () => {
   })
 
   test('Escape during a drag puts the row back and asks for nothing', async ({ page, renderScenario }) => {
-    await render(page, renderScenario, flow({ attributes: 'editable edge-type="step"' }))
+    await render(page, renderScenario, editor({ attributes: 'edge-type="step"' }))
     await wireMoves(page)
     await node(page, 'orders').focus()
     await row(page, 'orders', 'id').hover()
@@ -389,18 +396,18 @@ test.describe('reordering rows', () => {
   })
 
   test('R picks a row from the keyboard, Alt+arrows move it, Enter ends', async ({ page, renderScenario }) => {
-    await render(page, renderScenario, flow({ attributes: 'editable edge-type="step"' }))
+    await render(page, renderScenario, editor({ attributes: 'edge-type="step"' }))
     await wireMoves(page)
     await node(page, 'orders').focus()
     await page.keyboard.press('r')
     await expect(row(page, 'orders', 'id')).toHaveClass(/is-picked/)
-    await expect(page.locator('c2-flow [role="status"]')).toContainText('Reordering the rows of orders. id, 1 of 4.')
+    await expect(page.locator('c2-flow-editor [role="status"]')).toContainText('Reordering the rows of orders. id, 1 of 4.')
     await page.keyboard.press('ArrowDown')
     await expect(row(page, 'orders', 'customer_id')).toHaveClass(/is-picked/)
     await page.keyboard.press('Alt+ArrowDown')
     await page.keyboard.press('Alt+ArrowDown')
     expect(await order(page, 'orders')).toEqual(['id', 'billing_id', 'parent_id', 'customer_id'])
-    await expect(page.locator('c2-flow [role="status"]')).toHaveText('customer_id moved to 4 of 4.')
+    await expect(page.locator('c2-flow-editor [role="status"]')).toHaveText('customer_id moved to 4 of 4.')
     // At the end it goes no further.
     await page.keyboard.press('Alt+ArrowDown')
     await page.keyboard.press('Enter')
@@ -414,7 +421,7 @@ test.describe('reordering rows', () => {
   test('clicking another node leaves keyboard reordering; indices count the node’s own rows', async ({ page, renderScenario }) => {
     // A malformed entry in `rows` is skipped when drawn but still counts in the indices of `row-move`.
     const nodes = [NODES[0], { ...NODES[1], rows: [null, ...NODES[1].rows!] }] as unknown as FlowNode[]
-    await render(page, renderScenario, flow({ nodes, attributes: 'editable edge-type="step"' }))
+    await render(page, renderScenario, editor({ nodes, attributes: 'edge-type="step"' }))
     await wireMoves(page)
     await node(page, 'orders').focus()
     await page.keyboard.press('r')
@@ -428,7 +435,7 @@ test.describe('reordering rows', () => {
   })
 
   test('a row’s context menu moves it up and down; folded rows keep their place', async ({ page, renderScenario }) => {
-    await render(page, renderScenario, flow({ attributes: 'editable edge-type="step" row-limit="2"' }))
+    await render(page, renderScenario, editor({ attributes: 'edge-type="step" row-limit="2"' }))
     await wireMoves(page)
     // Shown: id, customer_id, billing_id (linked); folded: parent_id.
     await row(page, 'orders', 'billing_id').hover()
@@ -437,19 +444,13 @@ test.describe('reordering rows', () => {
     await page.locator('c2-menu-item[value="flow:row-up"]').click()
     expect(await moves(page)).toEqual([{ id: 'orders', row: 'billing_id', from: 2, to: 1 }])
     expect(await order(page, 'orders')).toEqual(['id', 'billing_id', 'customer_id'])
-    // A read-only flow has no grip and no move rows.
-    await host(page).evaluate(async (element: Flow) => {
-      element.editable = false
-      await element.updateComplete
-    })
-    await expect(node(page, 'orders').locator('.row-grip')).toHaveCount(0)
   })
 })
 
-test.describe('editable', () => {
+test.describe('connecting rows', () => {
   /** Records the editing events and answers `edge-add` as an application storing the ports would. */
   async function wire(page: Page) {
-    await host(page).evaluate((element: Flow) => {
+    await host(page).evaluate((element: FlowEditor) => {
       const recorded: Recorded[] = []
       ;(element as unknown as { recorded: Recorded[] }).recorded = recorded
       for (const type of ['edge-add', 'node-add', 'edge-delete'] as const) {
@@ -462,7 +463,7 @@ test.describe('editable', () => {
     host(page).evaluate((element, type) => ((element as unknown as { recorded: Recorded[] }).recorded ?? []).filter((r) => r.type === type), type)
 
   test('a node with rows has a pair of handles on each row, and shows the hovered row’s', async ({ page, renderScenario }) => {
-    await render(page, renderScenario, flow({ attributes: 'editable' }))
+    await render(page, renderScenario, editor({ attributes: '' }))
     await expect(node(page, 'orders').locator('.connector')).toHaveCount(8)
     await row(page, 'orders', 'billing_id').hover()
     const shown = node(page, 'orders').locator('.connector--port.is-row-active')
@@ -474,7 +475,7 @@ test.describe('editable', () => {
   })
 
   test('dragging a row’s handle onto a row of another node asks for an edge between the rows', async ({ page, renderScenario }) => {
-    await render(page, renderScenario, flow({ edges: [], attributes: 'editable' }))
+    await render(page, renderScenario, editor({ edges: [], attributes: '' }))
     await wire(page)
     await row(page, 'customers', 'id').hover()
     const handle = node(page, 'customers').locator('.connector--right.is-row-active')
@@ -507,7 +508,7 @@ test.describe('editable', () => {
   })
 
   test('a connection from a row dropped on empty canvas asks for a node with the row', async ({ page, renderScenario }) => {
-    await render(page, renderScenario, flow({ edges: [], attributes: 'editable' }))
+    await render(page, renderScenario, editor({ edges: [], attributes: '' }))
     await wire(page)
     await row(page, 'orders', 'customer_id').hover()
     const start = await box(node(page, 'orders').locator('.connector--right.is-row-active'))
@@ -521,7 +522,7 @@ test.describe('editable', () => {
   })
 
   test('deleting a selected edge between rows names its rows', async ({ page, renderScenario }) => {
-    await render(page, renderScenario, flow({ attributes: 'editable' }))
+    await render(page, renderScenario, editor({ attributes: '' }))
     await wire(page)
     await host(page).evaluate((element: Flow) => element.style.setProperty('--c2-flow__edge-hit--width', '24px'))
     const [, second] = await ends(page)
@@ -535,7 +536,7 @@ test.describe('editable', () => {
 })
 
 test('the row grip is a part and leaves no space when hidden', async ({ page, renderScenario }) => {
-  await render(page, renderScenario, flow({ attributes: 'editable edge-type="step"' }))
+  await render(page, renderScenario, editor({ attributes: 'edge-type="step"' }))
   const target = row(page, 'orders', 'customer_id')
   const grip = target.locator('.row-grip')
   const label = target.locator('.row-label')
@@ -543,7 +544,7 @@ test('the row grip is a part and leaves no space when hidden', async ({ page, re
   await expect(grip).toBeVisible()
   await expect(grip).toHaveCSS('opacity', '1')
   const shown = (await box(label)).x - (await box(target)).x
-  await page.addStyleTag({ content: 'c2-flow::part(row-grip) { display: none }' })
+  await page.addStyleTag({ content: 'c2-flow-editor::part(row-grip) { display: none }' })
   await expect(grip).toBeHidden()
   // The label sits at the row's own padding: the grip's width and its gap are gone.
   const padding = await target.evaluate((element) => Number.parseFloat(getComputedStyle(element).paddingLeft))

@@ -136,9 +136,6 @@ export function defaultSides(direction: FlowDirection): { source: FlowSide; targ
   return direction === 'TB' ? { source: 'bottom', target: 'top' } : { source: 'right', target: 'left' }
 }
 
-/** The side facing the other way. */
-export const oppositeSide = (side: FlowSide): FlowSide => ({ top: 'bottom', right: 'left', bottom: 'top', left: 'right' } as const)[side]
-
 /** The outward unit normal of a side. */
 const NORMALS: Record<FlowSide, FlowPoint> = { top: { x: 0, y: -1 }, right: { x: 1, y: 0 }, bottom: { x: 0, y: 1 }, left: { x: -1, y: 0 } }
 
@@ -157,20 +154,6 @@ export function sidePoint(rect: Rect, side: FlowSide): FlowPoint {
     case 'right':
       return { x: rect.x + rect.width, y: rect.y + rect.height / 2 }
   }
-}
-
-/**
- * The side of `rect` nearest `p`. Ties go to the earlier side of `order`, so a point exactly as near two sides picks
- * the one the caller prefers.
- */
-export function nearestSide(rect: Rect, p: FlowPoint, order: readonly FlowSide[] = FLOW_SIDES): FlowSide {
-  const distance: Record<FlowSide, number> = {
-    top: Math.abs(p.y - rect.y),
-    bottom: Math.abs(rect.y + rect.height - p.y),
-    left: Math.abs(p.x - rect.x),
-    right: Math.abs(rect.x + rect.width - p.x),
-  }
-  return order.reduce((best, side) => (distance[side] < distance[best] ? side : best), order[0])
 }
 
 const boundsOf = (points: FlowPoint[]): Rect => {

@@ -1,5 +1,6 @@
 import { LitElement, html, nothing, unsafeCSS, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit'
 import { query, state } from 'lit/decorators.js'
+import { CONTEXT_MENU_REQUEST_EVENT } from '@c2n/core/context-menu-helper.js'
 import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
@@ -121,6 +122,20 @@ interface MoveSession {
   /** `items` with the card at its current destination. */
   candidate: KanbanItem[]
   pointerId?: number
+  /** A finger resting on a card: the timer that gives it the card. Moving before that scrolls the board or the page. */
+  hold?: ReturnType<typeof setTimeout>
+  /** The finger has the card, drawn as picked up in its place: its next move drags it. */
+  held?: boolean
+  /** Where the finger was once it had the card: the drag starts from there, not from a tremble while it rested. */
+  heldAt?: Point
+  /** The app cancelled the browser's menu for the card, maybe to open its own. */
+  menuCancelled?: boolean
+  /** What lay around the finger before that. */
+  around?: (Element | null)[]
+  /** What the finger landed on: its touch events keep going there, even once the lifted card is drawn anew without it. */
+  touched?: EventTarget
+  /** The document and shadow roots around it, where a menu tells that it opens. */
+  roots?: EventTarget[]
   origin?: Point
   latest?: Point
   offset?: Point
@@ -133,6 +148,9 @@ interface MoveSession {
 
 const INTERACTIVE_SELECTOR = 'a[href],button,input,select,textarea,summary,[contenteditable]:not([contenteditable="false"]),[draggable="true"]'
 const DRAG_THRESHOLD = 8
+/** How long a finger rests on a card before it may drag it, and how far it may tremble meanwhile. */
+const HOLD_DELAY = 250
+const HOLD_TOLERANCE = 10
 const EDGE_SCROLL_ZONE = 48
 const EDGE_SCROLL_STEP = 10
 
@@ -145,7 +163,8 @@ const EDGE_SCROLL_STEP = 10
  * A move updates `items` (the moved item becomes a copy with its column field set) and fires `card-move`, which an
  * application listens to in order to save it; calling `preventDefault()` on the event keeps the card where it was.
  * Moving needs `editable`. With the keyboard, Tab reaches the board's one focusable card and the arrow keys move
- * between cards; Space picks a card up, the arrow keys, Home and End move it, Space drops it and Escape cancels. Give
+ * between cards; Space picks a card up, the arrow keys, Home and End move it, Space drops it and Escape cancels. A
+ * finger scrolls over the cards; resting on one for a moment takes it, and the next move drags it. Give
  * the board an accessible name with `aria-label` or `aria-labelledby`.
  *
  * @tag c2-kanban
@@ -159,7 +178,7 @@ const EDGE_SCROLL_STEP = 10
  *
  * @event {CustomEvent<KanbanCardMoveDetail>} card-move - Fired when the user drops a card in a new place, before `items` changes. Cancelable: `preventDefault()` keeps the card where it was. Bubbles and crosses shadow boundaries.
  * @event {CustomEvent<KanbanItemMoveOutDetail>} item-move-out - Fired when another place took cards of the `drag-kind` payload from the board (a pointer drag carried off it, the drag handle's drag ending in a move, or `moveItemTo`), before they leave `items`. Cancelable: `preventDefault()` keeps them, which makes the move a copy. Does not bubble.
- * @event {CustomEvent<KanbanItemDropDetail>} item-drop - Fired when cards of the `drop-kind` payload are dropped on the board from outside it, before `items` changes. Cancelable: `preventDefault()` adds none of them. Does not bubble: each of `c2-kanban`, `c2-reorder-list` and `c2-tree` sends its own `detail`, so a drop on one nested in another must not reach the outer one's listeners. Listen on the element itself.
+ * @event {CustomEvent<KanbanItemDropDetail>} item-drop - Fired when cards of the `drop-kind` payload are dropped on the board from outside it, before `items` changes. Cancelable: `preventDefault()` adds none of them. Does not bubble: each of `c2-kanban`, `c2-reorder-list` and `c2-sortable-tree` sends its own `detail`, so a drop on one nested in another must not reach the outer one's listeners. Listen on the element itself.
  *
  * @cssproperty {length} [--c2-kanban--gap=12px] - Space between columns.
  * @cssproperty {padding} [--c2-kanban--padding=4px] - Padding inside the scrolling row; keeps focus rings clear of its clipping edge.
@@ -275,7 +294,12 @@ export class Kanban extends LitElement {
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
     this.syncColumns()
-    if (this.session?.phase === 'dragging') this.positionDraggedCard()
+    if (this.session?.phase === 'dragging') {
+      this.positionDraggedCard()
+      // As a drag starts, its column has yet to draw the card that follows the pointer: placed before it is painted.
+      const column = this.columnElements.find((candidate) => candidate.columnId === this.session?.from.column)
+      if (!this.session.fixedOrigin) void column?.updateComplete.then(() => this.positionDraggedCard())
+    }
     if (this.pendingFocus) {
       const key = this.pendingFocus
       this.pendingFocus = null
@@ -295,6 +319,11 @@ export class Kanban extends LitElement {
         @pointerup=${this.handlePointerUp}
         @pointercancel=${this.handlePointerCancel}
         @lostpointercapture=${this.handleLostPointerCapture}
+        @touchmove=${this.editable ? this.touchMoveListener : nothing}
+        @pointerover=${this.handlePointerOver}
+        @pointerleave=${this.handlePointerOver}
+        @contextmenu=${this.contextMenuListener}
+        @c2-context-menu-request=${this.handleMenuRequest}
         @keydown=${this.handleKeyDown}
         @focusin=${this.handleFocusIn}
         @dragenter=${this.dropZone.handleDragEnter}
@@ -447,7 +476,7 @@ export class Kanban extends LitElement {
           key,
           content: this.renderContent(item, index, column.columnId),
           tabbable: key === tabbable,
-          picked: session?.phase === 'keyboard' && session.key === key,
+          picked: (session?.phase === 'keyboard' || !!session?.held) && session?.key === key,
           handle: this.editable && !!this.dragKind,
         }
       })
@@ -600,6 +629,8 @@ export class Kanban extends LitElement {
 
   /** The pointer of the last press on the board: what an own drop by the browser's drag reports as its input. */
   private lastPointerType: KanbanInputMethod = 'mouse'
+  /** The card a pen hovers over. */
+  private penCard: HTMLElement | null = null
 
   private handlePointerDown(event: PointerEvent): void {
     if (event.isPrimary) this.lastPointerType = event.pointerType === 'touch' || event.pointerType === 'pen' ? event.pointerType : 'mouse'
@@ -610,6 +641,7 @@ export class Kanban extends LitElement {
     const from = this.positionOf(this.sourceItems, key)
     if (!from) return
     const point = { x: event.clientX, y: event.clientY }
+    const byFinger = event.pointerType === 'touch'
     this.session = {
       phase: 'armed',
       inputMethod: event.pointerType === 'touch' || event.pointerType === 'pen' ? event.pointerType : 'mouse',
@@ -619,8 +651,142 @@ export class Kanban extends LitElement {
       pointerId: event.pointerId,
       origin: point,
       latest: point,
+      // The grip does nothing but drag: it needs no rest.
+      hold: byFinger && !this.isOnHandle(event) ? setTimeout(() => this.holdCard(), HOLD_DELAY) : undefined,
+      touched: event.composedPath()[0],
+      roots: event.composedPath().filter((node) => node instanceof ShadowRoot || node instanceof Document),
     }
+    this.session.touched?.addEventListener('touchmove', this.touchMoveListener, { passive: false })
+    this.session.touched?.addEventListener(CONTEXT_MENU_REQUEST_EVENT, this.handleMenuRequest)
+    for (const type of ['touchend', 'touchcancel']) this.session.touched?.addEventListener(type, this.handleTouchEnd)
     document.addEventListener('keydown', this.handleDocumentKeyDown)
+  }
+
+  /** The finger has rested on the card long enough. The card stays where it is, so a menu asked for by a longer press finds it. */
+  private holdCard(): void {
+    const session = this.session
+    if (session?.phase !== 'armed') return
+    session.hold = undefined
+    session.held = true
+    session.heldAt = session.latest
+    this.requestUpdate()
+  }
+
+  /** From a press to a drag: the card leaves its place and follows the pointer. */
+  private lift(session: MoveSession, pointerId: number, origin: Point): void {
+    const rect = this.wrapperFor(session.key)?.getBoundingClientRect()
+    if (!rect || rect.width <= 0 || rect.height <= 0) {
+      this.finishSession()
+      return
+    }
+    session.phase = 'dragging'
+    // Measured from the press, not from where the pointer crossed the threshold, so the card stays where it was grabbed.
+    session.offset = { x: origin.x - rect.left, y: origin.y - rect.top }
+    session.size = { width: rect.width, height: rect.height }
+    this.releasingCapture = false
+    this.boardElement?.setPointerCapture(pointerId)
+    this.announcement = this.text('dragStarted', this.labelFor(session.key))
+    this.requestUpdate()
+  }
+
+  /**
+   * A finger scrolls over the cards (`touch-action: manipulation`) until it has one; from then on its moves are the
+   * drag's. Not passive, and on the board from the start: a browser asks who may stop a scroll when the finger lands.
+   */
+  private readonly touchMoveListener = {
+    handleEvent: (event: TouchEvent): void => {
+      const session = this.session
+      if (!session) return
+      const touch = event.changedTouches[0]
+      // The board may not hear of the finger any more, once the card is drawn anew without what it touched.
+      if (
+        session.hold !== undefined &&
+        touch &&
+        session.origin &&
+        Math.hypot(touch.clientX - session.origin.x, touch.clientY - session.origin.y) > HOLD_TOLERANCE
+      )
+        this.finishSession()
+      else if ((session.phase === 'dragging' || session.held || session.inputMethod === 'pen') && event.cancelable) event.preventDefault()
+    },
+    passive: false,
+  }
+
+  /** The finger left without dragging, wherever it was by then. */
+  private readonly handleTouchEnd = (): void => {
+    if (this.session?.phase === 'armed') this.finishSession()
+  }
+
+  /**
+   * A pen drags a card at once, as a mouse does, and scrolls from anywhere else: told apart from a finger while it hovers
+   * over the card, since what it may scroll is settled when it lands.
+   */
+  private handlePointerOver(event: PointerEvent): void {
+    const wrapper = this.editable && event.type === 'pointerover' && event.pointerType === 'pen' ? this.wrapperFromEvent(event) : null
+    this.penCard?.style.removeProperty('touch-action')
+    // On the card itself: a list of cards that scrolls does not look further out.
+    this.penCard = wrapper && !this.hasInteractiveOrigin(event, wrapper) ? wrapper : null
+    if (this.penCard) this.penCard.style.touchAction = 'none'
+  }
+
+  /**
+   * A finger that rests on a card has it: no menu of the browser over it. Listeners of the app come first. One that
+   * cancels the event opens a menu of its own, or wants none at all: `isCovered` tells which once the finger moves.
+   */
+  private readonly contextMenuListener = {
+    handleEvent: (event: Event): void => {
+      const session = this.session
+      if (!session?.held) return
+      session.around = this.around(session)
+      const decide = (): void => {
+        session.menuCancelled = event.defaultPrevented
+        event.preventDefault()
+      }
+      window.addEventListener('contextmenu', decide, { once: true })
+      setTimeout(() => {
+        window.removeEventListener('contextmenu', decide)
+        // The app stopped the event on its way.
+        session.menuCancelled ??= event.defaultPrevented
+      })
+    },
+    capture: true,
+  }
+
+  /** What lies beside the place a finger pressed, where menus open: the board itself, or what is over it. */
+  private around({ origin }: MoveSession): (Element | null)[] {
+    const root = this.getRootNode() as Document | ShadowRoot
+    if (!origin) return []
+    return [-1, 1].flatMap((x) =>
+      [-1, 1].map((y) => {
+        const element = root.elementFromPoint(origin.x + x * HOLD_TOLERANCE, origin.y + y * HOLD_TOLERANCE)
+        return this.contains(element) ? this : element
+      }),
+    )
+  }
+
+  /** Whether something has come over the place a finger pressed since the browser's menu was cancelled: a menu of the app. */
+  private isCovered(session: MoveSession): boolean {
+    return this.around(session).some((element, index) => element !== this && element !== session.around?.[index])
+  }
+
+  /**
+   * A longer press may open the app's menu for the card instead (`c2-context-menu`). It asks what was pressed first, and
+   * tells whether it opens right after, in an event of its own that the app can cancel: only then the finger loses the card.
+   * Heard on the board, and on what was pressed: a card drawn anew meanwhile no longer holds it.
+   */
+  private readonly handleMenuRequest = (): void => {
+    const session = this.session
+    const roots = session?.roots
+    if (session?.phase !== 'armed' || !roots) return
+    const opening = (event: Event): void => {
+      if (!event.defaultPrevented && this.session === session && session.phase === 'armed') this.finishSession()
+    }
+    // On its way down, `defaultPrevented` is not known yet: read once every listener has run.
+    const heard = (event: Event): void => queueMicrotask(() => opening(event))
+    // The event stays in the root the menu is in, which may be an app's own shadow root.
+    for (const root of roots) root.addEventListener('context-menu-open', heard, { capture: true })
+    queueMicrotask(() => {
+      for (const root of roots) root.removeEventListener('context-menu-open', heard, { capture: true })
+    })
   }
 
   private handlePointerMove(event: PointerEvent): void {
@@ -628,22 +794,23 @@ export class Kanban extends LitElement {
     if (!session || session.pointerId !== event.pointerId || !session.origin) return
     session.latest = { x: event.clientX, y: event.clientY }
     if (session.phase === 'armed') {
-      if (Math.abs(event.clientX - session.origin.x) + Math.abs(event.clientY - session.origin.y) < DRAG_THRESHOLD) return
-      const rect = this.wrapperFor(session.key)?.getBoundingClientRect()
-      if (!rect || rect.width <= 0 || rect.height <= 0) {
+      const fromPress = Math.hypot(event.clientX - session.origin.x, event.clientY - session.origin.y)
+      if (session.hold !== undefined) {
+        // On its way before it had the card: it scrolls.
+        if (fromPress > HOLD_TOLERANCE) this.finishSession()
+        return
+      }
+      const start = session.heldAt ?? session.origin
+      if (Math.abs(event.clientX - start.x) + Math.abs(event.clientY - start.y) < DRAG_THRESHOLD) return
+      // Still a long press for a menu around the board (`c2-context-menu`), which would open over the drag.
+      if (session.held && fromPress <= HOLD_TOLERANCE) return
+      if (session.menuCancelled && this.isCovered(session)) {
         this.finishSession()
         return
       }
-      session.phase = 'dragging'
-      // Measured from the press, not from where the pointer crossed the threshold, so the card stays where it was grabbed.
-      session.offset = { x: session.origin.x - rect.left, y: session.origin.y - rect.top }
-      session.size = { width: rect.width, height: rect.height }
-      this.releasingCapture = false
-      this.boardElement?.setPointerCapture(event.pointerId)
-      this.announcement = this.text('dragStarted', this.labelFor(session.key))
-      this.requestUpdate()
+      this.lift(session, event.pointerId, session.origin)
     }
-    if (session.phase !== 'dragging') return
+    if (this.session?.phase !== 'dragging') return
     event.preventDefault()
     this.positionDraggedCard()
     if (this.carryOut(session)) {
@@ -793,13 +960,12 @@ export class Kanban extends LitElement {
   private readonly handleHandleDragStart = (event: DragEvent): void => {
     // The grip of one of this board's columns only: an app's element of the same class in a card, or a board nested in
     // a card, keeps its own drag.
-    const fromHandle = event
-      .composedPath()
-      .some(
-        (node) =>
-          node instanceof Element && node.part.contains('drag-handle') && this.columnElements.includes((node.getRootNode() as ShadowRoot).host as KanbanColumn),
-      )
-    if (!fromHandle || !event.dataTransfer) return
+    if (!this.isOnHandle(event)) {
+      // The board's own drag has the card: a picture in it, which a browser also drags after a long press, stays put.
+      if (this.session && this.session.phase !== 'keyboard') event.preventDefault()
+      return
+    }
+    if (!event.dataTransfer) return
     const wrapper = this.wrapperFromEvent(event)
     const drag = wrapper?.dataset.key && !this.session ? this.dragOutOf(wrapper.dataset.key) : null
     if (!drag || !wrapper) {
@@ -839,7 +1005,10 @@ export class Kanban extends LitElement {
   }
 
   private handlePointerCancel(event: PointerEvent): void {
-    if (this.session?.pointerId === event.pointerId) this.cancelSession(this.text('returnedInPlace', this.labelFor(this.session.key)))
+    if (this.session?.pointerId !== event.pointerId) return
+    // Not lifted: the browser took the finger to scroll, and nothing happened to the card.
+    if (this.session.phase === 'armed') this.finishSession()
+    else this.cancelSession(this.text('returnedInPlace', this.labelFor(this.session.key)))
   }
 
   private handleLostPointerCapture(event: PointerEvent): void {
@@ -1047,6 +1216,10 @@ export class Kanban extends LitElement {
   }
 
   private finishSession(): void {
+    clearTimeout(this.session?.hold)
+    this.session?.touched?.removeEventListener('touchmove', this.touchMoveListener)
+    this.session?.touched?.removeEventListener(CONTEXT_MENU_REQUEST_EVENT, this.handleMenuRequest)
+    for (const type of ['touchend', 'touchcancel']) this.session?.touched?.removeEventListener(type, this.handleTouchEnd)
     const out = this.session?.out
     if (out) {
       out.target?.hover(null)
@@ -1078,19 +1251,22 @@ export class Kanban extends LitElement {
     return null
   }
 
+  /** Whether an event comes from the grip the board draws in a card. */
+  private isOnHandle(event: Event): boolean {
+    return event.composedPath().some((node) => node instanceof Element && this.isOwnHandle(node))
+  }
+
+  private isOwnHandle(node: Element): boolean {
+    return node.part.contains('drag-handle') && this.columnElements.includes((node.getRootNode() as ShadowRoot).host as KanbanColumn)
+  }
+
   private hasInteractiveOrigin(event: Event, wrapper: HTMLElement): boolean {
     // A finger or a pen on the board's own grip starts the board's drag, which carries the card off it too: few touch browsers
     // run the browser's drag, and the grip neither scrolls nor would do anything else.
     const byHand = event instanceof PointerEvent && event.pointerType !== 'mouse'
     for (const node of event.composedPath()) {
       if (node === wrapper) return false
-      if (
-        byHand &&
-        node instanceof Element &&
-        node.part.contains('drag-handle') &&
-        this.columnElements.includes((node.getRootNode() as ShadowRoot).host as KanbanColumn)
-      )
-        continue
+      if (byHand && node instanceof Element && this.isOwnHandle(node)) continue
       if (node instanceof Element && node.matches(INTERACTIVE_SELECTOR)) return true
     }
     return false

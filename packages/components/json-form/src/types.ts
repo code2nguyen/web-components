@@ -22,6 +22,10 @@ export interface JsonSchema {
   maxLength?: number
   pattern?: string
   format?: string
+  /** The earliest `date`, `time` or `date-time` accepted, in the same format as the value. */
+  formatMinimum?: string
+  /** The latest `date`, `time` or `date-time` accepted, in the same format as the value. */
+  formatMaximum?: string
   // number
   minimum?: number
   maximum?: number
@@ -36,6 +40,8 @@ export interface JsonSchema {
   /** Per-position schemas for tuple cells. */
   prefixItems?: JsonSchema[]
   items?: JsonSchema
+  /** At least one item matches this schema: the condition of a rule that depends on one answer of a list. */
+  contains?: JsonSchema
   minItems?: number
   maxItems?: number
   uniqueItems?: boolean
@@ -77,6 +83,8 @@ export interface UiOptions {
   detail?: UiElement
   /** Show repeated groups, reorderable rows or an editable table of scalar fields. */
   arrayLayout?: 'rows' | 'list' | 'table'
+  /** Show a `Label` as the heading of the fields below it. */
+  heading?: boolean
   /** Extra `part` names on the rendered element, so `c2-json-form::part(<name>)` can style it. */
   part?: string
   [option: string]: unknown
@@ -105,6 +113,7 @@ export interface UiLayout extends UiElementBase {
 
 export interface UiLabel extends UiElementBase {
   type: 'Label'
+  /** Shown as muted text, or as a heading with `options.heading`. */
   text: string
 }
 

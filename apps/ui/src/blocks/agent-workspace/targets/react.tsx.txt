@@ -79,7 +79,7 @@ export default function AgentWorkspace({ state, initial, onAction }: WorkspaceOp
             {row.entry.role === 'user' ? (
               <span className="agent-bubble">{row.entry.text}</span>
             ) : (
-              <c2-markdown value={row.entry.text} streaming={row.entry.streaming ?? false} image-policy="click" />
+              <c2-streaming-markdown value={row.entry.text} streaming={row.entry.streaming ?? false} image-policy="click" />
             )}
           </c2-chat-message>
         )

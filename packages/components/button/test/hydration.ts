@@ -11,8 +11,8 @@ declare global {
 window.hydrate = async (markup) => {
   // `setHTMLUnsafe` parses declarative shadow roots, as the page's own HTML parser does.
   document.querySelector('main')!.setHTMLUnsafe(markup)
-  await import('../src/button')
-  const buttons = [...document.querySelectorAll('c2-button')] as (Element & { updateComplete: Promise<unknown> })[]
+  await import('../src/hold-button')
+  const buttons = [...document.querySelectorAll('c2-button, c2-hold-button')] as (Element & { updateComplete: Promise<unknown> })[]
   await Promise.all(buttons.map((button) => button.updateComplete))
 }
 document.documentElement.dataset.modulesReady = 'true'

@@ -32,7 +32,6 @@ Found while building the layout. A defect of a component is listed here for a de
 - Table: the text of a `status` cell sits 1px below the text of the other cells.
 - Table: a checkbox cell stands about 3px too high in its row.
 - Table: a click that starts an edit also selects the row.
-- Table: the empty and error messages are centred on the whole width of the columns, so a table that scrolls sideways can cut them.
 - Area chart: it does not start at zero on its own, so its area says too much; the pages set `y-min="0"`.
 - Charts drawn by ECharts: axis labels, slice labels and tooltips do not use the font of the page (`--c2-chart--font-family` is `inherit`).
 - Charts drawn by ECharts: no attribute hides the axes or the grid, as `axes` and `grid` do for line, area and bar. The phone cards of the Charts page cut them off instead.
@@ -102,9 +101,54 @@ For every page:
 
 What the components themselves lack, for the maintainer to decide (nothing of this was changed with the pages):
 
-- **High.** Table family, on a phone: the loading, empty and error messages are centred on all the columns, so they are cut; pinned columns leave about 40px for the rest; nothing shows that a table scrolls sideways; a detail panel is as wide as the columns.
+- **High.** Table family, on a phone: pinned columns leave about 40px for the rest; nothing shows that a table scrolls sideways; a detail panel is as wide as the columns.
 - **Medium.** Table: in the dark theme an open or hovered filter button is a near-white square (`--c2-table__filter-button__hover--background` is a fixed `#e4e4e7`); a click on an editable cell leaves no mark, the outline appears with the first key; the header of a sortable number column sits 20px left of its numbers; the filter row, the filter panel and the cell editor use the browser's own selects; an excluded value in the filter list is red and struck through instead of unchecked; a cut count in the summary row gives no sign; a table without a summary row ends with a double line in a frame; status text sits 1px low; `scrollToIndex` cannot say where the row lands. Group table: groups sort by name, with no way to keep the order of the data; no summary row of the app's own (tax, total due), and the printed report leaves the footer out; a long subtotal label is cut. Pivot and aging: no way to fill the width without `::part()`; names are indented for an arrow that is not there; the arrow is a text triangle; an empty white cell under "Total" with two fields on the columns; "Grand total" cannot be renamed for one table. Spreadsheet: a frame wider than its columns shows an empty area; the first column cannot stay in place. Flowsheet: dates ignore the `lang` of the page.
 - **Low.** Table: the placeholder shapes of a loading row vanish under the pointer; the pager says "0–0 of 0" while a search loads. Filter builder on a phone: "Filters2" without a space, and a value is cut ("Op"). Aging table: "Over 90" is not bold in the total rows. Compact pager: it wraps to two lines at about 330px. Spreadsheet: "Count 1" with nothing selected, and sums without their currency. Table and flowsheet: a low reading has a red cell and a blue letter. Table: a separator after the last column header; the note on a wrong cell covers the value below it.
+
+## Planning: what the review found (30 December 2026)
+
+Two designers looked at the eight pages of the Planning family. The components are calm and dragging feels right; the pages hide it: small calendars with two events and dates in the past, boards at half the width of their card, a dragged booking that jumps back.
+
+For every page:
+
+- `bare=true` on every card. A calendar, a scheduler, a gantt chart and a to-do list lose their own frame in a card, and a board gets its padding and four columns of 260px (`MdxCodeBlock.astro`). A note keeps its shadow.
+- No example looks out of date. A calendar is written with plain dates and `data-example-today` or `data-example-month`: `PlannerExamplesRuntime.astro` moves them to now. A schedule that repeats every week has no date. Lists and boards say "Today", "Tomorrow", "Fri".
+- `en-GB`, 24-hour clock, weeks from Monday.
+- Enough content: 8 to 10 events in a week, 8 to 12 in a month, 7 to 11 cards on a board, 5 tasks in a list. At most one empty column.
+- Full width for a scheduler, a month and a week; a half card only to show the phone view. No fixed height: a day runs from 08:00 to 18:00.
+- Colour means something (a calendar, a type, a state): one hue by default, four at most, each a `light-dark()` pair. Red once per page.
+- An interactive card says what to do ("Drag to reschedule") and tells what happened in a sentence, in the `<output>` under it (`data-planner-demo="editable"` for the planners).
+- Every button works, or it is not there. Outlined, 32px.
+- Titles fit. One long title per page, in the card about density, called "Compact".
+- Phone: at least one event or one whole column is seen before scrolling; a board that scrolls cuts its next column.
+- No French card, no card for an arrow or a chevron.
+
+What the components themselves lack, for the maintainer to decide. Fixed since: the drag of a finger on a kanban card, the row names of a narrow matrix board, the order of to-do tasks without an `id`, all-day bookings in the scheduler, events of 15 minutes in the week planner, and today's number on the day scale of the gantt chart.
+
+- **High.** Scheduler: a booking dragged straight down to another row counts as a click; on a phone the names take half the width. Gantt: a long task name makes the list wider than its header, so the bars are under the wrong dates; on a phone it opens with today too far left.
+- **Medium.** Week planner: with `paint`, a server-rendered page opens on a phone on the day it was built. Scheduler: "Today" does not scroll to today in the month view; no loading and no empty state; a booking dragged onto another draws two titles over each other; "09–10" stands beside "09:00–10:30". Month planner: no "+3 more" on a full day; the list opens on the first day, not on today; no loading state. The header buttons are outlined in the scheduler and plain in the planners. Gantt: the grid stops before the right edge; two date formats; links cross names. Kanban: no gap in the other board where a card will land; columns cannot share the width with `1fr`; the footer of an empty column moves up. To-do list: the pen stroke of a done task is misplaced over two lines; the keys do nothing after a click on a task. Notepad: "Grid" paper has no grid; `floating-controls` covers the tags; a slotted icon button is not made small on a server-rendered page. Chip: the bottom of a "g" is cut. Copy button: invisible at rest without `reveal="always"`.
+- **Low.** Agenda: a three-day event has no "Day 2 of 3". Week planner: the now line crosses the text of an event; two events that start together hide a title; the badge of a two-digit week number is too narrow; an empty header on a phone. Month planner: the last bar of a week touches the line below. To-do list: the dragged row loses its tick; the hint of the add field is cut at 360px; rows start 20px right of the heading. Matrix board: a "0" in each empty box; bands 3 and 4 look the same. Gantt: the loading bars run off a phone; a narrow first year is cut.
+
+## Editors and viewers: what the review found (30 December 2026)
+
+Three designers looked at the eighteen pages of the Editors & viewers family. The components are better than their pages: small boxes in large empty cards, code that lost its indentation, canvases with three nodes, terminals that answer nothing, and cards that only show a colour or hide an icon.
+
+For every page:
+
+- `bare=true`: an editor, a viewer or a canvas fills its card, whose frame is the only one (`MdxCodeBlock.astro`). A row of controls over it is an element with `role="toolbar"`, a flow player stands under its canvas, and what an example tells is an `<output>`.
+- Content a developer would keep: a real function, a real config, 8 to 14 lines, at most 60 characters a line in half a card; 6 to 12 nodes on a canvas. Correct indentation. One made-up shop, "acme", with order `A-1042` and the service `web`. No product, company or public body, no trading words.
+- Everything follows the theme. Only a terminal is dark in both.
+- One card for an application's own colours, called "Your colours". No card for hiding an icon: a sentence in the Docs, under "Hiding the small marks".
+- As tall as the content. What scrolls is 240px high in half a card and 360px in a whole one, and cuts its last line in half. A left-to-right flow is 280 to 340px high, a tall one 520px at most.
+- It works: a terminal answers, a toolbar filters, and a line says what to try and then what happened.
+- The wheel and one finger scroll the page over a canvas. `fit-min-zoom="0.8"` keeps the text of a left-to-right flow readable on a phone.
+- Phone: code scrolls sideways inside its card, prose and logs wrap, no title is cut.
+- No "Presets", "Slots" or "Look" heading and no text before the first card.
+
+Component defects found on the way, for the owner to decide (fixed with the pages: marks of the image annotator saved in another place, a crop a scrolling finger replaced, the highlight that went when "Ask AI" opened, lines a server-rendered diff lost):
+
+- High: text that starts empty is lost once a server-rendered page fills it, in every component that writes it as `${this.text}` without `|| nothing`; at least 17 announce to screen readers that way (proven for `quick-time-menu`). Pan zoom: empty minimap and hidden `controls` slot on a server-rendered page. Mind map: the wheel and a finger cannot scroll the page over it, and a wide map has text of 5px on a phone. Code editor: unreadable suggestions in dark. The theme gives the code of change review and code editor the font of the page. Log viewer: 240px minimum for a message, and words that break in the middle, on a phone. Flow: no zoom buttons.
+- Medium: code editor ignores its line height, padding and font, has an unstyled find panel, hides a slotted help text without `help` and keeps the name "Code editor" with a slotted label. Terminal: grey output below 4.5:1, no way to stop a command without a Ctrl key. Log viewer: `tabular="false"` lost in server rendering, dark in a light theme. JSON editor: errors on a new row before anyone types. Diff viewer: focus lost when a fold opens from the keyboard. Change review: prose never wraps, a white progress bar in dark, four blue buttons for three changes. Flow: a path not taken looks taken, a node stops a scrolling finger. Schema tree: lines cut on a phone, a search ignores the format. File preview: buttons over the picture on a phone, no zoom with `renderViewer`. Image annotator: pins of 10px on a phone, no zone for Copy and Save. Image cropper: no zoom, no rotation. Page editor: wide tables and long code cut on a phone without a sign.
 
 ## Components
 
@@ -150,35 +194,35 @@ What the components themselves lack, for the maintainer to decide (nothing of th
 
 ### Planning (8)
 
-- [ ] gantt
-- [ ] kanban
-- [ ] matrix-board
-- [ ] month-planner
-- [ ] notepad
-- [ ] scheduler
-- [ ] todo-list
-- [ ] week-planner
+- [x] gantt
+- [x] kanban
+- [x] matrix-board
+- [x] month-planner
+- [x] notepad
+- [x] scheduler
+- [x] todo-list
+- [x] week-planner
 
 ### Editors & viewers (18)
 
-- [ ] change-review
-- [ ] code-editor
-- [ ] code-viewer
-- [ ] diff-viewer
-- [ ] file-preview
-- [ ] flow-player
-- [ ] flow
-- [ ] image-annotator
-- [ ] image-cropper
-- [ ] json-editor
-- [ ] json-viewer
-- [ ] log-viewer
-- [ ] mind-map
-- [ ] page-editor
-- [ ] pan-zoom
-- [ ] schema-tree
-- [ ] selection-toolbar
-- [ ] terminal
+- [x] change-review
+- [x] code-editor
+- [x] code-viewer
+- [x] diff-viewer
+- [x] file-preview
+- [x] flow-player
+- [x] flow
+- [x] image-annotator
+- [x] image-cropper
+- [x] json-editor
+- [x] json-viewer
+- [x] log-viewer
+- [x] mind-map
+- [x] page-editor
+- [x] pan-zoom
+- [x] schema-tree
+- [x] selection-toolbar
+- [x] terminal
 
 ### Layout (27)
 

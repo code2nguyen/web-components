@@ -1,0 +1,55 @@
+---
+/**
+ * Plays the app for the examples of the change review: opens one with its decisions already made
+ * (`data-change-review-example="reviewed"`: `decisions` has no attribute), and answers the Apply button
+ * (`data-change-review-apply`) in the `<output>` beside the review.
+ */
+---
+
+<script>
+  import type { ChangeReview } from '@c2n/components/change-review'
+
+  const ready = new WeakSet<ChangeReview>()
+
+  /** The line under a review: past the `<astro-island>` it is hydrated in. */
+  const lineOf = (review: ChangeReview) => (review.closest('astro-island') ?? review).parentElement?.querySelector('output')
+
+  async function setupOne(review: ChangeReview) {
+    await customElements.whenDefined('c2-change-review')
+    await review.updateComplete
+    // Set, not clicked: nothing takes the focus of the reader.
+    if (review.dataset.changeReviewExample === 'reviewed') review.decisions = ['accepted', 'accepted', 'rejected']
+    const output = lineOf(review)
+    if (!output) return
+    const first = output.textContent
+    review.addEventListener('review-change', ({ detail: { decisions } }) => {
+      const accepted = decisions.filter((decision) => decision === 'accepted').length
+      const done = decisions.every(Boolean)
+      output.textContent = done
+        ? `Apply saves ${accepted} of ${decisions.length} changes.`
+        : review.dataset.changeReviewExample
+          ? 'Accept or reject each change.'
+          : first
+    })
+  }
+
+  document.addEventListener('click', ({ target }) => {
+    const review = target instanceof Element && target.closest('[data-change-review-apply]')?.closest<ChangeReview>('c2-change-review')
+    const output = review && lineOf(review)
+    if (!output) return
+    const accepted = review.decisions.filter((decision) => decision === 'accepted').length
+    output.textContent = `${review.fileName} saved with ${accepted} of ${review.decisions.length} changes.`
+  })
+
+  function setup() {
+    document.querySelectorAll<ChangeReview>('c2-change-review').forEach((review) => {
+      if (ready.has(review)) return
+      ready.add(review)
+      void setupOne(review)
+    })
+  }
+
+  setup()
+  new MutationObserver(setup).observe(document.documentElement, { childList: true, subtree: true })
+  document.addEventListener('astro:page-load', setup)
+</script>

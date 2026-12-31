@@ -1,172 +1,230 @@
 ---
 /**
- * Enhances kanban and matrix board examples whose property-only API (`renderItem`, and the `moveItemTo` button of a card
- * moved between boards) cannot be expressed as an HTML attribute.
+ * Plays the application's part in the kanban and matrix board examples: the cards drawn by `renderItem` (a property,
+ * which HTML cannot set), the cards a reader adds, the menu of a column, the button that sends a card to another board,
+ * and the sentence that tells what moved, in the `<output>` of the example. In a gallery card, three columns of a matrix
+ * fit half a row.
  */
 ---
 
+<style is:global>
+  :where(.example--bare .example__canvas) c2-matrix-board {
+    --c2-matrix-board__cell--min-width: 112px;
+  }
+</style>
+
 <script>
-  import { html } from 'lit'
-  import type { Kanban, KanbanItem } from '@c2n/components/kanban'
+  import { html, nothing } from 'lit'
+  import { isComposingKey } from '@c2n/core/dom-helper.js'
+  import type { Kanban, KanbanColumn, KanbanItem } from '@c2n/components/kanban'
   import type { MatrixBoard } from '@c2n/components/kanban/matrix-board'
+  import type { Button } from '@c2n/components/button'
+  import type { TextField } from '@c2n/components/text-field'
   import '@c2n/components/kanban'
   import '@c2n/components/kanban/matrix-board'
   import '@c2n/components/avatar'
   import '@c2n/components/badge'
-  import { addTranslations } from '@c2n/core/localize.js'
   import '@c2n/components/button'
+  import '@c2n/components/icon-button'
+  import '@c2n/components/menu'
+  import '@c2n/components/text-field'
+  import '@c2n/feather-icons/icons/arrow-left.js'
+  import '@c2n/feather-icons/icons/arrow-right.js'
+  import '@c2n/feather-icons/icons/more-horizontal.js'
 
-  addTranslations({
-    fr: {
-      'matrix-board': {
-        card: 'Carte',
-        pickedUp: '{0} prise dans {1}, position {2} sur {3}. Déplacez-la avec les flèches, posez-la avec Espace, annulez avec Échap.',
-        dragStarted: '{0} prise.',
-        moved: '{0} déplacée dans {1}, position {2} sur {3}.',
-        dropped: '{0} posée dans {1}, position {2} sur {3}.',
-        droppedInPlace: '{0} reposée à sa place.',
-        returned: '{0} revenue dans {1}, position {2}.',
-        returnedInPlace: '{0} revenue à sa place.',
-        movedOut: '{0} a quitté le tableau.',
-        refused: '{0} ne peut pas aller dans {1} et revient à sa place.',
-        atTop: '{0} est déjà sur la première ligne.',
-        atBottom: '{0} est déjà sur la dernière ligne.',
-        atStart: '{0} est déjà dans la première colonne.',
-        atEnd: '{0} est déjà dans la dernière colonne.',
-        readOnly: 'Déplacement annulé : le tableau n’est plus modifiable.',
-        itemsChanged: 'Les cartes ont changé. Déplacement annulé.',
-        instructions:
-          'Appuyez sur Espace pour prendre une carte. Déplacez-la entre les cases avec les flèches, dans une case avec Début ou Fin ; Espace la pose et Échap annule.',
-        axisValue: '{0} : {1}',
-        cell: '{0}, {1}',
-        namedCell: '{0} ({1}, {2})',
-      },
-      kanban: {
-        card: 'Carte',
-        pickedUp: '{0} prise dans {1}, position {2} sur {3}. Déplacez-la avec les flèches, posez-la avec Espace, annulez avec Échap.',
-        dragStarted: '{0} prise.',
-        moved: '{0} déplacée dans {1}, position {2} sur {3}.',
-        dropped: '{0} posée dans {1}, position {2} sur {3}.',
-        droppedInPlace: '{0} reposée à sa place.',
-        returned: '{0} revenue dans {1}, position {2}.',
-        returnedInPlace: '{0} revenue à sa place.',
-        movedOut: '{0} a quitté le tableau.',
-        refused: '{0} ne peut pas aller dans {1} et revient à sa place.',
-        atStart: '{0} est déjà dans la première colonne.',
-        atEnd: '{0} est déjà dans la dernière colonne.',
-        readOnly: 'Déplacement annulé : le tableau n’est plus modifiable.',
-        itemsChanged: 'Les cartes ont changé. Déplacement annulé.',
-        empty: 'Aucune carte',
-        instructions: 'Appuyez sur Espace pour prendre une carte. Déplacez-la avec les flèches, Début ou Fin ; Espace la pose et Échap annule.',
-      },
-    },
-  })
+  const text = (value: unknown) => (typeof value === 'string' ? value : '')
 
-  interface Task extends KanbanItem {
-    id: string
-    title: string
-    type: 'bug' | 'feature' | 'docs'
-    owner: string
-    points: number
+  /**
+   * Writes a sentence in the `<output>` of the example: next to the board's island, not inside it. A screen reader reads it
+   * unless the board has announced the same, as it does for a card that moves.
+   */
+  function sayFor(board: Element, announced = false): (sentence: string) => void {
+    const output = board.closest('.example__canvas, [data-label]')?.querySelector('output')
+    return (sentence) => {
+      if (!output) return
+      output.ariaLive = announced ? 'off' : 'polite'
+      output.textContent = sentence
+    }
   }
 
+  const columnsOf = (board: Element) => [...board.querySelectorAll<KanbanColumn>('c2-kanban-column')]
+  const columnName = (board: Element, id: string) => columnsOf(board).find((column) => column.columnId === id)?.label ?? id
+
+  /** The badge of a label, the initials of a person: grey, so that the labels are the only colour. */
   const tones = { bug: 'danger', feature: 'primary', docs: 'success' } as const
+  const initials = (name: string, size: number) =>
+    html`<c2-avatar
+      name=${name}
+      initial-count="2"
+      title=${name}
+      style="--c2-avatar--size:${size}px;--c2-avatar--background:light-dark(#e4e4e7,#3f3f46);--c2-avatar--color:var(--c2-theme--color-on-surface,#18181b);flex:none"
+    ></c2-avatar>`
 
-  const initialized = new WeakSet<Kanban>()
-
-  function setupSprint(board: Kanban) {
+  function drawLabels(board: Kanban) {
     board.renderItem = ({ item }) => {
-      const task = item as Task
+      const label = text(item.label) as keyof typeof tones | ''
+      const due = text(item.due)
+      const today = due === 'Today'
       return html`
         <div style="display:grid;gap:8px">
-          <span>${task.title}</span>
-          <span style="display:flex;align-items:center;gap:6px">
-            <c2-badge tone=${tones[task.type]}>${task.type}</c2-badge>
-            <span style="font-size:12px;opacity:0.7">${task.id} · ${task.points} pt</span>
-            <c2-avatar name=${task.owner} auto-color style="--c2-avatar--size:22px;margin-left:auto" aria-hidden="true"></c2-avatar>
-          </span>
+          <span>${item.title}</span>
+          ${
+            label
+              ? html`<span style="display:flex;align-items:center;gap:8px;font-size:12px">
+                  <c2-badge tone=${tones[label]}>${label}</c2-badge>
+                  <span style="color:var(--c2-theme--color-${today ? 'error,#dc2626' : 'on-surface-variant,#52525b'})">${due}</span>
+                  <span style="margin-inline-start:auto">${initials(text(item.owner), 22)}</span>
+                </span>`
+              : nothing
+          }
         </div>
       `
     }
-    const status = board.parentElement?.querySelector<HTMLElement>('[data-kanban-status]')
+  }
+
+  /** "Empty state for search moved to Done", or "… moved up in To do". */
+  function tellMoves(board: Kanban) {
+    const say = sayFor(board, true)
     board.addEventListener('card-move', ({ detail }) => {
-      if (status) status.textContent = `card-move: ${detail.key} ${detail.fromColumn} → ${detail.toColumn} (position ${detail.toIndex + 1})`
+      const name = columnName(board, detail.toColumn)
+      const where = detail.fromColumn === detail.toColumn ? `${detail.toIndex < detail.fromIndex ? 'up' : 'down'} in ${name}` : `to ${name}`
+      say(`${text(detail.item.title)} moved ${where}`)
+    })
+  }
+
+  /** The counts of the columns that draw their own header. */
+  function showCounts(board: Kanban, items: KanbanItem[]) {
+    columnsOf(board).forEach((column) => {
+      const total = column.querySelector('[data-kanban-count]')
+      if (total) total.textContent = String(items.filter((item) => item.column === column.columnId).length)
+    })
+  }
+
+  function update(board: Kanban, items: KanbanItem[]) {
+    board.items = items
+    showCounts(board, items)
+  }
+
+  let added = 0
+
+  /** "+ Add card" becomes a field: Enter adds a card and waits for the next one, Escape or leaving the field ends. */
+  function wireAdd(board: Kanban, button: Button) {
+    const column = button.closest<KanbanColumn>('c2-kanban-column')
+    if (!column) return
+    button.addEventListener('click', () => {
+      const field: TextField = document.createElement('c2-text-field')
+      field.slot = 'footer'
+      field.placeholder = 'Card title'
+      field.ariaLabel = `Title of the new card in ${column.label}`
+      const close = (refocus: boolean) => {
+        // Removing the field takes its focus, which would close it again.
+        if (!button.hidden) return
+        button.hidden = false
+        field.remove()
+        if (refocus) button.focus()
+      }
+      field.addEventListener('keydown', (event) => {
+        // The keys of the field are not the board's.
+        event.stopPropagation()
+        if (isComposingKey(event)) return
+        if (event.key === 'Escape') close(true)
+        const title = field.value.trim()
+        if (event.key !== 'Enter' || !title) return
+        update(board, [...board.items, { id: `new-${++added}`, column: column.columnId, title }])
+        field.value = ''
+        sayFor(board)(`${title} added to ${column.label}`)
+      })
+      field.addEventListener('focusout', () => close(false))
+      button.hidden = true
+      column.append(field)
+      void field.updateComplete.then(() => field.focus())
+    })
+  }
+
+  /** The header a column draws itself: its count follows the cards, and its menu sorts or empties the column. */
+  function wireHeaders(board: Kanban) {
+    const say = sayFor(board)
+    board.addEventListener('card-move', ({ detail }) => showCounts(board, detail.items))
+    board.addEventListener('menu-select', (event) => {
+      const column = (event.target as Element).closest<KanbanColumn>('c2-kanban-column')
+      if (!column) return
+      const own = board.items.filter((item) => item.column === column.columnId)
+      const others = board.items.filter((item) => item.column !== column.columnId)
+      if (event.detail.value === 'sort') {
+        update(board, [...others, ...own.sort((a, b) => text(a.title).localeCompare(text(b.title)))])
+        say(`${column.label} sorted by name`)
+      } else if (event.detail.value === 'clear') {
+        update(board, others)
+        say(`${own.length} ${own.length === 1 ? 'card' : 'cards'} removed from ${column.label}`)
+      }
     })
   }
 
   /**
-   * Boards that trade cards: `drag-kind` lets a card leave by a pointer drag or its handle; the "Move to" button is the
-   * keyboard path, `moveItemTo` on the board the card is on.
+   * Boards that trade cards: `drag-kind` lets a card leave with the pointer; the arrow in the card is the keyboard's
+   * way, `moveItemTo` on the board the card is on.
    */
-  function setupTransfer(board: Kanban) {
-    const other = () =>
-      // The card's container, not the parent: each board sits in its own island wrapper on the docs site.
-      [...(board.closest('.transfer-boards')?.querySelectorAll<Kanban>('c2-kanban[data-kanban-example="transfer"]') ?? [])].find(
-        (candidate) => candidate !== board,
-      )
-    const name = other()?.getAttribute('aria-label') ?? ''
+  function wireTransfer(board: Kanban, other: Kanban) {
+    const say = sayFor(board, true)
+    const back = board.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_PRECEDING
     board.renderItem = ({ item }) => html`
       <span style="display:flex;align-items:center;justify-content:space-between;gap:8px">
         <span>${item.title}</span>
-        <c2-button
-          class="transfer-move"
-          aria-label=${`Move ${item.title} to ${name}`}
-          @click=${() => {
-            const target = other()
-            if (target) board.moveItemTo(target, String(item.id))
-          }}
-          >→</c2-button
-        >
+        <c2-icon-button aria-label=${`Move ${item.title} to ${other.getAttribute('aria-label')}`} @click=${() => board.moveItemTo(other, String(item.id))}>
+          ${back ? html`<c2-feather-arrow-left></c2-feather-arrow-left>` : html`<c2-feather-arrow-right></c2-feather-arrow-right>`}
+        </c2-icon-button>
       </span>
     `
+    board.addEventListener('item-drop', ({ detail }) =>
+      say(`${detail.added.map((item) => text(item.title)).join(', ')} moved to ${columnName(board, detail.toColumn)}`),
+    )
   }
 
-  interface Person extends KanbanItem {
-    id: string
-    name: string
-    role: string
-  }
-
-  const initializedMatrices = new WeakSet<MatrixBoard>()
-
-  function setupPeople(board: MatrixBoard) {
-    board.renderItem = ({ item }) => {
-      const person = item as Person
-      return html`
-        <span style="display:flex;align-items:center;gap:8px;min-width:0">
-          <c2-avatar name=${person.name} auto-color style="--c2-avatar--size:24px;flex:none" aria-hidden="true"></c2-avatar>
-          <span style="display:grid;min-width:0">
-            <span style="font-weight:500">${person.name}</span>
-            <span style="font-size:11px;opacity:0.7">${person.role}</span>
-          </span>
+  function drawPeople(board: MatrixBoard) {
+    board.renderItem = ({ item }) => html`
+      <span style="display:flex;align-items:center;gap:8px;min-width:0">
+        ${initials(text(item.name), 24)}
+        <span style="display:grid;min-width:0">
+          <span style="font-weight:500">${item.name}</span>
+          <span style="font-size:12px;color:var(--c2-theme--color-on-surface-variant,#52525b)">${item.role}</span>
         </span>
-      `
-    }
-    const status = board.parentElement?.querySelector<HTMLElement>('[data-matrix-status]')
+      </span>
+    `
+    const say = sayFor(board, true)
     board.addEventListener('card-move', ({ detail }) => {
-      if (status) status.textContent = `card-move: ${detail.key} ${detail.fromRow}/${detail.fromColumn} → ${detail.toRow}/${detail.toColumn}`
+      const cell = board.cells.find((entry) => String(entry.row) === detail.toRow && String(entry.column) === detail.toColumn)
+      const same = detail.fromRow === detail.toRow && detail.fromColumn === detail.toColumn
+      say(`${text(detail.item.name)} moved ${same ? `${detail.toIndex < detail.fromIndex ? 'up' : 'down'} in` : 'to'} ${cell?.label ?? 'another box'}`)
     })
   }
+
+  const seeded = new WeakSet<Element>()
 
   function setup() {
-    document.querySelectorAll<MatrixBoard>('c2-matrix-board[data-matrix-example]').forEach((board) => {
-      if (initializedMatrices.has(board)) return
-      initializedMatrices.add(board)
-      if (board.dataset.matrixExample === 'people') setupPeople(board)
+    document.querySelectorAll<MatrixBoard>('c2-matrix-board[data-matrix-example="people"]').forEach((board) => {
+      if (seeded.has(board)) return
+      seeded.add(board)
+      drawPeople(board)
     })
     document.querySelectorAll<Kanban>('c2-kanban[data-kanban-example]').forEach((board) => {
-      if (initialized.has(board)) return
-      // A pair is wired once both boards are in the page: each is an island of its own, and the move buttons name the
-      // other one.
-      if (board.dataset.kanbanExample === 'transfer' && (board.closest('.transfer-boards')?.querySelectorAll('c2-kanban').length ?? 0) < 2) return
-      initialized.add(board)
-      if (board.dataset.kanbanExample === 'sprint') setupSprint(board)
-      if (board.dataset.kanbanExample === 'transfer') setupTransfer(board)
+      if (seeded.has(board)) return
+      const example = board.dataset.kanbanExample
+      if (example === 'transfer') {
+        // Each board is an island of its own: the pair is wired once both are in the page.
+        const pair = [...(board.closest('.kanban-pair')?.querySelectorAll<Kanban>('c2-kanban') ?? [])]
+        const other = pair.find((candidate) => candidate !== board)
+        if (!other) return
+        wireTransfer(board, other)
+      }
+      seeded.add(board)
+      if (example === 'labels') drawLabels(board)
+      if (example === 'headers') wireHeaders(board)
+      tellMoves(board)
+      board.querySelectorAll<Button>('[data-kanban-add]').forEach((button) => wireAdd(board, button))
     })
   }
 
   setup()
-  const observer = new MutationObserver(setup)
-  observer.observe(document.documentElement, { childList: true, subtree: true })
+  new MutationObserver(setup).observe(document.documentElement, { childList: true, subtree: true })
   document.addEventListener('astro:page-load', setup)
 </script>

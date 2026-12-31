@@ -13,6 +13,7 @@
 // also accept their serialized string form, so server JSX can emit the same JSON/CSV attribute used by HTML.
 
 import type { DetailedHTMLProps, HTMLAttributes } from 'react'
+import type { CondensingPageHeader } from '@c2n/page-header/condensing-page-header.js'
 import type { PageHeader } from '@c2n/page-header'
 
 /** Standard React host-element attributes plus the element's own public properties. */
@@ -23,8 +24,13 @@ type Attribute = string | number | boolean
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'c2-page-header': C2Props<PageHeader> & {
+      'c2-condensing-page-header': C2Props<CondensingPageHeader> & {
         'large-title'?: Attribute
+        'parent-href'?: Attribute
+        'parent-label'?: Attribute
+        'more-actions-label'?: Attribute
+      }
+      'c2-page-header': C2Props<PageHeader> & {
         'parent-href'?: Attribute
         'parent-label'?: Attribute
         'more-actions-label'?: Attribute

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
-import { test, expect, watch, accessible } from '../../../../tests/component-fixture'
+import { test, expect, accessible } from '../../../../tests/component-fixture'
 
-const header = (attributes = '', frame = '', actions?: string, after = '') => `
+const header = (attributes = '', frame = '', actions?: string) => `
   <div class="frame ${frame}">
     <c2-page-header ${attributes}>
       <c2-breadcrumb slot="breadcrumb">
@@ -23,7 +23,6 @@ const header = (attributes = '', frame = '', actions?: string, after = '') => `
       <nav slot="navigation" aria-label="Batch"><a href="#p" aria-current="page">Payouts</a> <a href="#a">Activity</a></nav>
       <div slot="toolbar"><input aria-label="Search payouts" /></div>
     </c2-page-header>
-    ${after}
   </div>`
 
 // Menu rows state their role through ElementInternals, which getByRole does not read.
@@ -126,44 +125,13 @@ test('a folded submit button submits its form; the menu event stays inside', asy
   await expect(page.locator('form')).not.toHaveAttribute('data-leaked', '')
 })
 
-test('sticky: the condensed bar keeps the title and the primary action until the end of the page', async ({ page, renderScenario }) => {
-  await renderScenario(header('sticky', '', undefined, '<div class="tall"></div>'))
+test('scrolls away with the page, without a condensed bar', async ({ page, renderScenario }) => {
+  await renderScenario(`${header()}<div class="tall"></div>`)
   const host = page.locator('c2-page-header')
-  await watch(host, 'condensed-change')
-  const primary = page.getByRole('button', { name: 'Approve batch' })
-  const node = await primary.elementHandle()
-  await page.mouse.wheel(0, 600)
-  await expect(host).toHaveState('condensed')
+  await page.evaluate(() => window.scrollTo(0, 800))
   await expect(page.locator('h1')).not.toBeInViewport()
-  await expect(primary).toBeInViewport()
-  expect(await primary.evaluate((element, original) => element === original, node)).toBe(true)
-  await page.mouse.wheel(0, 1400)
-  await expect(primary).toBeInViewport()
-  await expect(host.locator('[part="condensed"]')).toBeInViewport()
-  await page.evaluate(() => window.scrollTo(0, 0))
-  await expect(host).not.toHaveState('condensed')
-  await expect(host).toHaveAttribute('data-events', '[{"condensed":true},{"condensed":false}]')
-})
-
-test('not sticky: never condenses', async ({ page, renderScenario }) => {
-  await renderScenario(header('', '', undefined, '<div class="tall"></div>'))
-  await page.mouse.wheel(0, 800)
-  await expect(page.locator('h1')).not.toBeInViewport()
-  await expect(page.locator('c2-page-header')).not.toHaveState('condensed')
-})
-
-test('inside a shell that scrolls main, the bar sticks to the top of main', async ({ page, renderScenario }) => {
-  await renderScenario(`
-    <c2-app-shell scrolling="main" style="--c2-app-shell--height: 600px">
-      <header slot="header" style="height: 56px">App</header>
-      ${header('sticky', '', undefined, '<div class="tall"></div>')}
-    </c2-app-shell>`)
-  const host = page.locator('c2-page-header')
-  // Scroll main itself: a wheel over the header reaches main later in WebKit.
-  await page.locator('c2-app-shell').evaluate((shell) => (shell.shadowRoot!.querySelector('main')!.scrollTop = 700))
-  await expect(host).toHaveState('condensed')
-  await expect.poll(async () => Math.round((await host.locator('[part="condensed"]').boundingBox())?.y ?? -1)).toBe(56)
-  await expect(page.getByRole('button', { name: 'Approve batch' })).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Approve batch' })).not.toBeInViewport()
+  await expect(host.locator('[part="condensed"]')).toHaveCount(0)
 })
 
 test('nothing is written on the host or the actions', async ({ page, renderScenario }) => {
@@ -216,28 +184,6 @@ test('a server-rendered (declarative) shadow root shows every part, wraps instea
   expect(await host.evaluate((element) => element.getAttributeNames())).toEqual([])
 })
 
-test('the condensed bar follows a title that changes', async ({ page, renderScenario }) => {
-  await renderScenario(header('sticky', '', undefined, '<div class="tall"></div>'))
-  const host = page.locator('c2-page-header')
-  await page.mouse.wheel(0, 600)
-  await expect(host).toHaveState('condensed')
-  await page.locator('h1').evaluate((h1) => (h1.textContent = 'November supplier run'))
-  await expect(host.locator('[part="condensed"]')).toContainText('November supplier run')
-})
-
-test('inside a shell that scrolls the page, the bar sits under the shell header', async ({ page, renderScenario }) => {
-  await renderScenario(`
-    <c2-app-shell>
-      <header slot="header" style="height: 56px; background: white">App</header>
-      ${header('sticky', '', undefined, '<div class="tall"></div>')}
-    </c2-app-shell>`)
-  const host = page.locator('c2-page-header')
-  await expect.poll(() => host.evaluate((element) => getComputedStyle(element).getPropertyValue('--c2-app-shell--sticky-offset').trim())).toBe('56px')
-  await page.mouse.wheel(0, 700)
-  await expect(host).toHaveState('condensed')
-  await expect.poll(async () => Math.round((await host.locator('[part="condensed"]').boundingBox())?.y ?? -1)).toBe(56)
-})
-
 test('actions that grow after the first measurement (a late upgrade) fold', async ({ page, renderScenario }) => {
   await renderScenario(
     header(
@@ -255,174 +201,19 @@ test('actions that grow after the first measurement (a late upgrade) fold', asyn
   await expect(page.getByRole('button', { name: 'More actions' })).toBeVisible()
 })
 
-const navBar = (attributes = 'sticky large-title') => `
-  <div class="phone" style="width: 390px; height: 480px; overflow: auto">
-    <c2-page-header ${attributes}>
-      <c2-breadcrumb slot="breadcrumb">
-        <c2-link-button href="#settings">Settings</c2-link-button>
-        <c2-link-button>Notifications</c2-link-button>
-      </c2-breadcrumb>
-      <h1>Notifications</h1>
-      <c2-button slot="actions" primary>Done</c2-button>
-    </c2-page-header>
-    <div style="height: 1600px"></div>
-  </div>`
-
-/** A value from the page header's shadow root, as the stylesheet resolves it. */
-const shadowStyle = (page: Page, selector: string, property: string) =>
-  page
-    .locator('c2-page-header')
-    .evaluate((element, [selector, property]) => getComputedStyle(element.shadowRoot!.querySelector(selector)!).getPropertyValue(property), [
-      selector,
-      property,
-    ] as const)
-
-const scrollPhone = (page: Page, top: number) => page.locator('.phone').evaluate((phone, value) => (phone.scrollTop = value), top)
-
-/** Scroll-driven animations are a progressive enhancement: the engines without them keep the condensed toggle. */
-const scrollDriven = (page: Page) => page.evaluate(() => CSS.supports('(animation-timeline: scroll()) and (animation-range: 0% 100%)'))
+const lone = '<c2-button slot="actions" primary>Done</c2-button>'
 
 test('narrow: a lone primary action lines up with the title', async ({ page, renderScenario }) => {
-  await renderScenario(navBar(''))
+  await renderScenario(header('', 'narrow', lone))
+  await expect(page.locator('c2-page-header')).toHaveState('narrow')
   const left = async (selector: string) => (await page.locator(selector).boundingBox())!.x
   expect(Math.abs((await left('c2-button')) - (await left('h1')))).toBeLessThan(1)
 })
 
-test('large-title: the title stays large on narrow widths', async ({ page, renderScenario }) => {
-  await renderScenario(navBar('large-title'))
-  await expect(page.locator('c2-page-header')).toHaveState('narrow')
-  expect(await page.locator('h1').evaluate((h1) => getComputedStyle(h1).fontSize)).toBe('32px')
-  // Without it, the narrow title shrinks as before.
-  await renderScenario(navBar(''))
-  await expect(page.locator('c2-page-header')).toHaveState('narrow')
-  expect(await page.locator('h1').evaluate((h1) => getComputedStyle(h1).fontSize)).toBe('20px')
-})
-
-test('large-title in a scrolling pane: collapses into a bar with a centred title, the back link and the primary action', async ({ page, renderScenario }) => {
-  await renderScenario(navBar())
-  const host = page.locator('c2-page-header')
-  await watch(host, 'condensed-change')
-  // The back control: the parent link, repeated in the bar (inert until condensed).
-  await expect(host.locator('.parent .parent-link')).toBeVisible()
-  await scrollPhone(page, 400)
-  await expect(host).toHaveState('condensed')
-  const bar = host.locator('[part="condensed"]')
-  await expect(bar).toBeInViewport()
-  await expect(bar).toContainText('Notifications')
-  // The bar's title is centred on the bar, whatever sits at each end.
-  const centre = await host.evaluate((element) => {
-    const bar = element.shadowRoot!.querySelector('.condensed-bar')!.getBoundingClientRect()
-    const title = element.shadowRoot!.querySelector('.condensed-title')!.getBoundingClientRect()
-    return Math.abs(bar.left + bar.width / 2 - (title.left + title.width / 2))
-  })
-  expect(centre).toBeLessThan(2)
-  await expect.poll(() => shadowStyle(page, '.condensed-bar', 'opacity')).toBe('1')
-  // The bar's back control is reachable once the title has gone.
-  expect(await shadowStyle(page, '.condensed-bar .parent-link', 'visibility')).toBe('visible')
-  await host.evaluate((element) => (element.shadowRoot!.querySelector('.condensed-bar .parent-link') as HTMLElement).focus())
-  await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/#settings$/)
-  const done = page.getByRole('button', { name: 'Done' })
-  await expect
-    .poll(async () => {
-      const barBox = (await bar.boundingBox())!
-      const box = (await done.boundingBox())!
-      return box.y >= barBox.y - 1 && box.y + box.height <= barBox.y + barBox.height + 1
-    })
-    .toBe(true)
-  await scrollPhone(page, 0)
-  await expect(host).not.toHaveState('condensed')
-  await expect(host).toHaveAttribute('data-events', '[{"condensed":true},{"condensed":false}]')
-})
-
-test('large-title: a bar too narrow to centre the title still shows it beside the back link', async ({ page, renderScenario }) => {
-  await renderScenario(navBar().replace('width: 390px', 'width: 200px'))
-  const host = page.locator('c2-page-header')
-  await scrollPhone(page, 400)
-  await expect(host).toHaveState('condensed')
-  const title = await host.evaluate((element) => element.shadowRoot!.querySelector('.condensed-title')!.getBoundingClientRect().width)
-  expect(title).toBeGreaterThan(20)
-})
-
-test('large-title: a header holding only its title condenses on the page scroller too', async ({ page, renderScenario }) => {
-  await renderScenario(`<div class="frame narrow"><c2-page-header sticky large-title><h1>Inbox</h1></c2-page-header><div class="tall"></div></div>`)
-  const host = page.locator('c2-page-header')
-  // Not one turn of the wheel, which a busy page can miss.
-  await page.evaluate(() => window.scrollTo(0, 300))
-  await expect(host).toHaveState('condensed')
-  await expect(host.locator('[part="condensed"]')).toBeInViewport()
-  await expect(host.locator('[part="condensed"]')).toContainText('Inbox')
-})
-
-/** Scrolls the pane step by step and records how far the fade and the condensed state have gone at each step. */
-const fadeSteps = (page: Page, until: number) =>
-  page.locator('c2-page-header').evaluate(async (element, until) => {
-    const pane = element.parentElement!
-    const root = element.shadowRoot!
-    const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-    const steps: { top: number; title: number; bar: number; condensed: boolean; inert: boolean }[] = []
-    for (let top = 0; top <= until; top += 4) {
-      pane.scrollTop = top
-      await frame()
-      steps.push({
-        top,
-        title: Number(getComputedStyle(root.querySelector('.heading')!).opacity),
-        bar: Number(getComputedStyle(root.querySelector('.condensed-bar')!).opacity),
-        condensed: root.querySelector('.c2-page-header')!.classList.contains('condensed'),
-        inert: root.querySelector('.condensed-bar')!.hasAttribute('inert'),
-      })
-    }
-    return steps
-  }, until)
-
-test('large-title: the fade follows the scroll position where scroll-driven animations exist', async ({ page, renderScenario }) => {
-  await renderScenario(navBar())
-  test.skip(!(await scrollDriven(page)), 'No scroll-driven animations: the condensed toggle is the whole behaviour')
-  const steps = await fadeSteps(page, 200)
-  expect(steps[0]).toMatchObject({ title: 1, bar: 0, condensed: false, inert: true })
-  // Part way: both half drawn, the bar still inert (its back link out of reach).
-  const midway = steps.filter((step) => step.title > 0.1 && step.title < 0.9)
-  expect(midway.length).toBeGreaterThan(1)
-  for (const step of midway) expect(step).toMatchObject({ condensed: false, inert: true })
-  expect(midway.some((step) => step.bar > 0.1 && step.bar < 0.9)).toBe(true)
-  // The fade is complete by the time the header condenses.
-  const first = steps.find((step) => step.condensed)!
-  expect(first).toMatchObject({ bar: 1, inert: false })
-  expect(first.title).toBeLessThan(0.05)
-})
-
-test('large-title: a short header is not faded at rest and condenses as it sticks', async ({ page, renderScenario }) => {
-  await renderScenario(
-    `<div class="phone" style="width: 390px; height: 400px; overflow: auto"><c2-page-header sticky large-title><h1>Inbox</h1></c2-page-header><div style="height: 1600px"></div></div>`,
-  )
-  const host = page.locator('c2-page-header')
-  const steps = await fadeSteps(page, 80)
-  expect(steps[0]).toMatchObject({ title: 1, condensed: false })
-  const offset = await host.evaluate((element) => (element as HTMLElement).offsetHeight - 48)
-  const first = steps.find((step) => step.condensed)!
-  // Condensed within a step of the point where the header sticks, not while its bar is still moving.
-  expect(Math.abs(first.top - offset)).toBeLessThanOrEqual(4)
-  if (await scrollDriven(page)) expect(steps.find((step) => step.top >= offset)!.title).toBeLessThan(0.05)
-})
-
-test('large-title: no scroll animation without it or with reduced motion', async ({ page, renderScenario }) => {
-  const animations = () => page.locator('c2-page-header').evaluate((element) => element.shadowRoot!.getAnimations().length)
-  await renderScenario(navBar('sticky'))
-  expect(await animations()).toBe(0)
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await renderScenario(navBar())
-  expect(await animations()).toBe(0)
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await renderScenario(navBar())
-  // The heading and the bar (the hidden leading and badge boxes have none).
-  expect(await animations()).toBe((await scrollDriven(page)) ? 2 : 0)
-})
-
-test('hides the back chevrons through their parts and leaves no space', async ({ page, renderScenario }) => {
-  await renderScenario(navBar('sticky'))
-  const host = page.locator('c2-page-header')
-  const link = host.locator('[part="parent-link"]')
-  const icon = host.locator('[part="parent-icon"]')
+test('hides the back chevron through its part and leaves no space', async ({ page, renderScenario }) => {
+  await renderScenario(header('', 'narrow', lone))
+  const link = page.locator('[part="parent-link"]')
+  const icon = page.locator('[part="parent-icon"]')
   await expect(icon).toBeVisible()
   const linkWidth = (await link.boundingBox())!.width
   await page.addStyleTag({ content: 'c2-page-header::part(parent-icon) { display: none }' })
@@ -430,18 +221,6 @@ test('hides the back chevrons through their parts and leaves no space', async ({
   // The 18px chevron and its 2px gap are gone: the link is as wide as its label.
   expect((await link.boundingBox())!.width).toBeCloseTo(linkWidth - 20, 0)
   expect((await link.boundingBox())!.width).toBeCloseTo((await link.locator('span').boundingBox())!.width, 0)
-
-  await scrollPhone(page, 400)
-  await expect(host).toHaveState('condensed')
-  const back = host.locator('[part="condensed-parent-link"]')
-  const title = host.locator('.condensed-title')
-  await expect(back).toBeVisible()
-  await expect(host.locator('[part="condensed-parent-icon"]')).toBeVisible()
-  const titleLeft = (await title.boundingBox())!.x
-  await page.addStyleTag({ content: 'c2-page-header::part(condensed-parent-link) { display: none }' })
-  await expect(back).toBeHidden()
-  // The title takes the place of the 32px link and of the 8px gap after it.
-  expect((await title.boundingBox())!.x).toBeCloseTo(titleLeft - 40, 0)
 })
 
 test('a folded link or submit button is clicked itself, once, so its listeners run and it is the submitter', async ({ page, renderScenario }) => {

@@ -22,6 +22,9 @@ function macosKnownFailures(browser: 'firefox' | 'webkit'): RegExp[] | undefined
   )
 }
 
+// A second checkout sets its own port, or it would reuse the first one's server and test the wrong sources.
+const server = `http://127.0.0.1:${Number(process.env.C2N_TEST_PORT) || 4175}`
+
 export default defineConfig({
   testDir: '.',
   testMatch: ['packages/components/*/test/*.spec.ts', 'packages/umbrella/test/*.spec.ts', 'packages/data/test/*.spec.ts', 'tests/style-contracts/*.spec.ts'],
@@ -35,7 +38,7 @@ export default defineConfig({
   workers: process.env.CI ? 4 : undefined,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: 'http://127.0.0.1:4175',
+    baseURL: server,
     trace: 'retain-on-failure',
   },
   projects: [
@@ -68,7 +71,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'pnpm run test:serve',
-    url: 'http://127.0.0.1:4175/tests/health.html',
+    url: `${server}/tests/health.html`,
     reuseExistingServer: !process.env.CI && !process.env.C2N_PLAYWRIGHT_CACHE_RUN,
     timeout: 30_000,
   },

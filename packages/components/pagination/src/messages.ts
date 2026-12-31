@@ -8,10 +8,6 @@ const en = {
   next: 'Next',
   first: 'First',
   last: 'Last',
-  /** Text before the rows-per-page select; a trailing colon is dropped from the select's accessible name. */
-  pageSize: 'Rows per page:',
-  /** Range status of the `compact` variant. */
-  range: (start: number, end: number, total: number) => `${start}–${end} of ${total}`,
   /** Status of the `simple` variant. */
   page: (page: number, pageCount: number) => `Page ${page} of ${pageCount}`,
   /** Accessible name of a page number. */

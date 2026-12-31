@@ -48,7 +48,6 @@
   position: relative;
   max-width: 100%;
   line-height: 0;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -84,6 +83,8 @@
   border: css.cssVar(selection--border);
   outline: none;
   cursor: move;
+  // A finger drags the selection and its handles; anywhere else on the image it scrolls the page.
+  touch-action: none;
 }
 
 // Focused from script by a drag, so Chromium would match :focus-visible; the ring is for keyboard focus only.
@@ -99,6 +100,7 @@
 
 .disabled [part~='selection'] {
   cursor: default;
+  touch-action: auto;
 }
 
 // Rule-of-thirds lines, shown while the selection is dragged.

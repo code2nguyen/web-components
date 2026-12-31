@@ -1,0 +1,40 @@
+import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import GalleryGrid from '../../components/GalleryGrid.astro'
+
+import { StreamingMarkdown } from '@c2n/components/markdown/streaming-markdown'
+
+## Presets
+
+`c2-streaming-markdown` takes the variables of `c2-markdown`, and adds those of the caret (`--c2-markdown__caret--content`, `--color`, `--blink-duration`) and of the pace (`--c2-markdown__reveal--max-lag`, `--flush-duration`). These answers stopped in the middle of a sentence: see how their end is repaired.
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Default
+<c2-streaming-markdown streaming value="Revenue grew **12%**, driven by the *enterprise* plan. See the [full report](https://exam"></c2-streaming-markdown>
+```
+
+```html tag=MdxCodeBlock,label=Small text with a dot
+<style>
+  .streaming-dot {
+    max-width: 360px;
+    --c2-markdown--font-size: 13px;
+    --c2-markdown--block-gap: 8px;
+    --c2-markdown__caret--content: '●';
+    --c2-markdown__caret--margin-left: 6px;
+    --c2-markdown__caret--color: var(--c2-theme--color-on-surface-variant, #71717a);
+    --c2-markdown__caret--blink-duration: 0.8s;
+  }
+</style>
+<c2-streaming-markdown class="streaming-dot" streaming value="1. Roll back the payments client.
+2. Add **jittered back"></c2-streaming-markdown>
+```
+
+```html tag=MdxCodeBlock,label=Open code fence,description=The code is plain until its fence closes and is highlighted then
+<c2-streaming-markdown streaming style="width: min(100%, 420px)" value="Wait longer after each failure:
+
+~~~ts
+const delay = Math.min(1000, 100 * 2 ** attempt)
+await sleep("></c2-streaming-markdown>
+```
+
+</GalleryGrid>

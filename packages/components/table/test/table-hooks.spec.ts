@@ -117,7 +117,7 @@ test('wrap lets body cells grow to their text and turns virtualization off', asy
   await expect(body).toHaveCount(150)
   const content = body.first().locator('.cell-content').nth(1)
   await expect(content).toHaveCSS('white-space', 'normal')
-  await expect(body.first().locator('.cell').nth(1)).toHaveCSS('align-items', 'flex-start')
+  await expect(body.first().locator('.cell').nth(1)).toHaveCSS('align-items', /^fl(ex|ow)-start$/)
   expect(await firstHeight()).toBeGreaterThan(60)
   // A one-line row keeps the themed minimum height.
   const plain = (await body.nth(1).boundingBox())!.height

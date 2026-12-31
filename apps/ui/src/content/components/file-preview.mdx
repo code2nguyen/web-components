@@ -1,5 +1,5 @@
 ---
-title: 'File Preview'
+title: 'File preview'
 description: 'Previews any file by type in one frame: an image with zoom, video, audio, a PDF, text, or a download, with previous and next across a set.'
 category: 'Editors & viewers'
 package: '@c2n/attachment'
@@ -28,21 +28,15 @@ import '@c2n/components/attachment/file-preview'
 
 ```html tag=UsageBlock,package=@c2n/attachment
 <style>
-  .file-preview-usage {
-    width: min(100%, 560px);
-    --c2-file-preview--height: 340px;
-  }
+  .file-preview-usage { width: 100%; }
 </style>
 <div data-label="Image">
-  <c2-file-preview class="file-preview-usage" name="mountains.svg" size="3 KB" src="/web-components/images/image-mountains.svg"></c2-file-preview>
-</div>
-<div data-label="PDF">
-  <c2-file-preview class="file-preview-usage" name="quarterly-report.pdf" size="1 KB" src="/web-components/media/quarterly-report.pdf"></c2-file-preview>
+  <c2-file-preview class="file-preview-usage" name="harbour.svg" size="7 KB" src="/web-components/images/image-harbour-boats.svg"></c2-file-preview>
 </div>
 <div data-label="A set of files">
   <c2-file-preview
     class="file-preview-usage"
-    items='[{"name":"tour.webm","src":"/web-components/media/tour.webm","size":"1.1 MB"},{"name":"voice-note.webm","type":"audio/webm","src":"/web-components/media/voice-note.webm","size":"96 KB"},{"name":"tour.en.vtt","src":"/web-components/media/tour.en.vtt","size":"1 KB"},{"name":"brand-assets.zip","src":"/web-components/media/brand-assets.zip","size":"1 KB"}]'
+    items='[{"name":"meeting-room.svg","src":"/web-components/images/image-office-room.svg","size":"3 KB"},{"name":"q3-report.pdf","src":"/web-components/media/q3-report.pdf","size":"4 KB"},{"name":"tour.webm","src":"/web-components/media/tour.webm","size":"402 KB"},{"name":"voice-note.webm","type":"audio/webm","src":"/web-components/media/voice-note.webm","size":"28 KB"},{"name":"brand-assets.zip","src":"/web-components/media/brand-assets.zip","size":"1 KB"}]'
   ></c2-file-preview>
 </div>
 ```
@@ -71,6 +65,10 @@ An image fits the viewer and zooms from the toolbar or with `+`, `-` and `0`; on
 ```ts tag=CodeBlock
 preview.renderViewer = ({ kind, src }) => (kind === 'pdf' ? renderPdfPages(src) : undefined)
 ```
+
+A CSV can become a table the same way: give the item its content as `text`, and return the table for a name that ends in `.csv`. What you return is drawn inside the preview's shadow root, so the page's styles do not reach it.
+
+When the page around the preview has its own controls, hide the preview's with CSS: `::part(toolbar)` is the zoom, the actions and the download link, and `::part(nav-button)` the previous and next buttons.
 
 ### Dialog and actions
 

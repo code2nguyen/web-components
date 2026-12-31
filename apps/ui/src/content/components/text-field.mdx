@@ -2,6 +2,7 @@
 title: 'Text Field'
 description: 'Single-line input with icon slots, clear button, helper and error text, and a character counter.'
 category: 'Inputs'
+apiTags: ['c2-text-field', 'c2-text-field-clear']
 keywords: ['input', 'text input', 'textbox', 'form field']
 intents:
   - 'Collect a single line of text like a name or email.'
@@ -183,6 +184,8 @@ field.addEventListener('change', () => save(field.value))
 field.value = 'ada@example.com' // programmatic update
 field.reset() // back to the value attribute, error cleared
 ```
+
+To suggest people, tags or commands as someone types, use the [mention field](../mention-field).
 
 ## Theming
 

@@ -148,7 +148,9 @@ function usesAttribute(html: string, name: string): boolean {
 export function isFormControl(element: ElementEntry): boolean {
   const names = new Set(element.attributes.map((a) => a.name))
   // The rule of `formControlModel()` in framework-types, which decides who gets an accessor: a `name`, a `value` or
-  // `checked`, and an `input` or `change` event. A button has a name and a value but is no value control.
+  // `checked`, and an `input` or `change` event. A button has a name and a value but is no value control; the range
+  // slider holds two values, so no single one binds.
+  if (names.has('value-start')) return false
   return names.has('name') && (names.has('value') || names.has('checked')) && element.events.some((e) => e.name === 'input' || e.name === 'change')
 }
 

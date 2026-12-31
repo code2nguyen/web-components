@@ -9,6 +9,7 @@
 
 import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { EventMapOf } from '@c2n/core/event-helper.js'
+import type { MentionField } from '@c2n/text-field/mention-field.js'
 import type { TextField } from '@c2n/text-field'
 import type { TextFieldClear } from '@c2n/text-field/text-field-clear.js'
 
@@ -25,6 +26,20 @@ type EventOf<T extends EventTarget, Name extends string> = Name extends keyof Ev
 
 declare module 'vue' {
   interface GlobalComponents {
+    'c2-mention-field': DefineComponent<
+      C2Props<MentionField, 'suggestions', 'maxLength' | 'minLength'> & {
+        readonly?: unknown
+        maxlength?: unknown
+        minlength?: unknown
+        'aria-label'?: unknown
+        'error-text'?: unknown
+        onTrigger?: (event: EventOf<MentionField, 'trigger'>) => void
+        onSuggestionSelect?: (event: EventOf<MentionField, 'suggestion-select'>) => void
+        onInput?: (event: EventOf<MentionField, 'input'>) => void
+        onChange?: (event: EventOf<MentionField, 'change'>) => void
+        onClear?: (event: EventOf<MentionField, 'clear'>) => void
+      }
+    >
     'c2-text-field': DefineComponent<
       C2Props<TextField, never, 'maxLength' | 'minLength'> & {
         readonly?: unknown

@@ -6,6 +6,30 @@ import { render } from '@lit-labs/ssr'
 import { collectResultSync } from '@lit-labs/ssr/lib/render-result.js'
 import { html } from 'lit'
 
+/** The editor with a graph, and an empty one, whose canvas takes the focus. */
+export async function renderEditors(): Promise<string> {
+  globalThis.customElements ??= customElements
+  await import('../src/flow-editor')
+  const nodes = JSON.stringify([
+    { id: 'idea', label: 'Idea' },
+    {
+      id: 'draft',
+      label: 'Draft',
+      rows: [
+        { id: 'title', label: 'title' },
+        { id: 'body', label: 'body' },
+      ],
+    },
+  ])
+  const edges = JSON.stringify([{ source: 'idea', target: 'draft', label: 'yes' }])
+  return collectResultSync(
+    render(
+      html`<c2-flow-editor aria-label="Notes" nodes=${nodes} edges=${edges} defer-hydration></c2-flow-editor>
+        <c2-flow-editor aria-label="Nothing yet" defer-hydration></c2-flow-editor>`,
+    ),
+  )
+}
+
 export async function renderFlow(): Promise<string> {
   globalThis.customElements ??= customElements
   await import('../src/flow')

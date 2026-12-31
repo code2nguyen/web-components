@@ -13,6 +13,7 @@
 // also accept their serialized string form, so server JSX can emit the same JSON/CSV attribute used by HTML.
 
 import type { DetailedHTMLProps, HTMLAttributes } from 'react'
+import type { CustomTodoList } from '@c2n/todo-list/custom-todo-list.js'
 import type { TodoList } from '@c2n/todo-list'
 
 /** Standard React host-element attributes plus the element's own public properties. */
@@ -23,10 +24,23 @@ type Attribute = string | number | boolean
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'c2-todo-list': Omit<C2Props<TodoList>, 'tasks' | 'pens' | 'highlights' | 'backgrounds' | 'palettes'> & {
+      'c2-custom-todo-list': Omit<C2Props<CustomTodoList>, 'backgrounds' | 'palettes' | 'tasks' | 'pens' | 'highlights'> & {
+        'actions-placement'?: Attribute
         'heading-editable'?: Attribute
         'heading-placeholder'?: Attribute
-        'actions-placement'?: Attribute
+        'heading-level'?: Attribute
+        'storage-key'?: Attribute
+        'persist-tasks'?: Attribute
+        readonly?: Attribute
+        backgrounds?: CustomTodoList['backgrounds'] | string
+        palettes?: CustomTodoList['palettes'] | string
+        tasks?: CustomTodoList['tasks'] | string
+        pens?: CustomTodoList['pens'] | string
+        highlights?: CustomTodoList['highlights'] | string
+      }
+      'c2-todo-list': Omit<C2Props<TodoList>, 'tasks' | 'pens' | 'highlights'> & {
+        'heading-editable'?: Attribute
+        'heading-placeholder'?: Attribute
         'heading-level'?: Attribute
         'storage-key'?: Attribute
         'persist-tasks'?: Attribute
@@ -34,8 +48,6 @@ declare module 'react' {
         tasks?: TodoList['tasks'] | string
         pens?: TodoList['pens'] | string
         highlights?: TodoList['highlights'] | string
-        backgrounds?: TodoList['backgrounds'] | string
-        palettes?: TodoList['palettes'] | string
       }
     }
   }

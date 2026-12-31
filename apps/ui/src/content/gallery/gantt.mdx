@@ -2,198 +2,163 @@ import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 import GanttExamplesRuntime from '../../components/GanttExamplesRuntime.astro'
+import PlannerExamplesRuntime from '../../components/PlannerExamplesRuntime.astro'
 
 import { Gantt, GanttTask } from '@c2n/components/gantt'
-
-## Presets
-
-Looks for project plans and roadmaps. The bar is drawn from one hue, `--c2-gantt__bar--color`, mixed against the
-chart's background by `__bar--background-mix`, `__bar--border-mix` and `__progress--background-mix`; a task's `tone`
-swaps the hue. Density comes from `__row--height` and `__bar--height`, and the zoom from the three
-`__column-*--width` variables.
 
 <GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-gantt aria-label="Docs relaunch" today="2026-10-01">
+<c2-gantt aria-label="New docs site" locale="en-GB" data-example-today="2026-10-07" today="2026-10-07">
   <c2-gantt-task task-id="design" label="Design">
-    <c2-gantt-task task-id="ia" start="2026-09-28" end="2026-10-02" progress="0.8">Information architecture</c2-gantt-task>
-    <c2-gantt-task task-id="vis" start="2026-10-05" end="2026-10-16" progress="0.35" dependencies="ia">Visual design</c2-gantt-task>
-    <c2-gantt-task task-id="review" start="2026-10-16" milestone dependencies="vis">Design review</c2-gantt-task>
+    <c2-gantt-task task-id="map" start="2026-09-28" end="2026-10-02" progress="1">Site map</c2-gantt-task>
+    <c2-gantt-task task-id="visual" start="2026-10-05" end="2026-10-16" progress="0.35" dependencies="map">Visual design</c2-gantt-task>
+    <c2-gantt-task task-id="review" start="2026-10-19" milestone dependencies="visual">Design review</c2-gantt-task>
   </c2-gantt-task>
   <c2-gantt-task task-id="build" label="Build">
-    <c2-gantt-task task-id="pages" start="2026-10-12" end="2026-10-30" dependencies="ia">Component pages</c2-gantt-task>
-    <c2-gantt-task task-id="search" start="2026-10-19" end="2026-11-03" dependencies="review">Search and navigation</c2-gantt-task>
+    <c2-gantt-task task-id="pages" start="2026-10-12" end="2026-10-30" dependencies="map">Component pages</c2-gantt-task>
+    <c2-gantt-task task-id="search" start="2026-10-21" end="2026-11-02" dependencies="visual">Search and navigation</c2-gantt-task>
+  </c2-gantt-task>
+  <c2-gantt-task task-id="launch" label="Launch">
+    <c2-gantt-task task-id="check" start="2026-11-05" end="2026-11-10" dependencies="pages search">Final check</c2-gantt-task>
+    <c2-gantt-task task-id="live" start="2026-11-13" milestone dependencies="check">Go live</c2-gantt-task>
   </c2-gantt-task>
 </c2-gantt>
 ```
 
-```html tag=MdxCodeBlock,label=Roadmap
+```html tag=MdxCodeBlock,label=Roadmap,bare=true
 <style>
-  .gantt-roadmap {
-    --c2-gantt__list--width: 170px;
-    --c2-gantt__row--height: 36px;
-    --c2-gantt__bar--height: 22px;
-    --c2-gantt__bar--border-radius: 999px;
-    --c2-gantt__bar--background-mix: 22%;
-    --c2-gantt__bar--border-mix: 0%;
-    --c2-gantt__progress--background-mix: 48%;
-    --c2-gantt__column-month--width: 4px;
-  }
+  .gantt-roadmap { --c2-gantt__list--width: 200px; }
 </style>
-<c2-gantt class="gantt-roadmap" scale="month" aria-label="Roadmap" today="2026-10-01">
-  <c2-gantt-task task-id="platform" label="Platform">
-    <c2-gantt-task task-id="ssr" start="2026-10-05" end="2026-11-13" progress="0.6" tone="1">SSR audit</c2-gantt-task>
-    <c2-gantt-task task-id="svelte" start="2026-11-16" end="2027-01-22" progress="0.1" tone="1" dependencies="ssr">Svelte adapter</c2-gantt-task>
+<c2-gantt class="gantt-roadmap" scale="month" aria-label="App launch" start="2026-09-07" end="2027-03-07" locale="en-GB" data-example-today="2026-10-07" today="2026-10-07">
+  <c2-gantt-task task-id="design" label="Design">
+    <c2-gantt-task task-id="research" start="2026-09-14" end="2026-09-30" progress="1" tone="6">Research</c2-gantt-task>
+    <c2-gantt-task task-id="prototype" start="2026-10-05" end="2026-11-06" progress="0.1" tone="6" dependencies="research">Prototype</c2-gantt-task>
   </c2-gantt-task>
-  <c2-gantt-task task-id="ds" label="Design system">
-    <c2-gantt-task task-id="gantt" start="2026-10-12" end="2026-12-04" progress="0.2" tone="2">Gantt</c2-gantt-task>
-    <c2-gantt-task task-id="tokens" start="2026-11-02" end="2026-12-18" progress="0.3" tone="6">Token audit</c2-gantt-task>
+  <c2-gantt-task task-id="engineering" label="Engineering">
+    <c2-gantt-task task-id="accounts" start="2026-09-21" end="2026-11-13" progress="0.3" tone="1">Accounts and sync</c2-gantt-task>
+    <c2-gantt-task task-id="payments" start="2026-11-18" end="2027-01-08" tone="1" dependencies="accounts prototype">Payments</c2-gantt-task>
+    <c2-gantt-task task-id="beta" start="2027-01-13" end="2027-02-05" tone="1" dependencies="payments">Beta test</c2-gantt-task>
   </c2-gantt-task>
-  <c2-gantt-task task-id="docs" label="Docs">
-    <c2-gantt-task task-id="guides" start="2026-11-23" end="2027-02-12" tone="3">Framework guides</c2-gantt-task>
-    <c2-gantt-task task-id="v1" start="2027-03-01" milestone dependencies="guides">v1.0</c2-gantt-task>
+  <c2-gantt-task task-id="marketing" label="Marketing">
+    <c2-gantt-task task-id="page" start="2026-11-11" end="2026-12-11" tone="3" dependencies="prototype">Landing page</c2-gantt-task>
+    <c2-gantt-task task-id="press" start="2026-12-16" end="2027-01-29" tone="3" dependencies="page">Press kit</c2-gantt-task>
   </c2-gantt-task>
+  <c2-gantt-task task-id="launch" start="2027-02-10" milestone dependencies="beta press">Launch</c2-gantt-task>
 </c2-gantt>
 ```
 
-```html tag=MdxCodeBlock,label=Minimal
+```html tag=MdxCodeBlock,label=Sprint by day,bare=true
 <style>
-  .gantt-minimal {
-    width: 440px;
-    --c2-gantt--border: 0;
-    --c2-gantt__header--background: transparent;
-    --c2-gantt__row--border-bottom: 0;
-    --c2-gantt__grid-line--color: transparent;
-    --c2-gantt__weekend--background: transparent;
-    --c2-gantt__bar--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-gantt__bar--background-mix: 10%;
-    --c2-gantt__bar--border-mix: 0%;
-    --c2-gantt__progress--background-mix: 80%;
-    --c2-gantt__bar--height: 8px;
-    --c2-gantt__bar--border-radius: 999px;
-    --c2-gantt__link--color: transparent;
-    --c2-gantt__today--color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-gantt__today--width: 1px;
-  }
-</style>
-<c2-gantt class="gantt-minimal" layout="split" hide-list aria-label="Release train" today="2026-10-08">
-  <c2-gantt-task start="2026-10-01" end="2026-10-09" progress="1">Freeze</c2-gantt-task>
-  <c2-gantt-task start="2026-10-07" end="2026-10-16" progress="0.5">Release candidate</c2-gantt-task>
-  <c2-gantt-task start="2026-10-14" end="2026-10-23">Rollout</c2-gantt-task>
-</c2-gantt>
-```
-
-```html tag=MdxCodeBlock,label=Dense
-<style>
-  .gantt-dense {
+  .gantt-sprint {
     --c2-gantt__row--height: 26px;
-    --c2-gantt__bar--height: 14px;
-    --c2-gantt__bar--border-radius: 3px;
+    --c2-gantt__bar--height: 16px;
+    --c2-gantt__bar--border-radius: 4px;
     --c2-gantt__header--height: 40px;
-    --c2-gantt__list--width: 200px;
-    --c2-gantt__column-day--width: 22px;
-    --c2-gantt--font-size: 12px;
+    --c2-gantt__list--width: 268px;
+    --c2-gantt__column-day--width: 60px;
   }
 </style>
-<c2-gantt class="gantt-dense" scale="day" week-start="monday" aria-label="Sprint 42" today="2026-10-07">
-  <c2-gantt-task task-id="api" start="2026-10-05" end="2026-10-07" progress="1" tone="success">API contract</c2-gantt-task>
-  <c2-gantt-task task-id="ui" start="2026-10-07" end="2026-10-12" progress="0.5" dependencies="api">Settings screen</c2-gantt-task>
-  <c2-gantt-task task-id="mig" start="2026-10-08" end="2026-10-09" tone="warning">Data migration</c2-gantt-task>
-  <c2-gantt-task task-id="qa" start="2026-10-13" end="2026-10-14" dependencies="ui mig">QA pass</c2-gantt-task>
-  <c2-gantt-task task-id="ship" start="2026-10-15" milestone dependencies="qa">Ship</c2-gantt-task>
+<c2-gantt class="gantt-sprint" scale="day" aria-label="Sprint 42" start="2026-10-05" end="2026-10-18" locale="en-GB" data-example-today="2026-10-07" today="2026-10-07">
+  <c2-gantt-task task-id="api" start="2026-10-05" end="2026-10-06" progress="1">API contract</c2-gantt-task>
+  <c2-gantt-task task-id="emails" start="2026-10-05" end="2026-10-08" progress="0.7">Email templates</c2-gantt-task>
+  <c2-gantt-task task-id="settings" start="2026-10-07" end="2026-10-09" progress="0.2" dependencies="api">Settings screen</c2-gantt-task>
+  <c2-gantt-task task-id="records" start="2026-10-07" end="2026-10-13" progress="0.1">Move records to the new database</c2-gantt-task>
+  <c2-gantt-task task-id="help" start="2026-10-08" end="2026-10-12">Help articles</c2-gantt-task>
+  <c2-gantt-task task-id="roles" start="2026-10-12" end="2026-10-14" dependencies="settings">Roles and permissions</c2-gantt-task>
+  <c2-gantt-task task-id="devices" start="2026-10-13" end="2026-10-14" dependencies="settings">Test on devices</c2-gantt-task>
+  <c2-gantt-task task-id="bugs" start="2026-10-15" end="2026-10-15" dependencies="roles devices records">Fixes</c2-gantt-task>
+  <c2-gantt-task task-id="release" start="2026-10-16" milestone dependencies="bugs">Release</c2-gantt-task>
 </c2-gantt>
 ```
 
-```html tag=MdxCodeBlock,label=No chevron or milestone mark
+```html tag=MdxCodeBlock,label=Late tasks,bare=true
 <style>
-  .gantt-plain::part(toggle),
-  .gantt-plain::part(milestone-mark) {
-    display: none;
+  .gantt-late { --c2-gantt__list--width: 214px; }
+</style>
+<c2-gantt class="gantt-late" aria-label="Shop opening" locale="en-GB" data-example-today="2026-10-07" today="2026-10-07">
+  <c2-gantt-task task-id="plan" start="2026-09-14" end="2026-09-21" progress="1" tone="neutral">Floor plan</c2-gantt-task>
+  <c2-gantt-task task-id="power" start="2026-09-21" end="2026-10-02" progress="0.6" tone="danger">Electrical work</c2-gantt-task>
+  <c2-gantt-task task-id="order" start="2026-09-24" end="2026-10-02" progress="0.3" tone="danger" dependencies="plan">Order the shelves</c2-gantt-task>
+  <c2-gantt-task task-id="team" start="2026-09-28" end="2026-10-23" progress="0.55" tone="neutral">Hire the team</c2-gantt-task>
+  <c2-gantt-task task-id="paint" start="2026-10-12" end="2026-10-17" tone="neutral" dependencies="power">Paint walls</c2-gantt-task>
+  <c2-gantt-task task-id="fit" start="2026-10-20" end="2026-10-27" tone="neutral" dependencies="order paint">Fit the shelves</c2-gantt-task>
+  <c2-gantt-task task-id="open" start="2026-10-30" milestone dependencies="fit team">Opening day</c2-gantt-task>
+</c2-gantt>
+```
+
+```html tag=MdxCodeBlock,label=Click a task,bare=true
+<c2-gantt data-gantt-details aria-label="Office move" selected="plan" locale="en-GB" data-example-today="2026-10-07" today="2026-10-07">
+  <c2-gantt-task task-id="viewings" start="2026-09-21" end="2026-09-25" progress="1">Viewings</c2-gantt-task>
+  <c2-gantt-task task-id="lease" start="2026-09-28" end="2026-10-02" progress="1" dependencies="viewings">Lease</c2-gantt-task>
+  <c2-gantt-task task-id="plan" start="2026-10-05" end="2026-10-13" progress="0.3" dependencies="lease">Floor plan</c2-gantt-task>
+  <c2-gantt-task task-id="desks" start="2026-10-16" end="2026-10-28" dependencies="plan">Order desks</c2-gantt-task>
+  <c2-gantt-task task-id="network" start="2026-10-16" end="2026-10-30" dependencies="plan">Internet and phones</c2-gantt-task>
+  <c2-gantt-task task-id="pack" start="2026-10-22" end="2026-10-30">Pack the boxes</c2-gantt-task>
+  <c2-gantt-task task-id="move" start="2026-11-03" milestone dependencies="desks network pack">Moving day</c2-gantt-task>
+</c2-gantt>
+<output>Floor plan: 9 days, 30% done. After Lease.</output>
+```
+
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Without the task list,bare=true
+<style>
+  .gantt-bars {
+    --c2-gantt__row--height: 44px;
+    --c2-gantt__bar--height: 24px;
+    --c2-gantt__column-week--width: 15.5px;
   }
 </style>
-<c2-gantt class="gantt-plain" aria-label="Docs relaunch" today="2026-10-01">
-  <c2-gantt-task task-id="design" label="Design">
-    <c2-gantt-task task-id="ia" start="2026-09-28" end="2026-10-02" progress="0.8">Information architecture</c2-gantt-task>
-    <c2-gantt-task task-id="vis" start="2026-10-05" end="2026-10-16" progress="0.35" dependencies="ia">Visual design</c2-gantt-task>
-  </c2-gantt-task>
-  <c2-gantt-task task-id="review" start="2026-10-16" milestone dependencies="vis">Design review</c2-gantt-task>
+<c2-gantt class="gantt-bars" layout="split" hide-list aria-label="Autumn menu" end="2026-11-01" locale="en-GB" data-example-today="2026-10-07" today="2026-10-07">
+  <c2-gantt-task task-id="recipes" start="2026-09-28" end="2026-10-02" progress="1">Recipes</c2-gantt-task>
+  <c2-gantt-task task-id="photos" start="2026-10-05" end="2026-10-13" progress="0.3" dependencies="recipes">Take the photos</c2-gantt-task>
+  <c2-gantt-task task-id="team" start="2026-10-12" end="2026-10-23">Train the team</c2-gantt-task>
+  <c2-gantt-task task-id="print" start="2026-10-16" end="2026-10-23" dependencies="photos">Print the menu</c2-gantt-task>
+  <c2-gantt-task task-id="serve" start="2026-10-26" end="2026-11-01" dependencies="print team">First week</c2-gantt-task>
+</c2-gantt>
+```
+
+```html tag=MdxCodeBlock,label=In a narrow space,bare=true
+<style>
+  .gantt-narrow {
+    --c2-gantt__column-week--width: 15px;
+  }
+</style>
+<c2-gantt class="gantt-narrow" layout="compact" aria-label="Open day" end="2026-11-01" locale="en-GB" data-example-today="2026-10-07" today="2026-10-07">
+  <c2-gantt-task task-id="hall" start="2026-09-28" end="2026-10-02" progress="1">Book the hall</c2-gantt-task>
+  <c2-gantt-task task-id="speakers" start="2026-10-05" end="2026-10-13" progress="0.3" dependencies="hall">Invite the speakers</c2-gantt-task>
+  <c2-gantt-task task-id="tickets" start="2026-10-07" end="2026-10-22">Sell the tickets</c2-gantt-task>
+  <c2-gantt-task task-id="programme" start="2026-10-16" end="2026-10-22" dependencies="speakers">Print the programme</c2-gantt-task>
+  <c2-gantt-task task-id="day" start="2026-10-25" milestone dependencies="programme tickets">Open day</c2-gantt-task>
+</c2-gantt>
+```
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
+<c2-gantt aria-label="Office move" loading></c2-gantt>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<style>
+  .gantt-empty { --c2-gantt__empty--padding: 101px 16px; }
+</style>
+<c2-gantt class="gantt-empty" aria-label="Office move">
+  <div slot="empty">No tasks planned yet</div>
 </c2-gantt>
 ```
 
 </GalleryGrid>
 
-## Slots
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Slotted content,bare=true
-<c2-gantt aria-label="Docs relaunch" today="2026-10-01">
-  <c2-gantt-task task-id="design" label="Design">
-    <c2-gantt-task task-id="ia" start="2026-09-28" end="2026-10-02" progress="0.8">Information architecture</c2-gantt-task>
-    <c2-gantt-task task-id="vis" start="2026-10-05" end="2026-10-16" progress="0.35" dependencies="ia">Visual design</c2-gantt-task>
-    <c2-gantt-task task-id="review" start="2026-10-16" milestone dependencies="vis">Design review</c2-gantt-task>
-  </c2-gantt-task>
-  <c2-gantt-task task-id="build" label="Build">
-    <c2-gantt-task task-id="pages" start="2026-10-12" end="2026-10-30" dependencies="ia">Component pages</c2-gantt-task>
-    <c2-gantt-task task-id="search" start="2026-10-19" end="2026-11-03" dependencies="review">Search and navigation</c2-gantt-task>
-  </c2-gantt-task>
-  <span slot="list-header">Workstream</span>
-  <span slot="duration-header">Weeks</span>
-</c2-gantt>
-```
-
-```html tag=MdxCodeBlock,label=Empty state
-<c2-gantt aria-label="Docs relaunch" today="2026-10-01">
-  <div slot="empty">No tasks planned yet.</div>
-</c2-gantt>
-```
-
-</GalleryGrid>
-
-## Language
-
-<GanttExamplesRuntime />
-
-The column headings, the tooltip terms, the empty state and the name each row reads are message tokens: an app translates them once with `addTranslations`, and each chart speaks the language of its nearest `lang`, which also dates the timeline.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=En français,description=The headings and dates and tooltip in the language of the page,useWhen=The application is translated
-<div lang="fr">
-  <c2-gantt client:only="lit" aria-label="Refonte de la documentation" today="2026-10-01">
-    <c2-gantt-task task-id="maquette" start="2026-09-28" end="2026-10-02" progress="0.8">Architecture</c2-gantt-task>
-    <c2-gantt-task task-id="visuel" start="2026-10-05" end="2026-10-14" progress="0.35" dependencies="maquette">Design visuel</c2-gantt-task>
-    <c2-gantt-task task-id="revue" start="2026-10-14" milestone dependencies="visuel">Revue</c2-gantt-task>
-  </c2-gantt>
-</div>
-```
-
-</GalleryGrid>
+Code for “Click a task”. The chart selects the task and marks its links; the app shows the details.
 
 ```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({
-  fr: {
-    gantt: {
-      empty: 'Aucune tâche à afficher',
-      task: 'Tâche',
-      duration: 'Jours',
-      days: {
-        one: '{0} jour',
-        other: '{0} jours',
-      },
-      describeMilestone: 'jalon, {0}',
-      describeRange: 'du {0} au {1}',
-      describeProgress: '{0} terminé',
-      describeAfter: 'après {0}',
-      date: 'Date',
-      dates: 'Dates',
-      length: 'Durée',
-      after: 'Après',
-      done: 'Terminé',
-    },
-  },
+gantt.addEventListener('selection-change', ({ detail }) => {
+  const { label, progress = 0 } = detail.task
+  details.textContent = `${label}: ${Math.round(progress * 100)}% done`
 })
 ```
+
+<GanttExamplesRuntime />
+<PlannerExamplesRuntime />

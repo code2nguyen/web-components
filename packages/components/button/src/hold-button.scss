@@ -1,0 +1,28 @@
+@use '@c2n/sass/css-variable' as css with (
+  $prefix: c2-button,
+  $theme: (
+    progress--height: 100%,
+    hold--drain-duration: 200ms,
+  )
+);
+
+.c2-button {
+  // A long press on a touch screen is the hold, not the start of a selection, a menu or a drag.
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+
+// The whole button fills, unless the app asks for a line.
+.fill {
+  height: css.cssVar(progress--height);
+}
+
+.hold {
+  transform: scaleX(0);
+  transition: transform css.cssVar(hold--drain-duration) ease-out;
+
+  &.held {
+    transform: scaleX(1);
+    transition: transform var(--_duration) linear;
+  }
+}

@@ -9,6 +9,10 @@
       "types": "./types/src/search-field.d.ts",
       "default": "./dist/search-field.js"
     },
+    "./recent-search-field.js": {
+      "types": "./types/src/recent-search-field.d.ts",
+      "default": "./dist/recent-search-field.js"
+    },
     "./react": {
       "types": "./react.d.ts",
       "default": "./react.js"
@@ -57,5 +61,10 @@
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:"
   },
-  "customElements": "custom-elements.json"
+  "customElements": "custom-elements.json",
+  "c2n": {
+    "separateEntries": [
+      "./recent-search-field.js"
+    ]
+  }
 }

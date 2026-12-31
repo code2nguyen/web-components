@@ -1,31 +1,31 @@
 ---
 /**
- * Plays the application's part in the week planner gallery's paint cards: the rate switch in the "Time-of-use tariff"
- * card sets `paint-value`, the "Copy a day" button calls `copyDay()`, as an app's own controls in the `actions` slot
- * do, the "Heating schedule" card draws its ranges through `renderRange` and the "Dock bookings" card its blocks through
- * `renderEvent`, properties that cannot be written in the fence. Applying each `ranges-change` is `planner-examples.ts`'s job (`data-planner-demo="editable"`).
+ * Plays the application's part in the week planner gallery: the controls in the `actions` slot choose the tariff to
+ * paint, copy Monday with `copyDay()`, filter the events and add one, and the "Heating schedule" and "Dock bookings"
+ * cards draw their blocks with `renderRange` and `renderEvent`, properties that cannot be written in the fence.
+ * Applying each `ranges-change` is `planner-examples.ts`'s job (`data-planner-demo="editable"`).
  */
 ---
 
 <script>
   import { html } from 'lit'
   import type { ButtonGroup } from '@c2n/components/button-group'
-  import type { WeekPlanner, WeekPlannerEventContext, WeekPlannerRangeContext } from '@c2n/components/week-planner'
+  import type { WeekPlanner, WeekPlannerEvent, WeekPlannerEventContext, WeekPlannerRangeContext } from '@c2n/components/week-planner'
   import '@c2n/components/week-planner'
 
-  const initialized = new WeakSet<WeekPlanner>()
+  type AppEvent = WeekPlannerEvent & { kind?: string; carrier?: string; load?: string }
 
-  /** A heating schedule's range: the temperature it holds, then its times. */
+  const initialized = new WeakSet<WeekPlanner>()
+  /** Every event of a filtered planner, those it does not show included. */
+  const allEvents = new WeakMap<WeekPlanner, AppEvent[]>()
+
   function renderTemperature({ range }: WeekPlannerRangeContext) {
-    return html`<strong part="temperature">${range.value}°C</strong> <span>${range.start}–${range.end}</span>`
+    return html`<strong>${range.value}°C</strong> <span>${range.start}–${range.end}</span>`
   }
 
-  /** A dock booking: its reference and window, then the carrier, then the load, cold loads marked. */
   function renderBooking({ event, start, end }: WeekPlannerEventContext) {
-    const { carrier, load } = event as WeekPlannerEventContext['event'] & { carrier?: string; load?: string }
-    return html`<span part="booking-line"><strong>${event.title}</strong> ${start}–${end}</span>
-      <span part="booking-line">${carrier}</span>
-      <span part="booking-line">${load === 'Ambient' ? load : html`<span part="cold">${load}</span>`}</span>`
+    const { title, carrier, load } = event as AppEvent
+    return html`<span part="line"><strong>${title}</strong> ${start}–${end}</span><span part="line">${carrier}</span><span part="load">${load}</span>`
   }
 
   async function setUp(planner: WeekPlanner) {
@@ -33,7 +33,7 @@
     initialized.add(planner)
     await customElements.whenDefined('c2-week-planner')
     await planner.updateComplete
-    if (planner.dataset.weekPlannerExample === 'renderer') planner.renderRange = renderTemperature
+    if (planner.dataset.weekPlannerExample === 'heating') planner.renderRange = renderTemperature
     if (planner.dataset.weekPlannerExample === 'booking') planner.renderEvent = renderBooking
   }
 
@@ -41,15 +41,44 @@
     document.querySelectorAll<WeekPlanner>('c2-week-planner[data-week-planner-example]').forEach((planner) => void setUp(planner))
   }
 
-  // The app's own controls in the `actions` slot; one listener of each serves every card, however late it hydrates.
+  function show(planner: WeekPlanner, kind: string) {
+    const events: AppEvent[] = allEvents.get(planner) ?? planner.events
+    allEvents.set(planner, events)
+    planner.events = kind === 'all' ? events : events.filter((event) => (event.kind ?? 'work') === kind)
+  }
+
+  /** Adds an event today, at the first hour from 08:00 when nothing is planned. */
+  function addEvent(planner: WeekPlanner) {
+    const now = new Date()
+    const date = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10)
+    const events: AppEvent[] = allEvents.get(planner) ?? planner.events
+    const time = (hour: number) => `${String(hour).padStart(2, '0')}:00`
+    const busy = (hour: number) => events.some((event) => event.date === date && event.start < time(hour + 1) && event.end > time(hour))
+    let hour = 8
+    while (hour < 17 && busy(hour)) hour++
+    allEvents.set(planner, [...events, { title: 'New event', date, start: time(hour), end: time(hour + 1) }])
+    const group = planner.querySelector<ButtonGroup>('[data-week-planner-action="filter"]')
+    if (group?.value === 'personal') group.value = 'all'
+    show(planner, typeof group?.value === 'string' ? group.value : 'all')
+    planner.date = date
+    const output = planner.closest('.example')?.querySelector('output')
+    if (output) output.textContent = `New event added today, ${time(hour)} to ${time(hour + 1)}.`
+  }
+
+  // One listener of each serves every card, however late it hydrates.
   document.addEventListener('change', (event) => {
-    const group = (event.target as Element | null)?.closest<ButtonGroup>('[data-week-planner-action="paint-value"]')
+    const group = (event.target as Element | null)?.closest<ButtonGroup>('c2-button-group[data-week-planner-action]')
     const planner = group?.closest<WeekPlanner>('c2-week-planner')
-    if (group && planner && typeof group.value === 'string') planner.paintValue = group.value
+    if (!group || !planner || typeof group.value !== 'string') return
+    if (group.dataset.weekPlannerAction === 'paint-value') planner.paintValue = group.value
+    else show(planner, group.value)
   })
   document.addEventListener('click', (event) => {
-    const button = (event.target as Element | null)?.closest('[data-week-planner-action="copy-monday"]')
-    void button?.closest<WeekPlanner>('c2-week-planner')?.copyDay('mon', ['tue', 'wed', 'thu', 'fri'])
+    const button = (event.target as Element | null)?.closest<HTMLElement>('c2-button[data-week-planner-action]')
+    const planner = button?.closest<WeekPlanner>('c2-week-planner')
+    if (!button || !planner) return
+    if (button.dataset.weekPlannerAction === 'copy-monday') void planner.copyDay('mon', ['tue', 'wed', 'thu', 'fri'])
+    else addEvent(planner)
   })
 
   setUpAll()

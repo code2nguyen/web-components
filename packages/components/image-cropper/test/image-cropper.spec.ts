@@ -243,3 +243,103 @@ for (const name of ['default', 'ellipse', 'disabled']) {
     expect(results.violations).toEqual([])
   })
 }
+
+/** A press, a move and a release of a finger or a pen, as a browser reports them; Playwright's mouse is a mouse. */
+const stroke = (page: Page, pointerType: 'touch' | 'pen', from: { x: number; y: number }, to: { x: number; y: number }) =>
+  page.locator('c2-image-cropper').evaluate(
+    (element: ImageCropper, { from, to, pointerType }) => {
+      const image = element.shadowRoot!.querySelector('img')!.getBoundingClientRect()
+      const at = ({ x, y }: { x: number; y: number }) => ({ clientX: image.x + x, clientY: image.y + y, pointerId: 7, pointerType, bubbles: true })
+      const target = element.shadowRoot!.elementFromPoint(image.x + from.x, image.y + from.y)!
+      const stage = element.shadowRoot!.querySelector<HTMLElement>('.stage')!
+      // A made-up pointer cannot be captured.
+      stage.setPointerCapture = () => {}
+      stage.dispatchEvent(new PointerEvent('pointerenter', at(from)))
+      const touchAction = getComputedStyle(stage).touchAction
+      target.dispatchEvent(new PointerEvent('pointerdown', at(from)))
+      target.dispatchEvent(new PointerEvent('pointermove', at(to)))
+      target.dispatchEvent(new PointerEvent('pointerup', at(to)))
+      stage.dispatchEvent(new PointerEvent('pointerleave', at(to)))
+      return [touchAction, getComputedStyle(stage).touchAction]
+    },
+    { from, to, pointerType },
+  )
+
+test('a finger moves and resizes the selection, and never draws a new one', async ({ page, scenario }) => {
+  await scenario('authored')
+  expect(await stroke(page, 'touch', { x: 300, y: 250 }, { x: 300, y: 100 })).toEqual(['auto', 'auto'])
+  expect(await crop(page)).toEqual({ x: 10, y: 20, width: 100, height: 50 })
+  await expect(events(page)).toHaveText('')
+  await stroke(page, 'touch', { x: 60, y: 45 }, { x: 90, y: 65 })
+  expect(await crop(page)).toEqual({ x: 40, y: 40, width: 100, height: 50 })
+  await stroke(page, 'touch', { x: 140, y: 90 }, { x: 190, y: 120 })
+  expect(await crop(page)).toEqual({ x: 40, y: 40, width: 150, height: 80 })
+  await expect(events(page)).toHaveText(/change:2$/)
+})
+
+test('a pen draws a new selection, and does not scroll the page from the image', async ({ page, scenario }) => {
+  await scenario('authored')
+  expect(await stroke(page, 'pen', { x: 200, y: 100 }, { x: 320, y: 220 })).toEqual(['none', 'auto'])
+  expect(await crop(page)).toEqual({ x: 200, y: 100, width: 120, height: 120 })
+})
+
+test('a pen that cannot hover draws too, and scrolls the page over a disabled cropper', async ({ page, scenario }) => {
+  await scenario('authored')
+  /** Lands a pointer without a hover before it, and tells whether the page may still scroll. */
+  const land = (pointerType: string) =>
+    page.locator('c2-image-cropper').evaluate((element: ImageCropper, pointerType) => {
+      const stage = element.shadowRoot!.querySelector<HTMLElement>('.stage')!
+      stage.setPointerCapture = () => {}
+      const { x, y } = stage.getBoundingClientRect()
+      const init = { clientX: x + 300, clientY: y + 250, pointerId: 7, pointerType, bubbles: true }
+      stage.dispatchEvent(new PointerEvent('pointerdown', init))
+      const touch = new Event('touchstart', { cancelable: true })
+      stage.dispatchEvent(touch)
+      stage.dispatchEvent(new PointerEvent('pointerup', init))
+      stage.dispatchEvent(new PointerEvent('pointerenter', init))
+      const hover = getComputedStyle(stage).touchAction
+      stage.dispatchEvent(new PointerEvent('pointerleave', init))
+      return { scrolls: !touch.defaultPrevented, hover }
+    }, pointerType)
+  expect(await land('pen')).toEqual({ scrolls: false, hover: 'none' })
+  expect(await land('touch')).toEqual({ scrolls: true, hover: 'auto' })
+  await page.locator('c2-image-cropper').evaluate((element: ImageCropper) => ((element.disabled = true), element.updateComplete))
+  expect(await land('pen')).toEqual({ scrolls: true, hover: 'auto' })
+  // Enabled again under a pen that hovers already: its next move says so.
+  const moved = await page.locator('c2-image-cropper').evaluate(async (element: ImageCropper) => {
+    const stage = element.shadowRoot!.querySelector<HTMLElement>('.stage')!
+    stage.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'pen' }))
+    element.disabled = false
+    await element.updateComplete
+    stage.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'pen' }))
+    stage.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }))
+    return getComputedStyle(stage).touchAction
+  })
+  expect(moved).toBe('none')
+})
+
+test.describe('with a real finger', () => {
+  test.use({ hasTouch: true })
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium lets a test drag a real finger')
+
+  test('a swipe over the dimmed part scrolls the page; one on the selection moves it', async ({ page, scenario }) => {
+    await scenario('authored')
+    await page.addStyleTag({ content: 'main { padding-bottom: 2000px }' })
+    const client = await page.context().newCDPSession(page)
+    const swipe = async (x: number, from: number, to: number) => {
+      const image = await origin(page)
+      const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) =>
+        client.send('Input.dispatchTouchEvent', { type, touchPoints })
+      await send('touchStart', [{ x: image.x + x, y: image.y + from }])
+      for (let step = 1; step <= 8; step++) await send('touchMove', [{ x: image.x + x, y: image.y + from + ((to - from) * step) / 8 }])
+      await send('touchEnd', [])
+    }
+    await swipe(60, 45, 65)
+    expect((await crop(page)).y).toBeGreaterThan(20)
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    const kept = await crop(page)
+    await swipe(300, 250, 150)
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(20)
+    expect(await crop(page)).toEqual(kept)
+  })
+})

@@ -11,7 +11,7 @@ import { styleMap } from 'lit/directives/style-map.js'
 import styles from './table.scss?inline'
 import { property, jsonPropertyConverter, arrayPropertyConverter } from '@c2n/core/lit-helper.js'
 import { VirtualScrollController, type VirtualScrollRange } from '@c2n/core/controllers/virtual-scroll.js'
-import { SlotPresenceController } from '@c2n/core/dom-helper.js'
+import { SlotPresenceController, unwrapContents } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { filterOperatorMessages, tableMessages } from './messages.js'
 import { observeDataState, type DataStateChangeDetail, defaultCompare } from '@c2n/core/data-helper.js'
@@ -386,9 +386,9 @@ export interface Table {
  *
  * @slot default - The column definitions: `c2-table-column` elements. They render nothing themselves.
  * @slot toolbar - Bar above the header for a title, `c2-search-field`, `c2-text-field`, `c2-filter-builder` or a column chooser made from `c2-menu` and `c2-menu-item`. Hidden when empty.
- * @slot footer - Bar below the rows, for a row count or a `c2-pagination`. Hidden when empty.
+ * @slot footer - Bar below the rows, for a row count, or a `c2-table-pagination` (or a `c2-pagination`) that pages the rows. Hidden when empty.
  * @slot empty - Replaces the built-in "no rows" message.
- * @slot loading - Replaces the built-in spinner shown while the first rows load.
+ * @slot loading - Replaces the built-in spinner shown while the first rows load. A text written directly in the slotted element, and anything that fits, is centred in what is seen of the table; wider content, such as the shapes of the rows to come (`width: 100%`), keeps to the columns and scrolls with them.
  * @slot error - Replaces the built-in message shown when `error` is set.
  * @slot fallback - Meaningful server-rendered table content. It remains visible before custom-element upgrade and is
  * retained in the light DOM but hidden after the interactive grid mounts, avoiding duplicate client content.
@@ -398,9 +398,10 @@ export interface Table {
  * @slot inline-filter:{id} - Custom inline filter control for a column, when `inline-filters` is enabled.
  *
  * @slotcomponent c2-table-column
+ * @slotcomponent c2-table-pagination
  * @slotcomponent c2-pagination
  * @accepts default c2-table-column closed
- * @accepts footer c2-pagination 0..1
+ * @accepts footer c2-table-pagination | c2-pagination 0..1
  *
  * @event {CustomEvent<DataStateChangeDetail>} data-state-change - After a transition, read `detail.previous` and `detail.state`. Does not bubble or fire on first render.
  * @event {CustomEvent<TableSelectionChangeEventDetail>} selection-change - Fired when the user changes the row selection or a selection method updates it. `detail.value` is the array of selected row keys, `detail.rows` the matching rows, `detail.scope` how they were chosen (`rows`, `page`, `all`). Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself rather than on an ancestor.
@@ -791,8 +792,8 @@ export class Table extends LitElement {
   @property({ type: Number, reflect: true }) page = 1
 
   /**
-   * Rows per page. `0` leaves paging off; a `c2-pagination` slotted into the `footer` sets it from its own
-   * `page-size` when the table has none, which is what makes the nested form work with no configuration. A pager
+   * Rows per page. `0` leaves paging off; a `c2-table-pagination` or `c2-pagination` slotted into the `footer` sets it
+   * from its own `page-size` when the table has none, which is what makes the nested form work with no configuration. A pager
    * given its own `total-items` or `total-pages` larger than `rows` (and no `dataSource`) does not: it pages rows the
    * app loads itself, one page at a time, and keeps its own state.
    * With `rows` the page is sliced in place; with a `dataSource` each page is one request.
@@ -1045,6 +1046,9 @@ export class Table extends LitElement {
   #variableScrollTop?: number
   #variableTarget?: number
   #variableObserver?: ResizeObserver
+  #stateObserver?: ResizeObserver
+  #stateFrame?: number
+  #stateObserved: Element[] = []
   #variableObserved = new Set<Element>()
   #variableFrame?: number
 
@@ -2591,6 +2595,7 @@ export class Table extends LitElement {
       this.#columnObserver = undefined
       this.#columnViewportWidth = 0
     }
+    this.#observeState()
     this.#syncFocusToWindow()
     if (this.pendingFocus) {
       this.pendingFocus = false
@@ -2715,14 +2720,16 @@ export class Table extends LitElement {
   #renderBody(columns: TableColumnConfig[], pins: Map<string, PinPlacement>, start: number, end: number): unknown {
     if (this.error) {
       return html`<div class="row row--state" role="row">
-        <div class="cell cell--state cell--state-error" role="gridcell" part="state"><slot name="error">${this.error || nothing}</slot></div>
+        <div class="cell cell--state cell--state-error" role="gridcell" part="state">
+          <slot name="error" @slotchange=${this.#handleStateSlotChange}>${this.error || nothing}</slot>
+        </div>
       </div>`
     }
     if (this.rowCount === 0) {
       const isLoading = this.dataState === 'loading'
       return html`<div class="row row--state" role="row">
         <div class="cell cell--state" role="gridcell" part="state">
-          ${isLoading ? html`<slot name="loading"><c2-spinner></c2-spinner></slot>` : html`<slot name="empty">${(this.emptyMessage ?? this.msg.t('empty')) || nothing}</slot>`}
+          ${isLoading ? html`<slot name="loading" @slotchange=${this.#handleStateSlotChange}><c2-spinner></c2-spinner></slot>` : html`<slot name="empty" @slotchange=${this.#handleStateSlotChange}>${(this.emptyMessage ?? this.msg.t('empty')) || nothing}</slot>`}
         </div>
       </div>`
     }
@@ -3756,6 +3763,68 @@ export class Table extends LitElement {
     this.#variableObserved = elements
   }
 
+  /** Keeps the loading, empty or error message in what is seen of the table, for as long as there is one. */
+  #observeState() {
+    const viewport = this.viewport
+    if (!viewport || !this.isConnected || !viewport.querySelector('.cell--state')) {
+      this.#disconnectStateObserver()
+      return
+    }
+    this.#fitState()
+    // The content too: it may only take its size later, once its element is defined or its styles are there.
+    const observed = [viewport, ...this.#stateContent()]
+    if (this.#stateObserver && observed.length === this.#stateObserved.length && observed.every((element, index) => element === this.#stateObserved[index]))
+      return
+    this.#stateObserver?.disconnect()
+    this.#stateObserved = observed
+    // On the next frame: a message that wraps changes the height of the viewport observed here.
+    this.#stateObserver = new ResizeObserver(() => {
+      this.#stateFrame ??= requestAnimationFrame(() => {
+        this.#stateFrame = undefined
+        this.#fitState()
+      })
+    })
+    for (const element of observed) this.#stateObserver.observe(element)
+  }
+
+  #handleStateSlotChange = () => this.#observeState()
+
+  /** What the app put in the slot of the state that shows. */
+  #stateContent(): Element[] {
+    const slot = this.viewport?.querySelector<HTMLSlotElement>('.cell--state slot')
+    return (slot?.assignedElements({ flatten: true }) ?? []).map((element) => unwrapContents(element, { onlyChild: false }))
+  }
+
+  /**
+   * As wide as what is seen of the table, where the message is centred, or as wide as the columns for content that does not
+   * fit there. In the `loading` slot, shapes of the rows to come stay on the columns and scroll with them: what holds no
+   * text of its own and is wider than what is seen, in the width of the columns, is taken for these.
+   */
+  #fitState() {
+    const viewport = this.viewport
+    const cell = viewport?.querySelector<HTMLElement>('.cell--state')
+    if (!viewport?.clientWidth || !cell) return
+    const seen = viewport.clientWidth
+    cell.style.width = '100%'
+    const message = (element: Element) => {
+      if ([...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())) return true
+      // The computed width: a rectangle would be scaled with a dialog that is opening. Without a size yet, nothing is known.
+      const width = Number.parseFloat(getComputedStyle(element).width)
+      return width > 0 && width <= seen
+    }
+    if (cell.querySelector('slot[name="loading"]') && !this.#stateContent().every(message)) return
+    cell.style.width = `min(100%, ${seen}px)`
+    if (cell.scrollWidth > cell.clientWidth + 1) cell.style.width = '100%'
+  }
+
+  #disconnectStateObserver() {
+    if (this.#stateFrame !== undefined) cancelAnimationFrame(this.#stateFrame)
+    this.#stateFrame = undefined
+    this.#stateObserver?.disconnect()
+    this.#stateObserver = undefined
+    this.#stateObserved = []
+  }
+
   #disconnectVariableObserver() {
     if (this.#variableFrame !== undefined) cancelAnimationFrame(this.#variableFrame)
     this.#variableFrame = undefined
@@ -4671,6 +4740,7 @@ export class Table extends LitElement {
     if ((this.dataSource || this.virtualColumns || this.virtual === 'variable') && this.hasUpdated) this.requestUpdate()
     if (this.hasUpdated && !this.#usesVariableRows) this.#observeRowHeight()
     if (this.hasUpdated && this.#fixedTrackWidths) this.#observeFixedHeaders()
+    if (this.hasUpdated) this.#observeState()
     this.#collectColumns()
     this.#syncFilterSlots()
     if (!isServer) {
@@ -4704,6 +4774,7 @@ export class Table extends LitElement {
     this.#filterSlotObserver?.disconnect()
     this.#filterSlotObserver = undefined
     this.#disconnectVariableObserver()
+    this.#disconnectStateObserver()
     this.#columnObserver?.disconnect()
     this.#columnObserver = undefined
     this.#columnViewportWidth = 0

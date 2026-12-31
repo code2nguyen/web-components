@@ -42,7 +42,7 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, ElementRef, afterNextRen
                 @if (row.entry.role === 'user') {
                   <span class="agent-bubble">{{ row.entry.text }}</span>
                 } @else {
-                  <c2-markdown [value]="row.entry.text" [streaming]="row.entry.streaming ?? false" image-policy="click" />
+                  <c2-streaming-markdown [value]="row.entry.text" [streaming]="row.entry.streaming ?? false" image-policy="click" />
                 }
               </c2-chat-message>
             } @else if (row.kind === 'tool') {

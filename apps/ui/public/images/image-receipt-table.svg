@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="810" viewBox="0 0 1080 810">
+  <rect width="1080" height="810" fill="#9c6b45"/>
+  <g fill="#a87650"><rect width="1080" height="146"/><rect y="306" width="1080" height="150"/><rect y="614" width="1080" height="150"/></g>
+  <path d="M0 146H1080M0 306H1080M0 456H1080M0 614H1080M0 764H1080" stroke="#7d5232" stroke-width="4"/>
+  <g fill="none" stroke="#8c5e3b" stroke-width="3" opacity="0.6"><path d="M0 60C200 40 300 90 560 66S900 40 1080 70M0 230C240 250 420 206 700 232S960 250 1080 222M0 390C160 370 420 410 640 382S940 372 1080 398M0 540C260 520 460 566 720 536S980 530 1080 552M0 690C200 710 460 668 700 694S960 700 1080 680"/></g>
+  <g><circle cx="168" cy="196" r="128" fill="#000000" opacity="0.16"/><circle cx="160" cy="186" r="126" fill="#f5f5f4"/><circle cx="160" cy="186" r="100" fill="#e7e5e4"/><path d="M212 236l46 46" stroke="#f5f5f4" stroke-width="30" stroke-linecap="round"/><circle cx="160" cy="186" r="78" fill="#fafaf9"/><circle cx="160" cy="186" r="66" fill="#8a5a3b"/><path d="M160 226c-34-22-42-44-30-56 10-10 24-6 30 8 6-14 20-18 30-8 12 12 4 34-30 56Z" fill="#efd9bd"/></g>
+  <g transform="rotate(14 920 470)"><rect x="908" y="250" width="28" height="400" rx="14" fill="#000000" opacity="0.16"/><rect x="900" y="240" width="28" height="350" rx="12" fill="#26415a"/><path d="M900 590h28l-14 52Z" fill="#d6d3d1"/><rect x="922" y="250" width="8" height="110" rx="4" fill="#d6d3d1"/></g>
+  <path d="M330 50H750V746l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10Z" fill="#000000" opacity="0.18" transform="translate(10 12)"/>
+  <path d="M330 50H750V746l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10l-15 10l-15 -10Z" fill="#fffdf8"/>
+  <g transform="translate(0 22)" fill="#292524" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="24">
+    <text x="540" y="92" text-anchor="middle" font-size="36" font-weight="700">Harbor Cafe</text>
+    <text x="540" y="128" text-anchor="middle" font-size="22">12 Quay Street</text>
+    <text x="370" y="184">Table 7</text><text x="710" y="184" text-anchor="end">18 Sep 2026</text>
+    <text x="370" y="246">2 Flat white</text><text x="710" y="246" text-anchor="end">7.60</text><text x="370" y="284">1 Pot of tea</text><text x="710" y="284" text-anchor="end">3.40</text><text x="370" y="322">1 Fish soup</text><text x="710" y="322" text-anchor="end">11.50</text><text x="370" y="360">1 Barley risotto</text><text x="710" y="360" text-anchor="end">14.00</text><text x="370" y="398">1 Plum cake</text><text x="710" y="398" text-anchor="end">5.20</text>
+    <text x="370" y="462">Subtotal</text><text x="710" y="462" text-anchor="end">41.70</text>
+    <text x="370" y="510" font-size="30" font-weight="700">Total</text><text x="710" y="510" text-anchor="end" font-size="30" font-weight="700">41.70</text>
+    <text x="540" y="566" text-anchor="middle" font-size="22">Paid by card. Thank you!</text>
+    <path d="M400 596h3v70h-3zM407 596h6v70h-6zM417 596h2v70h-2zM423 596h8v70h-8zM435 596h3v70h-3zM443 596h3v70h-3zM450 596h7v70h-7zM461 596h2v70h-2zM467 596h5v70h-5zM476 596h3v70h-3zM484 596h9v70h-9zM497 596h3v70h-3zM504 596h5v70h-5zM513 596h2v70h-2zM519 596h6v70h-6zM530 596h3v70h-3zM537 596h3v70h-3zM545 596h8v70h-8zM557 596h5v70h-5zM566 596h2v70h-2zM572 596h3v70h-3zM580 596h7v70h-7zM591 596h3v70h-3zM598 596h5v70h-5zM607 596h3v70h-3zM615 596h9v70h-9zM628 596h2v70h-2zM634 596h5v70h-5zM643 596h3v70h-3zM650 596h6v70h-6zM660 596h3v70h-3zM667 596h8v70h-8zM679 596h3v70h-3z"/>
+  </g>
+  <path d="M370 228H710M370 450H710M370 498H710" stroke="#a8a29e" stroke-width="2" stroke-dasharray="6 6"/>
+</svg>

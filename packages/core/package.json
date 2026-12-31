@@ -1,6 +1,6 @@
 {
   "name": "@c2n/core",
-  "version": "1.0.44",
+  "version": "1.0.45",
   "scripts": {
     "dev": "tsc -p tsconfig.json -w",
     "build": "tsc -p tsconfig.json"
@@ -116,6 +116,14 @@
     "./controllers/slot-copies.js": {
       "types": "./dist/controllers/slot-copies.d.ts",
       "default": "./dist/controllers/slot-copies.js"
+    },
+    "./text-triggers.js": {
+      "types": "./dist/text-triggers.d.ts",
+      "default": "./dist/text-triggers.js"
+    },
+    "./controllers/text-triggers.js": {
+      "types": "./dist/controllers/text-triggers.d.ts",
+      "default": "./dist/controllers/text-triggers.js"
     },
     "./controllers/drop-zone.js": {
       "types": "./dist/controllers/drop-zone.d.ts",

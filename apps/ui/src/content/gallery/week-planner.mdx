@@ -1,343 +1,387 @@
+---
+title: 'Week planner gallery'
+description: 'A week by the hour: this week, a typical week, odd and even weeks, dragging, bookings with your own content, and schedules to paint such as opening hours, tariffs and heating.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import WeekPlannerExamplesRuntime from '../../components/WeekPlannerExamplesRuntime.astro'
+import PlannerExamplesRuntime from '../../components/PlannerExamplesRuntime.astro'
 
 import { WeekPlanner } from '@c2n/components/week-planner'
 import { Button } from '@c2n/components/button'
 import { ButtonGroup } from '@c2n/components/button-group'
-import ExampleModules from '../../components/ExampleModules.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
-import WeekPlannerExamplesRuntime from '../../components/WeekPlannerExamplesRuntime.astro'
-
-<ExampleModules />
-
-## Presets
-
-The hour height sets how dense the week reads; the event and today-column variables carry the accent.
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-week-planner
-  locale="en-US"
-  start-hour="8"
-  end-hour="13"
-  events='[{"title":"Stand-up","day":"mon","start":"08:30","end":"09:00"},{"title":"Workshop","day":"tue","start":"10:00","end":"12:00"},{"title":"Stand-up","day":"thu","start":"08:30","end":"09:00"}]'
-></c2-week-planner>
-```
-
-```html tag=MdxCodeBlock,label=Compact violet
-<style>
-  .compact-violet {
-    --c2-week-planner__hour--height: 32px;
-    --c2-week-planner__event--background: #7c3aed;
-    --c2-week-planner__event--color: var(--c2-theme--color-on-fill, #ffffff);
-    --c2-week-planner__event--border-radius: 6px;
-    --c2-week-planner__day__today--background: rgba(124, 58, 237, 0.06);
-    --c2-week-planner__day-header__today--color: color-mix(in srgb, #6d28d9 65%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-button-group__indicator--background-color: #7c3aed;
-    --c2-button-group__segmented-item__selected--color: var(--c2-theme--color-on-fill, #ffffff);
-  }
-</style>
-<c2-week-planner
-  class="compact-violet"
-  alternate-weeks
-  locale="en-US"
-  start-hour="9"
-  end-hour="18"
-  events='[{"title":"Gym","day":"mon","start":"12:00","end":"13:00","weeks":"odd"},{"title":"Yoga","day":"mon","start":"12:00","end":"13:00","weeks":"even"},{"title":"Office hours","day":"wed","start":"14:00","end":"17:00"},{"title":"Lunch run","day":"fri","start":"12:00","end":"13:00"}]'
-></c2-week-planner>
-```
-
-```html tag=MdxCodeBlock,label=Dated week
-<style>
-  .dated-teal {
-    --c2-week-planner__event--background: #0f766e;
-    --c2-week-planner__event--color: var(--c2-theme--color-on-fill, #ffffff);
-    --c2-week-planner__day-header__today--color: light-dark(#0f766e, #2dd4bf);
-    --c2-week-planner__day__today--background: rgba(15, 118, 110, 0.06);
-  }
-</style>
-<c2-week-planner
-  class="dated-teal"
   date="2026-10-07"
-  week-start="monday"
-  heading="My week"
-  locale="en-US"
-  start-hour="8"
-  end-hour="13"
-  events='[{"title":"Inbox zero","day":"mon","start":"08:30","end":"09:00"},{"title":"Dentist","date":"2026-10-06","start":"10:00","end":"11:00","color":"#b45309"},{"title":"Write report","date":"2026-10-08","start":"09:00","end":"12:00"},{"title":"Inbox zero","day":"fri","start":"08:30","end":"09:00"}]'
+  locale="en-GB"
+  data-example-today="2026-10-07"
+  aria-label="Week plan"
+  events='[
+    {"title":"Stand-up","day":"mon","start":"09:00","end":"09:15"},
+    {"title":"Sprint planning","date":"2026-10-05","start":"10:00","end":"11:30"},
+    {"title":"Design review","date":"2026-10-06","start":"10:00","end":"11:30"},
+    {"title":"Job interview","date":"2026-10-06","start":"11:00","end":"12:00"},
+    {"title":"Stand-up","day":"wed","start":"09:00","end":"09:15"},
+    {"title":"Focus time","date":"2026-10-07","start":"13:00","end":"15:30"},
+    {"title":"Customer call","date":"2026-10-08","start":"14:00","end":"15:00"},
+    {"title":"Team demo","date":"2026-10-09","start":"11:00","end":"12:00"},
+    {"title":"Farmers market","date":"2026-10-10","start":"10:00","end":"11:30"},
+    {"title":"Family lunch","date":"2026-10-11","start":"12:00","end":"14:00"}
+  ]'
 ></c2-week-planner>
 ```
 
-```html tag=MdxCodeBlock,label=No arrows
-<style>
-  .week-fixed {
-    --c2-week-planner__now-dot--display: none;
-  }
-  .week-fixed::part(navigation) {
-    display: none;
-  }
-</style>
+```html tag=MdxCodeBlock,label=Drag to reschedule,bare=true
 <c2-week-planner
-  class="week-fixed"
-  date="2026-10-07"
-  week-start="monday"
-  heading="Conference week"
-  locale="en-US"
-  start-hour="8"
-  end-hour="13"
-  events='[{"title":"Keynote","date":"2026-10-05","start":"09:00","end":"10:30"},{"title":"Workshop","date":"2026-10-06","start":"10:00","end":"12:00"},{"title":"Panel","date":"2026-10-08","start":"09:00","end":"10:00"},{"title":"Closing","date":"2026-10-09","start":"11:00","end":"12:30"}]'
-></c2-week-planner>
-```
-
-```html tag=MdxCodeBlock,label=Editable week
-<style>
-  .editable-violet {
-    --c2-week-planner__event--background: #6d28d9;
-    --c2-week-planner__event--color: var(--c2-theme--color-on-fill, #ffffff);
-    --c2-week-planner__day-header__today--color: color-mix(in srgb, #6d28d9 65%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-week-planner__slot__hover--background: rgba(109, 40, 217, 0.08);
-    --c2-week-planner__preview--border: 2px dashed #6d28d9;
-    --c2-week-planner__preview--background: rgba(109, 40, 217, 0.1);
-    --c2-week-planner__preview--color: #6d28d9;
-    --c2-week-planner__resize-handle--height: 8px;
-  }
-</style>
-<c2-week-planner
-  class="editable-violet"
   editable
   data-planner-demo="editable"
-  date="2026-10-07"
-  week-start="monday"
-  heading="Drag to reschedule"
-  locale="en-US"
-  start-hour="8"
-  end-hour="13"
   snap-minutes="15"
-  events='[{"id":"sync","title":"Sync","day":"mon","start":"09:00","end":"09:30"},{"id":"workshop","title":"Workshop","date":"2026-10-07","start":"10:00","end":"12:00"},{"id":"lunch","title":"Lunch with Ana","date":"2026-10-09","start":"12:00","end":"13:00","color":"#b45309"}]'
+  date="2026-10-07"
+  locale="en-GB"
+  data-example-today="2026-10-07"
+  aria-label="Week plan"
+  events='[
+    {"id":"sync","title":"Sync","date":"2026-10-05","start":"09:00","end":"10:00"},
+    {"id":"workshop","title":"Workshop","date":"2026-10-06","start":"10:00","end":"12:00"},
+    {"id":"lunch","title":"Lunch","date":"2026-10-07","start":"12:00","end":"13:00"},
+    {"id":"visit","title":"Site visit","date":"2026-10-07","start":"14:00","end":"16:30"},
+    {"id":"interview","title":"Interview","date":"2026-10-08","start":"09:30","end":"10:30"},
+    {"id":"budget","title":"Budget review","date":"2026-10-08","start":"13:30","end":"15:00"},
+    {"id":"demo","title":"Team demo","date":"2026-10-09","start":"11:00","end":"12:00"},
+    {"id":"tennis","title":"Tennis","date":"2026-10-10","start":"10:00","end":"11:30"},
+    {"id":"brunch","title":"Brunch","date":"2026-10-11","start":"11:00","end":"13:00"}
+  ]'
+></c2-week-planner>
+<output>Drag an event to another time, drag its bottom edge to make it longer, or click an empty spot to add one.</output>
+```
+
+```html tag=MdxCodeBlock,label=Typical week,bare=true
+<c2-week-planner
+  heading="Gym classes"
+  locale="en-GB"
+  events='[
+    {"title":"Yoga","day":"mon","start":"08:00","end":"09:00"},
+    {"title":"Pilates","day":"mon","start":"12:00","end":"13:00"},
+    {"title":"Boxing","day":"mon","start":"17:00","end":"18:00"},
+    {"title":"Spinning","day":"tue","start":"09:00","end":"10:00"},
+    {"title":"Yoga","day":"tue","start":"17:00","end":"18:00"},
+    {"title":"Yoga","day":"wed","start":"08:00","end":"09:00"},
+    {"title":"Pilates","day":"wed","start":"12:00","end":"13:00"},
+    {"title":"Circuits","day":"wed","start":"16:30","end":"18:00"},
+    {"title":"Spinning","day":"thu","start":"09:00","end":"10:00"},
+    {"title":"Boxing","day":"thu","start":"17:00","end":"18:00"},
+    {"title":"Yoga","day":"fri","start":"08:00","end":"09:00"},
+    {"title":"Pilates","day":"fri","start":"12:00","end":"13:00"},
+    {"title":"Spinning","day":"fri","start":"16:00","end":"17:00"},
+    {"title":"Family gym","day":"sat","start":"10:00","end":"11:30"},
+    {"title":"Boxing","day":"sat","start":"13:00","end":"14:00"},
+    {"title":"Slow yoga","day":"sun","start":"10:00","end":"11:30"}
+  ]'
 ></c2-week-planner>
 ```
 
-```html tag=MdxCodeBlock,label=Dock bookings
+```html tag=MdxCodeBlock,label=Odd and even weeks,bare=true
 <style>
-  .dock-bookings {
-    --c2-week-planner__hour--height: 44px;
-    --c2-week-planner__event--background: light-dark(#e7e1d7, #4a4237);
-    --c2-week-planner__event--color: var(--c2-theme--color-on-surface, #18181b);
+  .week-kids {
+    --c2-week-planner__hour--height: 32px;
   }
-  .dock-bookings::part(booking-line) {
+</style>
+<c2-week-planner
+  class="week-kids"
+  alternate-weeks
+  heading="Family week"
+  locale="en-GB"
+  start-hour="8"
+  end-hour="19"
+  events='[
+    {"title":"School run: Mira","day":"mon","start":"08:00","end":"09:00"},
+    {"title":"Swimming","day":"mon","start":"17:00","end":"18:00"},
+    {"title":"School run: Tom","day":"tue","start":"08:00","end":"09:00"},
+    {"title":"Piano lesson","day":"tue","start":"16:00","end":"17:00","weeks":"odd"},
+    {"title":"Dentist check-ups for both children","day":"tue","start":"15:00","end":"17:00","weeks":"even"},
+    {"title":"School run: Mira","day":"wed","start":"08:00","end":"09:00"},
+    {"title":"Pick-up: grandparents","day":"wed","start":"13:30","end":"17:00","weeks":"even"},
+    {"title":"Pick-up: Tom","day":"wed","start":"13:30","end":"15:00","weeks":"odd"},
+    {"title":"School run: Tom","day":"thu","start":"08:00","end":"09:00"},
+    {"title":"Choir","day":"thu","start":"16:30","end":"18:00"},
+    {"title":"School run: Mira","day":"fri","start":"08:00","end":"09:00"},
+    {"title":"Cinema evening","day":"fri","start":"17:00","end":"19:00","weeks":"odd"},
+    {"title":"Board games","day":"fri","start":"17:00","end":"19:00","weeks":"even"},
+    {"title":"Football match","day":"sat","start":"09:00","end":"12:00","weeks":"even"},
+    {"title":"Library and shopping","day":"sat","start":"10:00","end":"12:00","weeks":"odd"},
+    {"title":"Lunch with grandparents","day":"sun","start":"12:00","end":"14:30"}
+  ]'
+></c2-week-planner>
+```
+
+```html tag=MdxCodeBlock,label=Dock bookings,bare=true
+<style>
+  .week-dock {
+    --c2-week-planner__hour--height: 64px;
+  }
+  .week-dock::part(line) {
     display: block;
     overflow: hidden;
-    font-size: 11px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .dock-bookings::part(cold) {
-    padding: 0 4px;
-    border-radius: 2px;
-    background: light-dark(#cffafe, #155e75);
-    color: light-dark(#155e75, #cffafe);
+  .week-dock::part(load) {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: var(--c2-theme--color-on-primary, #ffffff);
+    color: var(--c2-theme--color-primary, #0265dc);
     font-weight: 600;
   }
 </style>
 <c2-week-planner
-  class="dock-bookings"
+  class="week-dock"
   data-week-planner-example="booking"
-  date="2026-10-07"
-  week-start="monday"
   heading="Door 4"
+  date="2026-10-07"
   locale="en-GB"
+  data-example-today="2026-10-07"
   start-hour="6"
-  end-hour="12"
-  events='[{"id":"bk-104233","title":"BK-104233","date":"2026-10-05","start":"06:30","end":"08:00","carrier":"Kowalczyk Chłodnie","load":"Frozen"},{"id":"bk-104240","title":"BK-104240","date":"2026-10-07","start":"08:00","end":"09:30","carrier":"De Graaf Koeltransport","load":"Chilled"},{"id":"bk-104251","title":"BK-104251","date":"2026-10-08","start":"09:00","end":"11:00","carrier":"Yıldız Lojistik","load":"Ambient"}]'
+  end-hour="13"
+  events='[
+    {"title":"BK-4233","date":"2026-10-05","start":"06:30","end":"08:00","carrier":"Old Mill Transport","load":"Frozen"},
+    {"title":"BK-4236","date":"2026-10-05","start":"10:00","end":"11:30","carrier":"Fernside Haulage","load":"Ambient"},
+    {"title":"BK-4238","date":"2026-10-06","start":"07:00","end":"08:30","carrier":"Blue Heron Cargo","load":"Chilled"},
+    {"title":"BK-4240","date":"2026-10-07","start":"08:00","end":"09:30","carrier":"Fernside Haulage","load":"Chilled"},
+    {"title":"BK-4243","date":"2026-10-07","start":"11:00","end":"12:30","carrier":"Old Mill Transport","load":"Ambient"},
+    {"title":"BK-4251","date":"2026-10-08","start":"09:00","end":"11:00","carrier":"Juniper Freight","load":"Ambient"},
+    {"title":"BK-4254","date":"2026-10-09","start":"06:30","end":"08:00","carrier":"Old Mill Transport","load":"Frozen"},
+    {"title":"BK-4257","date":"2026-10-09","start":"09:30","end":"11:00","carrier":"Blue Heron Cargo","load":"Chilled"},
+    {"title":"BK-4260","date":"2026-10-10","start":"08:00","end":"09:30","carrier":"Juniper Freight","load":"Frozen"},
+    {"title":"BK-4262","date":"2026-10-11","start":"10:00","end":"11:30","carrier":"Fernside Haulage","load":"Ambient"}
+  ]'
 ></c2-week-planner>
 ```
 
-</GalleryGrid>
-
-## Painted schedules
-
-With `paint`, the user drags across days and times to mark weekly ranges such as opening hours or when someone can
-work; a stroke that starts on a painted cell clears instead. The planner reports each stroke through `ranges-change`
-and the app assigns `detail.ranges` to `ranges`, as these cards do. From the keyboard, Tab to the cursor cell, move it
-with the arrows and press Space.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Opening hours
+```html tag=MdxCodeBlock,label=Paint the opening hours,bare=true
 <style>
-  .opening-hours {
+  .week-hours {
     --c2-week-planner__hour--height: 28px;
-    --c2-week-planner__range--background: rgba(15, 118, 110, 0.22);
-    --c2-week-planner__range--color: light-dark(#115e59, #5eead4);
     --c2-week-planner__range--border-radius: 4px;
   }
 </style>
 <c2-week-planner
-  class="opening-hours"
+  class="week-hours"
   paint
   data-planner-demo="editable"
-  heading="Opening hours"
-  locale="en-US"
-  week-start="monday"
+  paint-value="Open"
+  heading="Harbor Cafe"
+  locale="en-GB"
   start-hour="7"
   end-hour="21"
-  ranges='[{"day":"mon","start":"09:00","end":"18:00"},{"day":"tue","start":"09:00","end":"18:00"},{"day":"wed","start":"09:00","end":"13:00"},{"day":"thu","start":"09:00","end":"20:00"},{"day":"fri","start":"09:00","end":"18:00"},{"day":"sat","start":"10:00","end":"16:00"}]'
+  ranges='[
+    {"day":"mon","start":"09:00","end":"18:00","value":"Open"},
+    {"day":"tue","start":"09:00","end":"18:00","value":"Open"},
+    {"day":"wed","start":"09:00","end":"13:00","value":"Open"},
+    {"day":"thu","start":"09:00","end":"20:00","value":"Open"},
+    {"day":"fri","start":"09:00","end":"18:00","value":"Open"},
+    {"day":"sat","start":"10:00","end":"16:00","value":"Open"},
+    {"day":"sun","start":"10:00","end":"14:00","value":"Open"}
+  ]'
 ></c2-week-planner>
+<output>Drag across days and hours to open them, or across open hours to close them.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Time-of-use tariff
+```html tag=MdxCodeBlock,label=Paint two tariffs,bare=true
 <style>
-  .tariff {
-    --c2-week-planner__hour--height: 22px;
-    --c2-week-planner__range--color: var(--c2-theme--color-on-surface, #18181b);
+  .week-tariff {
+    --c2-week-planner__hour--height: 24px;
+    --c2-week-planner__range--border-radius: 4px;
   }
-  .tariff::part(range-peak) {
-    background: rgba(220, 38, 38, 0.22);
+  .week-tariff::part(range-Peak) {
+    background: light-dark(rgba(217, 119, 6, 0.32), rgba(251, 191, 36, 0.36));
   }
-  .tariff::part(range-shoulder) {
-    background: rgba(217, 119, 6, 0.24);
+  .week-tariff::part(range-Shoulder) {
+    background: light-dark(rgba(217, 119, 6, 0.12), rgba(251, 191, 36, 0.14));
   }
 </style>
 <c2-week-planner
-  class="tariff"
+  class="week-tariff"
   paint
-  paint-value="peak"
-  snap-minutes="60"
   data-planner-demo="editable"
-  heading="Time-of-use tariff"
-  locale="en-US"
-  week-start="monday"
+  paint-value="Peak"
+  snap-minutes="60"
+  heading="Electricity"
+  locale="en-GB"
   start-hour="6"
   end-hour="23"
-  ranges='[{"day":"mon","start":"07:00","end":"10:00","value":"shoulder"},{"day":"mon","start":"17:00","end":"21:00","value":"peak"},{"day":"tue","start":"07:00","end":"10:00","value":"shoulder"},{"day":"tue","start":"17:00","end":"21:00","value":"peak"},{"day":"wed","start":"07:00","end":"10:00","value":"shoulder"},{"day":"wed","start":"17:00","end":"21:00","value":"peak"},{"day":"thu","start":"07:00","end":"10:00","value":"shoulder"},{"day":"thu","start":"17:00","end":"21:00","value":"peak"},{"day":"fri","start":"07:00","end":"10:00","value":"shoulder"}]'
+  ranges='[
+    {"day":"mon","start":"07:00","end":"10:00","value":"Shoulder"},
+    {"day":"mon","start":"17:00","end":"21:00","value":"Peak"},
+    {"day":"tue","start":"07:00","end":"10:00","value":"Shoulder"},
+    {"day":"tue","start":"17:00","end":"21:00","value":"Peak"},
+    {"day":"wed","start":"07:00","end":"10:00","value":"Shoulder"},
+    {"day":"wed","start":"17:00","end":"21:00","value":"Peak"},
+    {"day":"thu","start":"07:00","end":"10:00","value":"Shoulder"},
+    {"day":"thu","start":"17:00","end":"21:00","value":"Peak"},
+    {"day":"fri","start":"07:00","end":"10:00","value":"Shoulder"},
+    {"day":"fri","start":"17:00","end":"21:00","value":"Peak"},
+    {"day":"sat","start":"10:00","end":"20:00","value":"Shoulder"},
+    {"day":"sun","start":"10:00","end":"20:00","value":"Shoulder"}
+  ]'
 >
-  <c2-button-group slot="actions" appearance="segmented" size="s" value="peak" aria-label="Rate to paint" data-week-planner-action="paint-value">
-    <c2-button value="peak">Peak</c2-button>
-    <c2-button value="shoulder">Shoulder</c2-button>
+  <c2-button-group client:only="lit" slot="actions" appearance="segmented" size="s" value="Peak" aria-label="Tariff to paint" data-week-planner-action="paint-value">
+    <c2-button value="Peak">Peak</c2-button>
+    <c2-button value="Shoulder">Shoulder</c2-button>
   </c2-button-group>
 </c2-week-planner>
+<output>Choose a tariff, then drag across the hours it applies to.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Copy a day
+```html tag=MdxCodeBlock,label=Copy Monday to the week,bare=true
 <style>
-  .work-hours {
-    --c2-week-planner__hour--height: 26px;
-    --c2-week-planner__range--background: rgba(109, 40, 217, 0.18);
-    --c2-week-planner__range--color: light-dark(#5b21b6, #c4b5fd);
+  .week-copy {
+    --c2-week-planner__hour--height: 28px;
+    --c2-week-planner__range--border-radius: 4px;
+  }
+  .week-copy c2-button {
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container--height: 32px;
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
 <c2-week-planner
-  class="work-hours"
+  class="week-copy"
   paint
   data-planner-demo="editable"
-  heading="When I can work"
-  locale="en-US"
-  week-start="monday"
+  heading="Working hours"
+  locale="en-GB"
   start-hour="8"
   end-hour="19"
-  ranges='[{"day":"mon","start":"09:00","end":"12:00"},{"day":"mon","start":"13:00","end":"17:30"},{"day":"wed","start":"10:00","end":"15:00"}]'
+  ranges='[
+    {"day":"mon","start":"09:00","end":"12:30"},
+    {"day":"mon","start":"13:30","end":"17:30"}
+  ]'
 >
-  <c2-button slot="actions" data-week-planner-action="copy-monday">Copy Monday to weekdays</c2-button>
+  <c2-button slot="actions" data-week-planner-action="copy-monday">Copy to weekdays</c2-button>
 </c2-week-planner>
+<output>Copy Monday to the other weekdays, or drag across the hours to change them.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Heating schedule
+```html tag=MdxCodeBlock,label=Heating schedule,bare=true
 <style>
-  .heating {
-    --c2-week-planner__hour--height: 22px;
-    --c2-week-planner__range--color: var(--c2-theme--color-on-surface, #18181b);
+  .week-heating {
+    --c2-week-planner__hour--height: 24px;
+    --c2-week-planner__range--border-radius: 4px;
   }
-  .heating::part(range-21) {
-    background: rgba(234, 88, 12, 0.24);
+  .week-heating::part(range-21) {
+    background: light-dark(rgba(234, 88, 12, 0.22), rgba(251, 146, 60, 0.3));
   }
-  .heating::part(range-17) {
-    background: rgba(37, 99, 235, 0.18);
+  .week-heating::part(range-17) {
+    background: light-dark(rgba(37, 99, 235, 0.14), rgba(96, 165, 250, 0.22));
   }
 </style>
 <c2-week-planner
-  class="heating"
+  class="week-heating"
+  data-week-planner-example="heating"
   paint
-  paint-value="21"
-  snap-minutes="30"
   data-planner-demo="editable"
-  data-week-planner-example="renderer"
-  heading="Heating schedule"
-  locale="en-US"
-  week-start="monday"
+  paint-value="21"
+  heading="Ground floor"
+  locale="en-GB"
   start-hour="5"
   end-hour="24"
-  ranges='[{"day":"mon","start":"06:00","end":"08:30","value":"21"},{"day":"mon","start":"08:30","end":"17:00","value":"17"},{"day":"mon","start":"17:00","end":"22:30","value":"21"},{"day":"sat","start":"08:00","end":"23:00","value":"21"},{"day":"sun","start":"08:00","end":"22:00","value":"21"}]'
+  ranges='[
+    {"day":"mon","start":"06:00","end":"08:30","value":"21"},
+    {"day":"mon","start":"08:30","end":"17:00","value":"17"},
+    {"day":"mon","start":"17:00","end":"22:30","value":"21"},
+    {"day":"tue","start":"06:00","end":"08:30","value":"21"},
+    {"day":"tue","start":"08:30","end":"17:00","value":"17"},
+    {"day":"tue","start":"17:00","end":"22:30","value":"21"},
+    {"day":"wed","start":"06:00","end":"08:30","value":"21"},
+    {"day":"wed","start":"08:30","end":"17:00","value":"17"},
+    {"day":"wed","start":"17:00","end":"22:30","value":"21"},
+    {"day":"thu","start":"06:00","end":"08:30","value":"21"},
+    {"day":"thu","start":"08:30","end":"17:00","value":"17"},
+    {"day":"thu","start":"17:00","end":"22:30","value":"21"},
+    {"day":"fri","start":"06:00","end":"08:30","value":"21"},
+    {"day":"fri","start":"08:30","end":"17:00","value":"17"},
+    {"day":"fri","start":"17:00","end":"22:30","value":"21"},
+    {"day":"sat","start":"08:00","end":"23:00","value":"21"},
+    {"day":"sun","start":"08:00","end":"22:00","value":"21"}
+  ]'
 ></c2-week-planner>
+<output>Drag across the hours to heat them to 21°C.</output>
 ```
 
-```html tag=MdxCodeBlock,label=In French
+```html tag=MdxCodeBlock,label=Heading and actions,bare=true
 <style>
-  .dispo {
-    --c2-week-planner__hour--height: 26px;
-    --c2-week-planner__range--background: rgba(2, 132, 199, 0.2);
-    --c2-week-planner__range--color: light-dark(#075985, #7dd3fc);
+  .week-actions-add {
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container--height: 32px;
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
 <c2-week-planner
-  class="dispo"
-  lang="fr"
-  locale="fr"
-  paint
-  data-planner-demo="editable"
-  heading="Mes disponibilités"
-  start-hour="8"
-  end-hour="18"
-  ranges='[{"day":"mon","start":"14:00","end":"18:00"},{"day":"thu","start":"09:00","end":"12:00"}]'
-></c2-week-planner>
-```
-
-</GalleryGrid>
-
-`renderRange` draws the content of each painted range from `{ range, dayName }`; the planner keeps the block, its place
-and its parts (`range`, and `range-<value>` for a value that is a plain word, which the cards above colour):
-
-```ts tag=CodeBlock
-import { html } from 'lit'
-import type { WeekPlannerRangeContext } from '@c2n/components/week-planner'
-
-planner.paint = true
-planner.paintValue = '21'
-planner.renderRange = ({ range }: WeekPlannerRangeContext) => html`<strong part="temperature">${range.value}°C</strong> <span>${range.start}–${range.end}</span>`
-planner.addEventListener('ranges-change', ({ detail }) => (planner.ranges = detail.ranges))
-// An action of your own in the `actions` slot:
-copyButton.addEventListener('click', () => planner.copyDay('mon', ['tue', 'wed', 'thu', 'fri']))
-```
-
-`renderEvent` draws the content of each event block from `{ event, start, end, dayName }`, as the "Dock bookings" card
-does: `event` is the object given in `events`, fields of the app's own included. The planner keeps the block, its
-colour, its `event` part, dragging and the keyboard, and names it by title, time and day, so start the content with the
-title and the time:
-
-```ts tag=CodeBlock
-import { html } from 'lit'
-import type { WeekPlannerEventContext } from '@c2n/components/week-planner'
-
-planner.renderEvent = ({ event, start, end }: WeekPlannerEventContext) =>
-  html`<span part="booking-line"><strong>${event.title}</strong> ${start}–${end}</span>
-    <span part="booking-line">${(event as typeof event & { carrier: string }).carrier}</span>`
-```
-
-<WeekPlannerExamplesRuntime />
-
-## Slots
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Slotted content
-<c2-week-planner
-  locale="en-US"
-  start-hour="8"
-  end-hour="13"
-  events='[{"title":"Stand-up","day":"mon","start":"08:30","end":"09:00"},{"title":"Workshop","day":"tue","start":"10:00","end":"12:00"},{"title":"Stand-up","day":"thu","start":"08:30","end":"09:00"}]'
+  class="week-actions"
+  data-week-planner-example="filter"
+  heading="My week"
+  date="2026-10-07"
+  locale="en-GB"
+  data-example-today="2026-10-07"
+  events='[
+    {"title":"Sprint planning","date":"2026-10-05","start":"09:30","end":"11:00"},
+    {"title":"Swimming","date":"2026-10-05","start":"17:00","end":"18:00","kind":"personal","color":"light-dark(#0f766e, #2dd4bf)","textColor":"var(--c2-theme--color-on-primary, #ffffff)"},
+    {"title":"Design review","date":"2026-10-06","start":"10:00","end":"11:30"},
+    {"title":"Dentist","date":"2026-10-06","start":"14:00","end":"15:00","kind":"personal","color":"light-dark(#0f766e, #2dd4bf)","textColor":"var(--c2-theme--color-on-primary, #ffffff)"},
+    {"title":"Roadmap workshop","date":"2026-10-07","start":"09:00","end":"12:00"},
+    {"title":"Customer call","date":"2026-10-08","start":"11:00","end":"12:00"},
+    {"title":"School play","date":"2026-10-08","start":"15:30","end":"17:00","kind":"personal","color":"light-dark(#0f766e, #2dd4bf)","textColor":"var(--c2-theme--color-on-primary, #ffffff)"},
+    {"title":"Team demo","date":"2026-10-09","start":"14:00","end":"15:00"},
+    {"title":"Bike ride","date":"2026-10-10","start":"09:00","end":"12:00","kind":"personal","color":"light-dark(#0f766e, #2dd4bf)","textColor":"var(--c2-theme--color-on-primary, #ffffff)"},
+    {"title":"Family lunch","date":"2026-10-11","start":"12:00","end":"14:00","kind":"personal","color":"light-dark(#0f766e, #2dd4bf)","textColor":"var(--c2-theme--color-on-primary, #ffffff)"}
+  ]'
 >
-  <strong slot="heading">Sprint 42</strong>
+  <c2-button-group client:only="lit" slot="actions" appearance="segmented" size="s" value="all" aria-label="Show" data-week-planner-action="filter">
+    <c2-button value="all">All</c2-button>
+    <c2-button value="work">Work</c2-button>
+    <c2-button value="personal">Personal</c2-button>
+  </c2-button-group>
+  <c2-button class="week-actions-add" slot="actions" data-week-planner-action="add">Add event</c2-button>
 </c2-week-planner>
+<output>Choose a calendar, or add an event.</output>
 ```
 
 </GalleryGrid>
+
+Code for "Dock bookings". `event` is the object given in `events`, with the app's own fields.
+
+```js tag=CodeBlock
+import { html } from 'lit'
+
+planner.renderEvent = ({ event, start, end }) => html`
+  <span part="line"><strong>${event.title}</strong> ${start}–${end}</span>
+  <span part="line">${event.carrier}</span>
+  <span part="load">${event.load}</span>
+`
+```
+
+Code for "Copy Monday to the week" and "Heating schedule":
+
+```js tag=CodeBlock
+copyButton.addEventListener('click', () => planner.copyDay('mon', ['tue', 'wed', 'thu', 'fri']))
+
+heating.renderRange = ({ range }) => html`<strong>${range.value}°C</strong> ${range.start}–${range.end}`
+```
+
+<ExampleModules />
+<WeekPlannerExamplesRuntime />
+<PlannerExamplesRuntime />

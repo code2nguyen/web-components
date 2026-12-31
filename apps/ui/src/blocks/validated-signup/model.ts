@@ -72,7 +72,7 @@ export function submitSignup(event: Event, onSignup: SignupOptions['onSignup'], 
     update('pending')
     try {
       // The field checks the length of what is typed, but not of what a script fills in.
-      const field = (form.firstElementChild as HTMLFormElement).elements.namedItem('password') as HTMLElementTagNameMap['c2-password-field'] | null
+      const field = (form.firstElementChild as HTMLFormElement).elements.namedItem('password') as HTMLElementTagNameMap['c2-new-password-field'] | null
       const least = field?.minLength ?? 0
       if (password.length < least) throw { password: `Use at least ${least} characters.` }
       await onSignup?.({ fullName, company, email, password }, request.signal)

@@ -5,7 +5,7 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>c2-float-button</title>
-    <script type="module" src="/src/float-button.ts"></script>
+    <script type="module" src="/src/speed-dial.ts"></script>
     <style>
       body {
         padding: 24px;
@@ -33,29 +33,29 @@
 
   <body>
     <div class="stage">
-      <c2-float-button label="Create">
+      <c2-speed-dial label="Create">
         <c2-float-button-action label="Upload file" value="upload">⬆</c2-float-button-action>
         <c2-float-button-action label="New note" value="note">✎</c2-float-button-action>
         <c2-float-button-action label="Share link" value="link">🔗</c2-float-button-action>
-      </c2-float-button>
+      </c2-speed-dial>
     </div>
     <div class="stage">
-      <c2-float-button label="Share" direction="left" trigger="hover" class="square">
+      <c2-speed-dial label="Share" direction="left" trigger="hover" class="square">
         <c2-float-button-action label="Copy" value="copy">⧉</c2-float-button-action>
         <c2-float-button-action label="Mail" value="mail">✉</c2-float-button-action>
-      </c2-float-button>
+      </c2-speed-dial>
     </div>
     <div class="stage">
       <c2-float-button label="Compose" class="extended"></c2-float-button>
     </div>
     <div class="stage">
-      <c2-float-button label="Menu" direction="down" style="--c2-float-button--inset: 24px 24px auto auto">
+      <c2-speed-dial label="Menu" direction="down" style="--c2-float-button--inset: 24px 24px auto auto">
         <c2-float-button-action label="Settings" value="settings">⚙</c2-float-button-action>
         <c2-float-button-action label="Help" value="help" disabled>?</c2-float-button-action>
-      </c2-float-button>
+      </c2-speed-dial>
     </div>
     <script type="module">
-      for (const fab of document.querySelectorAll('c2-float-button')) {
+      for (const fab of document.querySelectorAll('c2-speed-dial')) {
         fab.addEventListener('action-select', (event) => console.log('action-select', event.detail.value))
         fab.addEventListener('toggle', (event) => console.log('toggle', event.newState))
       }

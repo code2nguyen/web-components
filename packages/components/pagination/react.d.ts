@@ -14,6 +14,7 @@
 
 import type { DetailedHTMLProps, HTMLAttributes } from 'react'
 import type { Pagination } from '@c2n/pagination'
+import type { TablePagination } from '@c2n/pagination/table-pagination.js'
 
 /** Standard React host-element attributes plus the element's own public properties. */
 type C2Props<T> = DetailedHTMLProps<HTMLAttributes<T>, T> & Partial<Omit<T, keyof HTMLElement>>
@@ -23,28 +24,45 @@ type Attribute = string | number | boolean
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'c2-pagination': Omit<C2Props<Pagination>, 'pageSizeOptions'> & {
+      'c2-pagination': C2Props<Pagination> & {
         'page-size'?: Attribute
         'total-items'?: Attribute
         'total-pages'?: Attribute
         'sibling-count'?: Attribute
         'boundary-count'?: Attribute
-        'page-size-options'?: Attribute
-        'hide-page-size'?: Attribute
-        'hide-range'?: Attribute
         'show-first-last'?: Attribute
         'hide-nav-labels'?: Attribute
         'previous-label'?: Attribute
         'next-label'?: Attribute
         'first-label'?: Attribute
         'last-label'?: Attribute
-        'page-size-label'?: Attribute
-        'range-template'?: Attribute
         'page-template'?: Attribute
         'page-label-template'?: Attribute
         'jump-label-template'?: Attribute
         'aria-label'?: Attribute
-        pageSizeOptions?: Pagination['pageSizeOptions'] | string
+      }
+      'c2-table-pagination': Omit<C2Props<TablePagination>, 'pageSizeOptions'> & {
+        'page-size-options'?: Attribute
+        'hide-page-size'?: Attribute
+        'hide-range'?: Attribute
+        'page-size-label'?: Attribute
+        'range-template'?: Attribute
+        'page-size'?: Attribute
+        'total-items'?: Attribute
+        'total-pages'?: Attribute
+        'sibling-count'?: Attribute
+        'boundary-count'?: Attribute
+        'show-first-last'?: Attribute
+        'hide-nav-labels'?: Attribute
+        'previous-label'?: Attribute
+        'next-label'?: Attribute
+        'first-label'?: Attribute
+        'last-label'?: Attribute
+        'page-template'?: Attribute
+        'page-label-template'?: Attribute
+        'jump-label-template'?: Attribute
+        'aria-label'?: Attribute
+        pageSizeOptions?: TablePagination['pageSizeOptions'] | string
       }
     }
   }

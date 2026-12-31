@@ -13,6 +13,7 @@
 // also accept their serialized string form, so server JSX can emit the same JSON/CSV attribute used by HTML.
 
 import type { DetailedHTMLProps, HTMLAttributes } from 'react'
+import type { EditableMasonry } from '@c2n/masonry/editable-masonry.js'
 import type { Masonry } from '@c2n/masonry'
 import type { MasonryItem } from '@c2n/masonry/masonry-item.js'
 
@@ -24,10 +25,12 @@ type Attribute = string | number | boolean
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'c2-masonry': C2Props<Masonry> & {
+      'c2-editable-masonry': C2Props<EditableMasonry> & {
+        readonly?: Attribute
         'save-layout'?: Attribute
         'storage-key'?: Attribute
       }
+      'c2-masonry': C2Props<Masonry>
       'c2-masonry-item': C2Props<MasonryItem> & {
         'item-id'?: Attribute
         'cols-xs'?: Attribute

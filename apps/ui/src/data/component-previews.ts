@@ -115,6 +115,7 @@ export const componentPreviews: Record<string, string> = {
   <time slot="header-time">Now</time>
   <div>I found three ways to simplify this flow.</div>
 </c2-chat-message>`,
+  'chat-history': `<c2-chat-history label="Ride notes" style="width:260px;height:170px;border:1px solid var(--c2-theme--color-outline-variant, #e4e4e7);border-radius:8px;overflow:hidden;font-size:13px;--c2-chat-message-list__content--gap:10px" items='[{"id":1,"text":"How did the field test go?"},{"id":2,"text":"Both riders found the station on their first try, even with the main entrance closed."},{"id":3,"text":"Did the offline map load?"},{"id":4,"text":"Yes. The labels stayed readable through the tunnel too."}]'></c2-chat-history>`,
   'chat-message-list': `<div style="width:260px;height:170px;border:1px solid var(--c2-theme--color-outline-variant, #e4e4e7);border-radius:8px;overflow:hidden"><c2-chat-message-list style="height:100%;--c2-chat-message-list__content--padding:10px;--c2-chat-message-list__content--gap:10px">
   <c2-chat-message style="--c2-chat-message--font-size:13px"><c2-avatar name="Nova AI" initials="AI" slot="avatar" style="--c2-avatar--size:24px"></c2-avatar><div>How can I help today?</div></c2-chat-message>
   <c2-chat-message align="right" style="--c2-chat-message--font-size:13px"><div>Summarize my inbox.</div></c2-chat-message>
@@ -172,6 +173,12 @@ greet('world')"></c2-code-editor>`,
 </c2-command>`,
   'comment-thread': `<c2-comment-thread style="width: 280px; font-size: 13px" comments='[{"id":1,"author":{"name":"Ana Diaz"},"body":"Should this be a token?","time":"2026-10-27T08:00:00Z"},{"id":2,"author":{"name":"Ben Ito"},"body":"@Ana yes, radius-md.","time":"2026-10-27T09:00:00Z"}]'></c2-comment-thread>`,
   'comparison-bar': `<c2-comparison-bar start-value="22.43" end-value="77.57" start-label="Bid" end-label="Ask" show-value style="width:240px"></c2-comparison-bar>`,
+  'condensing-page-header': `<div style="width:260px;height:150px;overflow:auto;border:1px solid var(--c2-theme--color-outline-variant, #e4e4e7);border-radius:8px;background:var(--c2-theme--color-surface, #ffffff)">
+  <c2-condensing-page-header large-title style="--c2-page-header--padding-top:8px;--c2-page-header--padding-right:12px;--c2-page-header--padding-bottom:4px;--c2-page-header--padding-left:12px;--c2-page-header--background-color:var(--c2-theme--color-surface, #ffffff);--c2-page-header__title__large--font-size:24px;--c2-page-header__condensed--height:40px">
+    <h3 style="margin:0">Payouts</h3>
+  </c2-condensing-page-header>
+  <div style="padding:0 12px 12px;font-size:13px;line-height:2.2">October supplier run<br />Contractors<br />Refunds<br />Payroll top-up<br />September supplier run</div>
+</div>`,
   'confirm-dialog': `<div class="preview-row">
   <c2-button onclick="this.nextElementSibling.show()" style="--c2-button__container--background-color:#dc2626;--c2-button__container__hover--background-color:#b91c1c">Delete project</c2-button>
   <c2-confirm-dialog destructive heading="Delete project?" message="This cannot be undone." confirm-label="Delete"></c2-confirm-dialog>
@@ -190,6 +197,7 @@ greet('world')"></c2-code-editor>`,
   <c2-copy-button reveal="always" value="14 Rue de Rivoli, 75001 Paris" style="--c2-copy-button__container--border: 1px solid var(--c2-theme--color-outline, #bcbcc6); --c2-copy-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5)">Copy</c2-copy-button>
 </div>`,
   countdown: `<c2-countdown units="hours minutes seconds" duration="7384" style="--c2-countdown__segment--min-width:56px;--c2-countdown__value--font-size:26px"></c2-countdown>`,
+  'cron-editor': `<c2-cron-editor style="width:320px" start="2026-11-16" value="30 9 * * 1-5" preview-count="0"></c2-cron-editor>`,
   dashboard: `<c2-dashboard columns="1fr 1fr" rows="1fr 1fr" style="width:260px;height:150px;--c2-dashboard--gap:6px;--c2-dashboard--padding:6px;--c2-dashboard--background:var(--c2-theme--color-surface-container);--c2-dashboard--border-radius:10px;--c2-dash-card--background:var(--c2-theme--color-surface);--c2-dash-card--border:var(--c2-theme--border);--c2-dash-card--border-radius:6px;--c2-dash-card__header--font-size:11px;--c2-dash-card__header--min-height:0;--c2-dash-card__header--padding-block:6px;--c2-dash-card__header--padding-inline:8px">
   <c2-dash-card col="1" row="1" row-span="2"><span slot="header">Watchlist</span></c2-dash-card>
   <c2-dash-card col="2" row="1"><span slot="header">Price</span></c2-dash-card>
@@ -220,6 +228,11 @@ price: .price
   <c2-duration-input aria-label="Estimate" value="5400" style="width:200px"></c2-duration-input>
   <c2-duration-input aria-label="Time spent" format="long" value="9000" style="width:200px"></c2-duration-input>
 </div>`,
+  'editable-avatar': `<div class="preview-row" style="--c2-avatar--size:64px"><c2-editable-avatar name="Elisa Jasmin" src="/web-components/chat.avif"></c2-editable-avatar><c2-editable-avatar auto-color name="Ada Lovelace" initial-count="2"></c2-editable-avatar></div>`,
+  'editable-masonry': `<c2-editable-masonry save-layout="false" style="width:260px;color:var(--c2-theme--color-on-surface, #18181b);font-size:12px;--c2-masonry-item__actions--opacity:1;--c2-masonry--gap:6px;--c2-masonry--row-height:9px;--c2-masonry--padding:6px;--c2-masonry--background:var(--c2-theme--color-surface-container, #f4f4f5);--c2-masonry--border-radius:8px;--c2-masonry-item--background:var(--c2-theme--color-surface, #ffffff);--c2-masonry-item--border:1px solid var(--c2-theme--color-outline-variant, #e4e4e7);--c2-masonry-item--border-radius:6px;--c2-masonry-item__content--padding:8px">
+  <c2-masonry-item item-id="traffic" label="Traffic" rows="5" cols="3">Traffic · 18.4k</c2-masonry-item>
+  <c2-masonry-item item-id="orders" label="Orders" rows="5" cols="2">Orders · 142</c2-masonry-item>
+</c2-editable-masonry>`,
   'emoji-picker': `<c2-emoji-picker recents="👍;🎉;🚀;❤️;😂;👀;🔥;✨" style="--c2-emoji-picker--width:252px;--c2-emoji-picker--height:168px;--c2-emoji-picker__emoji--size:28px;--c2-emoji-picker__emoji--font-size:18px;--c2-emoji-picker__category--size:26px"></c2-emoji-picker>`,
   'facet-list': `<c2-facet-list label="Status" include="error" style="width:220px" values='[{"value":"info","count":31200},{"value":"warn","count":1840},{"value":"error","count":212}]'></c2-facet-list>`,
   'feather-icons': `<div class="preview-row" style="gap:18px;--c2-feather-icon--size:26px">
@@ -232,12 +245,13 @@ price: .price
   'file-browser': `<c2-file-browser locale="en-US" folder="q4" selection="single" value="roadmap" style="width:340px;--c2-file-browser--height:190px;--c2-file-browser--narrow-width:9999px;--c2-file-browser__row--height:30px" items='[{"id":"projects","name":"Projects","kind":"folder"},{"id":"q4","name":"Q4 planning","parent":"projects","kind":"folder"},{"id":"assets","name":"Assets","parent":"q4","kind":"folder","modified":"2026-11-03"},{"id":"roadmap","name":"Q4 roadmap.pdf","parent":"q4","kind":"file","size":2400000,"modified":"2026-11-02"},{"id":"budget","name":"Budget 2027.xlsx","parent":"q4","kind":"file","size":318000,"modified":"2026-11-01"},{"id":"mood","name":"Moodboard.png","parent":"q4","kind":"file","size":5100000,"modified":"2026-10-29"}]'></c2-file-browser>`,
   'file-preview': `<c2-file-preview style="width:280px;--c2-file-preview--height:170px;--c2-file-preview__viewer--padding:8px" name="mountains.svg" size="3 KB" src="/web-components/images/image-mountains.svg"></c2-file-preview>`,
   'filter-builder': `<c2-filter-builder compact-below="0" style="width:300px" fields='[{"id":"status","label":"Status","type":"enum","options":[{"value":"todo","label":"To do","color":"#a1a1aa","count":120},{"value":"doing","label":"In progress","color":"#0265dc","count":41},{"value":"review","label":"In review","color":"#d97706","count":9},{"value":"done","label":"Done","color":"#16a34a","count":142}]},{"id":"assignee","label":"Assignee","type":"person","summary":{"one":"person","other":"people"},"options":[{"value":"ana","label":"Ana Ng"},{"value":"ben","label":"Ben Kowalski"},{"value":"carla","label":"Carla Ruiz"}]},{"id":"labels","label":"Labels","type":"multi","options":[{"value":"bug","label":"Bug","color":"#dc2626"},{"value":"feature","label":"Feature","color":"#7c3aed"},{"value":"regression","label":"Regression","color":"#ea580c"}]},{"id":"title","label":"Title","type":"text"},{"id":"estimate","label":"Estimate","type":"number","unit":"pts"},{"id":"due","label":"Due","type":"date"},{"id":"blocked","label":"Blocked","type":"boolean"}]' value='{"op":"and","rules":[{"field":"status","operator":"eq","value":"doing"},{"field":"labels","operator":"has_any","value":["bug","regression"]}]}'></c2-filter-builder>`,
-  'float-button': `<div style="contain:layout;position:relative;width:200px;height:170px"><c2-float-button label="Create" open style="--c2-float-button--inset:auto 8px 8px auto"><c2-float-button-action label="Upload file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></c2-float-button-action><c2-float-button-action label="New document"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></c2-float-button-action></c2-float-button></div>`,
+  'float-button': `<div style="contain:layout;position:relative;width:200px;height:110px"><c2-float-button label="Compose" style="--c2-float-button--inset:auto 8px 8px auto;--c2-float-button__label--display:inline;--c2-float-button__button--padding-inline:20px"></c2-float-button></div>`,
   'floating-panel': `<div style="position:relative;width:270px;height:170px;overflow:hidden;border:1px solid var(--c2-theme--color-outline-variant, #e4e4e7);border-radius:8px;background:var(--c2-theme--color-surface-container-low, #fafafa)">
   <c2-floating-panel open boundary="parent" no-maximize style="--c2-floating-panel--inset:12px auto auto 12px;--c2-floating-panel--width:170px;--c2-floating-panel--min-width:140px;--c2-floating-panel--min-height:90px;--c2-floating-panel__header--height:32px;--c2-floating-panel__title--font-size:12px;--c2-floating-panel__button--size:24px;--c2-floating-panel__body--padding:8px 10px;--c2-floating-panel__body--font-size:12px"><span slot="title">Layers</span>Hero card<br />Call to action</c2-floating-panel>
   <c2-floating-panel open boundary="parent" no-maximize style="--c2-floating-panel--inset:auto 12px 12px auto;--c2-floating-panel--width:160px;--c2-floating-panel--min-width:140px;--c2-floating-panel--min-height:90px;--c2-floating-panel__header--height:32px;--c2-floating-panel__title--font-size:12px;--c2-floating-panel__button--size:24px;--c2-floating-panel__body--padding:8px 10px;--c2-floating-panel__body--font-size:12px"><span slot="title">Properties</span>X 320 · Y 148</c2-floating-panel>
 </div>`,
   flow: `<c2-flow aria-label="Pipeline" style="width:320px;--c2-flow--height:150px;--c2-flow__node--width:96px;--c2-flow__rank--gap:28px" nodes='[{"id":"build","label":"Build","status":"success","meta":"2m"},{"id":"test","label":"Test","status":"running"},{"id":"deploy","label":"Deploy","status":"pending"}]' edges='[{"source":"build","target":"test"},{"source":"test","target":"deploy"}]'></c2-flow>`,
+  'flow-editor': `<c2-flow-editor aria-label="Refund" actions-placement="bottom" style="width:320px;--c2-icon-button__state-layer--size:24px;--c2-icon-button__icon--width:14px;--c2-icon-button__icon--height:14px;--c2-flow--height:160px;--c2-flow__node--width:96px;--c2-flow__rank--gap:44px;--c2-flow__marker--display:none" nodes='[{"id":"request","label":"Request"},{"id":"review","label":"Review"},{"id":"pay","label":"Pay"}]' edges='[{"source":"request","target":"review"},{"source":"review","target":"pay","label":"yes"}]'><c2-icon-button slot="actions" aria-label="Add node"><c2-feather-plus></c2-feather-plus></c2-icon-button></c2-flow-editor>`,
   'flow-player': `<div style="width:100%;display:grid;gap:8px"><c2-flow id="preview-flow-player" style="--c2-flow--height:120px;--c2-flow__node--width:90px" aria-label="Request" nodes='[{"id":"web","label":"Web"},{"id":"api","label":"API"}]' edges='[{"source":"web","target":"api"}]' recording='[{"source":"web","target":"api","label":"GET","at":0},{"source":"api","target":"web","kind":"response","label":"200"}]'></c2-flow><c2-flow-player for="preview-flow-player" style="--c2-flow-player__step--min-height:0"></c2-flow-player></div>`,
   flowsheet: `<c2-flowsheet row-key="id" style="height:180px;width:100%" rows='[
   {"id":"hr","measure":"Heart rate","low":60,"high":100,"readings":{"2026-11-14T08:00":82,"2026-11-14T12:00":104}},
@@ -245,6 +259,7 @@ price: .price
   {"id":"spo2","measure":"SpO₂","low":94,"readings":{"2026-11-14T08:00":97,"2026-11-14T12:00":92}}
 ]'><c2-table-column field="measure" header="Measure" width="2fr"></c2-table-column><c2-table-column field="readings" width="88px" align="end" reference-range="low,high" critical-range=",critHigh"></c2-table-column></c2-flowsheet>`,
   form: `<c2-form style="width: 260px"><form><c2-form-field label="Email" error-text="Enter an email address, like name@example.com."><c2-text-field name="email" type="email" value="ada@"></c2-text-field></c2-form-field><div><c2-button type="submit">Save</c2-button></div></form></c2-form>`,
+  'form-builder': `<c2-form-builder style="width:300px;--c2-form-builder--height:200px" schema='{"type":"object","required":["name"],"properties":{"name":{"type":"string","title":"Full name"},"attend":{"type":"string","title":"How will you attend?","enum":["In person","Online"]}}}'></c2-form-builder>`,
   'form-field': `<c2-form-field style="width: 240px" label="Display name" hint="Shown on your profile." counter><c2-text-field name="displayName" value="Ada Lovelace" maxlength="40"></c2-text-field></c2-form-field>`,
   'format-date': `<div class="preview-row"><c2-format-date date-style="long" date="2026-10-14T15:05:09Z"></c2-format-date><c2-format-date hour="numeric" minute="2-digit" time-zone="Asia/Tokyo" time-zone-name="short" date="2026-10-14T15:05:09Z"></c2-format-date></div>`,
   'format-number': `<div class="preview-row"><c2-format-number type="currency" currency="EUR" value="1234.5"></c2-format-number><c2-format-number notation="compact" value="1284310"></c2-format-number><c2-format-number type="bytes" value="1536000"></c2-format-number></div>`,
@@ -273,6 +288,7 @@ price: .price
   <c2-highlight query="the" active-index="1">The fox jumps over the lazy dog</c2-highlight>
 </div>`,
   'histogram-chart': `<c2-histogram-chart style="width:280px;height:132px;--c2-chart--padding:4px;--c2-chart--font-size:10px;--c2-chart__axis--font-size:9px" aria-label="Latency histogram" bin-width="50" overlay="density" data="[242,344,289,254,307,198,320,299,271,315,331,354,305,272,330,198,391,281,322,385,261,280,313,252,361,204,276,318,313,271,382,377,303,343,231,355,316,345,339,317,298,222,205,231,344,309,266,261,339,294,386,278,242,182,254,320,217,335,334,230]"><c2-chart-series field="value" label="Latency (ms)"></c2-chart-series></c2-histogram-chart>`,
+  'hold-button': `<div class="preview-row"><c2-hold-button>Hold to send</c2-hold-button><c2-hold-button duration="1500" style="--c2-button__container--background-color:#b91c1c;--c2-button__container--color:#ffffff;--c2-button__container__hover--background-color:#991b1b;--c2-button__container__active--background-color:#991b1b">Hold to delete</c2-hold-button></div>`,
   'hover-card': `<c2-hover-card open-delay="200"><a slot="trigger" href="#" onclick="return false">@ada</a><strong>Ada Lovelace</strong><div style="color:var(--c2-theme--color-on-surface-variant, #71717a)">Wrote the first published algorithm.</div></c2-hover-card>`,
   'icon-button': `<div class="preview-row">
   <c2-icon-button tooltip="Camera">
@@ -339,7 +355,12 @@ Grace Hopper,grace(at)navy"></c2-import-mapper>`,
   'loading-overlay': `<c2-loading-overlay loading style="width:220px;border-radius:8px"><div style="display:grid;gap:6px;padding:16px;border:1px solid var(--c2-theme--color-outline-variant, #e4e4e7);border-radius:8px;font-size:13px"><span>Revenue this month</span><strong style="font-size:22px">$48,210</strong></div><span slot="label">Refreshing…</span></c2-loading-overlay>`,
   'log-viewer': `<c2-log-viewer data-log-viewer-demo="preview" wrap aria-label="Store server log" style="height:180px;width:300px"></c2-log-viewer>`,
   'map-chart': `<c2-map-chart style="width:280px;height:132px;--c2-chart--padding:8px" aria-label="Revenue by country" legend="none" region-field="country" value-field="revenue" value-label="Revenue ($M)" data='[{"country":"USA","revenue":4820},{"country":"CAN","revenue":910},{"country":"MEX","revenue":640},{"country":"BRA","revenue":1270},{"country":"ARG","revenue":310},{"country":"CHL","revenue":220},{"country":"COL","revenue":260},{"country":"PER","revenue":140},{"country":"GBR","revenue":1730},{"country":"FRA","revenue":1390},{"country":"DEU","revenue":2210},{"country":"ESP","revenue":780},{"country":"ITA","revenue":870},{"country":"NLD","revenue":690},{"country":"SWE","revenue":420},{"country":"NOR","revenue":360},{"country":"POL","revenue":450},{"country":"IRL","revenue":380},{"country":"PRT","revenue":190},{"country":"CHE","revenue":520},{"country":"AUT","revenue":280},{"country":"BEL","revenue":330},{"country":"DNK","revenue":300},{"country":"FIN","revenue":210},{"country":"TUR","revenue":340},{"country":"ZAF","revenue":290},{"country":"NGA","revenue":120},{"country":"EGY","revenue":160},{"country":"KEN","revenue":70},{"country":"MAR","revenue":90},{"country":"SAU","revenue":610},{"country":"ARE","revenue":540},{"country":"ISR","revenue":330},{"country":"IND","revenue":1460},{"country":"CHN","revenue":2950},{"country":"JPN","revenue":1880},{"country":"KOR","revenue":960},{"country":"IDN","revenue":410},{"country":"VNM","revenue":230},{"country":"THA","revenue":270},{"country":"PHL","revenue":150},{"country":"MYS","revenue":200},{"country":"AUS","revenue":1120},{"country":"NZL","revenue":180}]'></c2-map-chart>`,
-  markdown: `<c2-markdown style="width:280px;--c2-markdown--font-size:13px;--c2-markdown--block-gap:6px" data-markdown-demo="preview"></c2-markdown>`,
+  markdown: `<c2-markdown style="width:280px;--c2-markdown--font-size:13px;--c2-markdown--block-gap:6px;--c2-markdown__h2--font-size:16px" value="## Release 1.4
+
+Checkout is **twice as fast**. See the [notes](https://example.com).
+
+- [x] Column pinning
+- [ ] Dark charts"></c2-markdown>`,
   marker: `<p style="max-width:240px;margin:0;font-size:15px;line-height:1.8;text-align:center">Deploys are <c2-marker>fully automated</c2-marker>, <c2-marker variant="underline">reviewed</c2-marker> and <c2-marker variant="circle">reversible</c2-marker>.</p>`,
   marquee: `<c2-marquee aria-label="Customers" style="width:260px;--c2-marquee__viewport--fade:32px;--c2-marquee__item--gap:28px"><span style="color:var(--c2-theme--color-on-surface-variant, #71717a);font-size:15px;font-weight:600;white-space:nowrap">◆ Northwind</span><span style="color:var(--c2-theme--color-on-surface-variant, #71717a);font-size:15px;font-weight:600;white-space:nowrap">● Contoso</span><span style="color:var(--c2-theme--color-on-surface-variant, #71717a);font-size:15px;font-weight:600;white-space:nowrap">▲ Fabrikam</span><span style="color:var(--c2-theme--color-on-surface-variant, #71717a);font-size:15px;font-weight:600;white-space:nowrap">■ Tailspin</span><span style="color:var(--c2-theme--color-on-surface-variant, #71717a);font-size:15px;font-weight:600;white-space:nowrap">✦ Litware</span></c2-marquee>`,
   'mask-input': `<div class="preview-row" style="flex-direction:column;gap:8px">
@@ -383,6 +404,7 @@ Grace Hopper,grace(at)navy"></c2-import-mapper>`,
   Pay -- yes --> Ship"></c2-mermaid>`,
   meter: `<div class="preview-row" style="flex-direction:column;align-items:stretch;gap:14px;width:220px"><c2-meter value="78" low="70" high="90" optimum="0">Disk</c2-meter><c2-meter max="15" value-text="10.5 of 15 GB" segments='[{"label":"Photos","value":6},{"label":"Docs","value":3},{"label":"Mail","value":1.5}]'>Storage</c2-meter></div>`,
   'mind-map': `<c2-mind-map label="Q3 launch plan" style="width:280px;--c2-mind-map--height:170px;--c2-mind-map__grid--gap:14px" data='{"id":"r","label":"Q3 launch","children":[{"id":"m","label":"Marketing","children":[{"id":"m1","label":"Paid ads"},{"id":"m2","label":"SEO"}]},{"id":"e","label":"Engineering","children":[{"id":"e1","label":"Public API"},{"id":"e2","label":"Performance"}]},{"id":"p","label":"Product","children":[{"id":"p1","label":"Pricing"}]},{"id":"s","label":"Support","children":[{"id":"s1","label":"Help center"}]}]}'></c2-mind-map>`,
+  'mind-map-editor': `<c2-mind-map-editor label="Team offsite" layout="right" style="width:280px;--c2-mind-map--height:170px;--c2-mind-map__grid--gap:14px" data='{"id":"r","label":"Offsite","children":[{"id":"w","label":"Where","children":[{"id":"w1","label":"Lisbon"},{"id":"w2","label":"Lyon"}]},{"id":"n","label":"When"},{"id":"b","label":"Budget"}]}'></c2-mind-map-editor>`,
   modal: `<div class="preview-row">
   <c2-button onclick="this.nextElementSibling.show()">Open modal</c2-button>
   <c2-modal>
@@ -429,7 +451,8 @@ Grace Hopper,grace(at)navy"></c2-import-mapper>`,
 </c2-page-header>`,
   pagination: `<c2-pagination total-pages="9" page="3" hide-nav-labels></c2-pagination>`,
   'pan-zoom': `<c2-pan-zoom label="Data hall floor plan" controls style="width:280px;--c2-pan-zoom--height:170px;--c2-pan-zoom__button--size:24px;--c2-pan-zoom__controls--inset:auto 8px 8px auto"><img src="/web-components/maps/data-hall.svg" alt="Data hall floor plan" width="640" height="400" /></c2-pan-zoom>`,
-  'password-field': `<c2-password-field placeholder="New password" autocomplete="new-password" meter value="Sunrise7!" style="width:220px"></c2-password-field>`,
+  'new-password-field': `<c2-new-password-field placeholder="New password" meter value="Sunrise7!" style="width:220px"></c2-new-password-field>`,
+  'password-field': `<c2-password-field placeholder="Password" value="Sunrise7!" style="width:220px"></c2-password-field>`,
   'payment-card': `<c2-payment-card style="--c2-payment-card--width: 240px; --c2-payment-card__face--padding: 14px; --c2-payment-card__number--font-size: 15px; --c2-payment-card__actions--display: none; --c2-payment-card__fields--display: none" label="Marketing · Virtual" holder="Ada Lovelace" last4="4242"></c2-payment-card>`,
   'phone-input': `<c2-phone-input value="+33612345678" style="width:240px"></c2-phone-input>`,
   'phosphor-icons': `<div class="preview-row" style="gap:18px;--c2-phosphor-icon--size:26px">
@@ -448,6 +471,7 @@ Grace Hopper,grace(at)navy"></c2-import-mapper>`,
   </div>
   <c2-progress variant="circular" value="67" show-value label="Readiness" style="--c2-progress--size:56px;--c2-progress--height:6px"></c2-progress>
 </div>`,
+  'progress-button': `<div class="preview-row"><c2-progress-button running progress="64">Uploading 64%</c2-progress-button><c2-progress-button result="success">Saved</c2-progress-button></div>`,
   'promo-code-field': `<c2-promo-code-field style="width: 260px" codes='[{"code":"SPRING20","label":"−$12.00"}]' max="2"></c2-promo-code-field>`,
   'pyramid-chart': `<c2-pyramid-chart style="width:280px;height:132px;--c2-chart--padding:4px" label-field="plan" legend="none" data='[{"plan":"Enterprise","accounts":42},{"plan":"Business","accounts":318},{"plan":"Team","accounts":1260},{"plan":"Starter","accounts":4870}]'><c2-chart-series field="accounts" label="Accounts"></c2-chart-series></c2-pyramid-chart>`,
   'qr-code': `<c2-qr-code value="https://github.com/code2nguyen/web-components" size="132" aria-label="Project QR code"></c2-qr-code>`,
@@ -463,8 +487,10 @@ Grace Hopper,grace(at)navy"></c2-import-mapper>`,
   <c2-radio value="team" label="Team" disabled></c2-radio>
 </c2-radio-group>`,
   'range-indicator': `<c2-range-indicator style="width:220px" min="40" max="160" value="88" value-text="88 mg/dL" bands='[{"label":"Low","to":70,"tone":"suboptimum"},{"label":"Normal","to":100,"tone":"optimum"},{"label":"High","tone":"critical"}]'>Glucose</c2-range-indicator>`,
+  'range-slider': `<c2-range-slider value-start="25" value-end="75" style="width:220px"></c2-range-slider>`,
   rate: `<div class="preview-row"><c2-rate aria-label="Rating" value="3"></c2-rate><c2-rate aria-label="Precise rating" value="4.5" allow-half></c2-rate></div>`,
   'reaction-bar': `<c2-reaction-bar reactions='[{"emoji":"👍","count":4,"reacted":true},{"emoji":"🎉","count":2},{"emoji":"👀","count":1}]'></c2-reaction-bar>`,
+  'recent-search-field': `<c2-recent-search-field placeholder="Search issues" recent="label:bug;assignee:me;is:open" style="width:220px"></c2-recent-search-field>`,
   'record-merge': `<c2-record-merge label="Merge contacts" style="width:300px;--c2-choice-matrix__cell--padding:6px 8px" records='[{"id":"a","label":"CRM","values":{"name":"Ada Lovelace","phone":""}},{"id":"b","label":"Web","values":{"name":"A. Lovelace","phone":"+44 20 7946"}}]' fields='[{"key":"name","label":"Name"},{"key":"phone","label":"Phone"}]' value='{"phone":"b"}'></c2-record-merge>`,
   'recurrence-editor': `<c2-recurrence-editor style="width:320px" start="2026-11-16" value="FREQ=WEEKLY;BYDAY=MO,WE,FR" preview-count="0"></c2-recurrence-editor>`,
   'relative-time': `<div class="preview-row"><span>Edited <c2-relative-time date="2026-09-30T14:20:00Z"></c2-relative-time></span><span>Renews <c2-relative-time format="short" date="2027-03-01T00:00:00Z"></c2-relative-time></span></div>`,
@@ -530,12 +556,21 @@ Grace Hopper,grace(at)navy"></c2-import-mapper>`,
   <c2-slider value="40"></c2-slider>
   <c2-slider value="60" ticks step="20"></c2-slider>
 </div>`,
+  'sortable-tree': `<c2-sortable-tree style="width:200px" aria-label="Menu" expanded-items="shop">
+  <c2-tree-item value="home" label="Home"></c2-tree-item>
+  <c2-tree-item value="shop" label="Shop">
+    <c2-tree-item value="new" label="New arrivals"></c2-tree-item>
+    <c2-tree-item value="sale" label="Sale"></c2-tree-item>
+  </c2-tree-item>
+  <c2-tree-item value="about" label="About"></c2-tree-item>
+</c2-sortable-tree>`,
   sparkline: `<div class="preview-row"><c2-sparkline style="--c2-chart--width:120px" data="[12, 19, 14, 22, 18, 27, 31]" tone="auto"></c2-sparkline><c2-sparkline style="--c2-chart--width:120px" data="[9, 7, 8, 5, 6, 4, 2]" tone="auto" type="area"></c2-sparkline></div>`,
   spinner: `<div class="preview-row">
   <c2-spinner></c2-spinner>
   <c2-spinner value="65" style="--c2-spinner--size: 32px"></c2-spinner>
   <c2-spinner>Loading…</c2-spinner>
 </div>`,
+  'speed-dial': `<div style="contain:layout;position:relative;width:200px;height:170px"><c2-speed-dial label="Create" open style="--c2-float-button--inset:auto 8px 8px auto"><c2-float-button-action label="Upload file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></c2-float-button-action><c2-float-button-action label="New document"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></c2-float-button-action></c2-speed-dial></div>`,
   'split-button': `<c2-split-button>
   Send
   <c2-menu-item slot="menu" value="schedule">Schedule send</c2-menu-item>
@@ -572,6 +607,7 @@ Grace Hopper,grace(at)navy"></c2-import-mapper>`,
   <div style="padding:6px 10px">Third paragraph.</div>
   <div style="padding:6px 10px">Fourth paragraph.</div>
 </div>`,
+  'streaming-markdown': `<c2-streaming-markdown style="width:280px;--c2-markdown--font-size:13px;--c2-markdown--block-gap:6px" data-markdown-demo="preview"></c2-streaming-markdown>`,
   'streaming-text': `<c2-streaming-text style="width:260px;font-size:14px;line-height:1.5" data-streaming-text-demo="summary"></c2-streaming-text>`,
   'sunburst-chart': `<c2-sunburst-chart style="width:180px;height:150px;--c2-chart--padding:4px;--c2-chart--font-size:10px" aria-label="Budget by department" label-field="n" value-prefix="$" value-suffix="M" labels="none" data='[{"n":"Engineering","children":[{"n":"Platform","v":2.1},{"n":"Product","v":2},{"n":"Data","v":1}]},{"n":"Sales","children":[{"n":"Field","v":1.6},{"n":"Inside","v":0.9}]},{"n":"Marketing","children":[{"n":"Brand","v":0.9},{"n":"Demand","v":1},{"n":"Events","v":0.3}]},{"n":"Operations","children":[{"n":"Finance","v":0.8},{"n":"People","v":0.7},{"n":"Legal","v":0.4}]}]'><c2-chart-series field="v" label="Budget"></c2-chart-series></c2-sunburst-chart>`,
   'swipe-action': `<c2-swipe-action open="end" style="width:280px;--c2-swipe-action__container--border:1px solid #e4e4e7;--c2-swipe-action__container--border-radius:8px;--c2-swipe-action__actions--padding:0;--c2-swipe-action__actions--gap:0px;--c2-swipe-action__actions--align-items:stretch;--c2-button__container--height:100%;--c2-button__container--border-radius:0px">Quarterly report<c2-button slot="end" style="--c2-button__container--background-color:#d97706">Flag</c2-button><c2-button slot="end" style="--c2-button__container--background-color:#dc2626">Delete</c2-button></c2-swipe-action>`,
@@ -590,6 +626,7 @@ Grace Hopper,grace(at)navy"></c2-import-mapper>`,
   <c2-tab href="#issues">Issues</c2-tab>
   <c2-tab href="#settings">Settings</c2-tab>
 </c2-tab-nav>`,
+  'table-pagination': `<c2-table-pagination total-items="100" page-size="10" page="3" style="--c2-pagination--section-gap:12px"></c2-table-pagination>`,
   table: `<c2-table sortable stripe row-key="id" style="height:180px;width:100%" rows='[
   {"id":"1","name":"Ada Lovelace","team":"Analytics","score":128000},
   {"id":"2","name":"Grace Hopper","team":"Compilers","score":96500},
@@ -619,6 +656,8 @@ Grace Hopper,grace(at)navy"></c2-import-mapper>`,
 Type help for commands.</span></c2-terminal>`,
   'text-annotator': `<p style="margin:0;max-width:250px;font-size:13px;line-height:1.9;color:var(--c2-theme--color-on-surface, #18181b)"><c2-text-annotator readonly labels='[{"value":"person","label":"Person"},{"value":"place","label":"Place"},{"value":"thing","label":"Thing"}]' ranges='[{"start":0,"end":12,"label":"person"},{"start":25,"end":40,"label":"person"},{"start":44,"end":50,"label":"place"},{"start":58,"end":75,"label":"thing"}]'>Ada Lovelace worked with Charles Babbage in London on the Analytical Engine.</c2-text-annotator></p>`,
   'text-effect': `<span style="font-size:24px;font-weight:700;letter-spacing:-0.02em">Build <c2-text-effect effect="rotate" words="faster;safer;together" style="--c2-text-effect__text--color:var(--c2-theme--color-primary, #2563eb)"></c2-text-effect></span>`,
+  'mention-field': `<c2-mention-field aria-label="Add a task" value="Review @maya" style="width:220px" suggestions='[{"value":"@maya","label":"Maya Chen"},{"value":"@marc","label":"Marc Dubois"}]'></c2-mention-field>`,
+  'mention-textarea': `<c2-mention-textarea label="Comment" rows="3" value="Thanks @maya, the new onboarding is live. @marc, can you tell support?" style="width:230px" suggestions='[{"value":"@maya","label":"Maya Chen"},{"value":"@marc","label":"Marc Dubois"}]'></c2-mention-textarea>`,
   'text-field': `<c2-text-field placeholder="Your email" help="We never share it." style="width:220px"></c2-text-field>`,
   textarea: `<c2-textarea label="Message" placeholder="Write a message…" rows="2" style="width:220px"></c2-textarea>`,
   'theme-select': `<div class="preview-row"><c2-theme-select manual></c2-theme-select><c2-theme-select manual show-label style="--c2-theme-select__trigger--border:1px solid var(--c2-theme--color-outline, #bcbcc6);--c2-theme-select__trigger--border-radius:6px"></c2-theme-select><c2-theme-select manual modes="light,dark" style="--c2-theme-select__trigger--border-radius:999px;--c2-theme-select__trigger--background:var(--c2-theme--color-surface-container, #f4f4f5)"></c2-theme-select></div>`,
@@ -628,6 +667,7 @@ Type help for commands.</span></c2-terminal>`,
   'time-slot-picker': `<c2-time-slot-picker style="width: 260px" time-zone="Europe/Paris" value="2026-11-02T09:30:00+01:00" slots='[{"start":"2026-11-02T09:00:00+01:00"},{"start":"2026-11-02T09:30:00+01:00"},{"start":"2026-11-02T10:00:00+01:00","available":false},{"start":"2026-11-03T11:00:00+01:00"}]'></c2-time-slot-picker>`,
   timeline: `<c2-timeline aria-label="Order history" style="width:240px"><c2-timeline-item label="Order placed" timestamp="Sep 12, 09:14" tone="success"></c2-timeline-item><c2-timeline-item label="Shipped" timestamp="Sep 13, 16:02" tone="primary"></c2-timeline-item><c2-timeline-item label="Out for delivery" timestamp="Expected Sep 15"></c2-timeline-item></c2-timeline>`,
   toast: `<c2-toast variant="success" heading="Changes saved" message="Your work is up to date." style="width:250px"></c2-toast>`,
+  'custom-todo-list': `<c2-custom-todo-list heading="This week" readonly style="width:280px;--c2-todo-list__container--padding:14px;--c2-todo-list__container--gap:10px;--c2-todo-list__row--padding:3px 6px;--c2-todo-list__mark--size:22px;--c2-todo-list__ring--size:36px;--c2-todo-list__heading--font-size:15px;--c2-todo-list__label--font-size:13px" tasks='[{"label":"Send the invoice","done":true},{"label":"Renew passport","highlight":"yellow"},{"label":"Call the plumber","dropped":true}]'></c2-custom-todo-list>`,
   'todo-list': `<c2-todo-list heading="This week" readonly style="width:280px;--c2-todo-list__container--padding:14px;--c2-todo-list__container--gap:10px;--c2-todo-list__row--padding:3px 6px;--c2-todo-list__mark--size:22px;--c2-todo-list__ring--size:36px;--c2-todo-list__heading--font-size:15px;--c2-todo-list__label--font-size:13px" tasks='[{"label":"Send the invoice","done":true},{"label":"Renew passport","highlight":"yellow"},{"label":"Call the plumber","dropped":true}]'></c2-todo-list>`,
   toggletip: `<div class="preview-row" style="flex-direction:column;align-items:flex-start;gap:12px"><span style="display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:500">VAT number <c2-toggletip label="About the VAT number">Your EU VAT number, starting with the country code.</c2-toggletip></span><span style="display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:500">Billing period <c2-toggletip label="About billing periods">Yearly plans cost two months less.</c2-toggletip></span></div>`,
   tooltip: `<c2-button>Hover me<c2-tooltip>Helpful tooltip</c2-tooltip></c2-button>`,

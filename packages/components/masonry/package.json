@@ -13,6 +13,10 @@
       "types": "./types/src/masonry-item.d.ts",
       "default": "./dist/masonry-item.js"
     },
+    "./editable-masonry.js": {
+      "types": "./types/src/editable-masonry.d.ts",
+      "default": "./dist/editable-masonry.js"
+    },
     "./react": {
       "types": "./react.d.ts",
       "default": "./react.js"
@@ -60,5 +64,10 @@
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:"
   },
-  "customElements": "custom-elements.json"
+  "customElements": "custom-elements.json",
+  "c2n": {
+    "separateEntries": [
+      "./editable-masonry.js"
+    ]
+  }
 }

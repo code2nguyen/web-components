@@ -17,7 +17,7 @@ The local publishing service validates the exact draft, binds approvals to tool 
 
 ## UI integration
 
-- `workspace.ts`, `workspace.css`, and `model.ts` are the local UI composition. It receives ordinary view state and a callback and can be adapted to any application or SDK. The conversation uses `c2-chat-message-list`, `c2-chat-message`, streaming `c2-markdown` and `c2-chat-input`. Each tool is one line with its state, `c2-spinner` while it runs and `c2-details` to unfold what it read. The question before publishing stands under the answer it belongs to, with two buttons, and the draft opens beside the conversation (over it on a phone) with `c2-markdown`, `c2-citation-list` and `c2-copy-button`.
+- `workspace.ts`, `workspace.css`, and `model.ts` are the local UI composition. It receives ordinary view state and a callback and can be adapted to any application or SDK. The conversation uses `c2-chat-message-list`, `c2-chat-message`, `c2-streaming-markdown` and `c2-chat-input`. Each tool is one line with its state, `c2-spinner` while it runs and `c2-details` to unfold what it read. The question before publishing stands under the answer it belongs to, with two buttons, and the draft opens beside the conversation (over it on a phone) with `c2-markdown`, `c2-citation-list` and `c2-copy-button`.
 - `session.ts` adapts actual SDK UI message parts and statuses to the view. The SDK owns the agent loop, and the app owns the domain authorization and tool implementations in `release.ts`.
 - `fixture-model.ts` supplies deterministic, streamed model responses, including an optional provider failure. For a real deployed service, configure a provider and tools on the server and use the SDK transport appropriate to that deployment; the app's local UI composition can remain the same.
 
@@ -26,7 +26,7 @@ The host updates `WorkspaceState` and handles the `WorkspaceAction` callback. Th
 | Interaction  | Public component APIs                                                                                               |
 | ------------ | ------------------------------------------------------------------------------------------------------------------- |
 | Conversation | `c2-chat-input` `submit-message` and `toolbar` slot, `c2-chat-message` `align`, `c2-chat-message-list` `empty` slot |
-| Streaming    | `c2-markdown` `value`, `streaming` and `image-policy`                                                               |
+| Streaming    | `c2-streaming-markdown` `value`, `streaming` and `image-policy`                                                     |
 | Execution    | `c2-details` `title` slot, `c2-spinner`                                                                             |
 | Decision     | `c2-button` `running`, `disabled` and `click`                                                                       |
 | Artifact     | `c2-markdown` `value`, `c2-citation-list` `sources`, `c2-copy-button` `value`                                       |

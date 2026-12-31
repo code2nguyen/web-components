@@ -1,0 +1,829 @@
+@use '@c2n/sass/pointer';
+@use '@c2n/sass/css-variable' as css with (
+  $prefix: c2-form-builder,
+  $theme: (
+    height: 640px,
+    border: 1px solid #e4e4e7,
+    border-radius: 12px,
+    background: #ffffff,
+    color: #18181b,
+    font-family: inherit,
+    font-size: 14px,
+    divider--border: 1px solid #e4e4e7,
+    bar--padding: 10px 12px,
+    bar--gap: 8px,
+    palette--width: 200px,
+    settings--width: 280px,
+    field-type--color: #18181b,
+    field-type__hover--background-color: #f4f4f5,
+    field-type--border-radius: 6px,
+    canvas--background: #f4f4f5,
+    canvas--padding: 24px,
+    page--background: #ffffff,
+    page--border: 1px solid #e4e4e7,
+    page--border-radius: 8px,
+    page--max-width: 560px,
+    page__empty--border: 1px dashed #a1a1aa,
+    field--border-radius: 8px,
+    field__hover--background-color: #fafafa,
+    field__selected--outline: 2px solid rgb(2, 101, 220),
+    field-label--font-weight: 500,
+    heading--font-size: 16px,
+    heading--font-weight: 600,
+    muted--color: #71717a,
+    error--color: #dc2626,
+    control--border: 1px solid #bcbcc6,
+    control--border-radius: 6px,
+    drop-line--color: rgb(2, 101, 220),
+    link--color: rgb(2, 101, 220),
+    icon-button--color: #71717a,
+    icon-button__hover--background-color: #f4f4f5,
+    mode__selected--background-color: #e4e4e7,
+    ghost--box-shadow: 0 8px 24px rgba(24, 24, 27, 0.16),
+    focus--outline: 2px solid rgba(2, 101, 220, 0.4),
+  )
+);
+
+:host {
+  display: block;
+  container-type: inline-size;
+  // A size container has no width of its own: without one it is a line in a centred or shrink-to-fit parent.
+  contain-intrinsic-inline-size: 960px;
+  min-width: 0;
+  max-width: 100%;
+  height: css.cssVar(height);
+  color: css.cssVar(color);
+  font-family: css.cssVar(font-family);
+  font-size: css.cssVar(font-size);
+  line-height: 20px;
+}
+
+:host([hidden]),
+[hidden] {
+  display: none !important;
+}
+
+.builder {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: css.cssVar(border);
+  border-radius: css.cssVar(border-radius);
+  background: css.cssVar(background);
+
+  // Every control inside takes the builder's font.
+  --c2-button__container--font-family: inherit;
+}
+
+button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: css.cssVar(focus--outline);
+    outline-offset: -2px;
+  }
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.space {
+  flex: 1;
+}
+
+// Bar -----------------------------------------------------------------------------------------------------------------
+
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: css.cssVar(bar--gap);
+  padding: css.cssVar(bar--padding);
+  border-bottom: css.cssVar(divider--border);
+}
+
+.mode {
+  --c2-button-group--gap: 2px;
+  --c2-button__container--height: 32px;
+  --c2-button__container--padding-left: 12px;
+  --c2-button__container--padding-right: 12px;
+  --c2-button__container--background-color: transparent;
+  --c2-button__container--color: #{css.cssVar(muted--color)};
+  --c2-button__container__hover--background-color: #{css.cssVar(icon-button__hover--background-color)};
+  --c2-button__container__active--background-color: #{css.cssVar(mode__selected--background-color)};
+  --c2-button__container__selected--background-color: #{css.cssVar(mode__selected--background-color)};
+  --c2-button__container__selected--color: #{css.cssVar(color)};
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: css.cssVar(bar--gap);
+}
+
+c2-icon-button {
+  flex: none;
+
+  --c2-icon-button__state-layer--size: 32px;
+  --c2-icon-button--border-radius: 6px;
+  --c2-icon-button__icon--width: 16px;
+  --c2-icon-button__icon--height: 16px;
+  --c2-icon-button__icon--color: #{css.cssVar(icon-button--color)};
+  --c2-icon-button__hover--background-color: #{css.cssVar(icon-button__hover--background-color)};
+}
+
+.bar c2-icon-button {
+  --c2-icon-button__icon--width: 18px;
+  --c2-icon-button__icon--height: 18px;
+}
+
+// Columns -------------------------------------------------------------------------------------------------------------
+
+.columns {
+  display: grid;
+  flex: 1;
+  grid-template-columns: css.cssVar(palette--width) minmax(0, 1fr) css.cssVar(settings--width);
+  // With an automatic height the columns still fill the row.
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.narrow .columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.column {
+  box-sizing: border-box;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.palette.column {
+  padding: 16px 12px;
+  border-inline-end: css.cssVar(divider--border);
+
+  .title {
+    padding: 0 8px 10px;
+  }
+}
+
+.types {
+  display: grid;
+  gap: 2px;
+}
+
+.type {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: css.cssVar(field-type--border-radius);
+  color: css.cssVar(field-type--color);
+  user-select: none;
+
+  .icon {
+    color: css.cssVar(muted--color);
+  }
+
+  @include pointer.hover {
+    background-color: css.cssVar(field-type__hover--background-color);
+  }
+
+  &.lifted {
+    background-color: css.cssVar(field-type__hover--background-color);
+  }
+}
+
+// In the sheet, two to a row and tall enough for a finger.
+c2-sheet .types {
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+
+  .type {
+    min-height: 44px;
+  }
+}
+
+c2-sheet {
+  --c2-sheet--size: auto;
+  --c2-sheet--max-size: 80dvh;
+  --c2-sheet--border-radius: 14px;
+  --c2-sheet__header--font-size: 16px;
+  --c2-sheet__header--padding-left: 16px;
+  --c2-sheet__header--padding-right: 12px;
+  --c2-sheet__body--padding-left: 16px;
+  --c2-sheet__body--padding-right: 16px;
+
+  .palette {
+    margin-inline: -8px;
+  }
+}
+
+// Page ----------------------------------------------------------------------------------------------------------------
+
+.canvas {
+  box-sizing: border-box;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: css.cssVar(canvas--padding);
+  background: css.cssVar(canvas--background);
+}
+
+.builder > .canvas {
+  flex: 1;
+}
+
+.page {
+  box-sizing: border-box;
+  max-width: css.cssVar(page--max-width);
+  margin: 0 auto;
+  padding: 12px;
+  border: css.cssVar(page--border);
+  border-radius: css.cssVar(page--border-radius);
+  background: css.cssVar(page--background);
+
+  &.none {
+    border: css.cssVar(page__empty--border);
+  }
+
+  &.target {
+    border-color: css.cssVar(drop-line--color);
+  }
+
+  &.preview {
+    padding: 28px 32px;
+  }
+}
+
+.narrow {
+  .canvas {
+    padding: 12px;
+  }
+
+  .page {
+    padding: 6px;
+  }
+
+  .preview {
+    padding: 20px 16px;
+  }
+}
+
+.header {
+  padding: 12px 16px 16px 34px;
+
+  .preview > & {
+    padding: 0 0 20px;
+  }
+}
+
+.empty,
+.empty > slot {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: css.cssVar(muted--color);
+  text-align: center;
+
+  strong {
+    color: css.cssVar(color);
+    font-weight: 600;
+  }
+
+  .icon {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.empty {
+  padding: 72px 24px;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+// Margins, not a gap: the drop line would add one more and push the fields below it.
+.field ~ .field {
+  margin-block-start: 2px;
+}
+
+.field {
+  position: relative;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 16px 14px 8px;
+  border-radius: css.cssVar(field--border-radius);
+
+  @include pointer.hover {
+    .grip {
+      opacity: 1;
+    }
+  }
+
+  @include pointer.hover(':not(.selected)') {
+    background-color: css.cssVar(field__hover--background-color);
+  }
+
+  &:not(.selected):has(.pick:focus-visible) {
+    outline: css.cssVar(focus--outline);
+    outline-offset: -1px;
+  }
+
+  &.selected {
+    outline: css.cssVar(field__selected--outline);
+    outline-offset: 0;
+
+    .grip {
+      opacity: 1;
+    }
+  }
+
+  &.moving {
+    opacity: 0.4;
+  }
+}
+
+// The whole field is the button that selects it; what lies above has its own buttons.
+.pick {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.selected .pick:focus-visible {
+  outline: css.cssVar(focus--outline);
+  outline-offset: 2px;
+}
+
+.grip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 16px;
+  height: 20px;
+  border-radius: 4px;
+  color: css.cssVar(muted--color);
+  cursor: grab;
+  opacity: 0;
+  touch-action: none;
+
+  // A finger needs more room than the dots.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -10px -6px;
+  }
+
+  &:focus-visible {
+    opacity: 1;
+    outline-offset: 0;
+  }
+}
+
+.dragging,
+.dragging .grip {
+  cursor: grabbing;
+}
+
+// The line says where the field lands; the one under the pointer stays quiet.
+.dragging .field:not(.selected) {
+  background-color: transparent;
+
+  .grip {
+    opacity: 0;
+  }
+}
+
+.body {
+  position: relative;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.label {
+  display: block;
+  // Room for the field's buttons, kept while they are hidden so that selecting a field never wraps its text again.
+  padding-inline-end: 96px;
+  font-weight: css.cssVar(field-label--font-weight);
+  overflow-wrap: anywhere;
+
+  em {
+    color: css.cssVar(muted--color);
+    font-weight: 400;
+  }
+
+  + * {
+    margin-top: 8px;
+  }
+}
+
+.heading .label {
+  font-size: css.cssVar(heading--font-size);
+  font-weight: css.cssVar(heading--font-weight);
+}
+
+.required {
+  color: css.cssVar(error--color);
+  font-weight: inherit;
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-block: 1px 6px;
+  margin-inline-end: 96px;
+  color: css.cssVar(muted--color);
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+
+  .icon {
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+  }
+
+  b {
+    color: css.cssVar(color);
+    font-weight: 500;
+  }
+
+  &.bad {
+    color: css.cssVar(error--color);
+  }
+}
+
+.hint {
+  color: css.cssVar(muted--color);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.body .hint {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: css.cssVar(control--border);
+  border-radius: css.cssVar(control--border-radius);
+  color: css.cssVar(muted--color);
+
+  &.long {
+    min-height: 72px;
+  }
+
+  .end {
+    display: flex;
+    margin-inline-start: auto;
+  }
+}
+
+.choices {
+  display: grid;
+  gap: 8px;
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  overflow-wrap: anywhere;
+
+  i {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    box-sizing: border-box;
+    margin-top: 2px;
+    border: css.cssVar(control--border);
+    border-radius: 4px;
+  }
+
+  .radio {
+    border-radius: 50%;
+  }
+
+  em {
+    color: css.cssVar(muted--color);
+  }
+}
+
+.field-actions {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 8px;
+  display: flex;
+}
+
+.drop-line {
+  position: relative;
+  height: 0;
+
+  // Drawn in the gap, so nothing moves while the pointer does.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -1px 0 auto;
+    height: 3px;
+    border-radius: 2px;
+    background: css.cssVar(drop-line--color);
+  }
+
+  .options > &::before {
+    inset-block-start: 1px;
+  }
+}
+
+.ghost {
+  position: fixed;
+  inset: 0 auto auto 0;
+  max-width: 280px;
+  margin: 0;
+  padding: 8px 14px 8px 10px;
+  border: css.cssVar(border);
+  border-radius: 6px;
+  background: css.cssVar(background);
+  box-shadow: css.cssVar(ghost--box-shadow);
+  color: css.cssVar(color);
+  font: inherit;
+  pointer-events: none;
+
+  &:popover-open {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .icon {
+    color: css.cssVar(muted--color);
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.failed {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 48px 24px;
+  color: css.cssVar(muted--color);
+}
+
+// Settings ------------------------------------------------------------------------------------------------------------
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  --c2-text-field--width: 100%;
+
+  &.column {
+    padding: 16px;
+    border-inline-start: css.cssVar(divider--border);
+  }
+
+  p {
+    margin: 0;
+  }
+
+  c2-select {
+    width: 100%;
+  }
+
+  // Every mistake here reads the same: a line of text under the field.
+  c2-form-field::part(status-icon) {
+    display: none;
+  }
+
+  // iOS zooms the page into a field whose text is smaller.
+  @media (pointer: coarse) {
+    --c2-text-field--font-size: 16px;
+    --c2-number-input--font-size: 16px;
+    --c2-date-input--font-size: 16px;
+    --c2-select__button--font-size: 16px;
+  }
+}
+
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.group-label {
+  font-weight: 500;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.option ~ .option {
+  margin-block-start: 6px;
+}
+
+.option {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 32px;
+  gap: 6px;
+  align-items: start;
+
+  .grip {
+    margin-top: 8px;
+    opacity: 1;
+  }
+
+  .remove {
+    margin-top: 2px;
+  }
+
+  &.moving {
+    opacity: 0.4;
+  }
+}
+
+.error {
+  color: css.cssVar(error--color);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  min-height: 32px;
+  border-radius: 4px;
+  color: css.cssVar(link--color);
+  font-weight: 500;
+
+  @include pointer.hover {
+    text-decoration: underline;
+  }
+}
+
+.rule {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 8px;
+
+  // The question, and the answer when there is nothing to compare.
+  > :first-child,
+  > :nth-child(2):last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.broken {
+  display: grid;
+  gap: 4px;
+
+  .reason {
+    display: flex;
+    gap: 8px;
+    color: css.cssVar(muted--color);
+    font-size: 12px;
+    line-height: 17px;
+  }
+
+  &.bad .reason {
+    color: css.cssVar(error--color);
+  }
+}
+
+// Narrow --------------------------------------------------------------------------------------------------------------
+
+.add {
+  display: none;
+  flex: none;
+  padding: 12px;
+  border-top: css.cssVar(divider--border);
+
+  --c2-button__container--width: 100%;
+  --c2-button__container--height: 40px;
+  --c2-button__container--border: #{css.cssVar(control--border)};
+  --c2-button__container--background-color: transparent;
+  --c2-button__container--color: #{css.cssVar(color)};
+  --c2-button__container__hover--background-color: #{css.cssVar(icon-button__hover--background-color)};
+  --c2-button__container__active--background-color: #{css.cssVar(mode__selected--background-color)};
+}
+
+.narrow {
+  .add {
+    display: block;
+  }
+
+  // The app's buttons go to a second line before they are cut off.
+  .bar {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: min(4px, #{css.cssVar(bar--gap)});
+  }
+
+  .mode {
+    --c2-button__container--padding-left: 10px;
+    --c2-button__container--padding-right: 10px;
+
+    margin-inline-end: auto;
+  }
+
+  .space {
+    display: none;
+  }
+
+  .actions {
+    gap: min(4px, #{css.cssVar(bar--gap)});
+  }
+
+  .label {
+    padding-inline-end: 72px;
+  }
+
+  .note {
+    margin-inline-end: 72px;
+  }
+}
+
+// Before the first measure, and in a page rendered on the server.
+@container (width < 760px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .column {
+    display: none;
+  }
+
+  .add {
+    display: block;
+  }
+}
+
+@media (forced-colors: active) {
+  .field.selected {
+    outline-color: Highlight;
+  }
+
+  .drop-line::before {
+    background: Highlight;
+  }
+}

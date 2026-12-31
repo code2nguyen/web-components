@@ -43,13 +43,15 @@ slot {
   padding-inline-start: css.cssVar(overlap);
 }
 
-::slotted(c2-avatar) {
+::slotted(c2-avatar),
+::slotted(c2-editable-avatar) {
   flex: none;
   margin-inline-start: calc(-1 * #{css.cssVar(overlap)});
   --c2-avatar--box-shadow: #{css.cssVar(avatar--box-shadow)};
 }
 
-::slotted(c2-avatar:state(group-hidden)) {
+::slotted(c2-avatar:state(group-hidden)),
+::slotted(c2-editable-avatar:state(group-hidden)) {
   display: none;
 }
 

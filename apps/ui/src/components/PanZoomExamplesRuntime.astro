@@ -1,0 +1,26 @@
+---
+/**
+ * Plays the app for the pan zoom gallery: a `[data-room]` button of a row of controls zooms the canvas under it to the
+ * room, and the line below says which one is shown.
+ */
+import ExampleModules from './ExampleModules.astro'
+---
+
+<ExampleModules />
+
+<script>
+  import '@c2n/feather-icons/icons/download.js'
+  import type { PanZoom } from '@c2n/components/pan-zoom'
+
+  // On the document: a card can be drawn again (the studio's reset), and its elements start at different times.
+  document.addEventListener('click', (event) => {
+    const button = event.composedPath().find((target): target is HTMLElement => target instanceof HTMLElement && !!target.dataset.room)
+    const card = button?.closest('[role="toolbar"]')?.parentElement
+    const panZoom = card?.querySelector<PanZoom>('c2-pan-zoom')
+    if (!button || !panZoom?.zoomToElement) return
+    const [x, y, width, height] = button.dataset.room!.split(' ').map(Number)
+    panZoom.zoomToElement({ x, y, width, height })
+    const output = card!.querySelector('output')
+    if (output) output.textContent = `Zoomed in on ${button.textContent!.trim()}. The button at the bottom right shows the whole floor again.`
+  })
+</script>

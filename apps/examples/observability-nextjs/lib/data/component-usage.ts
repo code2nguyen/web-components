@@ -165,11 +165,11 @@ export const COMPONENT_USAGE = defineComponentUsage([
     sourcePaths: [appSource('features/traces/TraceResults.tsx'), appSource('features/logs/LogResults.tsx')],
   },
   {
-    tag: 'c2-pagination',
-    packageName: '@c2n/components/pagination',
+    tag: 'c2-table-pagination',
+    packageName: '@c2n/components/pagination/table-pagination',
     purpose: 'Navigates bounded telemetry result pages while preserving URL context.',
     regions: ['traces', 'logs'],
-    docsPath: docs('pagination'),
+    docsPath: docs('table-pagination'),
     sourcePaths: [appSource('features/traces/TraceResults.tsx')],
   },
   {

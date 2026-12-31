@@ -82,11 +82,10 @@ Domain patterns with no design-system home come from the products that made them
 
 ### A. Forms and input
 
-| #   | Component          | What it adds                                                       | Real-world model                                                                | Priority | Decision                                                                                                                                                                            |
-| --- | ------------------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 5   | `c2-choice-card`   | Card-sized radio or checkbox for plan, shipping or payment choices | Chakra radio/checkbox card, Carbon options tile; Stripe and Vercel plan pickers | P2       | Reject: covered by `c2-radio` card styling (container border, checked states, description slot) in `c2-radio-group`                                                                 |
-| 14  | `c2-transfer-list` | Move items between two lists (roles, permissions)                  | antd Transfer, PrimeVue PickList                                                | P3       | Proposed                                                                                                                                                                            |
-| 15  | `c2-mention-input` | `@user` and `#tag` suggestions inside text                         | antd Mentions; Slack, GitHub                                                    | P2       | Reject: extend instead: give `c2-textarea` and `c2-text-field` the `triggers` API `c2-rich-text-editor` already has (`"@ #"` + a `trigger` event), with an optional suggestion list |
+| #   | Component          | What it adds                                                       | Real-world model                                                                | Priority | Decision                                                                                                            |
+| --- | ------------------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
+| 5   | `c2-choice-card`   | Card-sized radio or checkbox for plan, shipping or payment choices | Chakra radio/checkbox card, Carbon options tile; Stripe and Vercel plan pickers | P2       | Reject: covered by `c2-radio` card styling (container border, checked states, description slot) in `c2-radio-group` |
+| 14  | `c2-transfer-list` | Move items between two lists (roles, permissions)                  | antd Transfer, PrimeVue PickList                                                | P3       | Proposed                                                                                                            |
 
 ### B. Data display
 
@@ -201,7 +200,7 @@ Researching 90 products found 68 more primitives that no design system above shi
 | 151 | `c2-weekly-hours`       | Time ranges per weekday with add, remove and copy-to-days                   | Calendly, Rippling, Google Business hours | [Calendly](https://calendly.com/help/how-to-set-your-availability)                                                    | P2       | Reject: composition of `c2-time-range-picker` per weekday; belongs in the blocks collection |
 | 152 | `c2-split-editor`       | Splits a total among people by equal, amount, percent or shares             | Monzo, PayPal, Revolut                    | [Monzo](https://monzo.com/help/monzo-with-friends/split-bill)                                                         | P3       | Reject: app-specific composition of `c2-money-input` rows                                   |
 | 154 | `c2-unit-amount-toggle` | Amount in one unit (dollars, shares, fiat, crypto) with the live equivalent | Robinhood, Coinbase                       | [Robinhood](https://robinhood.com/us/en/support/articles/fractional-shares/)                                          | P3       | Reject: extend `c2-money-input` with a secondary unit                                       |
-| 155 | `c2-macro-picker`       | "/"-triggered canned responses, most-used first, with preview               | Zendesk, Intercom, HubSpot                | [Zendesk](https://support.zendesk.com/hc/en-us/articles/4408887656602-Using-macros-to-update-tickets)                 | P3       | Reject: merged into the `triggers` extension of #15 (a `/` trigger)                         |
+| 155 | `c2-macro-picker`       | "/"-triggered canned responses, most-used first, with preview               | Zendesk, Intercom, HubSpot                | [Zendesk](https://support.zendesk.com/hc/en-us/articles/4408887656602-Using-macros-to-update-tickets)                 | P3       | Reject: covered by `c2-mention-textarea` with a `/` trigger                                 |
 | 156 | `c2-streak`             | Day count with a week strip of completed days                               | Duolingo, Strava, LinkedIn Learning       | [Medium teardown](https://medium.com/@salamprem49/duolingo-streak-system-detailed-breakdown-design-flow-886f591c953f) | P3       | Reject: composition of `c2-heatmap-chart` (calendar) or `c2-progress`                       |
 | 157 | `c2-achievement-badge`  | Badge art with tier and progress to the next tier                           | Duolingo, Strava, Salesforce Trailhead    | [Duolingo wiki](https://duolingo.fandom.com/wiki/Achievements)                                                        | P3       | Reject: illustration plus `c2-progress`; no behaviour of its own                            |
 
@@ -272,7 +271,7 @@ The verification turned these into changes to an existing component, not new pac
 
 **Inputs**
 
-- `c2-textarea`, `c2-text-field`: the `triggers` API of `c2-rich-text-editor` for `@`, `#` and `/` suggestions (#15, #155); an inline suggestion that Tab accepts (#162); a floating-label variant.
+- `c2-textarea`, `c2-text-field`: an inline suggestion that Tab accepts (#162); a floating-label variant.
 - `c2-number-input`: drag on the label to scrub the value (#203).
 - `c2-slider`: [rich thumb previews](BLOCKS-AND-INTERACTIONS.md#component-work) (P1 prototype), more than two thumbs that share a fixed total (#111) and a `distribution` histogram drawn behind the track (#141).
 - `c2-rate`: a numbered scale with end labels (#147) and custom symbols such as faces (#148).
@@ -306,7 +305,6 @@ The verification turned these into changes to an existing component, not new pac
 - `c2-carousel`: a segmented, timed indicator style (#138); indicators that can follow any scroll-snap container (#232).
 - `c2-list`: a grid layout with 2D keyboard navigation (#187); enter and exit animations (#181).
 - `c2-flow`: custom node rendering with ports for each column (#113).
-- `c2-button`: a success and an error state after `running`.
 - `@c2n/core`: a focus-trap controller (#99).
 - Icon sets: payment brands (#145) and priority glyphs (#117).
 

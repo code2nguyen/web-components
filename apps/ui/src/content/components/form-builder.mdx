@@ -1,0 +1,137 @@
+---
+title: 'Form Builder'
+description: 'A builder where people make their own forms: add questions, order them, write the options and choose when each one shows. It reads and writes JSON Schema.'
+category: 'Inputs'
+keywords: ['form designer', 'form editor', 'survey builder', 'form creator', 'drag and drop form', 'visual form editor']
+intents:
+  - 'Let users design their own survey, registration or intake form without code.'
+  - 'Let an admin add, reorder and remove the questions of a form.'
+  - 'Show a question only when an earlier one has a given answer, set up by the person who designs the form.'
+  - 'Edit a JSON Schema form visually and preview it as the people who answer will see it.'
+---
+
+import UsageBlock from '../../components/UsageBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+
+import { FormBuilder } from '@c2n/components/form-builder'
+import { Button } from '@c2n/components/button'
+
+`c2-form-builder` is for the person who makes the form, not the one who fills it in. Field types are listed on the left, the form is laid out on a page in the middle, and the settings of the selected field are on the right. Below 760px of its own width, the types and the settings open as sheets instead.
+
+The form is two objects, `schema` (JSON Schema) and `uiSchema`, the same two that [`c2-json-form`](/web-components/components/json-form/) shows to the people who answer. Set them to edit a form, store both when `change` fires, and pass them to `c2-json-form` on the page where the form is filled in. A schema written by hand opens too: groups, nested objects and rules the builder has no settings for stay in the form unchanged, and can be moved or deleted.
+
+Answers already collected stay valid. A new field takes its property name from its first label, `Arrival date` → `arrivalDate`, and keeps it. Renaming a field, or an option of a form you loaded, changes what people read and not what is stored.
+
+**Show this field** makes a field wait for an answer to a choice question above it. If that question or that answer is deleted, the field is marked, and always shows until someone picks another condition: the broken one is left out of `uiSchema`, so a draft opened again later shows the field with no mark. `problems` lists everything left to fix: a missing label, two identical options, a broken condition. Call `reportProblems()` before you publish; it returns `false` and takes the person to the first problem.
+
+## Import
+
+```typescript tag=CodeBlock
+import '@c2n/components/form-builder'
+```
+
+## Usage
+
+```html tag=UsageBlock,package=@c2n/form-builder
+<style>
+  .quiet {
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  .form-title {
+    margin: 0;
+    font-size: 20px;
+    line-height: 28px;
+  }
+</style>
+<div data-label="Empty">
+  <c2-form-builder></c2-form-builder>
+</div>
+<div data-label="Existing form">
+  <c2-form-builder schema='{"type":"object","required":["name","email","attend"],"properties":{"name":{"type":"string","title":"Full name"},"email":{"type":"string","format":"email","title":"Work email","description":"We send the ticket to this address."},"attend":{"type":"string","title":"How will you attend?","enum":["In person","Online"]},"diet":{"type":"array","title":"Dietary needs","uniqueItems":true,"items":{"type":"string","enum":["Vegetarian","Vegan","Gluten free"]}},"notes":{"type":"string","title":"Anything we should know?"}}}' ui-schema='{"type":"VerticalLayout","elements":[{"type":"Control","scope":"#/properties/name"},{"type":"Control","scope":"#/properties/email"},{"type":"Control","scope":"#/properties/attend"},{"type":"Control","scope":"#/properties/diet","rule":{"effect":"SHOW","condition":{"scope":"#/properties/attend","schema":{"const":"In person"}}}},{"type":"Control","scope":"#/properties/notes","options":{"widget":"textarea"}}]}'>
+    <h2 slot="header" class="form-title">Spring conference</h2>
+    <c2-button slot="actions" class="quiet">Discard</c2-button>
+    <c2-button slot="actions">Publish</c2-button>
+  </c2-form-builder>
+</div>
+<div data-label="Preview">
+  <c2-form-builder mode="preview" schema='{"type":"object","required":["name","email","attend"],"properties":{"name":{"type":"string","title":"Full name"},"email":{"type":"string","format":"email","title":"Work email","description":"We send the ticket to this address."},"attend":{"type":"string","title":"How will you attend?","enum":["In person","Online"]},"diet":{"type":"array","title":"Dietary needs","uniqueItems":true,"items":{"type":"string","enum":["Vegetarian","Vegan","Gluten free"]}},"notes":{"type":"string","title":"Anything we should know?"}}}' ui-schema='{"type":"VerticalLayout","elements":[{"type":"Control","scope":"#/properties/name"},{"type":"Control","scope":"#/properties/email"},{"type":"Control","scope":"#/properties/attend"},{"type":"Control","scope":"#/properties/diet","rule":{"effect":"SHOW","condition":{"scope":"#/properties/attend","schema":{"const":"In person"}}}},{"type":"Control","scope":"#/properties/notes","options":{"widget":"textarea"}}]}'></c2-form-builder>
+</div>
+```
+
+Store the form on `change`, and check it before you publish:
+
+```typescript tag=CodeBlock
+const builder = document.querySelector('c2-form-builder')!
+const { schema, uiSchema } = await api.getForm(id)
+builder.schema = schema
+builder.uiSchema = uiSchema
+
+builder.addEventListener('change', (event) => {
+  // A field of yours in the header bubbles its own `change` through the builder.
+  if (event.target !== builder) return
+  api.saveDraft(id, event.detail) // { schema, uiSchema }
+})
+
+publishButton.addEventListener('click', () => {
+  // Goes to the first problem, if there is one.
+  if (builder.reportProblems()) api.publish(id)
+})
+```
+
+Then show it where people answer:
+
+```html tag=CodeBlock
+<c2-json-form name="answers"></c2-json-form>
+```
+
+```typescript tag=CodeBlock
+const form = document.querySelector('c2-json-form')!
+Object.assign(form, { schema, uiSchema })
+```
+
+## Field types of your own
+
+`fieldTypes` is the list on the left. Start from `formBuilderFieldTypes` to add to it, leave some out or change the order. A type is a piece of JSON Schema and, if it needs one, a UI schema element; `c2-json-form` draws it with the matching control, or with a renderer you registered.
+
+```typescript tag=CodeBlock
+import { formBuilderFieldTypes } from '@c2n/components/form-builder'
+
+builder.fieldTypes = [
+  ...formBuilderFieldTypes,
+  {
+    type: 'satisfaction',
+    label: 'Satisfaction',
+    icon: 'c2-feather-smile',
+    schema: { type: 'integer', minimum: 1, maximum: 10 },
+    uiSchema: { options: { widget: 'slider' } },
+  },
+]
+```
+
+`renderFieldControl` draws such a field on the page, and `renderFieldSettings` adds settings for it. Call `update` with what changed; it is saved, undone and redone with the rest.
+
+```typescript tag=CodeBlock
+builder.renderFieldControl = ({ type }) => (type === 'satisfaction' ? html`<my-scale></my-scale>` : undefined)
+builder.renderFieldSettings = ({ type, schema, update }) =>
+  type === 'satisfaction'
+    ? html`<c2-number-input
+        aria-label="Highest score"
+        .value=${String(schema.maximum)}
+        @change=${(e) => update({ schema: { maximum: Number(e.currentTarget.value) } })}
+      ></c2-number-input>`
+    : undefined
+```
+
+## Keyboard
+
+| Key                      | Where                | What it does                            |
+| ------------------------ | -------------------- | --------------------------------------- |
+| Enter, Space             | A field type         | Adds the field after the selected one   |
+| Enter, Space             | A field              | Selects it; again, goes to its settings |
+| ↑, ↓                     | The grip of a field  | Moves it                                |
+| Delete                   | A field              | Deletes it                              |
+| Enter                    | An option            | Adds an option after it                 |
+| Escape                   | The settings         | Goes back to the field                  |
+| Ctrl+Z, Ctrl+Shift+Z, ⌘Z | Anywhere but in text | Undo, redo                              |

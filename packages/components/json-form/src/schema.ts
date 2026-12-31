@@ -12,6 +12,17 @@ export function isUnder(pointer: string, ancestor: string): boolean {
   return pointer === ancestor || pointer.startsWith(ancestor + '/')
 }
 
+/** One step of a JSON pointer. A stray `%` stands for itself. */
+function pointerKey(segment: string): string {
+  let key = segment
+  try {
+    key = decodeURIComponent(segment)
+  } catch {
+    // Not an escape.
+  }
+  return key.replace(/~1/g, '/').replace(/~0/g, '~')
+}
+
 /** Follows a local `$ref` (`#/$defs/address`). A ref the schema cannot resolve leaves the schema as it is. */
 export function deref(schema: JsonSchema | undefined, root: JsonSchema): JsonSchema | undefined {
   let current = schema
@@ -22,7 +33,7 @@ export function deref(schema: JsonSchema | undefined, root: JsonSchema): JsonSch
       .slice(1)
       .split('/')
       .filter(Boolean)
-      .map((segment) => decodeURIComponent(segment).replace(/~1/g, '/').replace(/~0/g, '~'))
+      .map(pointerKey)
       .reduce<unknown>(
         (node, segment) =>
           node && typeof node === 'object' && Object.prototype.hasOwnProperty.call(node, segment) ? (node as Record<string, unknown>)[segment] : undefined,

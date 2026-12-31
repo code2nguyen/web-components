@@ -145,7 +145,7 @@ function splitSelectors(selector) {
 function compileComponentCode(code, uid, componentName) {
   let ast
   const markup = code.replace(/<style>([^<]*)<\/style>/g, '')
-  compileSync(markup, {
+  compileSync(guardIndentation(markup), {
     format: 'mdx',
     outputFormat: 'program',
     jsx: false,
@@ -160,6 +160,7 @@ function compileComponentCode(code, uid, componentName) {
     }
   }
 
+  restoreIndentation(ast)
   unwrapParagraphs(ast)
   const hostComponent = changeComponentName(ast, uid, componentName, markup)
   if (hostComponent) {
@@ -172,6 +173,18 @@ function compileComponentCode(code, uid, componentName) {
   }
 
   return ast.children
+}
+
+// MDX drops the spaces at the start of each line of an attribute that spans several, so the code or the YAML in it loses
+// its indentation. They go through it as a character nobody writes, one for one, which keeps every offset right.
+const INDENT = '\ue0ff'
+export function guardIndentation(markup) {
+  return markup.replace(/=(["'])([\s\S]*?)\1/g, (attribute) => attribute.replace(/\n +/g, (lead) => `\n${INDENT.repeat(lead.length - 1)}`))
+}
+
+export function restoreIndentation(node) {
+  for (const part of [node, ...(node.attributes ?? [])]) if (typeof part.value === 'string') part.value = part.value.replaceAll(INDENT, ' ')
+  node.children?.forEach(restoreIndentation)
 }
 
 // Fence bodies are markup, not prose, but MDX parses text on its own line inside a JSX element as a markdown

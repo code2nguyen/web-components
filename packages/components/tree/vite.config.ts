@@ -6,17 +6,21 @@ import { customLitCemPlugin } from '../../../scripts/cem-plugin-customize/index'
 export default defineConfig({
   build: {
     lib: {
-      entry: ['src/tree.ts', 'src/tree-item.ts', 'src/tree-types.ts'],
+      entry: ['src/tree.ts', 'src/tree-item.ts', 'src/tree-types.ts', 'src/sortable-tree.ts'],
       formats: ['es'],
     },
     minify: false,
     rollupOptions: {
       external: /^lit|@c2n/,
+      output: {
+        // The two entries share the Tree class; keep the shared chunk out of the dist root.
+        chunkFileNames: 'chunks/[name]-[hash].js',
+      },
     },
   },
   plugins: [
     VitePluginCustomElementsManifest({
-      files: ['src/tree.ts', 'src/tree-item.ts'],
+      files: ['src/tree.ts', 'src/tree-item.ts', 'src/sortable-tree.ts'],
       lit: true,
       output: '../custom-elements.json',
       plugins: [customLitCemPlugin()],

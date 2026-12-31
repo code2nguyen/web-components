@@ -14,6 +14,7 @@
 
 import type { DetailedHTMLProps, HTMLAttributes } from 'react'
 import type { MindMap } from '@c2n/mind-map'
+import type { MindMapEditor } from '@c2n/mind-map/mind-map-editor.js'
 
 /** Standard React host-element attributes plus the element's own public properties. */
 type C2Props<T> = DetailedHTMLProps<HTMLAttributes<T>, T> & Partial<Omit<T, keyof HTMLElement>>
@@ -23,7 +24,8 @@ type Attribute = string | number | boolean
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'c2-mind-map': C2Props<MindMap> & {
+      'c2-mind-map': C2Props<MindMap>
+      'c2-mind-map-editor': C2Props<MindMapEditor> & {
         'no-drag'?: Attribute
       }
     }

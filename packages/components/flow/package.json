@@ -9,6 +9,10 @@
       "types": "./types/src/flow.d.ts",
       "default": "./dist/flow.js"
     },
+    "./flow-editor.js": {
+      "types": "./types/src/flow-editor.d.ts",
+      "default": "./dist/flow-editor.js"
+    },
     "./react": {
       "types": "./react.d.ts",
       "default": "./react.js"
@@ -64,5 +68,10 @@
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:"
   },
-  "customElements": "custom-elements.json"
+  "customElements": "custom-elements.json",
+  "c2n": {
+    "separateEntries": [
+      "./flow-editor.js"
+    ]
+  }
 }

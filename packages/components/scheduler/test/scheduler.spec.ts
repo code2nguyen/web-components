@@ -272,7 +272,7 @@ test('a pending event is hatched and named pending', async ({ page, renderScenar
   await renderScenario(absenceMarkup())
   const request = scheduler(page).locator('.event[data-id="request"]')
   await expect(request).toHaveClass(/\bpending\b/)
-  await expect(request).toHaveAccessibleName('Vacation, Ben Carter, Wednesday 11 November, 00:00 to 00:00, pending')
+  await expect(request).toHaveAccessibleName('Vacation, Ben Carter, Wednesday 11 November, pending')
   await expect(scheduler(page).locator('.event[data-id="vacation"]')).not.toHaveClass(/\bpending\b/)
   expect(await request.evaluate((element) => getComputedStyle(element).backgroundImage)).toContain('repeating-linear-gradient')
   await accessible(page)
@@ -295,10 +295,10 @@ test('bands shade every row or one resource, label the header and are read with 
   await page.keyboard.press('Home')
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
-  expect(await activeName(page)).toBe('Léa Moreau, Wednesday 11 November, 00:00 to 00:00, Armistice Day')
+  expect(await activeName(page)).toBe('Léa Moreau, Wednesday 11 November, Armistice Day')
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
-  expect(await activeName(page)).toBe('Léa Moreau, Friday 13 November, 00:00 to 00:00, Non-working day')
+  expect(await activeName(page)).toBe('Léa Moreau, Friday 13 November, Non-working day')
   await accessible(page)
 })
 
@@ -432,3 +432,23 @@ for (const width of [1280, 375]) {
     expect(audit.violations.flatMap((v) => v.nodes.map((n) => n.target))).toEqual([])
   })
 }
+
+test('a booking of whole days tells its first and last day, without midnight', async ({ page, renderScenario }) => {
+  const booking = (id: string, start: string, end: string) => ({ id, resource: 'ana', title: id, start, end })
+  const events = [
+    booking('Trip', '2026-10-05', '2026-10-07'),
+    booking('Leave', '2026-10-08', '2026-10-09'),
+    booking('Move', '2026-10-05T08:00', '2026-10-07'),
+    booking('Sabbatical', '2026-10-01', '2026-10-15'),
+  ]
+  await renderScenario(
+    `<c2-scheduler view="week" date="2026-10-07" locale="en-GB" label="Absences" resources='[{"id":"ana","label":"Ana"}]' events='${JSON.stringify(events)}'></c2-scheduler>`,
+  )
+  const bar = (id: string) => page.locator(`c2-scheduler [part="event"][data-id="${id}"]`)
+  await expect(bar('Trip')).toHaveAccessibleName('Trip, Ana, Monday 5 October to Tuesday 6 October')
+  await expect(bar('Trip').locator('.event-time')).toHaveAttribute('data-full', 'Mon – Tue')
+  await expect(bar('Leave')).toHaveAccessibleName('Leave, Ana, Thursday 8 October')
+  await expect(bar('Leave').locator('.event-time')).toHaveAttribute('data-full', 'Thu')
+  await expect(bar('Move').locator('.event-time')).toHaveAttribute('data-full', 'Mon 08:00 – Wed 00:00')
+  await expect(bar('Sabbatical').locator('.event-time')).toHaveAttribute('data-full', '1 Oct – 14 Oct')
+})

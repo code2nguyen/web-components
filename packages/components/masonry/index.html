@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Masonry component</title>
-    <script type="module" src="/src/masonry.ts"></script>
+    <script type="module" src="/src/editable-masonry.ts"></script>
     <style>
       body {
         margin: 0;
@@ -16,7 +16,7 @@
       h1 {
         margin-top: 0;
       }
-      c2-masonry {
+      c2-editable-masonry {
         --c2-masonry--gap: 10px;
         --c2-masonry--row-height: 12px;
         --c2-masonry--padding: 10px;
@@ -44,7 +44,7 @@
   <body>
     <h1>Operations dashboard</h1>
     <p>Drag a handle or use Enter, arrows, and Escape. Resize this window to see the same tile order repack.</p>
-    <c2-masonry id="dashboard" editable>
+    <c2-editable-masonry id="dashboard">
       <c2-masonry-item item-id="revenue" label="Revenue" rows="10" cols="3" cols-sm="3" cols-md="4" cols-lg="5" min-rows="8" min-cols="2">
         <h2>Quarterly revenue</h2>
         <strong>$8.4M</strong>
@@ -73,7 +73,7 @@
         <p>07:49 · Retry queue cleared</p>
         <p>07:32 · Service health verified</p>
       </c2-masonry-item>
-    </c2-masonry>
+    </c2-editable-masonry>
     <output id="saved" aria-label="Last saved layout">No user edit committed yet.</output>
     <script type="module">
       const dashboard = document.querySelector('#dashboard')

@@ -7,9 +7,6 @@
     background: transparent,
     border: none,
     border-radius: 0px,
-    placeholder--background: rgb(37 99 235 / 8%),
-    placeholder--border: 2px dashed #2563eb,
-    placeholder--border-radius: 6px,
     motion--duration: 160ms,
     motion--timing-function: ease,
   )
@@ -37,25 +34,6 @@
   min-width: 0;
   min-height: 0;
   transition: transform css.cssVar(motion--duration) css.cssVar(motion--timing-function);
-}
-
-.placeholder {
-  z-index: 1;
-  min-width: 0;
-  min-height: 0;
-  pointer-events: none;
-  background: css.cssVar(placeholder--background);
-  border: css.cssVar(placeholder--border);
-  border-radius: css.cssVar(placeholder--border-radius);
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

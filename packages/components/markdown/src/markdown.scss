@@ -57,13 +57,6 @@
     hr--border-top: 1px solid #e4e4e7,
     image--border-radius: 8px,
     image--max-width: 100%,
-    caret--content: '▍',
-    caret--color: rgb(2, 101, 220),
-    caret--margin-left: 1px,
-    caret--blink-duration: 1s,
-    block--enter-duration: 150ms,
-    reveal--max-lag: 600ms,
-    reveal--flush-duration: 300ms,
   )
 );
 
@@ -76,10 +69,7 @@
   overflow-wrap: break-word;
 }
 
-/* The pacing timings are read back from here by the script, with their defaults applied. */
 .body {
-  --_max-lag: #{css.cssVar(reveal--max-lag)};
-  --_flush-duration: #{css.cssVar(reveal--flush-duration)};
   display: flow-root;
 }
 
@@ -89,10 +79,6 @@
 
 .block:last-child {
   margin-bottom: 0;
-}
-
-:host(:state(streaming)) .block {
-  animation: c2-markdown-enter css.cssVar(block--enter-duration) ease-out both;
 }
 
 /* Headings */
@@ -158,7 +144,6 @@ a.link:focus-visible {
   outline-offset: 2px;
 }
 
-.link--pending,
 .link--blocked {
   color: css.cssVar(link__pending--color);
 }
@@ -299,35 +284,4 @@ c2-math.math-block {
 .image {
   --c2-image--border-radius: #{css.cssVar(image--border-radius)};
   max-width: css.cssVar(image--max-width);
-}
-
-/* Streaming */
-.caret::after {
-  content: css.cssVar(caret--content);
-  margin-left: css.cssVar(caret--margin-left);
-  color: css.cssVar(caret--color);
-  animation: c2-markdown-blink css.cssVar(caret--blink-duration) steps(1) infinite;
-}
-
-.code-block--pending {
-  opacity: 0.85;
-}
-
-@keyframes c2-markdown-enter {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes c2-markdown-blink {
-  50% {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :host(:state(streaming)) .block,
-  .caret::after {
-    animation: none;
-  }
 }

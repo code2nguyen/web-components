@@ -48,5 +48,12 @@ export default defineConfig({
     // cannot be an entry, because the whole scan fails when the umbrella is not built.
     include: ['lit/html.js'],
   },
-  server: { host: '127.0.0.1', port: 4175, strictPort: true },
+  // What the builds leave (in the apps above all) can use up the file watchers of a machine, as each hydration test starts
+  // a server of its own. The built umbrella stays watched: its own suite loads it.
+  server: {
+    host: '127.0.0.1',
+    port: Number(process.env.C2N_TEST_PORT) || 4175,
+    strictPort: true,
+    watch: { ignored: ['**/apps/**', '**/lab/**', '**/packages/components/*/dist/**', '**/packages/icons/*/dist/**', '**/types/**', '**/.turbo/**'] },
+  },
 })

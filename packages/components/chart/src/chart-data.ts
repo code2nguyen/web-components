@@ -33,8 +33,18 @@ export interface NormalizeContext {
   extraFields?: string[]
   /** The rows are points in no order: one without an x is not placed between its neighbours. */
   scattered?: boolean
+  /** How far past the others a bar without an x stands when they all have one x, and tell no distance themselves. */
+  bandStep?: number
   /** Changing this forces a re-read of the same input array. */
   signature: string
+}
+
+/** The rows as they are read, when those without a position are placed. */
+export interface ReadRows {
+  rows: ChartRow[]
+  /** By row; empty where a row has none. */
+  labels: string[]
+  context: NormalizeContext
 }
 
 /** Growth factor for the spare capacity an append writes into. */
@@ -53,7 +63,7 @@ function toNumber(value: unknown): number | null {
 }
 
 /** Puts the rows without a position evenly between those around them, or a step further at an end: their index may be in 1970. */
-function placeGaps(values: (number | null)[], gaps: number[]): void {
+export function placeGaps(values: (number | null)[], gaps: number[], only = 1): void {
   const known = [...values.keys()].filter((index) => values[index] !== null)
   if (known.length === 0) return
   let after = 0
@@ -62,7 +72,7 @@ function placeGaps(values: (number | null)[], gaps: number[]): void {
     const to = Math.min(Math.max(after, 1), known.length - 1)
     const [from, end] = [known[Math.max(to - 1, 0)], known[to]]
     const x = values[from] as number
-    values[gap] = x + (end > from ? ((values[end] as number) - x) / (end - from) : 1) * (gap - from)
+    values[gap] = x + (end > from ? ((values[end] as number) - x) / (end - from) : only) * (gap - from)
   }
 }
 
@@ -183,6 +193,17 @@ export class ChartFrameBuilder {
     return this.#fromRows(rows as ChartRow[], context)
   }
 
+  /** True when a row's x, as it is and as a number, gives it no position. */
+  protected isMissing(x: unknown, _at: number | null): boolean {
+    return isGap(x)
+  }
+
+  /** Gives the rows without a position one, in `xs`, and returns what they hold instead when a chart names them (`unplaced`). */
+  protected placeRows(xs: (number | null)[], gaps: number[], _read: ReadRows): string[] | undefined {
+    placeGaps(xs, gaps)
+    return undefined
+  }
+
   #fromRows(rows: ChartRow[], context: NormalizeContext): ChartFrame {
     const length = rows.length
     const capacity = capacityFor(length)
@@ -194,8 +215,8 @@ export class ChartFrameBuilder {
     for (let index = 0; index < length; index += 1) {
       const row = rows[index]
       const x = context.xField ? getFieldValue(row, context.xField) : index
-      if (isGap(x)) gaps.push(index)
       xValues[index] = toNumber(x)
+      if (this.isMissing(x, xValues[index])) gaps.push(index)
       if (context.labelField) {
         const label = getFieldValue(row, context.labelField)
         if (label !== undefined && label !== null) {
@@ -204,11 +225,6 @@ export class ChartFrameBuilder {
         }
       }
     }
-
-    // A categorical x (no usable x field, or labels present) falls back to the row index so the engines
-    // still get a monotonic scale; the labels carry the meaning.
-    if (!context.scattered) placeGaps(xValues, gaps)
-    for (let index = 0; index < length; index += 1) if (xValues[index] === null) xValues[index] = index
 
     const { seriesField, valueField } = context
     // Long format: each row's group and value are the same for every series, so they are read once, not once per series.
@@ -228,8 +244,14 @@ export class ChartFrameBuilder {
       return packColumn(values, capacity)
     })
 
+    // A categorical x (no usable x field, or labels present) falls back to the row index so the engines
+    // still get a monotonic scale; the labels carry the meaning.
+    const unplaced = gaps.length > 0 && !context.scattered ? this.placeRows(xValues, gaps, { rows, labels, context }) : undefined
+    for (let index = 0; index < length; index += 1) if (xValues[index] === null) xValues[index] = index
+
     const frame: ChartFrame = { x: packColumn(xValues, capacity), columns, length, capacity, revision: 0 }
     if (hasLabels) frame.labels = labels
+    if (unplaced) frame.unplaced = unplaced
     if (context.extraFields && context.extraFields.length > 0) {
       frame.extras = {}
       for (const field of context.extraFields) {

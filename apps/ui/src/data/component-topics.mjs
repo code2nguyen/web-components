@@ -86,7 +86,7 @@ export const COMPONENT_TOPICS = {
       description: 'Load on scroll, page by page, or as it changes.',
       sections: [
         { title: 'Loading rows lazily', examples: ['Rows loaded on scroll'] },
-        { title: 'Paging with c2-pagination', examples: ['Toolbar and pager'] },
+        { title: 'Paging with c2-table-pagination', examples: ['Toolbar and pager'] },
         { title: 'Animating realtime row updates', examples: ['Live prices'] },
         { title: 'Applying realtime row transactions', examples: ['Wide and long table'] },
       ],

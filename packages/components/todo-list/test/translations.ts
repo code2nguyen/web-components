@@ -1,6 +1,7 @@
 import { addTranslations } from '@c2n/core/localize.js'
 import type { TaskIconCategory } from '@c2n/task-icons/task-icon-names.js'
 import { todoListMessages } from '../src/messages.js'
+import { customTodoListMessages } from '../src/custom-todo-list-messages.js'
 
 // The French and Vietnamese an app would add: the library ships its text in English only.
 
@@ -60,7 +61,6 @@ const fr: typeof todoListMessages.en = {
   archivedTask: (label) => `Tâche archivée\u202f: «\u202f${label}\u202f»`,
   deletedTask: (label) => `Tâche supprimée\u202f: «\u202f${label}\u202f»`,
   editedTask: (label) => `Tâche modifiée\u202f: «\u202f${label}\u202f»`,
-  customizeLook: 'Personnaliser l’apparence',
   listTitle: 'Titre de la liste',
   untitledList: 'Liste sans titre',
   filters: 'Afficher',
@@ -110,6 +110,14 @@ const fr: typeof todoListMessages.en = {
   restore: 'Restaurer',
   restoreTask: (label) => `Restaurer ${label}`,
   deleteTask: (label) => `Supprimer ${label}`,
+  penN: (position) => `Stylo ${position}`,
+  highlighterN: (position) => `Surligneur ${position}`,
+  defaultPen: at(['Encre bleue', 'Encre rouge', 'Encre verte', 'Encre violette', 'Graphite']),
+  defaultHighlight: at(['Surligneur jaune', 'Surligneur vert', 'Surligneur bleu', 'Surligneur rose', 'Surligneur orange', 'Surligneur violet']),
+}
+
+const frCustom: typeof customTodoListMessages.en = {
+  customizeLook: 'Personnaliser l’apparence',
   customizeList: 'Personnaliser la liste',
   reset: 'Réinitialiser',
   panelHint: 'S’applique à toute la liste. Pour styliser une tâche, ouvrez son menu ⋯ ou cliquez sur son icône.',
@@ -136,10 +144,7 @@ const fr: typeof todoListMessages.en = {
   progressHero: 'Grand',
   progressNone: 'Aucune',
   closePanel: 'Fermer',
-  penN: (position) => `Stylo ${position}`,
-  highlighterN: (position) => `Surligneur ${position}`,
-  defaultPen: at(['Encre bleue', 'Encre rouge', 'Encre verte', 'Encre violette', 'Graphite']),
-  defaultHighlight: at(['Surligneur jaune', 'Surligneur vert', 'Surligneur bleu', 'Surligneur rose', 'Surligneur orange', 'Surligneur violet']),
+  default: 'Par défaut',
   defaultBackground: at(['Papier', 'Menthe', 'Ciel', 'Rose poudré', 'Sable', 'Nuit']),
   defaultPalette: at(['Classique', 'Douce', 'Terre', 'Océan']),
 }
@@ -195,7 +200,6 @@ const vi: typeof todoListMessages.en = {
   archivedTask: (label) => `Đã lưu trữ “${label}”`,
   deletedTask: (label) => `Đã xóa “${label}”`,
   editedTask: (label) => `Đã sửa “${label}”`,
-  customizeLook: 'Tùy chỉnh giao diện',
   listTitle: 'Tên danh sách',
   untitledList: 'Danh sách chưa đặt tên',
   filters: 'Hiển thị',
@@ -245,6 +249,14 @@ const vi: typeof todoListMessages.en = {
   restore: 'Khôi phục',
   restoreTask: (label) => `Khôi phục ${label}`,
   deleteTask: (label) => `Xóa ${label}`,
+  penN: (position) => `Bút ${position}`,
+  highlighterN: (position) => `Bút dạ quang ${position}`,
+  defaultPen: at(['Mực xanh dương', 'Mực đỏ', 'Mực xanh lá', 'Mực tím', 'Chì than']),
+  defaultHighlight: at(['Dạ quang vàng', 'Dạ quang xanh lá', 'Dạ quang xanh dương', 'Dạ quang hồng', 'Dạ quang cam', 'Dạ quang tím']),
+}
+
+const viCustom: typeof customTodoListMessages.en = {
+  customizeLook: 'Tùy chỉnh giao diện',
   customizeList: 'Tùy chỉnh danh sách',
   reset: 'Đặt lại',
   panelHint: 'Áp dụng cho cả danh sách. Để đổi kiểu một việc, mở menu ⋯ của việc đó hoặc nhấn vào biểu tượng.',
@@ -271,12 +283,9 @@ const vi: typeof todoListMessages.en = {
   progressHero: 'Lớn',
   progressNone: 'Không',
   closePanel: 'Đóng',
-  penN: (position) => `Bút ${position}`,
-  highlighterN: (position) => `Bút dạ quang ${position}`,
-  defaultPen: at(['Mực xanh dương', 'Mực đỏ', 'Mực xanh lá', 'Mực tím', 'Chì than']),
-  defaultHighlight: at(['Dạ quang vàng', 'Dạ quang xanh lá', 'Dạ quang xanh dương', 'Dạ quang hồng', 'Dạ quang cam', 'Dạ quang tím']),
+  default: 'Mặc định',
   defaultBackground: at(['Giấy', 'Bạc hà', 'Bầu trời', 'Hồng phấn', 'Cát', 'Đêm']),
   defaultPalette: at(['Cổ điển', 'Dịu nhẹ', 'Đất', 'Đại dương']),
 }
 
-addTranslations({ fr: { 'todo-list': fr }, vi: { 'todo-list': vi } })
+addTranslations({ fr: { 'todo-list': fr, 'custom-todo-list': frCustom }, vi: { 'todo-list': vi, 'custom-todo-list': viCustom } })

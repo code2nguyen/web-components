@@ -1,5 +1,5 @@
 ---
-title: 'JSON Viewer'
+title: 'JSON viewer'
 description: 'Browse a JSON value as a collapsible tree, search it, and copy any path or value.'
 category: 'Editors & viewers'
 apiTags: ['c2-json-viewer']
@@ -44,34 +44,16 @@ import '@c2n/components/json-viewer'
 
 ```html tag=UsageBlock,package=@c2n/json-viewer
 <style>
-  .json-demo {
-    width: 100%;
-    --c2-json-viewer--max-height: 260px;
-  }
+  .json-demo { width: 100%; }
 </style>
 <div data-label="Default">
-  <c2-json-viewer
-    class="json-demo"
-    label="Order"
-    data='{"id":"ord_8421","status":"paid","total":129.5,"gift":false,"coupon":null,"customer":{"name":"Ada Lovelace","email":"ada@example.com"},"items":[{"sku":"KB-01","qty":1,"price":89.5},{"sku":"MS-07","qty":2,"price":20}]}'
-  ></c2-json-viewer>
-</div>
-<div data-label="Collapsed, sorted keys">
-  <c2-json-viewer
-    class="json-demo"
-    label="Config"
-    expand-depth="1"
-    sort-keys
-    data='{"server":{"port":8080,"host":"0.0.0.0"},"logging":{"level":"info"},"features":["search","export"],"debug":false}'
+  <c2-json-viewer class="json-demo" label="Order A-1042"
+    data='{"id":"A-1042","status":"paid","total":129.5,"gift":false,"coupon":null,"customer":{"name":"Mira Olsen","email":"mira@example.com"},"items":[{"sku":"LAMP-01","name":"Desk lamp","quantity":1,"price":89.5},{"sku":"MUG-07","name":"Stone mug","quantity":2,"price":20}]}'
   ></c2-json-viewer>
 </div>
 <div data-label="Search with filter">
-  <c2-json-viewer
-    class="json-demo"
-    label="Team"
-    search="ada"
-    filter
-    data='{"team":[{"name":"Ada Lovelace","role":"engineer"},{"name":"Grace Hopper","role":"admiral"}],"lead":{"name":"Ada Lovelace"},"size":2}'
+  <c2-json-viewer class="json-demo" label="Order A-1042" search="lamp" filter
+    data='{"id":"A-1042","status":"paid","total":129.5,"gift":false,"coupon":null,"customer":{"name":"Mira Olsen","email":"mira@example.com"},"items":[{"sku":"LAMP-01","name":"Desk lamp","quantity":1,"price":89.5},{"sku":"MUG-07","name":"Stone mug","quantity":2,"price":20}]}'
   ></c2-json-viewer>
 </div>
 ```
@@ -87,7 +69,7 @@ Wire a search field to it, and read `searchMatches` for the paths that matched:
   import '@c2n/components/json-viewer'
 
   const viewer = document.querySelector('c2-json-viewer')
-  viewer.data = await (await fetch('/api/order/8421')).json()
+  viewer.data = await (await fetch('/api/orders/A-1042')).json()
 
   document.querySelector('c2-search-field').addEventListener('search', (event) => {
     viewer.search = event.detail.value
@@ -95,3 +77,25 @@ Wire a search field to it, and read `searchMatches` for the paths that matched:
   viewer.addEventListener('copied', (event) => console.log(`Copied ${event.detail.kind}`, event.detail.text))
 </script>
 ```
+
+## Copying a path or a value
+
+The two buttons at the end of a line copy its path and its value. They show when the pointer is over the line or the line
+has the focus; `P` and `C` do the same from the keyboard. `copied` reports what was copied.
+
+## Look
+
+`--c2-json-viewer__key--color`, `--c2-json-viewer__string--color`, `--c2-json-viewer__number--color` and the like colour the
+parts of a line, `--c2-json-viewer__match--background-color` marks what `search` found, and `--c2-json-viewer__row--height`
+and `--c2-json-viewer__row--indent` set the density. `--c2-json-viewer--max-height` makes a long tree scroll.
+
+## Hiding the small marks
+
+```css tag=CodeBlock
+c2-json-viewer::part(twisty),
+c2-json-viewer::part(actions) {
+  display: none;
+}
+```
+
+The arrow keys still open and close a branch, and `C` and `P` still copy.

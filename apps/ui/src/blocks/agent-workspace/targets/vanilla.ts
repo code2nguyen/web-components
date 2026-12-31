@@ -4,6 +4,7 @@ import '@c2n/components/chat-input'
 import '@c2n/components/chat-message'
 import '@c2n/components/chat-message-list'
 import '@c2n/components/markdown'
+import '@c2n/components/markdown/streaming-markdown'
 import '@c2n/components/citation/citation-list'
 import '@c2n/components/copy-button'
 import '@c2n/components/details'
@@ -88,7 +89,7 @@ export function mountAgentWorkspace(root: HTMLElement, options: WorkspaceOptions
           ${
             row.entry.role === 'user'
               ? html`<span class="agent-bubble">${row.entry.text}</span>`
-              : html`<c2-markdown .value=${row.entry.text} ?streaming=${row.entry.streaming ?? false} image-policy="click"></c2-markdown>`
+              : html`<c2-streaming-markdown .value=${row.entry.text} ?streaming=${row.entry.streaming ?? false} image-policy="click"></c2-streaming-markdown>`
           }
         </c2-chat-message>`
       case 'tool':

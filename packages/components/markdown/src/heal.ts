@@ -1,4 +1,5 @@
-import { PENDING_URL } from './safe-url'
+/** Stands for the URL of a link that has not fully arrived. No URL is allowed under this protocol, so the link shows as its label. */
+const PENDING_URL = 'c2-pending:'
 
 /** Info string marking a fence the healer closed itself: rendered as plain code, never highlighted or drawn. */
 export const PENDING_INFO = 'c2-pending'

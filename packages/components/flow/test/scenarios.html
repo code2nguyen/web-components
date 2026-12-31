@@ -14,14 +14,15 @@
       main {
         width: 960px;
       }
-      c2-flow {
+      c2-flow,
+      c2-flow-editor {
         --c2-flow--height: 420px;
       }
     </style>
     <script type="module">
       // The app's languages: French and Vietnamese, added as an app would.
       import './translations.ts'
-      import '../src/flow.ts'
+      import '../src/flow-editor.ts'
       document.documentElement.dataset.modulesReady = 'true'
     </script>
   </head>

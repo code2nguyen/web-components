@@ -1,0 +1,167 @@
+---
+description: 'Diagrams people draw in c2-flow-editor: a mind map, a database schema, a workflow with a toolbar, and the editor in another language.'
+---
+
+import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import FlowEditorExamplesRuntime from '../../components/FlowEditorExamplesRuntime.astro'
+
+import { IconButton } from '@c2n/components/icon-button'
+import { FeatherLayoutIcon as FeatherLayout } from '@c2n/feather-icons/icons/layout.js'
+import { FeatherMaximizeIcon as FeatherMaximize } from '@c2n/feather-icons/icons/maximize.js'
+import { FeatherPlusIcon as FeatherPlus } from '@c2n/feather-icons/icons/plus.js'
+import { FlowEditor } from '@c2n/components/flow/flow-editor'
+import ExampleModules from '../../components/ExampleModules.astro'
+
+<ExampleModules />
+
+## Presets
+
+Double-click a canvas to add a node, drag a handle to connect two, double-click a name to change it. The handles, the edge being drawn and the inline field have their own variables: `--c2-flow__connector--*`, `--c2-flow__edge__draft--*` and `--c2-flow__editor--*`.
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Default,bare=true
+<style>
+  .flow-editor-default {
+    width: 100%;
+  }
+</style>
+<c2-flow-editor client:only="lit" fit-min-zoom="0.8" class="flow-editor-default" data-flow-demo="notes" aria-label="Plan" nodes='[{"id":"idea","label":"Idea"},{"id":"draft","label":"Draft"},{"id":"publish","label":"Publish"}]' edges='[{"source":"idea","target":"draft"},{"source":"draft","target":"publish","label":"ok"}]'></c2-flow-editor>
+```
+
+```html tag=MdxCodeBlock,label=Build the flow,bare=true
+<style>
+  .flow-tools {
+    --c2-flow--height: 300px;
+    --c2-flow__node--width: 168px;
+    --c2-flow__marker--display: none;
+    --c2-icon-button__state-layer--size: 32px;
+    --c2-icon-button__icon--width: 16px;
+    --c2-icon-button__icon--height: 16px;
+  }
+</style>
+<c2-flow-editor
+  class="flow-tools"
+  data-flow-example="build"
+  no-card
+  actions-placement="left"
+  aria-label="Support request"
+  fit-min-zoom="0.8"
+  nodes='[{"id":"request","label":"Request received"},{"id":"answer","label":"Find the answer"},{"id":"reply","label":"Send the reply"}]'
+  edges='[{"source":"request","target":"answer"},{"source":"answer","target":"reply","label":"found"}]'
+>
+  <c2-icon-button slot="actions" data-flow-action="add" tooltip="Add a step" aria-label="Add a step"><c2-feather-plus></c2-feather-plus></c2-icon-button>
+  <c2-icon-button slot="actions" data-flow-action="layout" tooltip="Tidy up" aria-label="Tidy up"><c2-feather-layout></c2-feather-layout></c2-icon-button>
+  <c2-icon-button slot="actions" data-flow-action="fit" tooltip="Fit" aria-label="Fit"><c2-feather-maximize></c2-feather-maximize></c2-icon-button>
+</c2-flow-editor>
+<output>Double-click to add a step, drag from a dot to connect.</output>
+```
+
+```html tag=MdxCodeBlock,label=Mind map,bare=true
+<style>
+  .flow-mindmap {
+    width: 100%;
+    --c2-flow__marker--display: none;
+    --c2-flow--height: 300px;
+    --c2-flow__node--border-radius: 999px;
+    --c2-flow__connector--background-color: #db2777;
+    --c2-flow__node__connect-target--border-color: #db2777;
+    --c2-flow__node__connect-target--box-shadow: 0 0 0 3px rgba(219, 39, 119, 0.2);
+    --c2-flow__edge__draft--color: #db2777;
+    --c2-flow__edge__selected--color: #db2777;
+    --c2-flow__editor--border-radius: 999px;
+    --c2-flow__editor__focus--outline: 2px solid rgba(219, 39, 119, 0.4);
+  }
+</style>
+<c2-flow-editor client:only="lit" fit-min-zoom="0.8" class="flow-mindmap" data-flow-demo="notes" aria-label="Mind map" nodes='[{"id":"trip","label":"Weekend trip"},{"id":"where","label":"Where?"},{"id":"budget","label":"Budget"}]' edges='[{"source":"trip","target":"where"},{"source":"trip","target":"budget"}]'></c2-flow-editor>
+```
+
+```html tag=MdxCodeBlock,label=Workflow with a toolbar,bare=true,description=Add node; auto layout and fit view sit on the canvas. The double-click that adds a node is off.
+<style>
+  .flow-workflow {
+    width: 100%;
+    --c2-flow--height: 300px;
+    --c2-flow__marker--display: none;
+    --c2-flow__node--border-radius: 6px;
+    --c2-flow__connector--background-color: light-dark(#0d9488, #5eead4);
+    --c2-flow__edge__selected--color: light-dark(#0d9488, #5eead4);
+  }
+  .workflow-action {
+    --c2-icon-button__state-layer--size: 28px;
+    --c2-icon-button--border-radius: 6px;
+    --c2-icon-button__icon--width: 16px;
+    --c2-icon-button__icon--height: 16px;
+  }
+</style>
+<c2-flow-editor client:only="lit" fit-min-zoom="0.8" class="flow-workflow" data-flow-demo="notes" no-double-click-add actions-placement="bottom" edge-type="step" aria-label="Refund workflow" nodes='[{"id":"request","label":"Refund requested","shape":"pill"},{"id":"check","label":"Over 100 €?","shape":"diamond"},{"id":"approve","label":"Ask a manager"},{"id":"pay","label":"Pay it back"}]' edges='[{"source":"request","target":"check"},{"source":"check","target":"approve","label":"yes"},{"source":"check","target":"pay","label":"no"},{"source":"approve","target":"pay"}]'>
+  <c2-icon-button class="workflow-action" slot="actions" data-flow-action="add" tooltip="Add node" aria-label="Add node"><c2-feather-plus></c2-feather-plus></c2-icon-button>
+  <c2-icon-button class="workflow-action" slot="actions" data-flow-action="layout" tooltip="Auto layout" aria-label="Auto layout"><c2-feather-layout></c2-feather-layout></c2-icon-button>
+  <c2-icon-button class="workflow-action" slot="actions" data-flow-action="fit" tooltip="Fit view" aria-label="Fit view"><c2-feather-maximize></c2-feather-maximize></c2-icon-button>
+</c2-flow-editor>
+```
+
+```html tag=MdxCodeBlock,label=Database schema,bare=true,description=Drag the handle of a column onto a column of another table to link them; drag a column by its grip to reorder the table.
+<style>
+  .flow-editor-schema {
+    width: 100%;
+    --c2-flow--height: 340px;
+    --c2-flow__marker--display: none;
+    --c2-flow__node--width: 200px;
+    --c2-flow__node--border-radius: 6px;
+    --c2-flow__rank--gap: 80px;
+    --c2-flow__row--min-height: 28px;
+    --c2-flow__row--font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --c2-flow__row--font-size: 12px;
+    --c2-flow__edge--color: light-dark(#0d9488, #8cc9c4);
+    --c2-flow__handle--border-color: light-dark(#0d9488, #8cc9c4);
+    --c2-flow__row__highlighted--background-color: light-dark(#ccfbf1, #0f3b37);
+  }
+</style>
+<c2-flow-editor client:only="lit" fit-min-zoom="0.8" class="flow-editor-schema" data-flow-demo="schema" edge-type="step" aria-label="Blog schema" nodes='[{"id":"users","label":"users","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"handle","label":"handle","meta":"text"},{"id":"joined_at","label":"joined_at","meta":"date"}]},{"id":"posts","label":"posts","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"author_id","label":"author_id","meta":"uuid"},{"id":"title","label":"title","meta":"text"},{"id":"published","label":"published","meta":"bool"}]},{"id":"comments","label":"comments","rows":[{"id":"id","label":"id","meta":"uuid"},{"id":"post_id","label":"post_id","meta":"uuid"},{"id":"author_id","label":"author_id","meta":"uuid"},{"id":"body","label":"body","meta":"text"}]}]' edges='[{"source":"users","sourcePort":"id","target":"posts","targetPort":"author_id","sourceMarker":"one","targetMarker":"many"},{"source":"posts","sourcePort":"id","target":"comments","targetPort":"post_id","sourceMarker":"one","targetMarker":"zero-many"},{"source":"users","sourcePort":"id","target":"comments","targetPort":"author_id","sourceMarker":"one","targetMarker":"zero-many"}]'></c2-flow-editor>
+```
+
+</GalleryGrid>
+
+## Language
+
+<FlowEditorExamplesRuntime />
+
+The editor speaks with two catalogs: `flow`, shared with `c2-flow` (statuses, view menu, relations), and `flow-editor` (the menu rows, the keyboard announcements and the hints of editing). An app translates both once with `addTranslations`. `edgeSelected` reads conditional parts, so give it as a function from script.
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=En français,bare=true,description=The menus; the hints and the announcements of editing in the language of the page,useWhen=The application is translated
+<style>
+  .flow-editor-fr,
+  .flow-editor-fr c2-flow-editor {
+    width: 100%;
+  }
+  .flow-editor-fr c2-flow-editor {
+    --c2-flow--height: 260px;
+  }
+</style>
+<div lang="fr" class="flow-editor-fr">
+  <c2-flow-editor client:only="lit" fit-min-zoom="0.8" data-flow-demo="notes" aria-label="Chaîne de déploiement" nodes='[{"id":"build","label":"Compilation","status":"success","meta":"2 min"},{"id":"test","label":"Tests","status":"running"},{"id":"deploy","label":"Déploiement","status":"pending"}]' edges='[{"source":"build","target":"test"},{"source":"test","target":"deploy"}]'></c2-flow-editor>
+</div>
+```
+
+</GalleryGrid>
+
+```ts tag=CodeBlock
+import { addTranslations } from '@c2n/core/localize.js'
+
+addTranslations({
+  fr: {
+    flow: { fitView: 'Ajuster à la vue', autoLayout: 'Disposition automatique' /* …and the other keys of `flow` */ },
+    'flow-editor': {
+      addNode: 'Ajouter un nœud',
+      rename: 'Renommer',
+      delete: 'Supprimer',
+      connectPrompt: 'Relier {0} à {1}. Les flèches ou Tab choisissent un autre nœud, Entrée relie, Échap annule.',
+      // …and the other keys of the flow-editor catalog
+    },
+  },
+})
+```

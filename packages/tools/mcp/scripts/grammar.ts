@@ -12,7 +12,8 @@ const NAMES = ['provides', 'consumes'] as const
  * One grammar from an element's own and its superclasses' (nearest first). A subclass adds to what it inherits:
  * `c2-group-table` takes `c2-table`'s columns and its pager. An entry stated twice is kept once. What a subclass says
  * of a slot replaces what it inherits for that slot: `c2-matrix-board` extends the kanban and draws its own columns,
- * so its default slot is not the kanban's.
+ * so its default slot is not the kanban's. A count of 0 takes an inherited slot away (`c2-chat-history` shows no
+ * messages written as children): it reaches the registry as content to avoid, never as a place to put something.
  */
 export function mergeGrammar(chain: (ElementGrammar | undefined)[]): ElementGrammar | undefined {
   const merged: ElementGrammar = {}
@@ -35,7 +36,22 @@ export function mergeGrammar(chain: (ElementGrammar | undefined)[]): ElementGram
       for (const name of grammar[key] ?? []) if (!merged[key]?.includes(name)) (merged[key] ??= []).push(name)
     }
   }
+  const refused = merged.accepts?.filter((accept) => accept.max === 0) ?? []
+  if (refused.length) {
+    merged.accepts = merged.accepts!.filter((accept) => accept.max !== 0)
+    if (!merged.accepts.length) delete merged.accepts
+    merged.avoids = [
+      ...(merged.avoids ?? []),
+      ...refused.map(({ slot, match, note }) => ({ match, on: 'child' as const, slot, reason: note ?? 'it is not shown there' })),
+    ]
+  }
   return Object.keys(merged).length ? merged : undefined
+}
+
+/** The tags an element takes as slotted children, without those its grammar says a slot does not show. */
+export function shownChildren(tags: string[], grammar: ElementGrammar | undefined): string[] {
+  const refused = (grammar?.avoids ?? []).filter((avoid) => avoid.slot).flatMap((avoid) => avoid.match)
+  return tags.filter((tag) => !refused.some((match) => 'tag' in match && match.tag === tag))
 }
 
 /**

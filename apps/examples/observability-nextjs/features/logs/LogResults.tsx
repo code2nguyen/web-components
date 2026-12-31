@@ -51,7 +51,7 @@ export function LogResults() {
   const projection = useMemo(() => projectLogSearch(telemetryDataset, indexes, state, snapshot), [snapshot, state])
   const { demoState, setDemoState } = useDemoState()
   const tableRef = useRef<HTMLElementTagNameMap['c2-table']>(null)
-  const pagerRef = useRef<HTMLElementTagNameMap['c2-pagination']>(null)
+  const pagerRef = useRef<HTMLElementTagNameMap['c2-table-pagination']>(null)
   const returnFocusRef = useRef<HTMLElement | null>(null)
   const selectedId = typeof state.filters.log === 'string' ? state.filters.log : ''
   const query = typeof state.filters.q === 'string' ? state.filters.q : ''
@@ -82,7 +82,7 @@ export function LogResults() {
   useElementProperties(tableRef, 'c2-table', { rows, rowKey: 'id', sortModel, value: selectedRows }, [rows, sortModel, selectedRows])
   useElementProperties(
     pagerRef,
-    'c2-pagination',
+    'c2-table-pagination',
     { page: projection.page, pageSize: projection.pageSize, totalItems: projection.total, pageSizeOptions: [25, 50, 100] },
     [projection.page, projection.pageSize, projection.total],
   )
@@ -206,7 +206,7 @@ export function LogResults() {
               ))}
             </div>
           </div>
-          <c2-pagination ref={pagerRef} variant="compact" aria-label="Log result pages" show-first-last />
+          <c2-table-pagination ref={pagerRef} aria-label="Log result pages" show-first-last />
         </>
       )}
       <LogDetailSheet

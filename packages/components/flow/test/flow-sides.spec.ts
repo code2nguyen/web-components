@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import type { Flow, FlowEdge, FlowNode, FlowSide } from '../src/flow'
+import type { FlowEditor } from '../src/flow-editor'
 import { test, expect, accessible } from '../../../../tests/component-fixture'
 
 const NODES: FlowNode[] = [
@@ -18,19 +19,25 @@ interface Recorded {
   detail: Record<string, unknown>
 }
 
-function flow({ nodes = NODES, edges = EDGES, attributes = 'editable' }: { nodes?: FlowNode[]; edges?: FlowEdge[]; attributes?: string } = {}) {
-  return `<c2-flow aria-label="Notes" nodes='${JSON.stringify(nodes)}' edges='${JSON.stringify(edges)}' ${attributes}></c2-flow>`
+function flow({
+  nodes = NODES,
+  edges = EDGES,
+  attributes = '',
+  tag = 'c2-flow',
+}: { nodes?: FlowNode[]; edges?: FlowEdge[]; attributes?: string; tag?: string } = {}) {
+  return `<${tag} aria-label="Notes" nodes='${JSON.stringify(nodes)}' edges='${JSON.stringify(edges)}' ${attributes}></${tag}>`
 }
+const editor = (options: Parameters<typeof flow>[0] = {}) => flow({ ...options, tag: 'c2-flow-editor' })
 
-const host = (page: Page) => page.locator('c2-flow')
-const node = (page: Page, id: string) => page.locator(`c2-flow .node[data-node-id="${id}"]`)
+const host = (page: Page) => page.locator(':is(c2-flow, c2-flow-editor)')
+const node = (page: Page, id: string) => page.locator(`:is(c2-flow, c2-flow-editor) .node[data-node-id="${id}"]`)
 const connector = (page: Page, id: string, side: FlowSide) => node(page, id).locator(`.connector--${side}`)
 const recorded = (page: Page, type: string) =>
   host(page).evaluate((element, type) => ((element as unknown as { recorded: Recorded[] }).recorded ?? []).filter((r) => r.type === type), type)
 
 /** Records `edge-add` and `node-add` and answers them as an application storing the sides would. */
 async function wire(page: Page) {
-  await host(page).evaluate((element: Flow) => {
+  await host(page).evaluate((element: FlowEditor) => {
     const recorded: Recorded[] = []
     ;(element as unknown as { recorded: Recorded[] }).recorded = recorded
     element.addEventListener('edge-add', ({ detail }) => {
@@ -124,11 +131,11 @@ async function render(page: Page, renderScenario: (html: string) => Promise<void
 
 /** The zoom of the view: canvas pixels to page pixels. */
 const zoom = (page: Page) =>
-  page.locator('c2-flow .viewport').evaluate((element) => Number(/scale\(([\d.]+)\)/.exec((element as HTMLElement).style.transform)?.[1]))
+  page.locator(':is(c2-flow, c2-flow-editor) .viewport').evaluate((element) => Number(/scale\(([\d.]+)\)/.exec((element as HTMLElement).style.transform)?.[1]))
 
 test.describe('side handles', () => {
-  test('an editable node has a handle in the middle of each side; a read-only flow has none', async ({ page, renderScenario }) => {
-    await render(page, renderScenario, flow())
+  test('a node of the editor has a handle in the middle of each side; a flow that is only read has none', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, editor())
     await expect(node(page, 'draft').locator('.connector')).toHaveCount(4)
     await accessible(page)
     await node(page, 'draft').hover()
@@ -141,7 +148,7 @@ test.describe('side handles', () => {
       near({ x: dot.x + dot.width / 2, y: dot.y + dot.height / 2 }, sideOf(rect, side), 2)
     }
 
-    await render(page, renderScenario, flow({ attributes: '' }))
+    await render(page, renderScenario, flow())
     await expect(page.locator('c2-flow .connector')).toHaveCount(0)
   })
 
@@ -149,7 +156,7 @@ test.describe('side handles', () => {
     page,
     renderScenario,
   }) => {
-    await render(page, renderScenario, flow())
+    await render(page, renderScenario, editor())
     await wire(page)
     const target = await box(node(page, 'review'))
     await connect(page, 'idea', 'bottom', { x: target.x + target.width / 2, y: target.y + 2 }, false)
@@ -171,7 +178,7 @@ test.describe('side handles', () => {
   })
 
   test('dropped on a node, the connection arrives by the side nearest the pointer', async ({ page, renderScenario }) => {
-    await render(page, renderScenario, flow())
+    await render(page, renderScenario, editor())
     await wire(page)
     const target = await box(node(page, 'review'))
     const scale = await zoom(page)
@@ -186,9 +193,9 @@ test.describe('side handles', () => {
   })
 
   test('a connection dropped on empty canvas asks for a node whose facing side is on the drop point', async ({ page, renderScenario }) => {
-    await render(page, renderScenario, flow())
+    await render(page, renderScenario, editor())
     await wire(page)
-    const stage = await box(page.locator('c2-flow .stage'))
+    const stage = await box(page.locator(':is(c2-flow, c2-flow-editor) .stage'))
     const source = await box(node(page, 'draft'))
     const drop = { x: source.x + source.width / 2, y: stage.y + stage.height - 60 }
     await connect(page, 'draft', 'bottom', drop)
@@ -199,14 +206,14 @@ test.describe('side handles', () => {
   })
 
   test('the keyboard connects the outgoing side to the incoming side', async ({ page, renderScenario }) => {
-    await render(page, renderScenario, flow({ edges: [] }))
+    await render(page, renderScenario, editor({ edges: [] }))
     await wire(page)
     await node(page, 'idea').focus()
     await page.keyboard.press('c')
     await page.keyboard.press('Enter')
     expect((await recorded(page, 'edge-add')).map((r) => r.detail)).toEqual([{ source: 'idea', target: 'draft', sourceSide: 'right', targetSide: 'left' }])
 
-    await render(page, renderScenario, flow({ edges: [], attributes: 'editable direction="TB"' }))
+    await render(page, renderScenario, editor({ edges: [], attributes: 'direction="TB"' }))
     await wire(page)
     await node(page, 'idea').focus()
     await page.keyboard.press('c')
@@ -238,12 +245,12 @@ for (const type of ['bezier', 'step'] as const) {
     page,
     renderScenario,
   }) => {
-    await render(page, renderScenario, flow({ nodes: PLACED, edges: SIDED.map(({ edge }) => edge), attributes: `editable edge-type="${type}"` }))
+    await render(page, renderScenario, editor({ nodes: PLACED, edges: SIDED.map(({ edge }) => edge), attributes: `edge-type="${type}"` }))
     const lines = await ends(page)
     expect(lines).toHaveLength(SIDED.length)
     for (const [index, { edge, sa, sb }] of SIDED.entries()) await expectRoute(page, lines[index], edge.source, sa, edge.target, sb)
 
-    const stage = await box(page.locator('c2-flow .stage'))
+    const stage = await box(page.locator(':is(c2-flow, c2-flow-editor) .stage'))
     const parts = await host(page).evaluate((element) => {
       const root = element.shadowRoot!
       const rect = (el: Element) => {

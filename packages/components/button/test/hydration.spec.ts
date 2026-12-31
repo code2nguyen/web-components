@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test'
 const root = fileURLToPath(new URL('../../../..', import.meta.url))
 
 let markup = ''
+let holdMarkup = ''
 
 test.beforeAll(async () => {
   // A cold Vite transforms the components and their Sass before the first render.
@@ -21,8 +22,12 @@ test.beforeAll(async () => {
     cacheDir: `${root}node_modules/.vite-hydration-test-button`,
   })
   try {
-    const server = (await vite.ssrLoadModule(fileURLToPath(new URL('./hydration-server.ts', import.meta.url)))) as { renderButton(): Promise<string> }
+    const server = (await vite.ssrLoadModule(fileURLToPath(new URL('./hydration-server.ts', import.meta.url)))) as {
+      renderButton(): Promise<string>
+      renderHoldButton(): Promise<string>
+    }
     markup = await server.renderButton()
+    holdMarkup = await server.renderHoldButton()
   } finally {
     await vite.close()
   }
@@ -52,4 +57,13 @@ test('a running button is inert until it hydrates, then takes the focus and stil
   await page.keyboard.press('Enter')
   await expect(page.locator('c2-button')).not.toHaveAttribute('data-clicked')
   expect(problems).toEqual([])
+})
+
+test('a hold button is inert until it hydrates: a tap would reach the app without a hold', async ({ page }) => {
+  expect(holdMarkup).toContain('shadowrootmode')
+  expect(holdMarkup).toMatch(/<button[^>]* disabled/)
+  await page.goto('/packages/components/button/test/hydration.html')
+  await page.waitForFunction(() => document.documentElement.dataset.modulesReady === 'true')
+  await page.evaluate((html) => window.hydrate(html), holdMarkup)
+  await expect(page.getByRole('button', { name: 'Hold to send' })).toBeEnabled()
 })

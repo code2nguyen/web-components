@@ -2,6 +2,7 @@ import '@c2n/components/form'
 import '@c2n/components/form-field'
 import '@c2n/components/text-field'
 import '@c2n/components/password-field'
+import '@c2n/components/password-field/new-password-field'
 import '@c2n/components/otp-input'
 import '@c2n/components/button'
 import '@c2n/components/link-button'
@@ -93,7 +94,7 @@ export function mountLogin(root: HTMLElement, options: LoginOptions = {}) {
     const busy = state.pending === 'submit'
     for (const field of root.querySelectorAll<HTMLElementTagNameMap['c2-text-field'] | HTMLElementTagNameMap['c2-otp-input']>('c2-text-field, c2-otp-input'))
       field.readOnly = busy
-    for (const field of root.querySelectorAll('c2-password-field')) field.inert = busy
+    for (const field of root.querySelectorAll<HTMLElement>('c2-password-field, c2-new-password-field')) field.inert = busy
     otherActions(state, options).forEach(({ sent, running, disabled }, index) => {
       const button = Object.assign(actions.children[index], { running, disabled })
       const text = button.querySelector<HTMLElement>('.login-label')!

@@ -56,6 +56,8 @@ declare module 'react' {
         'reference-lines'?: Attribute
         'y-min'?: Attribute
         'y-max'?: Attribute
+        'y2-min'?: Attribute
+        'y2-max'?: Attribute
         'x-field'?: Attribute
         'label-field'?: Attribute
         'x-type'?: Attribute
@@ -75,6 +77,8 @@ declare module 'react' {
         'value-labels'?: Attribute
         'y-min'?: Attribute
         'y-max'?: Attribute
+        'y2-min'?: Attribute
+        'y2-max'?: Attribute
         'x-field'?: Attribute
         'label-field'?: Attribute
         'x-type'?: Attribute
@@ -209,6 +213,8 @@ declare module 'react' {
         'size-precision'?: Attribute
         'y-min'?: Attribute
         'y-max'?: Attribute
+        'y2-min'?: Attribute
+        'y2-max'?: Attribute
         'x-field'?: Attribute
         'label-field'?: Attribute
         'x-type'?: Attribute
@@ -285,6 +291,8 @@ declare module 'react' {
         'value-labels'?: Attribute
         'y-min'?: Attribute
         'y-max'?: Attribute
+        'y2-min'?: Attribute
+        'y2-max'?: Attribute
         'x-field'?: Attribute
         'label-field'?: Attribute
         'x-type'?: Attribute
@@ -302,6 +310,8 @@ declare module 'react' {
         'reference-lines'?: Attribute
         'y-min'?: Attribute
         'y-max'?: Attribute
+        'y2-min'?: Attribute
+        'y2-max'?: Attribute
         'x-field'?: Attribute
         'label-field'?: Attribute
         'x-type'?: Attribute
@@ -472,6 +482,8 @@ declare module 'react' {
       'c2-sparkline': Omit<C2Props<Sparkline>, 'data' | 'series' | 'annotations'> & {
         'y-min'?: Attribute
         'y-max'?: Attribute
+        'y2-min'?: Attribute
+        'y2-max'?: Attribute
         'x-field'?: Attribute
         'label-field'?: Attribute
         'x-type'?: Attribute

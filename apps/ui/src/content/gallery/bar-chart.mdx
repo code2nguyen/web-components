@@ -1,6 +1,6 @@
 ---
 title: 'Bar chart gallery'
-description: 'Bars side by side, stacked, horizontal and around zero, with their legend and states.'
+description: 'Bars side by side, stacked, horizontal, around zero and under a line, with their legend and states.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
@@ -66,10 +66,38 @@ import { Button } from '@c2n/components/button'
 </c2-bar-chart>
 ```
 
+```html tag=MdxCodeBlock,label=Actual and target,bare=true
+<c2-bar-chart label-field="month" bar-width="0.5" data='[{"month":"Jan","sales":42,"target":40},{"month":"Feb","sales":38,"target":42},{"month":"Mar","sales":51,"target":45},{"month":"Apr","sales":47,"target":48},{"month":"May","sales":58,"target":50},{"month":"Jun","sales":61,"target":54}]'>
+  <c2-chart-series field="sales" label="Sales, US$ k"></c2-chart-series>
+  <c2-chart-series field="target" label="Target, US$ k" type="line"></c2-chart-series>
+</c2-bar-chart>
+```
+
+```html tag=MdxCodeBlock,label=Pareto of returns,bare=true
+<c2-bar-chart label-field="reason" bar-width="0.7" y-min="0" y-max="200" y2-max="100" data='[{"reason":"Size","returns":84,"share":42},{"reason":"Damaged","returns":46,"share":65},{"reason":"Late","returns":30,"share":80},{"reason":"Color","returns":22,"share":91},{"reason":"Other","returns":18,"share":100}]'>
+  <c2-chart-series field="returns" label="Returns, left"></c2-chart-series>
+  <c2-chart-series field="share" label="Running total in %, right" type="line" axis="right" points="always"></c2-chart-series>
+</c2-bar-chart>
+```
+
+```html tag=MdxCodeBlock,label=Orders and conversion,bare=true
+<c2-bar-chart label-field="month" stack="normal" bar-width="0.6" data='[{"month":"Jan","web":320,"store":180,"rate":2.4},{"month":"Feb","web":345,"store":172,"rate":2.6},{"month":"Mar","web":410,"store":190,"rate":3.1},{"month":"Apr","web":388,"store":176,"rate":2.9},{"month":"May","web":452,"store":168,"rate":3.4},{"month":"Jun","web":486,"store":181,"rate":3.6}]'>
+  <c2-chart-series field="web" label="Web orders"></c2-chart-series>
+  <c2-chart-series field="store" label="Store orders"></c2-chart-series>
+  <c2-chart-series field="rate" label="Conversion in %, right" type="line" axis="right"></c2-chart-series>
+</c2-bar-chart>
+```
+
 ```html tag=MdxCodeBlock,label=Drag to select bars,bare=true,wide=true
 <c2-bar-chart area-select label-field="month" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":73,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
   <c2-chart-series field="desktop" label="Desktop visitors"></c2-chart-series>
   <c2-chart-series field="mobile" label="Mobile visitors"></c2-chart-series>
+</c2-bar-chart>
+```
+
+```html tag=MdxCodeBlock,label=Several names on one date,bare=true,wide=true
+<c2-bar-chart x-type="time" x-field="day" label-field="customer" value-labels bar-width="0.7" data='[{"day":"2026-01-05","customer":"Acme","orders":10},{"day":"2026-01-05","customer":"Globex","orders":24},{"day":"2026-01-06","customer":"Acme","orders":13},{"day":"2026-01-07","customer":"Acme","orders":8},{"day":"2026-01-07","customer":"Globex","orders":19},{"day":"2026-01-07","customer":"Initech","orders":16},{"day":"2026-01-08","customer":"Globex","orders":21},{"day":"2026-01-08","customer":"Initech","orders":12}]'>
+  <c2-chart-series field="orders" label="Orders"></c2-chart-series>
 </c2-bar-chart>
 ```
 

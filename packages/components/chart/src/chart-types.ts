@@ -55,6 +55,11 @@ export interface ChartFrame {
   /** Category labels, when the x axis is categorical (`x-type="category"`, pie, gauge). */
   labels?: string[]
   /**
+   * The rows that hold no x, by index, on a chart that gives such a row a place of its own: what they hold instead, a word
+   * among numbers, or an empty text. Their `x` is that place, and no date or number of the data.
+   */
+  unplaced?: string[]
+  /**
    * Per-row measures that are not series, keyed by field — the bubble chart's size. Each column is aligned
    * with `x` and grows, shifts and trims with it.
    */
@@ -65,6 +70,9 @@ export interface ChartFrame {
 export function isChartFrame(value: unknown): value is ChartFrame {
   return typeof value === 'object' && value !== null && 'columns' in value && 'length' in value && 'revision' in value
 }
+
+/** The mark of one series of a bar, line or area chart. */
+export type ChartSeriesType = 'bar' | 'line' | 'area'
 
 /**
  * One series: which field it reads and how it is drawn. Everything here is presentation except `field`,
@@ -88,6 +96,11 @@ export interface ChartSeriesConfig {
    * markers without the line, for a series that flags a few points of another, such as a control chart's violations.
    */
   points?: 'auto' | 'always' | 'none' | 'only'
+  /**
+   * The mark this series is drawn with, when it is not the chart's own: a `line` or an `area` over the bars of a bar
+   * chart, an `area` among the lines of a line chart, a `line` among areas. `bar` needs a bar chart.
+   */
+  type?: ChartSeriesType
   /** Leaves the series out without removing the definition. */
   hidden?: boolean
   /** Formats a value for the tooltip and the axis. Property only — no attribute equivalent. */
@@ -125,26 +138,27 @@ export interface ChartDataSource {
 
 /** Identifies one datum, shared by the hover and click event details. */
 export interface ChartPointEventDetail {
-  /** Index of the point within the series. */
+  /** Index of the point within the series: on a chart of rows, the row that holds its value, the first of those a bar adds up. */
   index: number
   /** Index of the series the point belongs to. */
   seriesIndex: number
   /** The series definition. */
   series: ChartSeriesConfig
-  /** The x value; epoch milliseconds on a time chart. */
+  /** The x value; epoch milliseconds on a time chart. For a bar of a row without one, the place it stands on, which is no date of the data: read the row at `index`. */
   x: number
-  /** The y value, or `null` at a gap. */
+  /** The y value, or `null` at a gap. A bar of several rows has their sum. */
   y: number | null
-  /** The category label, when the chart is categorical. */
+  /** The category label, when the chart is categorical, or the name of a bar without a date or a number, such as "No date". A row with a `label-field` has that name in any case. */
   label?: string
   /** The size measure, on a chart that has one (the bubble chart). */
   size?: number | null
 }
 
-/** One row of the tooltip: a series and its value at the hovered index. */
+/** One row of the tooltip: a series and its value at the hovered x. */
 export interface ChartTooltipEntry {
   seriesIndex: number
   series: ChartSeriesConfig
+  /** The value, or `null` at a gap. A bar of several rows has their sum. */
   value: number | null
   /** `value` run through the series' `format`, or the chart's number formatter. */
   formatted: string
@@ -153,13 +167,13 @@ export interface ChartTooltipEntry {
 
 /** What the tooltip slot and `renderTooltip` are handed. */
 export interface ChartTooltipContext {
-  /** Index of the hovered point. */
+  /** Index of the hovered point: on a chart of rows, the row that holds its value, the first of those a bar adds up. Read values from `entries`: another series' may be in another row. */
   index: number
-  /** The hovered x value; epoch milliseconds on a time chart. */
+  /** The hovered x value; epoch milliseconds on a time chart. For a bar of a row without one, the place it stands on. */
   x: number
-  /** `x` formatted for display. */
+  /** `x` formatted for display, or the name of the bar. */
   formattedX: string
-  /** Every visible series at this index, in draw order. */
+  /** Every visible series at this x, in draw order. */
   entries: ChartTooltipEntry[]
   /** Position within the plot area, in CSS pixels. */
   px: number

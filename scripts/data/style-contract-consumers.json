@@ -1540,10 +1540,10 @@
       "sink": ".search-field --c2-text-field--min-height"
     },
     {
-      "tag": "c2-pagination",
+      "tag": "c2-table-pagination",
       "name": "--c2-pagination__page-size-list--min-width",
       "mode": "delegated",
-      "source": "packages/components/pagination/src/pagination.ts",
+      "source": "packages/components/pagination/src/table-pagination.ts",
       "target": "page-size c2-select .list min-width",
       "childTag": "c2-select",
       "childProperty": "--c2-select__list--min-width",

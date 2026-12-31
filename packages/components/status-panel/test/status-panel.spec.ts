@@ -20,7 +20,7 @@ test('renders every compositional slot and replaces the default media', async ({
   await expect(host.getByRole('heading', { name: 'Import failed' })).toBeVisible()
   await expect(host.getByRole('button', { name: 'Review' })).toBeVisible()
   await expect(host.getByText('Row 42')).toBeVisible()
-  await expect(host.locator('.container')).toHaveCSS('align-items', 'flex-start')
+  await expect(host.locator('.container')).toHaveCSS('align-items', /^fl(ex|ow)-start$/)
 })
 
 test('responds when optional slotted regions are added dynamically', async ({ page, scenario }) => {

@@ -183,6 +183,7 @@ export type {
   ChartReferenceLine,
   ChartRow,
   ChartSeriesConfig,
+  ChartSeriesType,
   ChartSeriesToggleEventDetail,
   ChartTooltipContext,
   ChartTooltipEntry,

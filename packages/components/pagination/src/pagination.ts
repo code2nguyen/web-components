@@ -1,4 +1,4 @@
-import { LitElement, html, isServer, nothing, unsafeCSS, type PropertyValues, type TemplateResult } from 'lit'
+import { LitElement, html, isServer, nothing, unsafeCSS, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit'
 import { query, state } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
@@ -7,15 +7,13 @@ import { classMap } from 'lit/directives/class-map.js'
 import { repeat } from 'lit/directives/repeat.js'
 import { ContextConsumer } from '@lit/context'
 import { PAGER_CONNECT_EVENT, pagerContext, type PagerConnectEventDetail, type PagerContext } from '@c2n/core/contexts/pager.js'
-// Registers `c2-select` and its `c2-list-item` options, the rows-per-page control of the `compact` variant.
-import '@c2n/select'
-import '@c2n/list-item'
 import { LocalizeController } from '@c2n/core/localize.js'
+import { formatTemplate } from './format-template.js'
 import { paginationMessages } from './messages.js'
 import styles from './pagination.scss?inline'
 
 /** Which layout the pagination renders. */
-export type PaginationVariant = 'numbered' | 'simple' | 'compact'
+export type PaginationVariant = 'numbered' | 'simple'
 
 export interface PageChangeEventDetail {
   /** The page now shown, 1-based. */
@@ -32,43 +30,10 @@ export interface PageChangeEventDetail {
   endIndex: number
 }
 
-export interface PageSizeChangeEventDetail {
-  /** Items per page now. */
-  pageSize: number
-  /** Items per page before the change. */
-  previousPageSize: number
-  /** The page shown after the change; the pagination keeps the first item of the old page visible. */
-  page: number
-}
-
 type PaginationItem =
   | { kind: 'page'; page: number }
   /** `from`..`to` are the pages this ellipsis hides; `target` is the one clicking it jumps to. */
   | { kind: 'ellipsis'; key: 'start-ellipsis' | 'end-ellipsis'; from: number; to: number; target: number }
-
-const DEFAULT_PAGE_SIZE_OPTIONS = [10, 25, 50, 100]
-
-/** `page-size-options="10,25,50"` or a JSON array, also as a string assigned to the property. */
-const numberListConverter = {
-  toAttribute: (value: number[]) => (Array.isArray(value) && value.length > 0 ? value.join(',') : null),
-  fromAttribute: (value: string | null) => parseNumberList(value),
-  fromProperty: (value: unknown) => (typeof value === 'string' ? parseNumberList(value) : value),
-}
-
-/** Invalid and non-positive entries are dropped. The brackets of a JSON array of numbers are the only difference. */
-function parseNumberList(value: string | null): number[] {
-  return (value ?? '')
-    .trim()
-    .replace(/^\[(.*)\]$/s, '$1')
-    .split(',')
-    .map((entry) => Number(entry.trim()))
-    .filter((entry) => Number.isFinite(entry) && entry > 0)
-}
-
-/** Substitutes `{page}`, `{pageCount}`, `{start}`, `{end}` and `{total}` in a label template. */
-function format(template: string, values: Record<string, number>): string {
-  return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match))
-}
 
 function range(start: number, end: number): number[] {
   return Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index)
@@ -95,7 +60,6 @@ const chevronsRight = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentC
 /** Events fired by {@link Pagination}, keyed for `addEventListener`. */
 export interface PaginationEventMap {
   'page-change': CustomEvent<PageChangeEventDetail>
-  'page-size-change': CustomEvent<PageSizeChangeEventDetail>
 }
 
 export interface Pagination {
@@ -104,21 +68,20 @@ export interface Pagination {
 }
 
 /**
- * Page navigation for a list, a table or search results, in three layouts chosen with `variant`:
+ * Page navigation for a list, a table or search results, in two layouts chosen with `variant`:
  *
  * - `numbered` (default) — previous/next controls around the page numbers, with an ellipsis standing in for the pages
  *   that do not fit. `sibling-count` and `boundary-count` decide how many numbers surround the current page and each
  *   end of the range.
- * - `simple` — previous/next around a "Page 2 of 10" status, for narrow toolbars.
- * - `compact` — the table-footer layout: a rows-per-page select, the range of items on show ("21–30 of 100") and two
- *   arrow buttons.
+ * - `simple` — previous/next around a "Page 2 of 10" status, for narrow toolbars. It shows no page numbers, so
+ *   `show-first-last` adds the jumps to either end that the numbers would otherwise provide.
  *
- * `simple` and `compact` show no page numbers, so `show-first-last` adds the jumps to either end that the numbers
- * would otherwise provide.
+ * For the footer of a table, with the rows per page, the range of items on show and two arrows, use
+ * `c2-table-pagination`.
  *
  * The row of controls never wraps. When the requested page numbers do not fit the host's width, the component sheds
  * them — siblings first, then boundaries — until they do, and puts them back when the container grows again; the
- * current page always survives. Only the three groups of the `compact` variant may drop onto a second line.
+ * current page always survives.
  *
  * The ellipsis is a control, not decoration: it jumps into the middle of the pages it hides, which is what keeps
  * those pages one click away once the row has shed its numbers. It shows the direction of that jump on hover and
@@ -133,8 +96,8 @@ export interface Pagination {
  * the table's `rows` is left to the app instead, for rows the app pages on a server, unless the table has a
  * `page-size` or a `dataSource` of its own.
  *
- * Every label is an attribute, and `range-template` / `page-template` /
- * `page-label-template` hold the text around the numbers, so the whole element can be translated without a slot.
+ * Every label is an attribute, and `page-template` / `page-label-template` / `jump-label-template` hold the text around
+ * the numbers, so the whole element can be translated without a slot.
  *
  * @tag c2-pagination
  *
@@ -143,18 +106,15 @@ export interface Pagination {
  * @slot first-icon - Icon of the first-page control (`show-first-last`). Defaults to a double chevron.
  * @slot last-icon - Icon of the last-page control (`show-first-last`). Defaults to a double chevron.
  *
- * @event {CustomEvent<PageChangeEventDetail>} page-change - Fired after the shown page changes, by a control or by a page-size change. `detail.startIndex` / `detail.endIndex` slice the items of the new page.
- * @event {CustomEvent<PageSizeChangeEventDetail>} page-size-change - Fired after the user picks another rows-per-page value.
+ * @event {CustomEvent<PageChangeEventDetail>} page-change - Fired after the shown page changes, by a control or by `goToPage()`. `detail.startIndex` / `detail.endIndex` slice the items of the new page.
  *
  * @csspart nav - A first, previous, next or last page button.
  * @csspart item - A numbered page button.
  * @csspart ellipsis - A control that jumps across a hidden range of pages.
- * @csspart label - Current-page, item-range or page-size text.
- * @csspart page-size - The `c2-select` used to change the number of items per page.
+ * @csspart label - The page status of the `simple` variant.
  * @csspart pagination - The outer pagination navigation landmark.
  *
  * @cssproperty {pixel} [--c2-pagination--gap=4px] - Space between the controls.
- * @cssproperty {pixel} [--c2-pagination--section-gap=24px] - Space between the groups of the `compact` variant.
  * @cssproperty {justify-content} [--c2-pagination--justify-content=flex-start] - Where the controls sit in the host's width.
  *
  * @cssproperty {pixel} [--c2-pagination__item--min-width=36px]
@@ -200,17 +160,12 @@ export interface Pagination {
  * @cssproperty {color} [--c2-pagination__label--color=#71717a]
  * @cssproperty {font-size} [--c2-pagination__label--font-size=14px]
  * @cssproperty {font-weight} [--c2-pagination__label--font-weight=500]
- * @cssproperty {pixel} [--c2-pagination__label--gap=8px] - Space between the rows-per-page label and its select.
- * @cssproperty {pixel} [--c2-pagination__page-size-list--min-width=56px] - Floor for the rows-per-page dropdown: room for a three-digit option, so a one-digit one does not open a sliver.
- *
- * @internalcomponent c2-select
- * @internalcomponent c2-list-item
  */
 @customElement('c2-pagination')
 export class Pagination extends LitElement {
-  static override styles = unsafeCSS(styles)
+  static override styles: CSSResultGroup = unsafeCSS(styles)
 
-  /** Layout of the controls: page numbers, a "Page 2 of 10" status, or the table-footer row. */
+  /** Layout of the controls: page numbers, or a "Page 2 of 10" status. */
   @property({ type: String, reflect: true }) variant: PaginationVariant = 'numbered'
 
   /** The page on show, 1-based. Reflected, and clamped to the available range. */
@@ -231,20 +186,9 @@ export class Pagination extends LitElement {
   /** How many page numbers are always shown at each end of the range. */
   @property({ type: Number, attribute: 'boundary-count' }) boundaryCount = 1
 
-  /** Rows-per-page choices of the `compact` variant, in the attribute as `10,25,50` or a JSON array. Empty hides the select. */
-  @property({ attribute: 'page-size-options', converter: numberListConverter })
-  pageSizeOptions: number[] = DEFAULT_PAGE_SIZE_OPTIONS
-
-  /** Hide the rows-per-page select of the `compact` variant. */
-  @property({ type: Boolean, attribute: 'hide-page-size' }) hidePageSize = false
-
-  /** Hide the range status ("21–30 of 100") of the `compact` variant. */
-  @property({ type: Boolean, attribute: 'hide-range' }) hideRange = false
-
   /**
-   * Add first-page and last-page controls around the previous/next pair. Meant for `simple` and `compact`, which show
-   * no page numbers; in the `numbered` variant the pinned boundary numbers already reach both ends, unless
-   * `boundary-count` is `0`.
+   * Add first-page and last-page controls around the previous/next pair. Meant for a layout without page numbers; in
+   * the `numbered` variant the pinned boundary numbers already reach both ends, unless `boundary-count` is `0`.
    */
   @property({ type: Boolean, attribute: 'show-first-last' }) showFirstLast = false
 
@@ -262,14 +206,6 @@ export class Pagination extends LitElement {
   @property({ type: String, attribute: 'first-label' }) firstLabel = ''
   /** Visible and accessible label of the last-page control. Empty, it is the `last` message ("Last"). */
   @property({ type: String, attribute: 'last-label' }) lastLabel = ''
-  /**
-   * Text before the rows-per-page select. A trailing colon is dropped from the select's accessible name. Unset, it is
-   * the `pageSize` message ("Rows per page:"); an empty string shows no text, and the select keeps the message as its
-   * accessible name. Reading it while unset gives `undefined`.
-   */
-  @property({ type: String, attribute: 'page-size-label' }) pageSizeLabel?: string
-  /** Range status of the `compact` variant. Placeholders: `{start}`, `{end}`, `{total}`. Empty, it is the `range` message ("1–10 of 100"). */
-  @property({ type: String, attribute: 'range-template' }) rangeTemplate = ''
   /** Status of the `simple` variant. Placeholders: `{page}`, `{pageCount}`. Empty, it is the `page` message ("Page 3 of 12"). */
   @property({ type: String, attribute: 'page-template' }) pageTemplate = ''
   /** Accessible name of a page number. Placeholder: `{page}`. Empty, it is the `goToPage` message ("Go to page 4"). */
@@ -291,9 +227,10 @@ export class Pagination extends LitElement {
   /**
    * The paging host this pager sits inside — a `c2-table` — or `undefined` when it stands alone. While it is set the
    * pager is a controlled view: it reports every request upward and renders whatever the host pushes back.
+   * @internal
    */
   @state()
-  private pagerHost: PagerContext | undefined
+  protected pagerHost: PagerContext | undefined
   private readonly pagerConsumer = new ContextConsumer(this, {
     context: pagerContext,
     subscribe: true,
@@ -397,13 +334,17 @@ export class Pagination extends LitElement {
     this.page = next
     // A hosted pager only asks; the host clamps, loads, and pushes the settled page back through the context.
     this.pagerHost?.pageChanged(next)
-    if (next === previousPage) return
+    if (next !== previousPage) this.emitPageChange(previousPage)
+  }
+
+  /** @internal */
+  protected emitPageChange(previousPage: number): void {
     this.dispatchEvent(
       new CustomEvent<PageChangeEventDetail>('page-change', {
         bubbles: true,
         composed: true,
         detail: {
-          page: next,
+          page: this.currentPage,
           previousPage,
           pageSize: this.pageSize,
           pageCount: this.pageCount,
@@ -421,36 +362,6 @@ export class Pagination extends LitElement {
     const focused = control !== null && this.shadowRoot?.activeElement?.getAttribute('data-nav') === control
     this.lastPressedNav = focused ? control : null
     this.goToPage(target)
-  }
-
-  /** Picking another page size keeps the first item of the current page on screen, the way a table footer does. */
-  private handlePageSizeChange(event: Event) {
-    const detail = (event as CustomEvent<{ value: string[] }>).detail
-    const next = Number(detail.value[0])
-    const previousPageSize = this.pageSize
-    if (!Number.isFinite(next) || next <= 0 || next === previousPageSize) return
-    const firstItem = this.startIndex
-    const previousPage = this.currentPage
-    this.pageSize = next
-    this.page = Math.floor(firstItem / next) + 1
-    this.pagerHost?.pageSizeChanged(next)
-    const page = this.currentPage
-    this.dispatchEvent(
-      new CustomEvent<PageSizeChangeEventDetail>('page-size-change', {
-        bubbles: true,
-        composed: true,
-        detail: { pageSize: next, previousPageSize, page },
-      }),
-    )
-    if (page !== previousPage) {
-      this.dispatchEvent(
-        new CustomEvent<PageChangeEventDetail>('page-change', {
-          bubbles: true,
-          composed: true,
-          detail: { page, previousPage, pageSize: next, pageCount: this.pageCount, startIndex: this.startIndex, endIndex: this.endIndex },
-        }),
-      )
-    }
   }
 
   override connectedCallback() {
@@ -527,7 +438,7 @@ export class Pagination extends LitElement {
 
   /** Start over from the requested counts, so a container that grew back gets its page numbers back. */
   private requestMeasure() {
-    if (isServer || !this.isConnected || this.variant === 'compact') return
+    if (isServer || !this.isConnected || !this.list) return
     this.maxNumbers = null
     this.measuring = true
   }
@@ -583,9 +494,15 @@ export class Pagination extends LitElement {
     this.shadowRoot?.querySelector<HTMLButtonElement>(`[data-nav="${pressed === 'previous' ? 'next' : 'previous'}"]`)?.focus()
   }
 
-  private renderNav(control: 'first' | 'previous' | 'next' | 'last', target: number, disabled: boolean, icon: TemplateResult, label: string) {
+  private renderNav(
+    control: 'first' | 'previous' | 'next' | 'last',
+    target: number,
+    disabled: boolean,
+    icon: TemplateResult,
+    label: string,
+    showLabel = false,
+  ) {
     const isPrevNext = control === 'previous' || control === 'next'
-    const showLabel = isPrevNext && !this.hideNavLabels && this.variant !== 'compact'
     return html`<button
       class="c2-pagination-control c2-pagination-nav"
       part="nav"
@@ -601,12 +518,24 @@ export class Pagination extends LitElement {
     </button>`
   }
 
-  private renderPrevious(page: number) {
-    return this.renderNav('previous', page - 1, page <= 1, chevronLeft, this.previousLabel || this.msg.t('previous'))
+  /** @internal */
+  protected renderFirst(page: number): TemplateResult {
+    return this.renderNav('first', 1, page <= 1, chevronsLeft, this.firstLabel || this.msg.t('first'))
   }
 
-  private renderNext(page: number, count: number) {
-    return this.renderNav('next', page + 1, page >= count, chevronRight, this.nextLabel || this.msg.t('next'))
+  /** @internal */
+  protected renderPrevious(page: number, showLabel = !this.hideNavLabels): TemplateResult {
+    return this.renderNav('previous', page - 1, page <= 1, chevronLeft, this.previousLabel || this.msg.t('previous'), showLabel)
+  }
+
+  /** @internal */
+  protected renderNext(page: number, count: number, showLabel = !this.hideNavLabels): TemplateResult {
+    return this.renderNav('next', page + 1, page >= count, chevronRight, this.nextLabel || this.msg.t('next'), showLabel)
+  }
+
+  /** @internal */
+  protected renderLast(page: number, count: number): TemplateResult {
+    return this.renderNav('last', count, page >= count, chevronsRight, this.lastLabel || this.msg.t('last'))
   }
 
   private renderPages(page: number) {
@@ -621,7 +550,7 @@ export class Pagination extends LitElement {
                 class="c2-pagination-control c2-pagination-item"
                 part="item"
                 type="button"
-                aria-label=${this.pageLabelTemplate ? format(this.pageLabelTemplate, { page: item.page }) : this.msg.t('goToPage', item.page)}
+                aria-label=${this.pageLabelTemplate ? formatTemplate(this.pageLabelTemplate, { page: item.page }) : this.msg.t('goToPage', item.page)}
                 aria-current=${item.page === page ? 'page' : nothing}
                 ?disabled=${this.disabled}
                 @click=${() => this.handleNav(item.page, null)}
@@ -645,7 +574,7 @@ export class Pagination extends LitElement {
       type="button"
       aria-label=${
         this.jumpLabelTemplate
-          ? format(this.jumpLabelTemplate, { page: item.target, from: item.from, to: item.to, count: item.to - item.from + 1 })
+          ? formatTemplate(this.jumpLabelTemplate, { page: item.target, from: item.from, to: item.to, count: item.to - item.from + 1 })
           : this.msg.t('jump', item.target, item.to - item.from + 1)
       }
       ?disabled=${this.disabled}
@@ -658,70 +587,34 @@ export class Pagination extends LitElement {
 
   private renderNumbered(page: number, count: number) {
     return html`<ul class=${classMap({ 'c2-pagination-list': true, 'is-measuring': this.measuring })}>
-      ${this.showFirstLast ? html`<li>${this.renderNav('first', 1, page <= 1, chevronsLeft, this.firstLabel || this.msg.t('first'))}</li>` : nothing}
+      ${this.showFirstLast ? html`<li>${this.renderFirst(page)}</li>` : nothing}
       <li>${this.renderPrevious(page)}</li>
       ${this.renderPages(page)}
       <li>${this.renderNext(page, count)}</li>
-      ${this.showFirstLast ? html`<li>${this.renderNav('last', count, page >= count, chevronsRight, this.lastLabel || this.msg.t('last'))}</li>` : nothing}
+      ${this.showFirstLast ? html`<li>${this.renderLast(page, count)}</li>` : nothing}
     </ul>`
   }
 
   private renderSimple(page: number, count: number) {
     return html`<ul class=${classMap({ 'c2-pagination-list': true, 'is-measuring': this.measuring })}>
-      ${this.showFirstLast ? html`<li>${this.renderNav('first', 1, page <= 1, chevronsLeft, this.firstLabel || this.msg.t('first'))}</li>` : nothing}
+      ${this.showFirstLast ? html`<li>${this.renderFirst(page)}</li>` : nothing}
       <li>${this.renderPrevious(page)}</li>
-      <li class="c2-pagination-status" part="label" aria-live="polite">
-        ${this.pageTemplate ? format(this.pageTemplate, { page, pageCount: count }) : this.msg.t('page', page, count)}
+      <li class="c2-pagination-label" part="label" aria-live="polite">
+        ${this.pageTemplate ? formatTemplate(this.pageTemplate, { page, pageCount: count }) : this.msg.t('page', page, count)}
       </li>
       <li>${this.renderNext(page, count)}</li>
-      ${this.showFirstLast ? html`<li>${this.renderNav('last', count, page >= count, chevronsRight, this.lastLabel || this.msg.t('last'))}</li>` : nothing}
+      ${this.showFirstLast ? html`<li>${this.renderLast(page, count)}</li>` : nothing}
     </ul>`
   }
 
-  private renderPageSize() {
-    if (this.hidePageSize || this.pageSizeOptions.length === 0) return nothing
-    const pageSizeLabel = this.pageSizeLabel ?? this.msg.t('pageSize')
-    const options = this.pageSizeOptions.includes(this.pageSize) ? this.pageSizeOptions : [...this.pageSizeOptions, this.pageSize].sort((a, b) => a - b)
-    return html`<div class="c2-pagination-page-size">
-      ${pageSizeLabel ? html`<span class="c2-pagination-label" part="label">${pageSizeLabel}</span>` : nothing}
-      <c2-select
-        class="c2-pagination-page-size-select"
-        part="page-size"
-        aria-label=${(pageSizeLabel || this.msg.t('pageSize')).replace(/\s*:\s*$/, '')}
-        ?disabled=${this.disabled}
-        .value=${[String(this.pageSize)]}
-        @selection-change=${this.handlePageSizeChange}
-      >
-        ${options.map((option) => html`<c2-list-item value=${String(option)}>${option}</c2-list-item>`)}
-      </c2-select>
-    </div>`
-  }
-
-  private renderCompact(page: number, count: number) {
-    const total = this.totalItems
-    const start = total > 0 ? this.startIndex + 1 : 0
-    return html`
-      ${this.renderPageSize()}
-      ${
-        this.hideRange
-          ? nothing
-          : html`<span class="c2-pagination-label c2-pagination-status" part="label" aria-live="polite"
-              >${this.rangeTemplate ? format(this.rangeTemplate, { start, end: this.endIndex, total }) : this.msg.t('range', start, this.endIndex, total)}</span
-            >`
-      }
-      <div class="c2-pagination-arrows">
-        ${this.showFirstLast ? this.renderNav('first', 1, page <= 1, chevronsLeft, this.firstLabel || this.msg.t('first')) : nothing}
-        ${this.renderPrevious(page)} ${this.renderNext(page, count)}
-        ${this.showFirstLast ? this.renderNav('last', count, page >= count, chevronsRight, this.lastLabel || this.msg.t('last')) : nothing}
-      </div>
-    `
+  /** The controls inside the landmark. @internal */
+  protected renderControls(page: number, count: number): TemplateResult {
+    return this.variant === 'simple' ? this.renderSimple(page, count) : this.renderNumbered(page, count)
   }
 
   override render() {
-    const count = this.pageCount
-    const page = this.currentPage
     return html`<nav class="c2-pagination" part="pagination" aria-label=${this.ariaLabel || this.msg.t('label')}>
-      ${this.variant === 'compact' ? this.renderCompact(page, count) : this.variant === 'simple' ? this.renderSimple(page, count) : this.renderNumbered(page, count)}
+      ${this.renderControls(this.currentPage, this.pageCount)}
     </nav>`
   }
 }

@@ -25,6 +25,9 @@ export interface AvatarGroup {
   removeEventListener: TypedRemoveEventListener<AvatarGroup, AvatarGroupEventMap>
 }
 
+/** The elements the group counts and hides. */
+const AVATAR_TAGS = new Set(['c2-avatar', 'c2-editable-avatar'])
+
 /**
  * Responsive stack of `c2-avatar` elements. It observes its rendered width and each avatar's actual size, then hides
  * the avatars that no longer fit and replaces them with a count. The host fills the available inline space up to
@@ -36,9 +39,10 @@ export interface AvatarGroup {
  * @tag c2-avatar-group
  *
  * @slotcomponent c2-avatar
- * @accepts default c2-avatar
+ * @slotcomponent c2-editable-avatar
+ * @accepts default c2-avatar | c2-editable-avatar
  *
- * @slot - `c2-avatar` elements displayed in source order.
+ * @slot - `c2-avatar` or `c2-editable-avatar` elements displayed in source order.
  *
  * @event {CustomEvent<AvatarGroupOverflowDetail>} overflow-change - Fired when resizing changes the visible or hidden counts.
  *
@@ -76,6 +80,7 @@ export class AvatarGroup extends LitElement {
 
   private resizeObserver?: ResizeObserver
   private measureFrame = 0
+  private readonly awaited = new Set<string>()
 
   /** Current number of slotted avatars. */
   get total(): number {
@@ -114,7 +119,7 @@ export class AvatarGroup extends LitElement {
     if (!this.slotElement) return []
     return this.slotElement
       .assignedElements({ flatten: true })
-      .filter((element): element is HTMLElement => element instanceof HTMLElement && element.localName === 'c2-avatar')
+      .filter((element): element is HTMLElement => element instanceof HTMLElement && AVATAR_TAGS.has(element.localName))
   }
 
   /**
@@ -142,6 +147,12 @@ export class AvatarGroup extends LitElement {
   private measure(): void {
     const items = this.avatarItems
     items.forEach((item) => AvatarGroup.setHidden(item, false))
+    // `c2-editable-avatar` has an import of its own, which can come after this one: until then it has no size to count.
+    for (const { localName } of items) {
+      if (customElements.get(localName) || this.awaited.has(localName)) continue
+      this.awaited.add(localName)
+      void customElements.whenDefined(localName).then(() => this.isConnected && this.scheduleMeasure())
+    }
 
     const total = items.length
     const available = this.getBoundingClientRect().width

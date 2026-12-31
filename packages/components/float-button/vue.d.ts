@@ -11,6 +11,7 @@ import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { EventMapOf } from '@c2n/core/event-helper.js'
 import type { FloatButton } from '@c2n/float-button'
 import type { FloatButtonAction } from '@c2n/float-button/float-button-action.js'
+import type { SpeedDial } from '@c2n/float-button/speed-dial.js'
 
 /**
  * The element's own public properties, plus every attribute Vue understands on a host element. Vue assigns a static
@@ -25,13 +26,14 @@ type EventOf<T extends EventTarget, Name extends string> = Name extends keyof Ev
 
 declare module 'vue' {
   interface GlobalComponents {
-    'c2-float-button': DefineComponent<
-      C2Props<FloatButton> & {
-        onActionSelect?: (event: EventOf<FloatButton, 'action-select'>) => void
-        onToggle?: (event: EventOf<FloatButton, 'toggle'>) => void
+    'c2-float-button': DefineComponent<C2Props<FloatButton>>
+    'c2-float-button-action': DefineComponent<C2Props<FloatButtonAction>>
+    'c2-speed-dial': DefineComponent<
+      C2Props<SpeedDial> & {
+        onActionSelect?: (event: EventOf<SpeedDial, 'action-select'>) => void
+        onToggle?: (event: EventOf<SpeedDial, 'toggle'>) => void
       }
     >
-    'c2-float-button-action': DefineComponent<C2Props<FloatButtonAction>>
   }
 }
 

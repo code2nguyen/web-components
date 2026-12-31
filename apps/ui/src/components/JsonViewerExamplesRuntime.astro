@@ -1,0 +1,36 @@
+---
+/**
+ * Plays the app in the examples of `c2-json-viewer` and `c2-schema-tree`: a search field in the toolbar over a tree
+ * searches it, and `data-json-stock` gets a list too long to write in the page.
+ */
+---
+
+<script>
+  import type { JsonViewer } from '@c2n/components/json-viewer'
+  import type { SearchFieldSearchDetail } from '@c2n/components/search-field'
+
+  const TREES = 'c2-json-viewer, c2-schema-tree'
+
+  // `search` does not bubble, so it is caught on its way down: the field may not be there yet.
+  document.addEventListener(
+    'search',
+    (event) => {
+      const tree = (event.target as Element).closest?.('[role="toolbar"]')?.parentElement?.querySelector<JsonViewer>(TREES)
+      if (tree) tree.search = (event as CustomEvent<SearchFieldSearchDetail>).detail.value
+    },
+    true,
+  )
+
+  /** 240 products and how many are in stock. */
+  const stock = Object.fromEntries(
+    ['LAMP', 'MUG', 'DESK', 'CHAIR', 'SHELF', 'RUG'].flatMap((kind, k) =>
+      Array.from({ length: 40 }, (_, i) => [`${kind}-${String(i + 1).padStart(2, '0')}`, (i * 17 + k * 11 + 12) % 48]),
+    ),
+  )
+  await customElements.whenDefined('c2-json-viewer')
+  for (const viewer of document.querySelectorAll<JsonViewer>('c2-json-viewer[data-json-stock]')) {
+    // Once it has taken over what the server drew: that has no data.
+    await viewer.updateComplete
+    viewer.data = stock
+  }
+</script>

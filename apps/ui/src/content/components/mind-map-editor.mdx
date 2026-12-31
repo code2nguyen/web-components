@@ -1,0 +1,81 @@
+---
+title: 'Mind map editor'
+description: 'A mind map the user edits with the keyboard, as in XMind and Miro: add, rename, move and delete topics, with undo.'
+category: 'Editors & viewers'
+package: '@c2n/mind-map'
+tag: 'c2-mind-map-editor'
+apiTags: ['c2-mind-map-editor']
+keywords: ['mind map editor', 'brainstorm', 'mindmap', 'outline editor', 'xmind']
+intents:
+  - 'Brainstorm ideas branching out from a central topic.'
+  - 'Edit a tree of ideas with the keyboard like XMind.'
+  - 'Let users add, rename, move and delete branches of ideas.'
+  - 'Paste an indented list as a tree of topics.'
+---
+
+import UsageBlock from '../../components/UsageBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import MindMapExamplesRuntime from '../../components/MindMapExamplesRuntime.astro'
+
+import { MindMapEditor } from '@c2n/components/mind-map/mind-map-editor'
+
+`c2-mind-map-editor` is a [`c2-mind-map`](/web-components/components/mind-map) the user edits. It takes the same `data`, layouts, controls and `--c2-mind-map__*` variables. For a map that is only read, use that element: it is smaller.
+
+The keys work as in XMind:
+
+- Tab or Insert adds a subtopic, Enter a sibling, and Shift+Enter a sibling before.
+- F2, a double-click or typing edits the label. Enter saves it and Escape cancels.
+- Delete removes the topic and its subtopics.
+- Space folds a topic or opens it.
+- Alt + the arrows move a topic: up and down among its siblings, toward the centre or away from it. A drag moves it onto another topic, or between two; `no-drag` turns the drag off.
+- Ctrl/⌘+Z undoes, folds included, and Ctrl/⌘+Shift+Z redoes.
+- Copy and paste use an indented list.
+
+Because Tab adds a subtopic, Escape moves focus to the canvas and Tab then leaves the map. The same edits are methods: `addChild()`, `addSibling()`, `edit()`, `removeTopic()`, `setColor()`, `undo()` and `redo()`.
+
+## Import
+
+```typescript tag=CodeBlock
+import '@c2n/components/mind-map/mind-map-editor'
+```
+
+## Usage
+
+```html tag=UsageBlock,package=@c2n/mind-map
+<style>
+  .mm-edit {
+    width: 100%;
+    --c2-mind-map--height: 360px;
+  }
+</style>
+<div data-label="With controls">
+  <c2-mind-map-editor
+    class="mm-edit"
+    label="Q3 launch plan"
+    controls
+    data='{"id":"root","label":"Q3 launch","children":[{"id":"mkt","label":"Marketing","children":[{"id":"ads","label":"Paid ads","children":[{"id":"search","label":"Search"},{"id":"social","label":"Social"}]},{"id":"seo","label":"SEO refresh"},{"id":"event","label":"Launch event"}]},{"id":"eng","label":"Engineering","children":[{"id":"api","label":"Public API","children":[{"id":"rate","label":"Rate limits"},{"id":"sdks","label":"SDKs"}]},{"id":"perf","label":"Performance"}]},{"id":"prod","label":"Product","children":[{"id":"onb","label":"Onboarding flow"},{"id":"price","label":"Pricing page"}]},{"id":"sup","label":"Support","collapsed":true,"children":[{"id":"help","label":"Help center"},{"id":"train","label":"Agent training"}]}]}'
+  ></c2-mind-map-editor>
+</div>
+<div data-label="A new map">
+  <c2-mind-map-editor class="mm-edit" label="New map" layout="right" data='{"id":"root","label":"Team offsite","children":[{"id":"where","label":"Where"},{"id":"when","label":"When"}]}'></c2-mind-map-editor>
+</div>
+```
+
+## Saving the map
+
+```typescript tag=CodeBlock
+const map = document.querySelector('c2-mind-map-editor')!
+
+map.addEventListener('before-change', (event) => {
+  // Keep the "Support" branch locked.
+  if (event.detail.action.node.id === 'sup' && event.detail.action.type === 'delete') event.preventDefault()
+})
+
+map.addEventListener('change', (event) => {
+  save(event.detail.data) // the whole map after the edit
+})
+```
+
+The map edits its own copy, so typing and undo never wait for the app. Setting `data` again replaces the map and clears the undo history.
+
+<MindMapExamplesRuntime />

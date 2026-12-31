@@ -1,0 +1,64 @@
+---
+title: 'Cron Editor'
+description: 'Edits the schedule of a job without typing cron: every N minutes, a time of day, weekdays or a day of the month, saved as a cron expression.'
+category: 'Inputs'
+package: '@c2n/recurrence-editor'
+tag: 'c2-cron-editor'
+apiTags: ['c2-cron-editor']
+keywords: ['cron expression', 'crontab', 'cron builder', 'cron generator', 'job schedule', 'scheduler']
+intents:
+  - 'Configure a cron expression without typing cron syntax by hand.'
+  - 'Set when a background job or a report runs, and show its next runs.'
+  - 'Read a cron expression as a sentence and convert it to an RRULE.'
+---
+
+import UsageBlock from '../../components/UsageBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+
+import { CronEditor } from '@c2n/components/recurrence-editor/cron-editor'
+
+`c2-cron-editor` is a [`c2-recurrence-editor`](../recurrence-editor) whose `value` is a five-field cron expression (`30 9 * * 1-5`). It offers only what cron can say: every N minutes or hours, a time of day, weekdays, a day of the month, and no end. A sentence sums the schedule up and the next runs show under it. For an event that ends or falls on "the third Tuesday", use the recurrence editor.
+
+`frequencies` lists the frequencies offered, every one from `minutely` to `yearly` by default; add `none` for "Does not repeat", an empty value. The next runs count from `start`, today when it is not set. It is a form control: the form receives `value` under `name`. Its look comes from the `--c2-recurrence-editor__*` variables and its text from the `recurrence-editor` messages.
+
+## Import
+
+```typescript tag=CodeBlock
+import '@c2n/components/recurrence-editor/cron-editor'
+```
+
+## Usage
+
+```html tag=UsageBlock,package=@c2n/recurrence-editor,columns=1
+<style>
+  .cron-width {
+    width: min(100%, 520px);
+  }
+</style>
+<div data-label="Every weekday">
+  <c2-cron-editor class="cron-width" start="2026-11-16" value="30 9 * * 1-5" preview-count="3"></c2-cron-editor>
+</div>
+<div data-label="Every 15 minutes">
+  <c2-cron-editor class="cron-width" start="2026-11-16" value="*/15 * * * *" preview-count="3"></c2-cron-editor>
+</div>
+<div data-label="Every quarter">
+  <c2-cron-editor class="cron-width" frequencies="daily weekly monthly" start="2026-11-16" value="0 6 1 */3 *" preview-count="3"></c2-cron-editor>
+</div>
+<div data-label="Disabled">
+  <c2-cron-editor class="cron-width" start="2026-11-16" value="0 2 * * *" preview-count="0" disabled></c2-cron-editor>
+</div>
+```
+
+## Expressions it can show
+
+The editor reads `*/15 * * * *`, `5 */4 * * *`, `30 9 * * 1-5`, `0 9 1 */3 *`, `0 0 25 12 *`, names such as `MON-FRI`, and the `@daily`-style macros. A step must divide its range: every 5 hours is refused, because cron would start again at midnight. For an expression of another shape, such as `0 9 1,15 * *`, the default schedule shows, and `value` keeps the text until the user edits it. Check it first with `parseCron`, which returns `null`:
+
+```ts tag=CodeBlock
+import { describeRecurrence } from '@c2n/components/recurrence-editor'
+import { parseCron } from '@c2n/components/recurrence-editor/cron-editor'
+
+const rule = parseCron('30 9 * * 1-5')
+const text = rule ? describeRecurrence(rule) : 'Custom schedule' // "Every weekday at 9:30 AM"
+```
+
+`toRRule()` gives the schedule as an RRULE, and `formatCron(rule)` writes a rule as cron, or `null` when cron cannot say it.

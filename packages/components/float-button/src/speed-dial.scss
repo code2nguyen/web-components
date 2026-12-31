@@ -1,0 +1,177 @@
+@use '@c2n/sass/animation';
+@use '@c2n/sass/css-variable' as css with (
+  $prefix: c2-float-button,
+  $theme: (
+    button__open--background-color: #0154b8,
+    icon--size: 24px,
+    icon__open--transform: rotate(45deg),
+
+    actions--gap: 12px,
+    actions--offset: 16px,
+    actions--transition-duration: 200ms,
+    actions--stagger: 30ms,
+  )
+);
+
+$duration: css.cssVar(actions--transition-duration);
+$stagger: css.cssVar(actions--stagger);
+
+.dial {
+  position: relative;
+  display: inline-flex;
+}
+
+.trigger {
+  display: contents;
+}
+
+.open .button {
+  background-color: css.cssVar(button__open--background-color);
+}
+
+// The two icons share one cell and fade into each other.
+.icons > * {
+  grid-area: 1 / 1;
+  transition: animation.standard(transform), animation.standard(opacity);
+}
+
+.has-actions.open .icon {
+  transform: css.cssVar(icon__open--transform);
+}
+
+.open-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: rotate(-45deg);
+}
+
+.has-actions.has-open-icon.open {
+  .icon {
+    opacity: 0;
+  }
+  .open-icon {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+::slotted([slot='open-icon']) {
+  width: css.cssVar(icon--size);
+  height: css.cssVar(icon--size);
+  --c2-feather-icon--size: #{css.cssVar(icon--size)};
+  --c2-phosphor-icon--size: #{css.cssVar(icon--size)};
+  --c2-mat-icon--font-size: #{css.cssVar(icon--size)};
+}
+
+// The container is as wide (or tall) as the button, so the actions centre on its axis.
+
+.actions {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: css.cssVar(actions--gap);
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear $duration;
+}
+
+.has-actions.open .actions {
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+.dial:not(.has-actions) .actions {
+  display: none;
+}
+
+.direction-up .actions,
+.direction-down .actions {
+  left: 0;
+  right: 0;
+}
+
+.direction-left .actions,
+.direction-right .actions {
+  top: 0;
+  bottom: 0;
+  // Horizontal dials put the label chip above the button, shown only for the hovered or focused action: the
+  // buttons are closer together than the labels are wide.
+  --_c2-float-button-action-label-inset: auto auto calc(100% + 8px) 50%;
+  --_c2-float-button-action-label-transform: translateX(-50%);
+  --_c2-float-button-action-label-opacity: 0;
+  --_c2-float-button-action-label-pointer-events: none;
+}
+
+.direction-up .actions {
+  bottom: 100%;
+  flex-direction: column-reverse;
+  padding-bottom: css.cssVar(actions--offset);
+}
+
+.direction-down .actions {
+  top: 100%;
+  flex-direction: column;
+  padding-top: css.cssVar(actions--offset);
+}
+
+.direction-left .actions {
+  right: 100%;
+  flex-direction: row-reverse;
+  padding-right: css.cssVar(actions--offset);
+}
+
+.direction-right .actions {
+  left: 100%;
+  flex-direction: row;
+  padding-left: css.cssVar(actions--offset);
+}
+
+// Each action animates itself from these inherited private properties (see float-button-action.scss), so the
+// animation still reaches actions a framework wraps in a `display: contents` element.
+.actions {
+  --_c2-float-button-action-duration: #{$duration};
+  --_c2-float-button-action-opacity: 0;
+  --_c2-float-button-action-transform: scale(0.6);
+}
+
+.direction-up .actions {
+  --_c2-float-button-action-transform: translateY(12px) scale(0.6);
+}
+.direction-down .actions {
+  --_c2-float-button-action-transform: translateY(-12px) scale(0.6);
+}
+.direction-left .actions {
+  --_c2-float-button-action-transform: translateX(12px) scale(0.6);
+}
+.direction-right .actions {
+  --_c2-float-button-action-transform: translateX(-12px) scale(0.6);
+}
+
+.has-actions.open .actions {
+  --_c2-float-button-action-opacity: 1;
+  --_c2-float-button-action-transform: none;
+}
+
+// Stagger the opening, nearest action first: each action multiplies this by its place in the dial.
+.has-actions.open .actions {
+  --_c2-float-button-action-stagger: #{$stagger};
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icons > * {
+    transition-duration: 0s !important;
+  }
+  .actions,
+  .direction-up .actions,
+  .direction-down .actions,
+  .direction-left .actions,
+  .direction-right .actions,
+  .has-actions.open .actions {
+    --_c2-float-button-action-duration: 0s;
+    --_c2-float-button-action-stagger: 0s;
+    --_c2-float-button-action-transform: none;
+  }
+}

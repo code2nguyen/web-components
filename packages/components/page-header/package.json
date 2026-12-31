@@ -9,6 +9,10 @@
       "types": "./types/src/page-header.d.ts",
       "default": "./dist/page-header.js"
     },
+    "./condensing-page-header.js": {
+      "types": "./types/src/condensing-page-header.d.ts",
+      "default": "./dist/condensing-page-header.js"
+    },
     "./react": {
       "types": "./react.d.ts",
       "default": "./react.js"
@@ -60,5 +64,10 @@
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:"
   },
-  "customElements": "custom-elements.json"
+  "customElements": "custom-elements.json",
+  "c2n": {
+    "separateEntries": [
+      "./condensing-page-header.js"
+    ]
+  }
 }

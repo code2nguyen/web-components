@@ -1,11 +1,11 @@
-import type { ChatMessageListItem, ChatMessageListItemHeightEstimator } from './message-pages.js'
+import type { ChatHistoryItem, ChatHistoryItemHeightEstimator } from './message-pages.js'
 
 // Stay below the smallest browser scroll-height limit, as in core's uniform VirtualScrollController.
 const MAX_HEIGHT = 8_200_000
 const ESTIMATE = 64
 const BUFFER = 480
 
-function estimate(estimator: ChatMessageListItemHeightEstimator, item: ChatMessageListItem, index: number) {
+function estimate(estimator: ChatHistoryItemHeightEstimator, item: ChatHistoryItem, index: number) {
   const height = estimator({ item, index })
   return Number.isFinite(height) && height > 0 ? Math.max(1, height) : ESTIMATE
 }
@@ -27,7 +27,7 @@ export class MessageWindow {
 
   // Reuse the unchanged prefix of an immutable list on append or streaming edits.
   // Return whether any existing measurements need to be rebased on a new estimate.
-  setEstimates(items?: readonly ChatMessageListItem[], estimator?: ChatMessageListItemHeightEstimator, previous?: readonly ChatMessageListItem[]) {
+  setEstimates(items?: readonly ChatHistoryItem[], estimator?: ChatHistoryItemHeightEstimator, previous?: readonly ChatHistoryItem[]) {
     const old = this.prefix
     if (!items || !estimator) {
       this.prefix = undefined
@@ -55,7 +55,7 @@ export class MessageWindow {
 
   // Remote histories can be much larger than the local cache. Apply estimates only as pages
   // arrive, without enumerating missing pages or overwriting measurements on a return visit.
-  estimatePage(start: number, items: readonly ChatMessageListItem[], estimator: ChatMessageListItemHeightEstimator) {
+  estimatePage(start: number, items: readonly ChatHistoryItem[], estimator: ChatHistoryItemHeightEstimator) {
     for (const [offset, item] of items.entries()) {
       const index = start + offset
       if (this.heights.has(index) && !this.predicted.has(index)) continue

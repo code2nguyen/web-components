@@ -1,0 +1,145 @@
+---
+title: 'Condensing Page Header'
+description: 'A page header that stays in view as the page scrolls: a bar keeps the back link, the title and the main action, with an optional large title that collapses into it.'
+category: 'Layout'
+package: '@c2n/page-header'
+tag: 'c2-condensing-page-header'
+apiTags: ['c2-condensing-page-header']
+keywords: ['sticky header', 'collapsing header', 'shrinking header', 'large title', 'navigation bar', 'mobile top bar', 'app bar']
+intents:
+  - 'Keep the page title and its main action in view while a long page scrolls.'
+  - 'Build a mobile navigation bar with a large title that collapses on scroll.'
+  - 'Know when the page title has scrolled out of view.'
+---
+
+import UsageBlock from '../../components/UsageBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+
+import { CondensingPageHeader } from '@c2n/components/page-header/condensing-page-header'
+import { Breadcrumb } from '@c2n/components/breadcrumb'
+import { LinkButton } from '@c2n/components/link-button'
+import { Button } from '@c2n/components/button'
+import { Badge } from '@c2n/components/badge'
+
+<ExampleModules />
+
+`c2-condensing-page-header` is a [`c2-page-header`](../page-header) that stays in view. Once the title has scrolled away, a condensed bar keeps the parent link, the title, its badges and the action marked `primary`. The slots, the actions that fold and the `--c2-page-header__*` variables are the same. When the page is short, use the page header.
+
+Inside a `c2-app-shell` the bar sits right under the shell's header with no extra CSS. Elsewhere, set `--c2-page-header--sticky-top` to the height of what is above it. It follows the nearest scrolling ancestor, so it works in a scrolling pane as well as on the page.
+
+For a **mobile navigation bar**, add `large-title`: the title is drawn large at every width (`--c2-page-header__title__large--font-size`) and collapses into the bar as it scrolls under it. The bar's title is centred between the back link and the primary action. Where CSS scroll-driven animations are supported the large title fades out and the bar fades in with the scroll position; elsewhere the bar fades in once the title has gone, and with reduced motion there is no scroll-linked fade.
+
+## Import
+
+```typescript tag=CodeBlock
+import '@c2n/components/page-header/condensing-page-header'
+```
+
+## Usage
+
+Scroll each frame to see the bar. Give the header a background, or the page shows through it while the title scrolls away.
+
+```html tag=UsageBlock,package=@c2n/page-header
+<style>
+  .nav-pane {
+    box-sizing: border-box;
+    width: 100%;
+    height: 320px;
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 10px;
+    overflow: auto;
+    background: var(--c2-theme--color-surface, #ffffff);
+  }
+  .nav-pane.narrow {
+    max-width: 380px;
+  }
+  /* The site styles headings globally; hand the title back to the page header's own typography. */
+  .demo-page-header h1 {
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+  .demo-page-header {
+    --c2-page-header--padding-top: 12px;
+    --c2-page-header--background-color: var(--c2-theme--color-surface, #ffffff);
+  }
+  .nav-rows {
+    margin: 0;
+    padding: 4px 24px 16px 40px;
+    color: var(--c2-theme--color-on-surface-variant, #71717a);
+    font-size: 14px;
+    line-height: 2;
+  }
+  .secondary {
+    --c2-button__container--background-color: var(--c2-theme--color-surface, #ffffff);
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
+    --c2-button__container__hover--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff));
+    --c2-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b);
+  }
+</style>
+<div data-label="Record page (scroll it)">
+  <div class="nav-pane">
+    <c2-condensing-page-header client:only="lit" class="demo-page-header">
+      <c2-breadcrumb slot="breadcrumb">
+        <c2-link-button href="#usage">Payouts</c2-link-button>
+        <c2-link-button href="#usage">Batches</c2-link-button>
+        <c2-link-button>B-0412</c2-link-button>
+      </c2-breadcrumb>
+      <h1>October supplier run</h1>
+      <c2-badge slot="title-suffix" tone="warning">Awaiting approval</c2-badge>
+      <p slot="description">12 payouts to EU suppliers, due before the 15:30 CET SEPA cut-off.</p>
+      <c2-button slot="actions" class="secondary">Export</c2-button>
+      <c2-button slot="actions" primary>Approve batch</c2-button>
+    </c2-condensing-page-header>
+    <ul class="nav-rows">
+      <li>Northwind GmbH · €412,000.00</li>
+      <li>Aalto Paper Oy · €186,300.00</li>
+      <li>Bright Freight B.V. · €154,900.00</li>
+      <li>Costa Azul S.L. · €131,250.00</li>
+      <li>Delta Print SARL · €98,400.00</li>
+      <li>Eden Packaging Ltd · €87,600.00</li>
+      <li>Fjord Logistics AS · €74,150.00</li>
+      <li>Garda Tessuti S.r.l. · €61,800.00</li>
+      <li>Helio Energy AG · €45,900.00</li>
+      <li>Iris Labels Lda · €32,000.00</li>
+    </ul>
+  </div>
+</div>
+<div data-label="Navigation bar with a large title (scroll it)">
+  <div class="nav-pane narrow">
+    <c2-condensing-page-header client:only="lit" class="demo-page-header" large-title>
+      <c2-breadcrumb slot="breadcrumb">
+        <c2-link-button href="#usage">Payouts</c2-link-button>
+        <c2-link-button>Batches</c2-link-button>
+      </c2-breadcrumb>
+      <h1>Batches</h1>
+      <c2-button slot="actions" primary>New batch</c2-button>
+    </c2-condensing-page-header>
+    <ul class="nav-rows">
+      <li>B-0412 · October supplier run</li>
+      <li>B-0411 · Contractors</li>
+      <li>B-0410 · Refunds</li>
+      <li>B-0409 · Payroll top-up</li>
+      <li>B-0408 · September supplier run</li>
+      <li>B-0407 · Contractors</li>
+      <li>B-0406 · Refunds</li>
+      <li>B-0405 · Payroll top-up</li>
+      <li>B-0404 · August supplier run</li>
+    </ul>
+  </div>
+</div>
+```
+
+## When it condenses
+
+`condensed-change` fires when the title leaves the view or comes back, with `detail.condensed`. The `condensed` property holds the current state, and `:state(condensed)` styles it.
+
+```js tag=CodeBlock
+const header = document.querySelector('c2-condensing-page-header')
+header.addEventListener('condensed-change', (event) => {
+  console.log(event.detail.condensed)
+})
+```

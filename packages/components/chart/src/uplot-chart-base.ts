@@ -1,3 +1,4 @@
+import { getFieldValue } from '@c2n/core/data-helper.js'
 import { property } from '@c2n/core/lit-helper.js'
 import type uPlot from 'uplot'
 import type { AlignedData, Axis, Options, Series } from 'uplot'
@@ -5,10 +6,18 @@ import { ChartBase } from './chart-base.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
 import { CLICK_SLIP, createUplotAdapter, type UplotHitMode } from './engines/uplot-adapter.js'
 import type { ChartFrame, ChartSeriesConfig } from './chart-types.js'
-import { dateTimeFormat } from './chart-format.js'
+import { isGap } from './chart-fields.js'
+import { dateTimeFormat, numberFormat } from './chart-format.js'
+import type { OverlaySeries } from './engines/uplot-paths.js'
 
 const DAY = 86_400_000
 const YEAR = 365 * DAY
+
+/**
+ * True for a number that reads as a year. Quantities that are all in these four centuries are rare; in a wider range they are
+ * not, and would lose their separator.
+ */
+const isYear = (value: number): boolean => Number.isInteger(value) && value >= 1700 && value <= 2100
 
 /** uPlot scale key for the secondary y axis, which `c2-chart-series[axis=right]` draws against. */
 const RIGHT_SCALE = 'y2'
@@ -43,8 +52,11 @@ function textAxisSize(values: string[] | null, fontSize: number): number {
   return Math.ceil(lines * fontSize * AXIS_LINE_HEIGHT) + 16
 }
 
-/** The per-series drawing options a concrete uPlot chart contributes. */
-export type UplotSeriesStyle = Omit<Series, 'label' | 'show'>
+/**
+ * The per-series drawing options a concrete uPlot chart contributes. `overlay` marks a line or an area over the bars of a
+ * bar chart: both engines keep the key on their series, where what combines the bars reads it.
+ */
+export type UplotSeriesStyle = Omit<Series, 'label' | 'show'> & OverlaySeries
 
 /**
  * The uPlot half of the hierarchy: the cartesian presentation shared by the line, area, bar and sparkline
@@ -79,6 +91,12 @@ export abstract class UplotChartBase extends ChartBase {
 
   /** Upper bound of the y scale. Auto-ranged when unset. */
   @property({ type: Number, attribute: 'y-max' }) yMax?: number
+
+  /** Lower bound of the right axis, for the series of `axis="right"`. `y-min` when unset. */
+  @property({ type: Number, attribute: 'y2-min' }) y2Min?: number
+
+  /** Upper bound of the right axis, for the series of `axis="right"`: `100` for a percentage. `y-max` when unset. */
+  @property({ type: Number, attribute: 'y2-max' }) y2Max?: number
 
   /**
    * Lets the user zoom the x scale with a drag along it. A double click shows everything again, and so do new rows. With
@@ -150,7 +168,15 @@ export abstract class UplotChartBase extends ChartBase {
               width: theme.gridWidth,
             },
       values: isX
-        ? (_self: unknown, splits: number[]) => splits.map((value) => this.formatAxisX(value))
+        ? (_self: unknown, splits: number[]) => {
+            // Between two years there is a tick and no year: 2023, 2024 and not 2023.5. A zoom may show nothing else.
+            const whole = this.countsYears && splits.some(Number.isInteger)
+            return splits.map((value) => {
+              const text = this.formatAxisX(value)
+              // The name of a row there stays.
+              return whole && !Number.isInteger(value) && text === this.formatNumberX(value, 2) ? '' : text
+            })
+          }
         : (_self: unknown, splits: number[]) => splits.map((value) => this.formatValue(value)),
     })
 
@@ -176,7 +202,7 @@ export abstract class UplotChartBase extends ChartBase {
           time: false,
         },
         y: { range: this.yRange() },
-        ...(hasRight ? { [RIGHT_SCALE]: { range: this.yRange() } } : {}),
+        ...(hasRight ? { [RIGHT_SCALE]: { range: this.yRange(this.y2Bounds) } } : {}),
       },
       axes: [axis(showX, true), axis(showY, false), ...(hasRight ? [axis(showY, false, RIGHT_SCALE)] : [])],
       series: [
@@ -208,14 +234,25 @@ export abstract class UplotChartBase extends ChartBase {
     return style.stroke ? { width: (style.width ?? context.theme.lineWidth) + 1 } : {}
   }
 
+  /** Opacity of the fill under an area, `--c2-chart__area--opacity`. */
+  protected get areaOpacity(): number {
+    const raw = parseFloat(getComputedStyle(this).getPropertyValue('--c2-chart__area--opacity'))
+    return Number.isFinite(raw) ? raw : 0.15
+  }
+
   /** The bounds that are set. One removed from markup reads as `null`: auto, like `undefined`. */
   protected get yBounds(): { low?: number; high?: number } {
     return { low: this.yMin ?? undefined, high: this.yMax ?? undefined }
   }
 
-  /** A fixed y range when either bound is set, otherwise uPlot's own auto-ranging. */
-  private yRange(): Options['scales'] extends undefined ? never : [number | null, number | null] | undefined {
+  /** The bounds of the right axis: its own, then those of both. */
+  protected get y2Bounds(): { low?: number; high?: number } {
     const { low, high } = this.yBounds
+    return { low: this.y2Min ?? low, high: this.y2Max ?? high }
+  }
+
+  /** A fixed y range when either bound is set, otherwise uPlot's own auto-ranging. */
+  private yRange({ low, high } = this.yBounds): Options['scales'] extends undefined ? never : [number | null, number | null] | undefined {
     if (low === undefined && high === undefined) return undefined
     return [low ?? null, high ?? null]
   }
@@ -227,14 +264,65 @@ export abstract class UplotChartBase extends ChartBase {
    */
   protected formatAxisX(value: number): string {
     // Rows with a `label-field` name their own ticks, as the ECharts charts' category axes do: a year, a quarter or
-    // a region is a name, not a quantity to print as "2,021". uPlot picks its own splits, and on a handful of rows
+    // a region is a name, not a quantity to print with a separator. uPlot picks its own splits, and on a handful of rows
     // (a bar chart's bands) those land on halves; a tick between two rows has no name, so it stays blank.
     const labels = this.labelsByX()
     if (labels) return labels.get(value) ?? ''
-    if (this.xType !== 'time') return this.formatValue(value)
+    if (this.xType !== 'time') return this.formatNumberX(value, 2)
+    return this.axisDates.format(new Date(value))
+  }
+
+  protected override formatX(value: number): string {
+    return this.xType === 'time' ? super.formatX(value) : this.formatNumberX(value, 2)
+  }
+
+  /** A number along the x axis, with at most `digits` decimals. Years have no separator: 2021, and not 2,021. */
+  protected formatNumberX(value: number, digits: number): string {
+    const written = (options: Intl.NumberFormatOptions) => numberFormat(this.intlLocale, { maximumFractionDigits: digits, ...options }).format(value)
+    // A chart that extends this one may write its values in its own way.
+    const text = digits > 2 ? written({}) : this.formatValue(value)
+    return this.countsYears && text === written({}) ? written({ useGrouping: false }) : text
+  }
+
+  /** The answer for a frame, and the revision it holds for. */
+  readonly #years = new WeakMap<ChartFrame, { all: boolean; revision: number }>()
+
+  /**
+   * True when the numbers along the x axis are years: every one is whole and reads as one. The rows that are given tell, and
+   * not the points that come later: a counter in a live chart passes through such numbers too.
+   */
+  protected get countsYears(): boolean {
+    const { frame } = this
+    if (!frame) return false
+    const known = this.#years.get(frame)
+    let all = known?.all ?? false
+    if (known?.revision !== frame.revision) {
+      const rows = Array.isArray(this.data) ? (this.data as unknown[]) : []
+      // A row without an x has a place between two others, or past them.
+      const missing = (row: number) => {
+        const item = rows[row]
+        if (frame.unplaced?.[row] !== undefined) return true
+        return this.xField !== '' && typeof item === 'object' && !Array.isArray(item) && !ArrayBuffer.isView(item) && isGap(getFieldValue(item, this.xField))
+      }
+      const held = Array.from({ length: frame.length }, (_, row) => row).filter((row) => !missing(row))
+      all = held.length > 0 && held.every((row) => isYear(Number(frame.x[row])))
+      this.#years.set(frame, { all, revision: frame.revision })
+    }
+    return all
+  }
+
+  override appendPoint(x: number, values: readonly (number | null)[]): void {
+    // Before the point is one of the rows. The first of a chart without any is what is given.
+    const all = (!this.frame?.length || this.countsYears) && isYear(x)
+    super.appendPoint(x, values)
+    if (this.frame) this.#years.set(this.frame, { all, revision: this.frame.revision })
+  }
+
+  /** How the axis writes a date, for the span of the rows: the same object until that or the language changes. */
+  protected get axisDates(): Intl.DateTimeFormat {
     const span = this.xSpan()
     const options: Intl.DateTimeFormatOptions =
       span > 0 && span < DAY ? { hour: 'numeric', minute: '2-digit' } : span < YEAR ? { month: 'short', day: 'numeric' } : { month: 'short', year: 'numeric' }
-    return dateTimeFormat(this.intlLocale, options).format(new Date(value))
+    return dateTimeFormat(this.intlLocale, options)
   }
 }

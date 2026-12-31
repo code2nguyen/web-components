@@ -336,14 +336,17 @@
 .event {
   position: absolute;
   z-index: 1;
-  top: calc(var(--from) * #{css.cssVar(hour--height)} + 1px);
+  // The last event of the day moves up rather than out of it when it is shorter than a line.
+  top: min(calc(var(--from) * #{css.cssVar(hour--height)} + 1px), calc(100% - 1.3em - 3px));
   // Overlapping events cascade instead of splitting the column into slivers: each one steps in by a share of the
   // column and runs to its right edge, drawn over the one before it (which starts no later, so its title shows
   // above). Two overlapping events get the full column and three quarters of it rather than a half each.
-  left: calc(var(--column) / (var(--columns) * 2) * 100% + 2px);
+  left: calc(var(--left) * 100% + 2px);
   display: block;
-  width: calc(100% - var(--column) / (var(--columns) * 2) * 100% - 4px);
+  width: calc(var(--width) * 100% - 4px);
   height: calc(var(--span) * #{css.cssVar(hour--height)} - 2px);
+  // A line of text at least: `lineMinutes` keeps the events after a short one off it.
+  min-height: calc(1.3em + 2px);
   overflow: hidden;
   box-sizing: border-box;
   margin: 0;

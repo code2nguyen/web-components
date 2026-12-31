@@ -9,6 +9,10 @@
       "types": "./types/src/markdown.d.ts",
       "default": "./dist/markdown.js"
     },
+    "./streaming-markdown.js": {
+      "types": "./types/src/streaming-markdown.d.ts",
+      "default": "./dist/streaming-markdown.js"
+    },
     "./react": {
       "types": "./react.d.ts",
       "default": "./react.js"
@@ -62,6 +66,11 @@
     "vite-plugin-cem": "catalog:"
   },
   "customElements": "custom-elements.json",
+  "c2n": {
+    "separateEntries": [
+      "./streaming-markdown.js"
+    ]
+  },
   "peerDependencies": {
     "marked": "^18.1.0"
   },

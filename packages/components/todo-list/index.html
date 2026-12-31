@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@c2n/todo-list</title>
     <script type="module" src="/src/todo-list.ts"></script>
+    <script type="module" src="/src/custom-todo-list.ts"></script>
     <style>
       body {
         margin: 0;
@@ -27,9 +28,8 @@
   </head>
   <body>
     <div class="grid">
-      <c2-todo-list
+      <c2-custom-todo-list
         heading="This week"
-        customizable
         storage-key="harness-this-week"
         persist-tasks
         tasks='[
@@ -41,11 +41,10 @@
           {"label": "Birthday present for Anna", "icon": "gift", "ink": "violet", "due": "Sat"},
           {"label": "Pay the electricity bill", "archived": true}
         ]'
-      ></c2-todo-list>
+      ></c2-custom-todo-list>
 
-      <c2-todo-list
+      <c2-custom-todo-list
         heading="Groceries"
-        customizable
         tasks='[
           {"label": "Tomatoes", "icon": "vegetables", "note": "6, on the vine", "done": true},
           {"label": "Green lentils", "icon": "legumes", "note": "500 g"},
@@ -54,7 +53,7 @@
           {"label": "Salmon fillets", "icon": "fish"},
           {"label": "Sourdough loaf", "icon": "bread"}
         ]'
-      ></c2-todo-list>
+      ></c2-custom-todo-list>
 
       <c2-todo-list
         class="brand"
@@ -68,17 +67,16 @@
         ]'
       ></c2-todo-list>
 
-      <c2-todo-list
+      <c2-custom-todo-list
         heading="Weekend"
-        customizable
         readonly
         icon="none"
         tasks='[{"label": "Long run", "done": true}, {"label": "Farmers market"}]'
-      ></c2-todo-list>
+      ></c2-custom-todo-list>
 
-      <c2-todo-list heading="Someday" customizable>
+      <c2-custom-todo-list heading="Someday">
         <span slot="empty">Nothing planned. Add something fun.</span>
-      </c2-todo-list>
+      </c2-custom-todo-list>
     </div>
   </body>
 </html>

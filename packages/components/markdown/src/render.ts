@@ -2,9 +2,8 @@ import { html, nothing, type TemplateResult } from 'lit'
 import { html as staticHtml, literal, type StaticValue } from 'lit/static-html.js'
 import type { Token, Tokens } from 'marked'
 import { decodeEntities } from './entities'
-import { PENDING_INFO, PENDING_MATH } from './heal'
 import type { MathToken } from './math-extension'
-import { PENDING_URL, isExternal, originOf, safeUrl, type UrlTransform } from './safe-url'
+import { isExternal, originOf, safeUrl, type UrlTransform } from './safe-url'
 
 /** When images load: `load` lazily as they near the viewport, `click` only after the reader asks. */
 export type ImagePolicy = 'load' | 'click'
@@ -38,6 +37,8 @@ export interface RenderContext {
   /** Called while rendering when a lazy element would be used. */
   need(module: LazyModule): void
   renderers?: Partial<Record<string, Renderer>>
+  /** Draws a block another way than the built-in one below, or gives `undefined`. */
+  drawBlock(token: Token, ending: unknown, className: string): unknown
   /** Interface text in the element's language. */
   text: { table: string }
 }
@@ -45,8 +46,6 @@ export interface RenderContext {
 let taskCount = 0
 
 const HEADINGS: StaticValue[] = [literal`h1`, literal`h2`, literal`h3`, literal`h4`, literal`h5`, literal`h6`]
-
-const caretTemplate = html`<span class="caret" part="caret" aria-hidden="true"></span>`
 
 const checkIcon = html`<svg viewBox="0 0 16 16" aria-hidden="true">
   <path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -75,12 +74,6 @@ export function headingIds(blocks: Token[]): Map<Token, string> {
   }
   visit(blocks)
   return ids
-}
-
-function languageOf(info: string | undefined): { lang: string; pending: boolean } {
-  const words = (info ?? '').trim().split(/\s+/)
-  const pending = words.includes(PENDING_INFO)
-  return { lang: words[0] === PENDING_INFO ? '' : (words[0] ?? ''), pending }
 }
 
 export function renderInline(tokens: Token[] | undefined, ctx: RenderContext): unknown {
@@ -123,7 +116,6 @@ function inlineToken(token: Token, ctx: RenderContext): unknown {
 
 function renderLink(token: Tokens.Link, ctx: RenderContext): unknown {
   const label = renderInline(token.tokens, ctx)
-  if (token.href.startsWith(PENDING_URL)) return html`<span class="link link--pending">${label}</span>`
   const href = safeUrl(decodeEntities(token.href), 'link', ctx.urlTransform)
   if (!href) return html`<span class="link link--blocked">${label}</span>`
   const external = isExternal(href)
@@ -168,52 +160,53 @@ function renderMath(token: MathToken, ctx: RenderContext): unknown {
 function helpers(ctx: RenderContext): RenderHelpers {
   return {
     inline: (tokens) => renderInline(tokens, ctx),
-    blocks: (tokens) => (tokens ?? []).map((token, index, all) => renderBlock(token, ctx, false, index === all.length - 1)),
+    blocks: (tokens) => (tokens ?? []).map((token, index, all) => renderBlock(token, ctx, nothing, index === all.length - 1)),
     text: decodeEntities,
   }
 }
 
-/** Renders the children of a container block; the caret, if any, goes to its last child. */
-function renderChildren(tokens: Token[] | undefined, ctx: RenderContext, caret: boolean): unknown {
+/** Renders the children of a container block; its ending goes to its last child. */
+function renderChildren(tokens: Token[] | undefined, ctx: RenderContext, ending: unknown): unknown {
   const list = (tokens ?? []).filter((token) => token.type !== 'space')
-  return list.map((token, index) => renderBlock(token, ctx, caret && index === list.length - 1, false))
+  return list.map((token, index) => renderBlock(token, ctx, index === list.length - 1 ? ending : nothing, false))
 }
 
 /**
- * Renders one block token. `caret` puts the streaming caret at the end of this block's last line; `top` marks a
- * top-level block, whose element carries the `block` class the enter animation and spacing apply to.
+ * Renders one block token. `ending` is drawn at the end of this block's last line; `top` marks a top-level block,
+ * whose element carries the `block` class the spacing applies to.
  */
-export function renderBlock(token: Token, ctx: RenderContext, caret = false, top = true): unknown {
+export function renderBlock(token: Token, ctx: RenderContext, ending: unknown = nothing, top = true): unknown {
   const custom = ctx.renderers?.[token.type]
   if (custom) return custom(token, helpers(ctx))
   const block = top ? 'block' : ''
-  const tail = caret ? caretTemplate : nothing
+  const own = ctx.drawBlock(token, ending, block)
+  if (own !== undefined) return own
   switch (token.type) {
     case 'heading': {
       const heading = token as Tokens.Heading
       const tag = HEADINGS[Math.min(6, Math.max(1, heading.depth + ctx.headingOffset)) - 1]
       const id = ctx.headingIds?.get(token)
       return staticHtml`<${tag} class="heading ${block}" part="heading" id=${id ?? nothing}
-        >${renderInline(heading.tokens, ctx)}${tail}${id ? html`<a class="anchor" href="#${id}" aria-hidden="true" tabindex="-1">#</a>` : nothing}</${tag}
+        >${renderInline(heading.tokens, ctx)}${ending}${id ? html`<a class="anchor" href="#${id}" aria-hidden="true" tabindex="-1">#</a>` : nothing}</${tag}
       >`
     }
     case 'paragraph':
-      return html`<p class="paragraph ${block}" part="paragraph">${renderInline((token as Tokens.Paragraph).tokens, ctx)}${tail}</p>`
+      return html`<p class="paragraph ${block}" part="paragraph">${renderInline((token as Tokens.Paragraph).tokens, ctx)}${ending}</p>`
     case 'text': {
       // A tight list item's content: inline, without a paragraph.
       const text = token as Tokens.Text
-      return html`${text.tokens ? renderInline(text.tokens, ctx) : decodeEntities(text.text)}${tail}`
+      return html`${text.tokens ? renderInline(text.tokens, ctx) : decodeEntities(text.text)}${ending}`
     }
     case 'blockquote':
-      return html`<blockquote class="blockquote ${block}" part="blockquote">${renderChildren((token as Tokens.Blockquote).tokens, ctx, caret)}</blockquote>`
+      return html`<blockquote class="blockquote ${block}" part="blockquote">${renderChildren((token as Tokens.Blockquote).tokens, ctx, ending)}</blockquote>`
     case 'list':
-      return renderList(token as Tokens.List, ctx, caret, block)
+      return renderList(token as Tokens.List, ctx, ending, block)
     case 'code':
-      return renderCode(token as Tokens.Code, ctx, caret, block)
+      return renderCode(token as Tokens.Code, ctx, ending, block)
     case 'mathBlock':
-      return html`${renderMath(token as unknown as MathToken, ctx)}${tail}`
+      return html`${renderMath(token as unknown as MathToken, ctx)}${ending}`
     case 'table':
-      return renderTable(token as Tokens.Table, ctx, caret, block)
+      return renderTable(token as Tokens.Table, ctx, ending, block)
     case 'hr':
       return html`<hr class="rule ${block}" />`
     case 'html':
@@ -221,19 +214,19 @@ export function renderBlock(token: Token, ctx: RenderContext, caret = false, top
       return renderCode(
         { type: 'code', raw: token.raw, lang: 'html', text: (token as Tokens.HTML).text.replace(/\n+$/, '') },
         ctx,
-        caret,
+        ending,
         `${block} raw-html-block`,
       )
     default:
-      return html`<p class="paragraph ${block}">${token.raw}${tail}</p>`
+      return html`<p class="paragraph ${block}">${token.raw}${ending}</p>`
   }
 }
 
-function renderList(list: Tokens.List, ctx: RenderContext, caret: boolean, block: string): TemplateResult {
+function renderList(list: Tokens.List, ctx: RenderContext, ending: unknown, block: string): TemplateResult {
   const items = list.items.map((item, index) => {
     const last = index === list.items.length - 1
     const content = item.tokens.filter((token) => token.type !== 'checkbox')
-    if (!item.task) return html`<li>${renderChildren(content, ctx, caret && last)}</li>`
+    if (!item.task) return html`<li>${renderChildren(content, ctx, last ? ending : nothing)}</li>`
     // The read-only checkbox is named by its item's text.
     const id = `c2-markdown-task-${++taskCount}`
     return html`<li class="task">
@@ -244,7 +237,7 @@ function renderList(list: Tokens.List, ctx: RenderContext, caret: boolean, block
         aria-disabled="true"
         aria-labelledby=${id}
         >${item.checked ? checkIcon : nothing}</span
-      ><span class="task-text" id=${id}>${renderChildren(content, ctx, caret && last)}</span>
+      ><span class="task-text" id=${id}>${renderChildren(content, ctx, last ? ending : nothing)}</span>
     </li>`
   })
   return list.ordered
@@ -256,13 +249,15 @@ function renderList(list: Tokens.List, ctx: RenderContext, caret: boolean, block
       </ul>`
 }
 
-function renderCode(code: Tokens.Code, ctx: RenderContext, caret: boolean, block: string): TemplateResult {
-  const { lang, pending } = languageOf(code.lang)
+/** A code block without highlighting. */
+export function renderPlainCode(text: string, ending: unknown, className: string): TemplateResult {
+  return html`<pre class="code-block code-block--plain ${className}" part="code-block"><code>${text}</code>${ending}</pre>`
+}
+
+function renderCode(code: Tokens.Code, ctx: RenderContext, ending: unknown, block: string): TemplateResult {
+  const lang = (code.lang ?? '').trim().split(/\s+/)[0]
   const text = code.text
-  const plain = html`<pre class="code-block code-block--plain ${pending ? 'code-block--pending' : ''} ${block}" part="code-block"><code>${text}</code>${
-    caret ? caretTemplate : nothing
-  }</pre>`
-  if (pending || lang === PENDING_MATH) return plain
+  const plain = renderPlainCode(text, ending, block)
   if (lang === 'mermaid') {
     if (!ctx.ready.mermaid) {
       ctx.need('mermaid')
@@ -281,7 +276,7 @@ function renderCode(code: Tokens.Code, ctx: RenderContext, caret: boolean, block
   return html`<c2-code-viewer class="code-block ${block}" part="code-block" language=${lang || 'text'} copyable .code=${text}></c2-code-viewer>`
 }
 
-function renderTable(table: Tokens.Table, ctx: RenderContext, caret: boolean, block: string): TemplateResult {
+function renderTable(table: Tokens.Table, ctx: RenderContext, ending: unknown, block: string): TemplateResult {
   // Alignment through classes rather than inline styles, which a strict style-src CSP would block.
   const align = (value: string | null) => (value ? `align-${value}` : nothing)
   const lastRow = table.rows.length - 1
@@ -301,7 +296,7 @@ function renderTable(table: Tokens.Table, ctx: RenderContext, caret: boolean, bl
                     ${row.map(
                       (cell, cellIndex) =>
                         html`<td class=${align(cell.align)}>
-                          ${renderInline(cell.tokens, ctx)}${caret && rowIndex === lastRow && cellIndex === row.length - 1 ? caretTemplate : nothing}
+                          ${renderInline(cell.tokens, ctx)}${rowIndex === lastRow && cellIndex === row.length - 1 ? ending : nothing}
                         </td>`,
                     )}
                   </tr>`,

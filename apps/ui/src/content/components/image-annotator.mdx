@@ -26,25 +26,16 @@ import '@c2n/components/image-annotator'
 
 ```html tag=UsageBlock,package=@c2n/image-annotator
 <style>
-  .annotator-demo {
-    width: 100%;
-    max-width: 640px;
-  }
+  .annotator-demo { width: 100%; }
+  .annotator-demo::part(image) { width: 800px; }
 </style>
-<div data-label="Annotating">
+<div data-label="Annotate">
   <c2-image-annotator
     class="annotator-demo"
-    src="/web-components/images/image-invoice-screen.svg"
+    src="/web-components/images/image-billing-screen.svg"
+    alt="Invoice 2026-0417 in the billing app"
     tool="rect"
-    shapes='[{"id":"a","type":"rect","x":186,"y":138,"w":176,"h":76,"color":"#e11d48","stroke":4},{"id":"b","type":"arrow","x":486,"y":198,"w":-110,"h":-18,"color":"#e11d48","stroke":4},{"id":"c","type":"text","x":420,"y":204,"w":150,"h":20,"text":"Total ignores VAT","color":"#e11d48","stroke":4},{"id":"d","type":"blur","x":252,"y":96,"w":150,"h":18,"color":"#e11d48","stroke":4},{"id":"e","type":"redact","x":436,"y":96,"w":70,"h":18,"color":"#000000","stroke":4},{"id":"f","type":"number","x":276,"y":246,"w":0,"h":0,"n":1,"color":"#e11d48","stroke":4}]'
-  ></c2-image-annotator>
-</div>
-<div data-label="Read only">
-  <c2-image-annotator
-    class="annotator-demo"
-    readonly
-    src="/web-components/images/image-invoice-screen.svg"
-    shapes='[{"id":"a","type":"rect","x":186,"y":138,"w":176,"h":76,"color":"#2563eb","stroke":4},{"id":"f","type":"number","x":200,"y":130,"w":0,"h":0,"n":1,"color":"#2563eb","stroke":4}]'
+    shapes='[{"id":"box","type":"rect","x":313,"y":242,"w":235,"h":128,"color":"#e11d48","stroke":6},{"id":"arrow","type":"arrow","x":718,"y":336,"w":-152,"h":-26,"color":"#e11d48","stroke":6},{"id":"note","type":"text","x":730,"y":321,"w":234,"h":36,"text":"VAT is missing","color":"#e11d48","stroke":6},{"id":"email","type":"redact","x":423,"y":164,"w":254,"h":30,"color":"#000000","stroke":4}]'
   ></c2-image-annotator>
 </div>
 <div data-label="Review">
@@ -53,15 +44,16 @@ import '@c2n/components/image-annotator'
     readonly
     selectable
     active="total"
-    src="/web-components/images/image-invoice-screen.svg"
-    shapes='[{"id":"number","type":"rect","x":190,"y":74,"w":140,"h":20,"color":"#2563eb","stroke":2,"label":"Invoice number","confidence":0.98},{"id":"total","type":"rect","x":190,"y":166,"w":116,"h":27,"color":"#2563eb","stroke":2,"label":"Total","confidence":0.58},{"id":"due","type":"rect","x":190,"y":196,"w":114,"h":17,"color":"#2563eb","stroke":2,"label":"Due date","confidence":0.74}]'
+    src="/web-components/images/image-billing-screen.svg"
+    alt="Invoice 2026-0417"
+    shapes='[{"id":"number","type":"rect","x":318,"y":122,"w":270,"h":36,"color":"#2563eb","stroke":4,"label":"Invoice number","confidence":0.98},{"id":"total","type":"rect","x":318,"y":280,"w":226,"h":52,"color":"#2563eb","stroke":4,"label":"Total","confidence":0.58},{"id":"due","type":"rect","x":318,"y":336,"w":212,"h":32,"color":"#2563eb","stroke":4,"label":"Due date","confidence":0.74}]'
   ></c2-image-annotator>
 </div>
 ```
 
 ### Tools
 
-The toolbar offers Select, Arrow, Line, Rectangle, Ellipse, Pen, Text, Number, Blur and Redact, a row of colours (`colors`), three stroke widths, and Undo and Redo (also Ctrl/⌘+Z and Shift+Ctrl/⌘+Z). Drag to draw; click to place text or a number. Shift keeps lines at 45° steps and boxes square. Select moves a shape, resizes it by its handles, and deletes it with Delete or the toolbar button.
+The toolbar offers Select, Arrow, Line, Rectangle, Ellipse, Pen, Text, Number, Blur and Redact, a row of colours (`colors`), three stroke widths, and Undo and Redo (also Ctrl/⌘+Z and Shift+Ctrl/⌘+Z). To offer fewer tools, hide the others by their part: `::part(blur-button) { display: none }`. Drag to draw; click to place text or a number. Shift keeps lines at 45° steps and boxes square. Select moves a shape, resizes it by its handles, and deletes it with Delete or the toolbar button.
 
 ### Shapes and export
 
@@ -71,6 +63,9 @@ Shapes are plain objects in the image's own pixels, so they stay in place at any
 const annotator = document.querySelector('c2-image-annotator')!
 annotator.addEventListener('annotation-change', (event) => draft.save(event.detail.shapes))
 const blob = await annotator.toBlob() // PNG at the image's natural size
+
+// Copy the marked image. Safari wants the promise itself, made while the press is handled.
+copyButton.addEventListener('click', () => navigator.clipboard.write([new ClipboardItem({ 'image/png': annotator.toBlob() })]))
 ```
 
 `toBlob()`, `toDataURL()` and `toCanvas()` draw the image at full size with the shapes on it. Redactions are drawn above every other shape, so a later blur never uncovers them. In the export a redaction replaces the pixels and a blur is a coarse pixelation, so text under either cannot be recovered; use Redact for passwords, keys and card numbers. An image from another origin can only be exported with CORS: set `crossorigin="anonymous"` and serve it with `Access-Control-Allow-Origin`. Otherwise the export rejects and `annotator-error` says why.

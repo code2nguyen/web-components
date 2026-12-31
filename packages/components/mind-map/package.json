@@ -9,6 +9,10 @@
       "types": "./types/src/mind-map.d.ts",
       "default": "./dist/mind-map.js"
     },
+    "./mind-map-editor.js": {
+      "types": "./types/src/mind-map-editor.d.ts",
+      "default": "./dist/mind-map-editor.js"
+    },
     "./react": {
       "types": "./react.d.ts",
       "default": "./react.js"
@@ -31,6 +35,7 @@
   "keywords": [
     "mind-map",
     "mind map",
+    "mind map editor",
     "brainstorm",
     "outline",
     "web component",
@@ -60,5 +65,10 @@
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:"
   },
-  "customElements": "custom-elements.json"
+  "customElements": "custom-elements.json",
+  "c2n": {
+    "separateEntries": [
+      "./mind-map-editor.js"
+    ]
+  }
 }

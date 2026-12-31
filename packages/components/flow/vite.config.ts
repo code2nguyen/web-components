@@ -6,17 +6,24 @@ import { customLitCemPlugin } from '../../../scripts/cem-plugin-customize/index'
 export default defineConfig({
   build: {
     lib: {
-      entry: ['src/flow.ts'],
+      entry: {
+        flow: 'src/flow.ts',
+        'flow-editor': 'src/flow-editor.ts',
+      },
       formats: ['es'],
     },
     minify: false,
     rollupOptions: {
       external: /^lit|@c2n|^@floating-ui\//,
+      output: {
+        // The two entries share the Flow class; keep the shared chunk out of the dist root.
+        chunkFileNames: 'chunks/[name]-[hash].js',
+      },
     },
   },
   plugins: [
     VitePluginCustomElementsManifest({
-      files: ['src/flow.ts'],
+      files: ['src/flow.ts', 'src/flow-editor.ts'],
       lit: true,
       output: '../custom-elements.json',
       plugins: [customLitCemPlugin()],

@@ -1,5 +1,5 @@
 ---
-title: 'Code Editor'
+title: 'Code editor'
 description: 'Editable, syntax-highlighted source field on CodeMirror 6, themed entirely through CSS variables.'
 category: 'Editors & viewers'
 keywords: ['code input', 'syntax highlighting', 'ide', 'monaco']
@@ -53,62 +53,38 @@ npm install @codemirror/state @codemirror/view @codemirror/commands @codemirror/
 
 ```html tag=UsageBlock,package=@c2n/code-editor
 <style>
-  .midnight {
-    --c2-code-editor--background: var(--c2-theme--color-on-surface, #18181b);
-    --c2-code-editor--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 20%, var(--c2-theme--color-surface, #ffffff));
-    --c2-code-editor--border: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 87%, var(--c2-theme--color-surface, #ffffff));
-    --c2-code-editor__gutter--color: #6e7681;
-    --c2-code-editor__gutter--border-right: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 94%, var(--c2-theme--color-surface, #ffffff));
-    --c2-code-editor__gutter__active--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 20%, var(--c2-theme--color-surface, #ffffff));
-    --c2-code-editor__active-line--background: rgba(110, 118, 129, 0.1);
-    --c2-code-editor__cursor--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 20%, var(--c2-theme--color-surface, #ffffff));
-    --c2-code-editor__theme--token-keyword: #ff7b72;
-    --c2-code-editor__theme--token-string: #a5d6ff;
-    --c2-code-editor__theme--token-comment: #8b949e;
-    --c2-code-editor__theme--token-constant: #79c0ff;
-    --c2-code-editor__theme--token-function: #d2a8ff;
-    --c2-code-editor__theme--token-property: #79c0ff;
-    --c2-code-editor__theme--token-variable: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 20%, var(--c2-theme--color-surface, #ffffff));
-    --c2-code-editor__theme--token-punctuation: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 20%, var(--c2-theme--color-surface, #ffffff));
-  }
-  .compact {
-    --c2-code-editor--min-height: 84px;
-    --c2-code-editor--font-size: 12px;
+  .demo {
+    width: 100%;
   }
 </style>
-
-<div data-label="JavaScript with a gutter and completion">
-  <c2-code-editor
-    label="Handler"
-    language="javascript"
-    line-numbers
-    autocomplete
-    help="Tab indents, ⌘F searches."
-    value="const greeting = 'hello'
-
-// Click the button to count.
-export function counter(host) {
-  let count = 0
-  host.addEventListener('click', () => (count += 1))
-  return () => count
-}"
-  ></c2-code-editor>
+<div data-label="Default">
+  <c2-code-editor class="demo" label="Handler" help="Tab indents. Press Escape, then Tab, to leave the editor." language="javascript" line-numbers autocomplete value="// Runs fn once the calls have stopped.
+export function debounce(fn, wait = 200) {
+  let timer
+  return (...args) => {
+    clearTimeout(timer)
+    timer = setTimeout(() => fn(...args), wait)
+  }
+}"></c2-code-editor>
 </div>
-
-<div data-label="The same component, a dark palette — CSS variables only">
-  <c2-code-editor
-    class="midnight"
-    label="Configuration"
-    language="json"
-    line-numbers
-    wrap
-    value='{ "name": "@c2n/code-editor", "engine": "codemirror", "themed": "with css variables" }'
-  ></c2-code-editor>
+<div data-label="Error">
+  <c2-code-editor class="demo" label="Webhook payload" error error-text="Missing comma after line 3" language="json" line-numbers value="{
+  &quot;event&quot;: &quot;order.paid&quot;,
+  &quot;order&quot;: &quot;A-1042&quot;
+  &quot;total&quot;: 84.5,
+  &quot;currency&quot;: &quot;EUR&quot;,
+  &quot;customer&quot;: &quot;Mira Olsen&quot;
+}"></c2-code-editor>
 </div>
-
-<div data-label="Read-only, and an error state">
-  <c2-code-editor class="compact" language="css" readonly label="Generated" value=".card { border-radius: 8px }"></c2-code-editor>
-  <c2-code-editor class="compact" language="css" error error-text="Unexpected token at line 1." value=".a { color }"></c2-code-editor>
+<div data-label="Read-only">
+  <c2-code-editor class="demo" label="Design tokens" readonly language="css" line-numbers value="/* Written by the build: change tokens.json. */
+:root {
+  --acme-surface: #ffffff;
+  --acme-text: #1c1c1f;
+  --acme-accent: #0f766e;
+  --acme-radius: 8px;
+  --acme-space: 16px;
+}"></c2-code-editor>
 </div>
 ```
 
@@ -122,4 +98,14 @@ editor.addEventListener('change', () => save(editor.value))
 
 // Anything beyond the built-in grammars: no dependency on this package.
 editor.languageLoader = async (id) => (id === 'python' ? (await import('@codemirror/lang-python')).python() : undefined)
+```
+
+For a label or a help text with markup, use the `label` and `supporting-text` slots. Keep the attributes: `label` names the
+editor for a screen reader, and without `help` the line under the editor stays hidden.
+
+```html tag=CodeBlock
+<c2-code-editor label="Request body" help="Sent as application/json." language="json">
+  <span slot="label">Request body <small>(JSON)</small></span>
+  <span slot="supporting-text">Sent as <code>application/json</code>.</span>
+</c2-code-editor>
 ```

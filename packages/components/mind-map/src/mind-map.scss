@@ -46,23 +46,10 @@
     sibling--gap: 12px,
     topic__selected--outline: 2px solid #0265dc,
     topic__focus--outline: 2px solid rgba(2, 101, 220, 0.4),
-    topic__dragging--opacity: 0.4,
-    drop-target--background: #edf1fe,
-    drop-line--color: #0265dc,
-    ghost--background: #ffffff,
-    ghost--color: #18181b,
-    ghost--box-shadow: 0 8px 24px rgba(24, 24, 27, 0.08),
     toggle--size: 18px,
     toggle--background: #ffffff,
     toggle--color: #18181b,
     toggle--font-size: 12px,
-    add--size: 20px,
-    add--background: #0265dc,
-    add--color: #ffffff,
-    editor--background: #ffffff,
-    editor--color: #18181b,
-    editor--caret-color: #0265dc,
-    board__focus--outline: 2px solid rgba(2, 101, 220, 0.4),
   )
 );
 
@@ -104,12 +91,6 @@
 
 .board {
   position: relative;
-  outline: none;
-
-  &:focus-visible {
-    outline: css.cssVar(board__focus--outline);
-    outline-offset: -2px;
-  }
 }
 
 .layer {
@@ -154,18 +135,6 @@
   fill: none;
   stroke: var(--_color);
   stroke-width: max(#{css.cssVar(connector--min-width)}, calc(#{css.cssVar(connector--width)} - #{css.cssVar(connector--taper)} * var(--_depth, 0)));
-  stroke-linecap: round;
-
-  &.drag-source {
-    opacity: css.cssVar(topic__dragging--opacity);
-  }
-}
-
-.drop-line {
-  fill: none;
-  stroke: css.cssVar(drop-line--color);
-  stroke-width: 2px;
-  stroke-dasharray: 5 4;
   stroke-linecap: round;
 }
 
@@ -253,50 +222,9 @@
   white-space: pre-wrap;
 }
 
-.editor {
-  position: absolute;
-  inset: -2px -4px;
-  box-sizing: border-box;
-  width: calc(100% + 8px);
-  height: calc(100% + 4px);
-  margin: 0;
-  padding: 2px 4px;
-  border: none;
-  border-radius: 4px;
-  outline: none;
-  resize: none;
-  overflow: hidden;
-  font: inherit;
-  line-height: inherit;
-  letter-spacing: inherit;
-  color: css.cssVar(editor--color);
-  background: css.cssVar(editor--background);
-  caret-color: css.cssVar(editor--caret-color);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.topic.editing .text {
-  visibility: hidden;
-}
-
-.topic.drag-source {
-  opacity: css.cssVar(topic__dragging--opacity);
-}
-
-.topic.drop-into {
-  background: css.cssVar(drop-target--background);
-  outline: 2px dashed css.cssVar(drop-line--color);
-  outline-offset: 2px;
-}
-
-.board.dragging {
-  cursor: grabbing;
-}
-
-// The fold dot and the add button sit on the outer side: right of a topic on the right side, left on the left.
-.toggle,
-.add {
+// The fold dot sits on the outer side: right of a topic on the right side, left on the left.
+.toggle {
+  --_size: #{css.cssVar(toggle--size)};
   position: absolute;
   top: 50%;
   display: inline-flex;
@@ -306,15 +234,6 @@
   border-radius: 999px;
   cursor: pointer;
   transform: translateY(-50%);
-}
-
-.subtopic > .toggle,
-.subtopic > .add {
-  top: 100%;
-}
-
-.toggle {
-  --_size: #{css.cssVar(toggle--size)};
   min-width: var(--_size);
   height: var(--_size);
   padding: 0 3px;
@@ -336,24 +255,14 @@
   }
 }
 
+.subtopic > .toggle {
+  top: 100%;
+}
+
 .topic:hover > .toggle,
 .topic.selected > .toggle,
 .topic.collapsed > .toggle {
   opacity: 1;
-}
-
-.add {
-  --_size: #{css.cssVar(add--size)};
-  width: var(--_size);
-  height: var(--_size);
-  padding: 0;
-  background: css.cssVar(add--background);
-  color: css.cssVar(add--color);
-
-  svg {
-    width: 70%;
-    height: 70%;
-  }
 }
 
 .side-right > .toggle,
@@ -363,43 +272,6 @@
 
 .side-left > .toggle {
   right: calc(100% + 4px);
-}
-
-.side-right > .add,
-.side-center > .add {
-  left: calc(100% + 10px);
-}
-
-.side-left > .add,
-.outer-left > .add {
-  right: calc(100% + 10px);
-  left: auto;
-}
-
-// With a fold dot as well, the add button sits beyond it.
-.side-right.has-children > .add {
-  left: calc(100% + 10px + #{css.cssVar(toggle--size)});
-}
-
-.side-left.has-children > .add {
-  right: calc(100% + 10px + #{css.cssVar(toggle--size)});
-}
-
-.ghost {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: max-content;
-  max-width: css.cssVar(topic--max-width);
-  padding: 4px 10px;
-  border-radius: 6px;
-  background: css.cssVar(ghost--background);
-  color: css.cssVar(ghost--color);
-  box-shadow: css.cssVar(ghost--box-shadow);
-  font-size: css.cssVar(subtopic--font-size);
-  line-height: css.cssVar(topic--line-height);
-  pointer-events: none;
-  white-space: pre-wrap;
 }
 
 .minimap .mini {

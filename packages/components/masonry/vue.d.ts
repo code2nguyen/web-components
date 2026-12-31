@@ -9,6 +9,7 @@
 
 import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { EventMapOf } from '@c2n/core/event-helper.js'
+import type { EditableMasonry } from '@c2n/masonry/editable-masonry.js'
 import type { Masonry } from '@c2n/masonry'
 import type { MasonryItem } from '@c2n/masonry/masonry-item.js'
 
@@ -25,12 +26,18 @@ type EventOf<T extends EventTarget, Name extends string> = Name extends keyof Ev
 
 declare module 'vue' {
   interface GlobalComponents {
-    'c2-masonry': DefineComponent<
-      C2Props<Masonry> & {
+    'c2-editable-masonry': DefineComponent<
+      C2Props<EditableMasonry> & {
+        readonly?: unknown
         'save-layout'?: unknown
         'storage-key'?: unknown
+        onLayoutChange?: (event: EventOf<EditableMasonry, 'layout-change'>) => void
+        onLayoutError?: (event: EventOf<EditableMasonry, 'layout-error'>) => void
+      }
+    >
+    'c2-masonry': DefineComponent<
+      C2Props<Masonry> & {
         onLayoutError?: (event: EventOf<Masonry, 'layout-error'>) => void
-        onLayoutChange?: (event: EventOf<Masonry, 'layout-change'>) => void
       }
     >
     'c2-masonry-item': DefineComponent<

@@ -189,11 +189,13 @@ export function repoRelative(file: string): string {
  * Form association is not in the manifest, so it is inferred from the shape every one of these components has: a
  * `name` for form submission, a `value` or `checked` to carry, and a native `input`/`change` to announce it. That
  * is exactly the set of elements that call `attachInternals()`, and it keeps `c2-color-area` — whose `value` is a
- * colour channel — out.
+ * colour channel — out. `c2-range-slider` is out too: it holds two values, and the `value` it inherits is not one of
+ * them, so a model bound to it would never change.
  */
 export function formControlModel(element: CustomElement): 'value' | 'checked' | undefined {
   const fields = new Set(element.attributes.map((attribute) => attribute.fieldName))
   const events = new Set(element.events.map((event) => event.name))
+  if (fields.has('valueStart')) return undefined
   if (!fields.has('name') || !(events.has('input') || events.has('change'))) return undefined
   // `checked` wins: a checkbox carries a `value` too, but a model bound to one is about the checked state.
   if (fields.has('checked')) return 'checked'

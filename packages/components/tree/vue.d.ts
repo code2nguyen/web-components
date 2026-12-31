@@ -9,6 +9,7 @@
 
 import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { EventMapOf } from '@c2n/core/event-helper.js'
+import type { SortableTree } from '@c2n/tree/sortable-tree.js'
 import type { Tree } from '@c2n/tree'
 import type { TreeItem } from '@c2n/tree/tree-item.js'
 
@@ -25,24 +26,38 @@ type EventOf<T extends EventTarget, Name extends string> = Name extends keyof Ev
 
 declare module 'vue' {
   interface GlobalComponents {
-    'c2-tree': DefineComponent<
-      C2Props<Tree, 'items' | 'value' | 'expandedItems', 'maxDepth'> & {
+    'c2-sortable-tree': DefineComponent<
+      C2Props<SortableTree, 'items' | 'value' | 'expandedItems', 'maxDepth'> & {
+        'drop-kind'?: unknown
+        'drag-kind'?: unknown
+        'max-depth'?: unknown
         'expanded-items'?: unknown
         'checkbox-selection'?: unknown
         'selection-propagation'?: unknown
         'children-outline'?: unknown
         'expand-on-click'?: unknown
-        'drop-kind'?: unknown
-        'drag-kind'?: unknown
-        'max-depth'?: unknown
+        onItemMoveOut?: (event: EventOf<SortableTree, 'item-move-out'>) => void
+        onItemDrop?: (event: EventOf<SortableTree, 'item-drop'>) => void
+        onItemMove?: (event: EventOf<SortableTree, 'item-move'>) => void
+        onExpansionChange?: (event: EventOf<SortableTree, 'expansion-change'>) => void
+        onItemLoadError?: (event: EventOf<SortableTree, 'item-load-error'>) => void
+        onSelectionChange?: (event: EventOf<SortableTree, 'selection-change'>) => void
+        onItemClick?: (event: EventOf<SortableTree, 'item-click'>) => void
+        onItemExpand?: (event: EventOf<SortableTree, 'item-expand'>) => void
+      }
+    >
+    'c2-tree': DefineComponent<
+      C2Props<Tree, 'items' | 'value' | 'expandedItems'> & {
+        'expanded-items'?: unknown
+        'checkbox-selection'?: unknown
+        'selection-propagation'?: unknown
+        'children-outline'?: unknown
+        'expand-on-click'?: unknown
         onExpansionChange?: (event: EventOf<Tree, 'expansion-change'>) => void
         onItemLoadError?: (event: EventOf<Tree, 'item-load-error'>) => void
         onSelectionChange?: (event: EventOf<Tree, 'selection-change'>) => void
-        onItemMoveOut?: (event: EventOf<Tree, 'item-move-out'>) => void
-        onItemDrop?: (event: EventOf<Tree, 'item-drop'>) => void
         onItemClick?: (event: EventOf<Tree, 'item-click'>) => void
         onItemExpand?: (event: EventOf<Tree, 'item-expand'>) => void
-        onItemMove?: (event: EventOf<Tree, 'item-move'>) => void
       }
     >
     'c2-tree-item': DefineComponent<

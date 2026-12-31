@@ -1,0 +1,43 @@
+---
+/**
+ * The buttons of the Notepad gallery: `data-note-delete` removes its note, `data-note-add` adds an empty one to the board,
+ * ready to write in, and `data-note-pin` keeps its pressed state.
+ */
+---
+
+<script>
+  import type { IconButton } from '@c2n/components/icon-button'
+  import type { Notepad } from '@c2n/components/notepad'
+
+  document.addEventListener('click', async (event) => {
+    if (!(event.target instanceof Element)) return
+    const pin = event.target.closest<IconButton>('[data-note-pin]')
+    if (pin) pin.selected = !pin.selected
+    const note = event.target.closest('[data-note-delete]')?.closest<Notepad>('c2-notepad')
+    if (note) {
+      const add = note.closest('.notepad-board')?.querySelector<HTMLElement>('[data-note-add]')
+      // The note is an island: its wrapper goes with it.
+      ;(note.closest('astro-island') ?? note).remove()
+      add?.focus()
+      return
+    }
+    const add = event.target.closest('[data-note-add]')
+    const board = add?.closest('div')
+    if (!board) return
+    const added = document.createElement('c2-notepad')
+    added.pad = 'sticky'
+    added.paper = 'blank'
+    added.paperPicker = true
+    added.label = 'New note'
+    added.placeholder = 'Write something…'
+    const remove = document.createElement('c2-icon-button')
+    remove.slot = 'actions'
+    remove.dataset.noteDelete = ''
+    remove.setAttribute('aria-label', 'Delete the note')
+    remove.append(document.createElement('c2-feather-trash'))
+    added.append(remove)
+    board.append(added)
+    await added.updateComplete
+    added.focus()
+  })
+</script>

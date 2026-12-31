@@ -9,12 +9,13 @@ import { html } from 'lit'
 export async function renderChatMessageList(): Promise<string> {
   globalThis.customElements ??= customElements
   await import('../src/chat-message-list')
+  await import('../src/chat-history')
   return collectResultSync(
     render(
       html`<c2-chat-message-list
           ><span slot="empty">No messages</span>
           <p>First message</p></c2-chat-message-list
-        ><c2-chat-message-list items='[{"id":1,"text":"Virtual message"}]' style="height: 200px"></c2-chat-message-list>`,
+        ><c2-chat-history items='[{"id":1,"text":"Virtual message"}]' style="height: 200px"></c2-chat-history>`,
     ),
   )
 }

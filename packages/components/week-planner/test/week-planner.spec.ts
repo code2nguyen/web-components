@@ -41,7 +41,13 @@ test('keeps every line of a block inside it when the hour rows are short', async
   // hours, 46px) keeps two.
   await expect(page.getByRole('button', { name: /^Review/ }).locator('.event-body')).toHaveCSS('flex-direction', 'row')
   await expect(page.getByRole('button', { name: /^Workshop/ }).locator('.event-body')).toHaveCSS('flex-direction', 'column')
-  // (Stand-up, 30 minutes, is 10px: no line fits, the block just clips it.)
+  // (Stand-up, 30 minutes, would be 10px: it keeps the height of one line.)
+  expect(
+    (await page
+      .getByRole('button', { name: /^Stand-up 08:30/ })
+      .first()
+      .boundingBox())!.height,
+  ).toBeCloseTo(17.6, 0)
   for (const name of [/^Workshop/, /^Review/]) {
     const event = page.getByRole('button', { name }).first()
     const box = (await event.boundingBox())!
@@ -649,4 +655,120 @@ test('renderEvent draws the content of each block; the planner keeps the block a
   await expect(block.locator('.custom')).toHaveText('Workshop 10:00–12:00 · Frozen')
   await expect(block.locator('.event-title')).toHaveCount(0)
   await expect(block).toHaveAttribute('part', 'event')
+})
+
+test('a short event keeps a line of its own, beside the event right after it', async ({ page, scenario }) => {
+  const warnings: string[] = []
+  page.on('console', (message) => {
+    if (message.text().includes('scheduled an update')) warnings.push(message.text())
+  })
+  await scenario('every-week')
+  const planner = page.locator('c2-week-planner')
+  const show = (events: [title: string, day: string, start: string, end: string][]) =>
+    planner.evaluate(
+      (element, list) =>
+        ((element as HTMLElement & { events: unknown[] }).events = list.map(([title, day, start, end], index) => ({
+          id: String(index),
+          title,
+          day,
+          start,
+          end,
+        }))),
+      events,
+    )
+  const box = async (title: string) => (await planner.locator('.event', { hasText: title }).boundingBox())!
+  /** Whether no event covers the first line of one drawn before it (named in the order they start). */
+  const readable = async (...titles: string[]) => {
+    const boxes = await Promise.all(titles.map(box))
+    return boxes.every((a, index) => boxes.slice(index + 1).every((b) => b.x >= a.x + a.width || b.x + b.width <= a.x || b.y >= a.y + 14.9))
+  }
+  await show([
+    ['Stand-up', 'mon', '09:00', '09:15'],
+    ['Triage', 'mon', '09:15', '10:15'],
+    ['Daily', 'tue', '09:00', '09:15'],
+    ['Sync', 'tue', '09:15', '09:30'],
+    ['Design', 'tue', '09:30', '11:00'],
+    ['Half', 'wed', '09:00', '09:30'],
+    ['After', 'wed', '09:30', '10:30'],
+  ])
+  await expect.poll(() => readable('Stand-up', 'Triage')).toBe(true)
+  expect(await readable('Daily', 'Sync', 'Design')).toBe(true)
+  expect((await box('Stand-up')).height).toBeCloseTo(17.6, 0)
+  expect((await box('Triage')).width).toBeCloseTo((await box('Stand-up')).width, 0)
+  // Half an hour is long enough at 48px an hour: the next event keeps the whole column...
+  expect((await box('After')).x).toBe((await box('Half')).x)
+  // ... and not at 28px, where the tails of its letters would be covered.
+  await planner.evaluate((element) => element.style.setProperty('--c2-week-planner__hour--height', '28px'))
+  await expect.poll(() => readable('Half', 'After')).toBe(true)
+  await expect.poll(async () => (await box('After')).x > (await box('Half')).x).toBe(true)
+  // Two that share the width leave the rest of the day as it is.
+  await planner.evaluate((element) => element.style.setProperty('--c2-week-planner__hour--height', '48px'))
+  await show([
+    ['On call', 'mon', '08:00', '18:00'],
+    ['Stand-up', 'mon', '09:00', '09:15'],
+    ['Triage', 'mon', '09:15', '10:15'],
+    ['Meeting', 'mon', '14:00', '15:00'],
+  ])
+  await expect.poll(() => readable('On call', 'Stand-up', 'Triage', 'Meeting')).toBe(true)
+  const whole = (await box('On call')).width + 4
+  await expect.poll(async () => (await box('Meeting')).width + 4).toBeCloseTo(whole * 0.75, 0)
+  expect((await box('Stand-up')).width + 4).toBeCloseTo(whole * 0.375, 0)
+  // A day of appointments of 20 minutes keeps the whole column, but for the two that are at the same time.
+  await show([
+    ['Ada', 'mon', '09:00', '09:20'],
+    ['Ben', 'mon', '09:00', '09:20'],
+    ['Cleo', 'mon', '09:20', '09:40'],
+    ['Dan', 'mon', '09:40', '10:00'],
+  ])
+  await expect.poll(async () => (await box('Dan')).width + 4).toBeCloseTo(whole, 0)
+  expect((await box('Cleo')).width + 4).toBeCloseTo(whole, 0)
+  expect((await box('Ada')).width + 4).toBeCloseTo(whole / 2, 0)
+  // Lessons whose titles fit at 24px an hour keep it too.
+  await planner.evaluate((element) => element.style.setProperty('--c2-week-planner__hour--height', '24px'))
+  await show([
+    ['Maths', 'mon', '08:15', '09:00'],
+    ['Biology', 'mon', '09:00', '09:45'],
+    ['Music', 'mon', '09:45', '10:30'],
+  ])
+  await expect.poll(async () => new Set(await Promise.all(['Maths', 'Biology', 'Music'].map(async (title) => (await box(title)).width))).size).toBe(1)
+  await expect.poll(async () => (await box('Biology')).x).toBe((await box('Maths')).x)
+  // The hour height is measured after an update, not inside it.
+  await planner.evaluate((element) => {
+    element.style.setProperty('--c2-week-planner__hour--height', '40px')
+    ;(element as HTMLElement & { events: unknown[] }).events = [{ id: 'a', title: 'Alone', day: 'mon', start: '09:00', end: '09:15' }]
+  })
+  await expect(planner.locator('.event')).toHaveCount(1)
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  expect(warnings).toEqual([])
+})
+
+test('a short event at the end of the day stays inside it', async ({ page, scenario }) => {
+  await scenario('every-week')
+  const planner = page.locator('c2-week-planner')
+  await planner.evaluate((element) => {
+    const last = (element as HTMLElement & { endHour: number }).endHour
+    ;(element as HTMLElement & { events: unknown[] }).events = [{ id: 'last', title: 'Lock up', day: 'mon', start: `${last - 1}:50`, end: `${last}:00` }]
+  })
+  const fits = () =>
+    planner.locator('.event').evaluate((event) => {
+      const day = event.closest('.day')!.getBoundingClientRect()
+      const box = event.getBoundingClientRect()
+      return { height: Math.round(box.height), inside: box.bottom <= day.bottom + 0.5 }
+    })
+  await expect.poll(fits).toEqual({ height: 18, inside: true })
+  // Nor does it cover the title of the one before, which it moves up to.
+  await planner.evaluate((element) => {
+    const last = (element as HTMLElement & { endHour: number }).endHour
+    ;(element as HTMLElement & { events: unknown[] }).events = [
+      { id: 'count', title: 'Count', day: 'mon', start: `${last - 1}:25`, end: `${last - 1}:40` },
+      { id: 'last', title: 'Lock up', day: 'mon', start: `${last - 1}:50`, end: `${last}:00` },
+    ]
+  })
+  await expect(planner.locator('.event')).toHaveCount(2)
+  await expect
+    .poll(async () => {
+      const [count, last] = [(await planner.locator('.event').first().boundingBox())!, (await planner.locator('.event').last().boundingBox())!]
+      return last.x >= count.x + count.width || last.y >= count.y + 13
+    })
+    .toBe(true)
 })

@@ -11,6 +11,30 @@ const FORMATS: Record<string, RegExp> = {
   'date-time': /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/i,
 }
 
+const DATED = new Set(['date', 'time', 'date-time'])
+
+const DAY = /^\d{4}-\d\d-\d\d$/
+
+const ZONE = /(?<=\d)(?:Z|[+-]\d\d:\d\d)$/i
+
+/**
+ * Orders an ISO date or time against a limit. Offsets count when both state one, and otherwise the clocks are compared.
+ * A `date-time` and a `date` are compared by their day.
+ */
+function compareDated(value: string, limit: string): number {
+  if (DAY.test(value) || DAY.test(limit)) [value, limit] = [value.slice(0, 10), limit.slice(0, 10)]
+  const zoned = ZONE.test(value) && ZONE.test(limit)
+  const at = (text: string) => {
+    if (DAY.test(text)) return Date.parse(text)
+    const full = /^\d\d:/.test(text) ? `2000-01-01T${text}` : text.replace(' ', 'T')
+    return Date.parse((zoned ? full : `${full.replace(ZONE, '')}Z`).toUpperCase())
+  }
+  const [moment, end] = [at(value), at(limit)]
+  // A limit that is no date or time limits nothing. A value that is none, such as 25:00, is ordered as it is written.
+  if (Number.isNaN(end)) return 0
+  return Number.isNaN(moment) ? (value < limit ? -1 : 1) : moment - end
+}
+
 function typeOf(value: unknown): string {
   if (value === null) return 'null'
   if (Array.isArray(value)) return 'array'
@@ -63,6 +87,10 @@ function visit(schema: JsonSchema | undefined, value: unknown, path: DataPath, r
     if (s.maxLength !== undefined && length > s.maxLength) fail('maxLength', { limit: s.maxLength })
     if (s.pattern !== undefined && !new RegExp(s.pattern, 'u').test(value)) fail('pattern', { pattern: s.pattern })
     if (s.format && Object.prototype.hasOwnProperty.call(FORMATS, s.format) && !FORMATS[s.format].test(value)) fail('format', { format: s.format })
+    if (s.format && DATED.has(s.format) && FORMATS[s.format].test(value)) {
+      if (s.formatMinimum !== undefined && compareDated(value, s.formatMinimum) < 0) fail('formatMinimum', { limit: s.formatMinimum })
+      if (s.formatMaximum !== undefined && compareDated(value, s.formatMaximum) > 0) fail('formatMaximum', { limit: s.formatMaximum })
+    }
   }
 
   if (typeof value === 'number') {
@@ -77,6 +105,8 @@ function visit(schema: JsonSchema | undefined, value: unknown, path: DataPath, r
     if (s.minItems !== undefined && value.length < s.minItems) fail('minItems', { limit: s.minItems })
     if (s.maxItems !== undefined && value.length > s.maxItems) fail('maxItems', { limit: s.maxItems })
     if (s.uniqueItems && value.some((item, i) => value.findIndex((other) => equal(other, item)) !== i)) fail('uniqueItems')
+    const contained = s.contains
+    if (contained && !value.some((item) => validateSchema(contained, item, root).length === 0)) fail('contains')
     if (s.items || s.prefixItems) {
       // A later cell may be filled first. Validate empty positions too.
       for (let i = 0; i < value.length; i++) visit(s.prefixItems?.[i] ?? s.items, value[i], [...path, i], root, errors)
@@ -104,7 +134,7 @@ function visit(schema: JsonSchema | undefined, value: unknown, path: DataPath, r
 
 /**
  * The built-in validator. It covers the keywords a form needs (types, `required`, `enum`/`const`, string length,
- * `pattern`, the common `format`s, number ranges, array bounds, `allOf`/`anyOf`/`oneOf`/`not`, `if`/`then`/`else`,
+ * `pattern`, the common `format`s and their limits, number ranges, array bounds, `contains`, `allOf`/`anyOf`/`oneOf`/`not`, `if`/`then`/`else`,
  * `dependentRequired` and local `$ref`s), without generating code, so it works under a strict Content Security
  * Policy. Hand the form another validator, such as Ajv through `fromAjvErrors`, for full JSON Schema support.
  */

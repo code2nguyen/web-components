@@ -66,7 +66,7 @@ A column has a width, an alignment and a format; it can stay in place, move, hid
     margin-right: auto;
     color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
-  .accounts c2-pagination {
+  .accounts c2-table-pagination {
     width: 100%;
     --c2-pagination--justify-content: flex-end;
   }
@@ -78,7 +78,7 @@ A column has a width, an alignment and a format; it can stay in place, move, hid
     <c2-icon-button data-action="export" aria-label="Export the accounts"><c2-feather-download></c2-feather-download></c2-icon-button>
     <c2-button data-action="add">Add account</c2-button>
   </div>
-  <c2-pagination slot="footer" variant="compact" page-size="5" hide-page-size></c2-pagination>
+  <c2-table-pagination slot="footer" page-size="5" hide-page-size></c2-table-pagination>
   <c2-table-column field="account" header="Account" width="minmax(170px, 2fr)"></c2-table-column>
   <c2-table-column field="plan" header="Plan" width="1fr" min-width="96"></c2-table-column>
   <c2-table-column field="owner" header="Owner" width="1fr" min-width="120"></c2-table-column>
@@ -380,7 +380,7 @@ Click a header to sort, and Shift-click another to sort within it. Rows are sele
   .bulk-invoices .bar {
     min-height: 32px;
   }
-  .bulk-invoices c2-pagination {
+  .bulk-invoices c2-table-pagination {
     width: 100%;
     --c2-pagination--justify-content: flex-end;
   }
@@ -392,7 +392,7 @@ Click a header to sort, and Shift-click another to sort within it. Rows are sele
     <c2-button data-action="export" hidden>Export</c2-button>
     <c2-button data-action="delete" hidden>Delete</c2-button>
   </div>
-  <c2-pagination slot="footer" variant="compact" hide-page-size></c2-pagination>
+  <c2-table-pagination slot="footer" hide-page-size></c2-table-pagination>
   <c2-table-column field="id" header="Invoice" width="104px"></c2-table-column>
   <c2-table-column field="customer" header="Customer" width="minmax(150px, 1fr)"></c2-table-column>
   <c2-table-column field="status" header="Status" width="150px" format="status" options='[{"value":"open","label":"Open","color":"#2563eb"},{"value":"overdue","label":"Overdue","color":"#dc2626"},{"value":"locked","label":"Locked","color":"#a1a1aa"}]'></c2-table-column>
@@ -523,14 +523,14 @@ Filters open from the header, stay under it, or come from an interface of your o
     width: 240px;
     --c2-search-field--min-height: 32px;
   }
-  .remote-orders c2-pagination {
+  .remote-orders c2-table-pagination {
     width: 100%;
     --c2-pagination--justify-content: flex-end;
   }
 </style>
 <c2-table client:only="lit" class="remote-orders" aria-label="Orders filtered by the server" data-table-example="remote-filters" empty-message="No orders match" filterable inline-filters row-key="id" page-size="5">
   <c2-search-field slot="toolbar" placeholder="Search orders" aria-label="Search orders" data-action="search"></c2-search-field>
-  <c2-pagination slot="footer" variant="compact" hide-page-size></c2-pagination>
+  <c2-table-pagination slot="footer" hide-page-size></c2-table-pagination>
   <c2-table-column field="customer" header="Customer" width="2fr" min-width="160" filter-type="text"></c2-table-column>
   <c2-table-column field="status" header="Status" width="140px" filter-type="set" format="status" options='[{"value":"Open","color":"#2563eb"},{"value":"Paid","color":"#16a34a"},{"value":"Overdue","color":"#dc2626"}]'></c2-table-column>
   <c2-table-column field="amount" header="Amount" width="140px" align="end" filter-type="number" format="currency"></c2-table-column>
@@ -566,7 +566,7 @@ Filters open from the header, stay under it, or come from an interface of your o
     margin-right: auto;
     color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
-  .saved-orders c2-pagination {
+  .saved-orders c2-table-pagination {
     width: 100%;
     --c2-pagination--justify-content: flex-end;
   }
@@ -589,7 +589,7 @@ Filters open from the header, stay under it, or come from an interface of your o
       <c2-menu-item value="selected">Selected orders, CSV</c2-menu-item>
     </c2-menu>
   </div>
-  <c2-pagination slot="footer" variant="compact" hide-page-size></c2-pagination>
+  <c2-table-pagination slot="footer" hide-page-size></c2-table-pagination>
   <c2-table-column field="customer" header="Customer" width="2fr" min-width="160" summary-label="This page"></c2-table-column>
   <c2-table-column field="price" header="Price" width="120px" align="end" format="currency"></c2-table-column>
   <c2-table-column field="quantity" header="Quantity" width="130px" align="end" format="number"></c2-table-column>

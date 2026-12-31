@@ -1,7 +1,7 @@
 import { LitElement, isServer, nothing, html, unsafeCSS, type PropertyValues } from 'lit'
 import { state } from 'lit/decorators.js'
 import { computePosition, autoUpdate, flip, shift, offset, type VirtualElement } from '@floating-ui/dom'
-import { property } from '@c2n/core/lit-helper.js'
+import { property, SlotReplayController } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { composedSelectionRange, isFormControl } from '@c2n/core/dom-helper.js'
@@ -33,7 +33,7 @@ export interface SelectionToolbar {
 
 /** Elements that take focus in the toolbar, in order. */
 const FOCUSABLE =
-  'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"]), c2-button, c2-icon-button, c2-toggle-button, c2-text-field, c2-textarea, c2-chat-input'
+  'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"]), c2-button, c2-progress-button, c2-hold-button, c2-icon-button, c2-toggle-button, c2-text-field, c2-mention-field, c2-textarea, c2-mention-textarea, c2-chat-input'
 
 /** `node`, or the host of the shadow root holding it, climbed until it is in `root`'s tree; null when it never is. */
 function retarget(node: Node, root: Node): Node | null {
@@ -50,6 +50,24 @@ function retarget(node: Node, root: Node): Node | null {
 function composedContains(ancestor: Element, node: Node): boolean {
   const own = retarget(node, ancestor.getRootNode())
   return !!own && ancestor.contains(own)
+}
+
+/**
+ * The text a prompt is about stays marked while focus, and with it the browser's own selection, is in the prompt. The
+ * mark is a custom highlight: nothing is added to the content. Its rule only reaches the text of the tree it is in.
+ */
+const MARK = 'c2-selection-toolbar'
+let markSheet: CSSStyleSheet | undefined
+function mark(range: Range): void {
+  const root = range.startContainer.getRootNode() as Document | ShadowRoot
+  if (!markSheet) {
+    markSheet = new CSSStyleSheet()
+    markSheet.replaceSync(`::highlight(${MARK}) { background-color: var(--_selection-toolbar-mark); }
+@media (forced-colors: active) { ::highlight(${MARK}) { background-color: Highlight; color: HighlightText; } }`)
+  }
+  if (!root.adoptedStyleSheets.includes(markSheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, markSheet]
+  const marks = CSS.highlights.get(MARK) ?? new Highlight()
+  CSS.highlights.set(MARK, marks.add(range))
 }
 
 /** How long a keyboard selection has to stay still before the toolbar shows. */
@@ -74,7 +92,7 @@ const KEYBOARD_SETTLE = 300
  *
  * `prompting` (or pressing a control with `data-prompt`) turns it into an inline prompt at the same anchor: the
  * `prompt` and `result` slots replace the controls, focus moves to the first field, and the selection, or the caret
- * when nothing is selected, stays frozen until Escape or `prompting = false`.
+ * when nothing is selected, stays frozen until Escape or `prompting = false`. The selected text stays marked meanwhile.
  *
  * @tag c2-selection-toolbar
  *
@@ -98,6 +116,7 @@ const KEYBOARD_SETTLE = 300
  * @cssproperty {padding} [--c2-selection-toolbar--padding=4px]
  * @cssproperty {pixel} [--c2-selection-toolbar--gap=2px] - Space between the controls.
  * @cssproperty {pixel} [--c2-selection-toolbar--offset=8px] - Distance from the selection.
+ * @cssproperty {color} [--c2-selection-toolbar__selection--background-color=color-mix(in srgb, #0265dc 22%, transparent)] - Marks the selected text while the prompt is open.
  * @cssproperty {pixel} [--c2-selection-toolbar__prompt--width=360px] - Width of the toolbar while it shows the prompt, capped by the viewport.
  * @cssproperty {pixel} [--c2-selection-toolbar__prompt--gap=8px] - Space between the rows of the prompt and the result, and between the two.
  * @cssproperty {pixel} [--c2-selection-toolbar__result--max-height=240px] - Height past which the result scrolls.
@@ -133,7 +152,11 @@ export class SelectionToolbar extends LitElement {
   @state() private hasResult = false
 
   private readonly msg = new LocalizeController(this, selectionToolbarMessages)
+  /** A result rendered by the server fired its slotchange before the listener was bound. */
+  private readonly hydration = new SlotReplayController(this, () => this.handleResultChange())
   private range: Range | null = null
+  /** The range marked in the content while the prompt is open. */
+  private marked: Range | null = null
   /** The last selection or caret seen in the content. WebKit drops it when focus moves to a control there. */
   private lastRange: Range | null = null
   private text = ''
@@ -172,8 +195,7 @@ export class SelectionToolbar extends LitElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (isServer) return
-    // A result rendered by the server fired its slotchange before the listener was bound.
-    if (!this.hasUpdated) this.hasResult = !!this.querySelector(':scope > [slot="result"]')
+    if (!this.hasUpdated && !this.hydration.hydrating) this.hasResult = !!this.querySelector(':scope > [slot="result"]')
     if (changed.has('disabled') && this.disabled) this.hide()
     if (!changed.has('prompting')) return
     if (!this.prompting || this.disabled) return this.hide()
@@ -190,7 +212,9 @@ export class SelectionToolbar extends LitElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
-    if (changed.has('prompting') && this.prompting) void this.show().then(() => this.controls('prompt')[0]?.focus())
+    if (!changed.has('prompting') || !this.prompting) return
+    if (this.range && !this.range.collapsed) mark((this.marked = this.range))
+    void this.show().then(() => this.controls('prompt')[0]?.focus())
   }
 
   /** Remembers where focus is, to give it back when the panel hides, unless it is already in the panel. */
@@ -199,8 +223,8 @@ export class SelectionToolbar extends LitElement {
     if (!this.inToolbar(active)) this.returnFocus = active instanceof HTMLElement ? active : null
   }
 
-  private readonly handleResultChange = (event: Event) => {
-    this.hasResult = (event.target as HTMLSlotElement).assignedNodes().length > 0
+  private readonly handleResultChange = () => {
+    this.hasResult = !!this.renderRoot.querySelector<HTMLSlotElement>('slot[name="result"]')?.assignedNodes().length
   }
 
   private get panel(): HTMLElement | null {
@@ -429,6 +453,8 @@ export class SelectionToolbar extends LitElement {
     this.cleanupPosition?.()
     this.cleanupPosition = undefined
     this.prompting = false
+    if (this.marked) CSS.highlights.get(MARK)?.delete(this.marked)
+    this.marked = null
     if (!this.open) return
     // Focus in the panel would be lost once it hides: give it back to where it was.
     if (this.inToolbar(this.focusedInOwnTree())) this.returnFocus?.focus()

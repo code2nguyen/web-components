@@ -43,6 +43,11 @@ const onPrimary = { token: 'color-on-primary' }
 export const overrides: Record<string, Override> = {
   // The highlighter is a translucent hue on purpose: it tints any surface, light or dark, and the text keeps its colour.
   '--c2-marker__mark--background-color': { exclude: 'translucent highlighter hue' },
+  // The selected text a prompt is about: a tint of the primary colour that keeps the text's own ink.
+  '--c2-selection-toolbar__selection--background-color': {
+    token: 'color-primary',
+    value: 'color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 22%, transparent)',
+  },
   // Search matches use the same idea: translucent yellow and orange tints that read on any surface, text colour kept.
   '--c2-highlight__mark--background-color': { exclude: 'translucent highlighter hue' },
   '--c2-highlight__mark__active--background-color': { exclude: 'translucent highlighter hue' },
@@ -276,6 +281,14 @@ export const overrides: Record<string, Override> = {
   // A transcript match keeps dark text on its yellow highlight in every theme.
   '--c2-transcript__mark--background-color': { exclude: 'highlight pair with the match text' },
   '--c2-transcript__mark--color': { exclude: 'dark text on the highlight' },
+  // The form builder's page while empty, its selected field and the chosen side of its Edit and Preview switch.
+  '--c2-form-builder__page__empty--border': {
+    token: 'color-outline-strong',
+    value: 'var(--c2-theme--border-width, 1px) dashed var(--c2-theme--color-outline-strong, #a1a1aa)',
+  },
+  '--c2-form-builder__field__selected--outline': { token: 'color-primary', value: '2px solid var(--c2-theme--color-primary, rgb(2, 101, 220))' },
+  '--c2-form-builder__mode__selected--background-color': { token: 'color-outline-variant' },
+  '--c2-form-builder__ghost--box-shadow': { token: 'shadow-md' },
   // The filter builder's dashed add button and draft chip keep their style while following the strong outline colour.
   '--c2-filter-builder__add-button--border': {
     token: 'border',
@@ -526,6 +539,7 @@ export const overrides: Record<string, Override> = {
     token: 'color-on-surface',
     value: 'color-mix(in srgb, #15803d 75%, var(--c2-theme--color-on-surface, #18181b))',
   },
+  '--c2-change-review__status__accepted--color': statusInk('success'),
   // A table cell's change from its baseline: success and error hues mixed with the ink, readable on a dark page.
   '--c2-table__delta__up--color': {
     token: 'color-on-surface',
@@ -853,7 +867,8 @@ export const overrides: Record<string, Override> = {
     token: 'color-on-surface',
     value: 'color-mix(in srgb, light-dark(#b35900, #ffa657) 85%, var(--c2-theme--color-on-surface, #18181b))',
   },
-  '--c2-json-viewer__match--background-color': { exclude: 'translucent highlighter hue' },
+  // The highlighter of a match, thinner on a dark page: the pale syntax hues over it have to stay readable.
+  '--c2-json-viewer__match--background-color': { token: 'color-warning', value: 'light-dark({orig}, rgba(250, 204, 21, 0.22))' },
   // Schema tree: its type, option, enum and marker hues are the JSON viewer's syntax hues, paired the same way; the
   // required marker is the error colour.
   '--c2-schema-tree__type--color': {
@@ -954,7 +969,7 @@ export const overrides: Record<string, Override> = {
   '--c2-side-nav__scrollbar--color': { exclude: 'translucent scrollbar thumb works on any surface' },
   '--c2-app-shell__scrollbar--color': { exclude: 'translucent scrollbar thumb works on any surface' },
   '--c2-app-shell-toggle__hover--background-color': { exclude: 'translucent wash works on any header surface' },
-  // The condensed bar of a sticky page header keeps its translucency over whatever scrolls under it.
+  // The bar of a condensing page header keeps its translucency over whatever scrolls under it.
   '--c2-page-header__condensed--background-color': {
     token: 'color-surface',
     value: 'color-mix(in srgb, var(--c2-theme--color-surface, #ffffff) 92%, transparent)',
@@ -1348,9 +1363,10 @@ export const overrides: Record<string, Override> = {
   '--c2-spreadsheet__reference-4--color': { exclude: 'fixed hue that tells formula references apart' },
   // Form field: a warning and a counter near its limit are a status hue, and the icon glyph sits on that hue or on
   // the error colour, whichever the theme makes it.
-  '--c2-form-field__warning--color': { exclude: 'semantic warning colour' },
+  '--c2-form-field__warning--color': statusInk('warning'),
   '--c2-form-field__counter__near-limit--color': { exclude: 'semantic warning colour' },
-  '--c2-form-field__icon-glyph--color': { exclude: 'glyph on the error or warning disc' },
+  // The mark on the error or warning disc, which is pale in a dark theme.
+  '--c2-form-field__icon-glyph--color': { token: 'color-surface', value: 'light-dark({orig}, var(--c2-theme--color-surface, #18181b))' },
   // Bottom nav: the pressed indicator is the hover surface tinted a step further (as on the copy button), and the badge
   // ring cuts the badge out of the bar, so it is drawn in the bar's surface colour like the avatar-group ring.
   '--c2-bottom-nav-item__indicator__active--background': {

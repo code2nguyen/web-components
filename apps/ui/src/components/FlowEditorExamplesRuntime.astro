@@ -1,0 +1,146 @@
+---
+/**
+ * Plays the application's part in the flow editor gallery: `data-flow-example="build"` applies every edit and says what
+ * happened in the `<output>` after it, the others come from `data/flow-editor-examples.ts`. Adds the French of the
+ * En français card, under `lang="fr"`.
+ */
+---
+
+<script>
+  import { addTranslations } from '@c2n/core/localize.js'
+  import type { FlowEdge } from '@c2n/components/flow'
+  import type { FlowEditor } from '@c2n/components/flow/flow-editor'
+  import '../data/flow-editor-examples'
+
+  addTranslations({
+    fr: {
+      flow: {
+        zoomIn: 'Zoom avant',
+        zoomOut: 'Zoom arrière',
+        fitView: 'Ajuster à la vue',
+        layout: 'Disposition',
+        leftToRight: 'De gauche à droite',
+        topToBottom: 'De haut en bas',
+        autoLayout: 'Disposition automatique',
+        lockLayout: 'Verrouiller la disposition',
+        after: (items: string[], labelled: boolean) => `Après ${items.join(labelled ? ' ; ' : ', ')}.`,
+        before: (items: string[], labelled: boolean) => `Avant ${items.join(labelled ? ' ; ' : ', ')}.`,
+        throughRow: '{0} par {1}',
+        rows: (items: string[]) => `Lignes : ${items.join(', ')}.`,
+        moreRows: '+ {0} de plus',
+        fewerRows: 'Afficher moins',
+        showAllRows: 'Afficher toutes les lignes',
+        showFewerRows: 'Afficher moins de lignes',
+        rowsHidden: '{0} lignes de plus, Maj+Entrée les affiche.',
+        inGroup: 'Dans {0}.',
+        duration: 'Durée',
+        messageCount: '×{0}',
+        flowActions: 'Actions du flux',
+        flowMenu: 'Flux',
+        statusPending: 'À venir',
+        statusCurrent: 'En attente',
+        statusRunning: 'En cours',
+        statusSuccess: 'Réussi',
+        statusError: 'Échec',
+        statusWarning: 'Réussi avec avertissements',
+        statusSkipped: 'Ignoré',
+      },
+      'flow-editor': {
+        rename: 'Renommer',
+        editLabel: 'Modifier le libellé',
+        delete: 'Supprimer',
+        deleteKey: 'Suppr',
+        addNode: 'Ajouter un nœud',
+        alreadyConnected: '{0} est déjà relié à tous les autres nœuds.',
+        connectPrompt: 'Relier {0} à {1}. Les flèches ou Tab choisissent un autre nœud, Entrée relie, Échap annule.',
+        connectTarget: '{0}, {1} sur {2}',
+        connected: '{0} relié à {1}.',
+        connectionCancelled: 'Liaison annulée.',
+        edgeSelected: (source: string, target: string, label: string, position: number, total: number) =>
+          `Lien de ${source} vers ${target}${label ? `, libellé « ${label} »` : ''}${total ? `, ${position} sur ${total},` : ''} sélectionné. Suppr le supprime, F2 modifie son libellé.`,
+        noEdges: '{0} n’a aucun lien.',
+        renameNode: 'Renommer {0}',
+        edgeLabelField: 'Libellé du lien de {0} vers {1}',
+        rowsShown: 'Toutes les lignes de {0} affichées.',
+        rowsFolded: 'Lignes de {0} repliées.',
+        dragToReorder: 'Glisser pour réordonner',
+        moveRowUp: 'Monter la ligne',
+        moveRowDown: 'Descendre la ligne',
+        rowMovePrompt:
+          'Réordonner les lignes de {0}. {1}, {2} sur {3}. Les flèches haut et bas choisissent une ligne, Alt avec une flèche la déplace, Entrée ou Échap termine.',
+        rowPicked: '{0}, {1} sur {2}',
+        rowMoved: '{0} déplacée en {1} sur {2}.',
+        rowMoveEnded: 'Lignes réordonnées.',
+        dragToConnect: 'Glisser pour relier',
+        emptyFlow: 'Flux vide',
+        emptyHint: 'Appuyez sur N ou Entrée pour ajouter un nœud.',
+      },
+    },
+  })
+
+  type Say = (text: string) => void
+
+  /** Two nodes are joined by one edge here, so an edge is known by its ends. */
+  const same = (edge: FlowEdge, other: Pick<FlowEdge, 'source' | 'target'>) => edge.source === other.source && edge.target === other.target
+
+  function build(flow: FlowEditor, say: Say) {
+    const name = (id: string) => flow.nodes.find((node) => node.id === id)?.label ?? id
+    let next = 1
+    const actions: Record<string, () => void> = {
+      add: () => flow.addNode(),
+      layout: () => {
+        flow.resetLayout()
+        say('The steps are back in order.')
+      },
+      fit: () => flow.fitView(),
+    }
+    flow.addEventListener('click', (event) => {
+      const action = (event.target as Element).closest<HTMLElement>('[data-flow-action]')?.dataset.flowAction
+      if (action) actions[action]?.()
+    })
+    flow.addEventListener('node-add', async ({ detail }) => {
+      const id = `step-${next++}`
+      flow.nodes = [...flow.nodes, { id, label: 'New step', position: detail.position }]
+      if (detail.source) flow.edges = [...flow.edges, { source: detail.source, target: id, sourceSide: detail.sourceSide, targetSide: detail.targetSide }]
+      say(detail.source ? `New step after “${name(detail.source)}”. Type its name.` : 'New step. Type its name.')
+      await flow.updateComplete
+      void flow.editLabel(id)
+    })
+    flow.addEventListener('node-edit', ({ detail }) => {
+      say(`“${name(detail.id)}” is now “${detail.label}”.`)
+      flow.nodes = flow.nodes.map((node) => (node.id === detail.id ? { ...node, label: detail.label } : node))
+    })
+    flow.addEventListener('node-delete', ({ detail }) => {
+      say(`“${name(detail.id)}” is deleted.`)
+      flow.nodes = flow.nodes.filter((node) => node.id !== detail.id)
+      flow.edges = flow.edges.filter((edge) => edge.source !== detail.id && edge.target !== detail.id)
+    })
+    flow.addEventListener('edge-add', ({ detail }) => {
+      flow.edges = [...flow.edges, detail]
+      say(`“${name(detail.source)}” now leads to “${name(detail.target)}”.`)
+    })
+    flow.addEventListener('edge-delete', ({ detail }) => {
+      flow.edges = flow.edges.filter((edge) => !same(edge, detail))
+      say(`“${name(detail.source)}” no longer leads to “${name(detail.target)}”.`)
+    })
+    flow.addEventListener('edge-edit', ({ detail }) => {
+      flow.edges = flow.edges.map((edge) => (same(edge, detail) ? { ...edge, label: detail.label || undefined } : edge))
+      say(detail.label ? `The link is called “${detail.label}”.` : 'The link has no name any more.')
+    })
+  }
+
+  function seed() {
+    document.querySelectorAll<FlowEditor>('c2-flow-editor[data-flow-example="build"]:not([data-seeded])').forEach((flow) => {
+      flow.dataset.seeded = ''
+      const next = (flow.closest('astro-island') ?? flow).nextElementSibling
+      build(flow, (text) => {
+        if (next instanceof HTMLOutputElement) next.textContent = text
+      })
+    })
+  }
+
+  void customElements.whenDefined('c2-flow-editor').then(() => {
+    seed()
+    new MutationObserver(seed).observe(document.documentElement, { childList: true, subtree: true })
+  })
+</script>

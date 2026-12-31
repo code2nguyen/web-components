@@ -285,7 +285,219 @@ test('loading, empty and error replace the body', async ({ page, renderScenario 
   await expect(page.getByText('The service did not answer')).toBeVisible()
 })
 
-// --- Paging with a slotted c2-pagination ---------------------------------------------------------------------------
+// Three columns of 300px in a table of 360px: the messages belong in what is seen, not in the middle of the columns.
+for (const [state, attributes, text] of [
+  ['loading', 'loading', 'Loading the people, one moment please'],
+  ['empty', '', 'No people match these filters, try another name'],
+  ['error', 'error="Offline"', 'Could not load the people, check your connection'],
+] as const)
+  for (const direction of ['ltr', 'rtl'] as const)
+    test(`the ${state} message stays in view when the columns are wider than the table (${direction})`, async ({ page, renderScenario }) => {
+      await renderScenario(`<div dir="${direction}"><c2-table style="height:240px;width:360px" rows='[]' ${attributes}>
+        <c2-table-column field="name" header="Name" width="300px"></c2-table-column>
+        <c2-table-column field="team" header="Team" width="300px"></c2-table-column>
+        <c2-table-column field="seen" header="Seen" width="300px"></c2-table-column>
+        <span slot="${state}">${text}</span>
+      </c2-table></div>`)
+      const table = page.locator('c2-table')
+      const message = page.getByText(text)
+      /** How far the middle of the message is from the middle of the table, and how far it sticks out of it. */
+      const place = async () => {
+        const [box, frame] = [(await message.boundingBox())!, (await table.boundingBox())!]
+        const outside = Math.max(0, frame.x - box.x, box.x + box.width - (frame.x + frame.width))
+        return { off: Math.abs(Math.round(box.x + box.width / 2 - (frame.x + frame.width / 2))), outside }
+      }
+      await expect.poll(place).toEqual({ off: 0, outside: 0 })
+      // It stays there while the headers are scrolled sideways, and follows the table when it gets narrower.
+      await table.evaluate((element, sign) => element.shadowRoot!.querySelector('.viewport')!.scrollTo({ left: 400 * sign }), direction === 'rtl' ? -1 : 1)
+      await expect.poll(place).toEqual({ off: 0, outside: 0 })
+      await table.evaluate((element) => ((element as HTMLElement).style.width = '280px'))
+      await expect.poll(place).toEqual({ off: 0, outside: 0 })
+    })
+
+const WIDE = `<c2-table-column field="name" header="Name" width="300px"></c2-table-column>
+    <c2-table-column field="team" header="Team" width="300px"></c2-table-column>
+    <c2-table-column field="seen" header="Seen" width="300px"></c2-table-column>`
+
+test('placeholder rows in the loading slot keep to the columns, and scroll with them', async ({ page, renderScenario }) => {
+  // As the docs describe them: full width, on the tracks of the columns.
+  await renderScenario(`<c2-table style="width:360px;--c2-table__state--padding:0" rows='[]' loading>${WIDE}
+    <div slot="loading" style="display:grid;grid-template-columns:repeat(3, 300px);width:100%"><i>a</i><i>b</i><i id="last">c</i></div>
+  </c2-table>`)
+  const table = page.locator('c2-table')
+  const offset = () =>
+    table.evaluate((element) => {
+      const header = [...element.shadowRoot!.querySelectorAll('.cell--header')].at(-1)!
+      return Math.abs(Math.round(element.querySelector('#last')!.getBoundingClientRect().left - header.getBoundingClientRect().left))
+    })
+  await expect.poll(offset).toBe(0)
+  await table.evaluate((element) => element.shadowRoot!.querySelector('.viewport')!.scrollTo({ left: 500 }))
+  await expect.poll(offset).toBe(0)
+  // A message put in their place is centred in what is seen.
+  await table.evaluate((element) => {
+    element.shadowRoot!.querySelector('.viewport')!.scrollTo({ left: 0 })
+    element.innerHTML = element.innerHTML.replace(/<div slot[\s\S]*<\/div>/, '<span slot="loading" id="text">Loading the people</span>')
+  })
+  const [frame, text] = [(await table.boundingBox())!, page.locator('#text')]
+  await expect
+    .poll(async () => {
+      const box = (await text.boundingBox())!
+      return Math.abs(Math.round(box.x + box.width / 2 - (frame.x + frame.width / 2)))
+    })
+    .toBe(0)
+})
+
+test('a loading message is measured again when columns arrive, and placeholders passed on by another element still count', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-table style="width:360px" rows='[]' loading><span slot="loading">Loading the orders of the last twelve months, this can take a minute</span></c2-table><div id="app"></div>`,
+  )
+  const width = (selector: string) =>
+    page.locator(selector).evaluate((element) => (element.shadowRoot ?? element).querySelector('.cell--state')!.getBoundingClientRect().width)
+  // 360px less the borders of the table.
+  await expect.poll(() => width('c2-table')).toBe(358)
+  const columns = ['name', 'team', 'seen'].map((field) => ({ field, header: field, width: '200px' }))
+  await page.locator('c2-table').evaluate((element, columns) => Object.assign(element, { columns }), columns)
+  await expect.poll(() => width('c2-table')).toBe(358)
+  // An app's own element that forwards its `loading` slot.
+  const forwarded = await page.evaluate(async (columns) => {
+    const app = document.querySelector('#app')!
+    const root = app.attachShadow({ mode: 'open' })
+    root.innerHTML = '<c2-table style="width:360px" loading><slot name="loading" slot="loading"></slot></c2-table>'
+    app.innerHTML = '<div slot="loading" style="width:100%"><i>…</i></div>'
+    const table = Object.assign(root.querySelector('c2-table')!, { rows: [], columns })
+    for (let index = 0; index < 6; index++) await new Promise((resolve) => requestAnimationFrame(resolve))
+    return table.shadowRoot!.querySelector('.cell--state')!.getBoundingClientRect().width
+  }, columns)
+  expect(forwarded).toBe(600)
+})
+
+test('a table inside the detail panel of another keeps its placeholder rows on its own columns', async ({ page, renderScenario }) => {
+  const columns = ['name', 'team', 'seen'].map((field) => `<c2-table-column field="${field}" header="${field}" width="300px"></c2-table-column>`).join('')
+  await renderScenario(`<c2-table id="outer" style="width:360px" row-key="id" detail-height="200" expanded-details='["1"]' loading rows='[]'>${columns}
+    <div slot="detail:1"><c2-table id="inner" style="width:300px" loading rows='[]'>${columns}<div slot="loading" style="width:100%;height:20px"></div></c2-table></div>
+  </c2-table>`)
+  await page
+    .locator('#outer')
+    .evaluate((element) => Object.assign(element, { loading: false, rows: [{ id: '1', name: 'Mira', team: 'Design', seen: 'Today' }] }))
+  const inner = page.locator('#inner')
+  await expect(inner).toBeVisible()
+  await expect.poll(() => inner.evaluate((element) => element.shadowRoot!.querySelector('.cell--state')!.getBoundingClientRect().width)).toBe(900)
+})
+
+test('placeholder rows keep to the columns however they are drawn', async ({ page, renderScenario }) => {
+  const columns = ['name', 'team', 'seen'].map((field) => `<c2-table-column field="${field}" header="${field}" width="300px"></c2-table-column>`).join('')
+  const contents = {
+    scaled: '<div slot="loading" style="width:100%"></div>',
+    spaced: '<div slot="loading" style="width:100%;margin:0 12px"></div>',
+    capped: '<div slot="loading" style="width:100%;max-width:1200px"></div>',
+    fixed: '<div slot="loading" style="flex:none;width:900px"></div>',
+    boxless: '<span slot="loading" style="display:contents"></span>',
+    late: '<late-rows slot="loading"></late-rows>',
+  }
+  await renderScenario(
+    Object.entries(contents)
+      .map(
+        ([id, content]) =>
+          `<div style="${id === 'scaled' ? 'transform:scale(0.2)' : ''}"><c2-table id="${id}" style="width:360px" loading rows='[]'>${columns}${content}</c2-table></div>`,
+      )
+      .join(''),
+  )
+  const widths = () =>
+    page.evaluate(
+      (ids) =>
+        ids.map((id) => {
+          const root = document.getElementById(id)!.shadowRoot!
+          return [id, root.querySelector<HTMLElement>('.cell--state')!.offsetWidth, root.querySelector('.viewport')!.scrollWidth]
+        }),
+      Object.keys(contents),
+    )
+  const expected = Object.keys(contents).map((id) => [id, 900, 900])
+  await expect.poll(widths).toEqual(expected)
+  await page.evaluate(() => {
+    customElements.define(
+      'late-rows',
+      class extends HTMLElement {
+        constructor() {
+          super()
+          this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{display:block;width:100%;height:20px}</style>'
+        }
+      },
+    )
+    document.querySelector('#boxless span')!.innerHTML = '<div style="width:100%;height:20px"></div>'
+  })
+  for (let index = 0; index < 4; index++) await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+  expect(await widths()).toEqual(expected)
+})
+
+test('content that is wider than the table can be scrolled to, from its start to its end', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-table style="width:360px" rows='[]'>${WIDE}<div slot="empty" id="art" style="flex:none;width:480px;height:40px">Nothing here yet</div></c2-table>`,
+  )
+  const place = () =>
+    page.locator('c2-table').evaluate((element) => {
+      const [art, viewport] = [element.querySelector('#art')!, element.shadowRoot!.querySelector('.viewport')!].map((entry) => entry.getBoundingClientRect())
+      return { start: art.left >= viewport.left, end: art.right <= viewport.right }
+    })
+  await expect.poll(place).toEqual({ start: true, end: false })
+  await page.locator('c2-table').evaluate((element) => element.shadowRoot!.querySelector('.viewport')!.scrollTo({ left: 9999 }))
+  await expect.poll(place).toEqual({ start: false, end: true })
+})
+
+test('empty content that gets its size late can be scrolled to as well', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-table style="width:360px;height:240px" rows='[]'>${WIDE}<div slot="empty" id="art" style="flex:none;width:80px;height:40px"></div></c2-table>`,
+  )
+  const cell = () => page.locator('c2-table').evaluate((element) => element.shadowRoot!.querySelector<HTMLElement>('.cell--state')!.offsetWidth)
+  await expect.poll(cell).toBe(358)
+  await page.locator('#art').evaluate((element) => (element.style.width = '480px'))
+  await expect.poll(cell).toBe(900)
+  await page.locator('#art').evaluate((element) => {
+    element.insertAdjacentHTML('afterend', '<span slot="empty">Nothing here yet</span>')
+    element.remove()
+  })
+  await expect.poll(cell).toBe(358)
+})
+
+test('a message that wraps in a table as high as its content causes no resize loop, and fits a table moved elsewhere', async ({ page, renderScenario }) => {
+  await renderScenario('<div id="wide" style="width:900px"></div><div id="narrow" style="width:300px"></div>')
+  const width = await page.evaluate(async () => {
+    const errors: string[] = []
+    window.addEventListener('error', (event) => errors.push(event.message))
+    const frames = async (count: number) => {
+      for (let index = 0; index < count; index++) await new Promise((resolve) => requestAnimationFrame(resolve))
+    }
+    const table = Object.assign(document.createElement('c2-table'), {
+      rows: [],
+      columns: ['name', 'team', 'seen'].map((field) => ({ field, header: field, width: '320px' })),
+      error: 'Could not load the people, check your connection and try again in a moment',
+    })
+    document.querySelector('#narrow')!.append(table)
+    await frames(6)
+    document.querySelector<HTMLElement>('#narrow')!.style.width = '200px'
+    await frames(6)
+    document.querySelector('#wide')!.append(table)
+    await frames(6)
+    document.querySelector('#narrow')!.append(table)
+    await frames(6)
+    const state = table.shadowRoot!.querySelector('.cell--state')!.getBoundingClientRect().width
+    return { errors, state, seen: table.shadowRoot!.querySelector('.viewport')!.clientWidth }
+  })
+  expect(width).toEqual({ errors: [], state: width.seen, seen: width.seen })
+})
+
+test('a message is still centred on columns that leave room in the table', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-table style="height:240px;width:600px" rows='[]' empty-message="Nothing here yet">
+    <c2-table-column field="name" header="Name" width="200px"></c2-table-column>
+  </c2-table>`)
+  const [text, cell] = await page.locator('c2-table').evaluate((element) => {
+    const state = element.shadowRoot!.querySelector('.cell--state')!.getBoundingClientRect()
+    const header = element.shadowRoot!.querySelector('.cell--header')!.getBoundingClientRect()
+    return [state.width, header.width]
+  })
+  expect(text).toBe(cell)
+})
+
+// --- Paging with a slotted c2-table-pagination ------------------------------------------------------------------------
 // The pager is never imported by the table: it announces itself when it connects and the table feeds it through the
 // `@c2n/core` pager context. These assert the composition end to end, from the request contract to the rendered rows.
 
@@ -308,7 +520,7 @@ test('a paged table asks its source for one page and renders it', async ({ page,
 test('the slotted pager shows the table state without being configured', async ({ page, renderScenario }) => {
   await renderScenario('')
   await paged(page, { total: 137, pageSize: 10 })
-  const pager = page.locator('c2-pagination')
+  const pager = page.locator('c2-table-pagination')
   // Nothing in the markup sets these; they can only have come through the context.
   await expect(pager).toHaveJSProperty('totalItems', 137)
   await expect(pager).toHaveJSProperty('pageSize', 10)
@@ -336,7 +548,7 @@ test('setting page from script drives the pager', async ({ page, renderScenario 
   await renderScenario('')
   await paged(page, { total: 137, pageSize: 10 })
   await props(page.locator('c2-table'), { page: 5 })
-  await expect(page.locator('c2-pagination')).toHaveJSProperty('page', 5)
+  await expect(page.locator('c2-table-pagination')).toHaveJSProperty('page', 5)
   expect((await requests(page)).at(-1)).toEqual({ start: 40, count: 10, sort: [] })
 })
 
@@ -390,14 +602,14 @@ test('a table holding rows pages them in place, driven by the slotted pager', as
   await renderScenario(`
     <c2-table row-key="id" rows='${ROWS}' style="height: 220px; width: 460px">
       <c2-table-column field="name" header="Name"></c2-table-column>
-      <c2-pagination slot="footer" variant="compact" page-size="2" hide-page-size></c2-pagination>
+      <c2-table-pagination slot="footer" page-size="2" hide-page-size></c2-table-pagination>
     </c2-table>`)
   const table = page.locator('c2-table')
   const rows = table.locator('.row:not(.row--header):not(.row--state)')
   // The pager's own `page-size` is what turned paging on; nothing else is configured.
   await expect(table).toHaveJSProperty('paginated', true)
   await expect(table).toHaveJSProperty('pageSize', 2)
-  await expect(page.locator('c2-pagination')).toHaveJSProperty('totalItems', 5)
+  await expect(page.locator('c2-table-pagination')).toHaveJSProperty('totalItems', 5)
   await expect(rows).toHaveCount(2)
   await expect(table).toContainText('Ada')
 
@@ -417,7 +629,7 @@ test('sorting a client-paged table re-slices from the top', async ({ page, rende
   await renderScenario(`
     <c2-table row-key="id" sortable rows='${ROWS}' style="height: 220px; width: 460px">
       <c2-table-column field="name" header="Name" sortable></c2-table-column>
-      <c2-pagination slot="footer" variant="compact" page-size="2" hide-page-size></c2-pagination>
+      <c2-table-pagination slot="footer" page-size="2" hide-page-size></c2-table-pagination>
     </c2-table>`)
   const table = page.locator('c2-table')
   await props(table, { page: 3 })
@@ -728,7 +940,8 @@ test('a summary row totals each column in its own track, formatted like the colu
   expect(cells.map((cell) => cell.text)).toEqual(['Total', '820', '$420.00'])
   // Same tracks as the header, and the column's alignment.
   expect(cells.map(({ left, right }) => ({ left, right }))).toEqual(await headerCells(page))
-  expect(cells[2].justify).toBe('flex-end')
+  // The same alignment under two names: newer browsers compute `flex-end` to `flow-end`.
+  expect(cells[2].justify).toMatch(/^fl(ex|ow)-end$/)
   await expect(page.locator('c2-table').locator('[role="grid"]')).toHaveAttribute('aria-rowcount', '42')
   await expect(page.locator('c2-table').locator('[part="summary-row"]')).toHaveAttribute('aria-rowindex', '42')
   await accessible(page)

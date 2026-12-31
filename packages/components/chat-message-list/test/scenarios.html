@@ -14,7 +14,8 @@
       main {
         max-width: 600px;
       }
-      c2-chat-message-list {
+      c2-chat-message-list,
+      c2-chat-history {
         height: 240px;
         border: 1px solid #e4e4e7;
       }
@@ -25,6 +26,7 @@
     <script type="module">
       import './translations.ts'
       import '../src/chat-message-list.ts'
+      import '../src/chat-history.ts'
       import '@c2n/chat-message'
       document.documentElement.dataset.modulesReady = 'true'
     </script>

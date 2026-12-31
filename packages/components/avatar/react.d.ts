@@ -14,6 +14,7 @@
 
 import type { DetailedHTMLProps, HTMLAttributes } from 'react'
 import type { Avatar, AvatarGroup } from '@c2n/avatar'
+import type { EditableAvatar } from '@c2n/avatar/editable-avatar.js'
 
 /** Standard React host-element attributes plus the element's own public properties. */
 type C2Props<T> = DetailedHTMLProps<HTMLAttributes<T>, T> & Partial<Omit<T, keyof HTMLElement>>
@@ -26,12 +27,16 @@ declare module 'react' {
       'c2-avatar': C2Props<Avatar> & {
         'initial-count'?: Attribute
         'auto-color'?: Attribute
-        'max-size'?: Attribute
       }
       'c2-avatar-group': C2Props<AvatarGroup> & {
         'max-visible'?: Attribute
         'count-mode'?: Attribute
         'aria-label'?: Attribute
+      }
+      'c2-editable-avatar': C2Props<EditableAvatar> & {
+        'max-size'?: Attribute
+        'initial-count'?: Attribute
+        'auto-color'?: Attribute
       }
     }
   }

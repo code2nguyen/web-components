@@ -147,6 +147,118 @@ test('readiness and the engine are custom states: the host gains no attribute, a
   await expect(chart).toHaveState(engineState('uplot'))
 })
 
+for (const tag of ['c2-line-chart', 'c2-area-chart', 'c2-bar-chart'])
+  test(`${tag} writes years without a separator, and other numbers with one`, async ({ page, scenario }) => {
+    await scenario('family')
+    const chart = page.locator(tag)
+    await expect(chart).toHaveState('ready')
+    type Subject = HTMLElement & { data: unknown; formatAxisX(value: number): string }
+    const show = (xs: number[], locale = 'en') =>
+      chart.evaluate(
+        (element, { xs, locale }) => {
+          element.setAttribute('x-field', 'x')
+          element.setAttribute('locale', locale)
+          ;(element as Subject).data = xs.map((x) => ({ x, revenue: 1 }))
+        },
+        { xs, locale },
+      )
+    const shown = () =>
+      chart.evaluate((element) => {
+        const names = [...element.shadowRoot!.querySelectorAll('.a11y-table tbody th')].map((cell) => cell.textContent)
+        return { names, ticks: names.length ? [2000, 2500].map((value) => (element as Subject).formatAxisX(value)) : [] }
+      })
+
+    // On the axis, and in the table as in the tooltip.
+    await show([1998, 2021])
+    await expect.poll(shown).toEqual({ names: ['1998', '2021'], ticks: ['2000', '2500'] })
+    await show([2021, 1998])
+    await expect.poll(shown).toEqual({ names: ['2021', '1998'], ticks: ['2000', '2500'] })
+    // Numbers that go further, or start below, count something.
+    await show([1000, 5000])
+    await expect.poll(shown).toEqual({ names: ['1,000', '5,000'], ticks: ['2,000', '2,500'] })
+    await show([0, 2000])
+    await expect.poll(shown).toEqual({ names: ['0', '2,000'], ticks: ['2,000', '2,500'] })
+    await show([1000, 1700, 2600])
+    await expect.poll(shown).toEqual({ names: ['1,000', '1,700', '2,600'], ticks: ['2,000', '2,500'] })
+    await show([1800, 20_000, 2050])
+    await expect.poll(shown).toEqual({ names: ['1,800', '20,000', '2,050'], ticks: ['2,000', '2,500'] })
+    // A row without its year does not change the others.
+    await chart.evaluate((element) => {
+      ;(element as Subject).data = [{ x: 2021, revenue: 1 }, { revenue: 3 }, { x: 2022, revenue: 2 }, { revenue: 4 }]
+    })
+    await expect.poll(async () => (await shown()).ticks).toEqual(['2000', '2500'])
+    // Nor is there a decimal in a year.
+    await show([1834.5, 2050.25])
+    await expect.poll(shown).toEqual({ names: ['1,834.5', '2,050.25'], ticks: ['2,000', '2,500'] })
+    // A language that has no separator in four digits keeps its own way for them.
+    await show([1000, 5000, 20_000], 'es')
+    await expect.poll(shown).toEqual({ names: ['1000', '5000', '20.000'], ticks: ['2000', '2500'] })
+  })
+
+test('a counter of a live chart is not taken for years on its way', async ({ page, scenario }) => {
+  await scenario('family')
+  const chart = page.locator('c2-line-chart')
+  await expect(chart).toHaveState('ready')
+  type Subject = HTMLElement & { data: unknown; maxPoints: number; formatAxisX(value: number): string; appendPoint(x: number, values: number[]): void }
+  const written = await chart.evaluate(async (element) => {
+    const subject = element as Subject
+    subject.setAttribute('x-field', 'x')
+    subject.maxPoints = 3
+    const after = async (data: number[], pushed: number[]) => {
+      subject.data = data.map((x) => ({ x, revenue: 1 }))
+      await (subject as unknown as { updateComplete: Promise<boolean> }).updateComplete
+      for (const x of pushed) subject.appendPoint(x, [1])
+      return subject.formatAxisX(2000)
+    }
+    const years = [2021, 2022].map((x) => ({ x, revenue: 1 }))
+    const again = async () => {
+      subject.data = years
+      await (subject as unknown as { updateComplete: Promise<boolean> }).updateComplete
+      subject.appendPoint(2023, [1])
+      await after([5000, 6000], [])
+      subject.data = years
+      await (subject as unknown as { updateComplete: Promise<boolean> }).updateComplete
+      return subject.formatAxisX(2000)
+    }
+    return {
+      again: await again(),
+      counter: await after([998, 999], [1000, 1001, 1002, 1003]),
+      fromNothing: await after([], [1, 1998, 1999]),
+      yearsFromNothing: await after([], [2021, 2022]),
+      ownWay: (() => {
+        const { formatValue } = subject as unknown as { formatValue(value: number): string }
+        const own = Object.assign(subject, { formatValue: (value: number) => `${formatValue.call(subject, value)} km` })
+        const text = own.formatAxisX(2021)
+        delete (subject as unknown as { formatValue?: unknown }).formatValue
+        return text
+      })(),
+      years: await after([2021, 2022], [2023]),
+      changed: await (async () => {
+        const frame = { x: [2021, 2022], columns: [[1, 2]], length: 2, capacity: 2, revision: 0 }
+        subject.data = frame
+        await (subject as unknown as { updateComplete: Promise<boolean> }).updateComplete
+        const before = subject.formatAxisX(2000)
+        frame.x = [5000, 6000]
+        frame.revision += 1
+        return [before, subject.formatAxisX(2000)]
+      })(),
+      past: await after([2099, 2100], [2101, 2102]),
+      once: await after([1998, 1999], [5000, 2050]),
+    }
+  })
+  expect(written).toEqual({
+    again: '2000',
+    counter: '2,000',
+    fromNothing: '2,000',
+    yearsFromNothing: '2000',
+    ownWay: '2,021 km',
+    years: '2000',
+    changed: ['2000', '2,000'],
+    past: '2,000',
+    once: '2,000',
+  })
+})
+
 for (const tag of ['c2-line-chart', 'c2-bar-chart'])
   test(`${tag} names its x ticks after the label field instead of printing the x value`, async ({ page, scenario }) => {
     await scenario('family')
@@ -164,7 +276,7 @@ for (const tag of ['c2-line-chart', 'c2-bar-chart'])
         { year: 2022, revenue: 2 },
       ]
     })
-    await expect.poll(ticks).toEqual(['2,021', '2,021.5', '2,022'])
+    await expect.poll(ticks).toEqual(['2021', '2021.5', '2022'])
 
     await chart.evaluate((element) => {
       ;(element as Subject).labelField = 'year'

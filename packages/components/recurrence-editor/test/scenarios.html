@@ -21,7 +21,8 @@
     <script type="module">
       import './translations.ts'
       import '../src/recurrence-editor.ts'
-      import { parseRRule, formatRRule, parseCron, formatCron, occurrences, describeRecurrence } from '../src/recurrence-editor.ts'
+      import { parseRRule, formatRRule, occurrences, describeRecurrence } from '../src/recurrence-editor.ts'
+      import { parseCron, formatCron } from '../src/cron-editor.ts'
       window.recurrenceApi = { parseRRule, formatRRule, parseCron, formatCron, occurrences, describeRecurrence }
       document.documentElement.dataset.modulesReady = 'true'
     </script>

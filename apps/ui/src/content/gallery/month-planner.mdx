@@ -1,320 +1,314 @@
+---
+title: 'Month planner gallery'
+description: 'A month with its events as bars: drag to reschedule, team leave, a change calendar, a list, the phone view, your own actions and an empty month.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import MonthPlannerExamplesRuntime from '../../components/MonthPlannerExamplesRuntime.astro'
+import PlannerExamplesRuntime from '../../components/PlannerExamplesRuntime.astro'
 
 import { MonthPlanner } from '@c2n/components/month-planner'
 import { Button } from '@c2n/components/button'
-import ExampleModules from '../../components/ExampleModules.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
-import MonthPlannerExamplesRuntime from '../../components/MonthPlannerExamplesRuntime.astro'
-
-<ExampleModules />
-
-## Presets
-
-The event bar variables carry the look: its colour, height and radius. The day height and grid line set how dense the
-month reads.
+import { ButtonGroup } from '@c2n/components/button-group'
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-month-planner
-  month="2026-09"
-  locale="en-US"
-  events='[{"title":"Vacation","start":"2026-09-10","end":"2026-09-18"},{"title":"Review","start":"2026-09-24"}]'
-></c2-month-planner>
-```
-
-```html tag=MdxCodeBlock,label=Soft pills
-<style>
-  .soft-pills {
-    --c2-month-planner--border: 0px solid transparent;
-    --c2-month-planner__day--min-height: 64px;
-    --c2-month-planner__event--border-radius: 999px;
-    --c2-month-planner__event--background: #7c3aed;
-    --c2-month-planner__event--color: var(--c2-theme--color-on-fill, #ffffff);
-    --c2-month-planner__day__today--background: rgba(124, 58, 237, 0.06);
-    --c2-month-planner__day__today--color: #6d28d9;
-  }
-</style>
-<c2-month-planner
-  class="soft-pills"
   month="2026-10"
-  week-start="sunday"
-  locale="en-US"
-  events='[{"title":"Team offsite","start":"2026-10-12","end":"2026-10-14"},{"title":"Half term","start":"2026-10-19","end":"2026-10-23","color":"#0369a1"}]'
+  locale="en-GB"
+  data-example-month="2026-10"
+  data-month-planner-today="dinner"
+  aria-label="Month plan"
+  events='[
+    {"id":"invoices","title":"Invoices due","start":"2026-10-01"},
+    {"id":"budget","title":"Budget review","start":"2026-10-06"},
+    {"id":"offsite","title":"Team offsite","start":"2026-10-08","end":"2026-10-09"},
+    {"id":"dentist","title":"Dentist","start":"2026-10-13"},
+    {"id":"demo","title":"Product demo","start":"2026-10-13"},
+    {"id":"dinner","title":"Dinner with Ana","start":"2026-10-14"},
+    {"id":"vacation","title":"Vacation","start":"2026-10-16","end":"2026-10-20"},
+    {"id":"website","title":"New website live","start":"2026-10-22"},
+    {"id":"interviews","title":"Interviews","start":"2026-10-27","end":"2026-10-28"},
+    {"id":"lunch","title":"Team lunch","start":"2026-10-29"}
+  ]'
 ></c2-month-planner>
 ```
 
-```html tag=MdxCodeBlock,label=Compact team leave
+```html tag=MdxCodeBlock,label=Drag to reschedule,bare=true
+<c2-month-planner
+  editable
+  data-planner-demo="editable"
+  heading="Business trips"
+  month="2026-10"
+  locale="en-GB"
+  data-example-month="2026-10"
+  data-month-planner-today="call"
+  events='[
+    {"id":"tom-lyon","title":"Tom in Lyon","start":"2026-10-01","end":"2026-10-02"},
+    {"id":"mira-lisbon","title":"Mira in Lisbon","start":"2026-10-05","end":"2026-10-08"},
+    {"id":"tom-porto","title":"Tom in Porto","start":"2026-10-07","end":"2026-10-09"},
+    {"id":"call","title":"Planning call","start":"2026-10-12"},
+    {"id":"noor-oslo","title":"Noor in Oslo","start":"2026-10-13","end":"2026-10-16"},
+    {"id":"mira-berlin","title":"Mira in Berlin","start":"2026-10-20","end":"2026-10-23"},
+    {"id":"sam-madrid","title":"Sam in Madrid","start":"2026-10-22","end":"2026-10-24"},
+    {"id":"tom-vienna","title":"Tom in Vienna","start":"2026-10-26","end":"2026-10-29"}
+  ]'
+></c2-month-planner>
+<output>Drag a trip to another day, drag its edge to make it longer, or drag across empty days to add one.</output>
+```
+
+```html tag=MdxCodeBlock,label=Team leave,bare=true
 <style>
-  .compact-leave {
+  .month-leave {
+    --month-leave-sick: light-dark(#b45309, #fbbf24);
+    --month-leave-course: light-dark(#0f766e, #2dd4bf);
     --c2-month-planner__day--min-height: 56px;
     --c2-month-planner__event--height: 18px;
     --c2-month-planner__event--font-size: 11px;
-    --c2-month-planner__event--border-radius: 2px;
-    --c2-month-planner__event--background: #047857;
-    --c2-month-planner__event--color: var(--c2-theme--color-on-fill, #ffffff);
   }
 </style>
 <c2-month-planner
-  class="compact-leave"
-  month="2026-12"
-  locale="en-US"
-  events='[{"title":"Ana — leave","start":"2026-12-21","end":"2027-01-01"},{"title":"Ben — leave","start":"2026-12-24","end":"2026-12-28","color":"#be185d"},{"title":"Office closed","start":"2026-12-25","color":"#52525b"}]'
+  class="month-leave"
+  heading="Studio team"
+  month="2026-10"
+  locale="en-GB"
+  data-example-month="2026-10"
+  data-month-planner-today="sam"
+  events='[
+    {"id":"leo-sick","title":"Leo: sick","start":"2026-10-01","end":"2026-10-02","color":"var(--month-leave-sick)","textColor":"var(--c2-theme--color-on-primary, #ffffff)"},
+    {"id":"ana","title":"Ana: leave","start":"2026-10-05","end":"2026-10-09"},
+    {"id":"tom-course","title":"Tom: course","start":"2026-10-08","end":"2026-10-09","color":"var(--month-leave-course)","textColor":"var(--c2-theme--color-on-primary, #ffffff)"},
+    {"id":"mira","title":"Mira: leave","start":"2026-10-12","end":"2026-10-23"},
+    {"id":"sam","title":"Sam: sick","start":"2026-10-13","color":"var(--month-leave-sick)","textColor":"var(--c2-theme--color-on-primary, #ffffff)"},
+    {"id":"noor","title":"Noor: leave","start":"2026-10-14","end":"2026-10-16"},
+    {"id":"tom","title":"Tom: leave","start":"2026-10-15","end":"2026-10-20"},
+    {"id":"closed","title":"Office closed","start":"2026-10-26","display":"background"},
+    {"id":"ana-course","title":"Ana: course","start":"2026-10-28","end":"2026-10-29","color":"var(--month-leave-course)","textColor":"var(--c2-theme--color-on-primary, #ffffff)"},
+    {"id":"leo","title":"Leo: leave","start":"2026-10-29","end":"2026-11-03"}
+  ]'
 ></c2-month-planner>
 ```
 
-```html tag=MdxCodeBlock,label=No arrows
+```html tag=MdxCodeBlock,label=Change calendar,bare=true
 <style>
-  .no-arrows::part(title-icon),
-  .no-arrows::part(previous-button),
-  .no-arrows::part(next-button) {
-    display: none;
-  }
-  .no-arrows {
-    --c2-month-planner__handle-grip--display: none;
+  .month-changes::part(band) {
+    background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, currentColor 6%, transparent) 6px 12px);
   }
 </style>
 <c2-month-planner
-  class="no-arrows"
-  month="2026-09"
-  locale="en-US"
-  editable
-  events='[{"title":"Vacation","start":"2026-09-10","end":"2026-09-18"},{"title":"Review","start":"2026-09-24"}]'
+  class="month-changes"
+  heading="Production"
+  month="2026-10"
+  locale="en-GB"
+  data-example-month="2026-10"
+  data-month-planner-today="on-call"
+  events='[
+    {"id":"freeze","title":"Release freeze","start":"2026-10-12","end":"2026-10-16","display":"background","color":"light-dark(rgba(220, 38, 38, 0.1), rgba(248, 113, 113, 0.16))"},
+    {"id":"window-1","title":"Maintenance window","start":"2026-10-10","display":"background","color":"light-dark(rgba(217, 119, 6, 0.14), rgba(251, 191, 36, 0.16))"},
+    {"id":"window-2","title":"Maintenance window","start":"2026-10-24","display":"background","color":"light-dark(rgba(217, 119, 6, 0.14), rgba(251, 191, 36, 0.16))"},
+    {"id":"chg-2036","title":"CHG-2036 Backups","start":"2026-10-01"},
+    {"id":"chg-2050","title":"CHG-2050 Certificates","start":"2026-10-06","end":"2026-10-07"},
+    {"id":"chg-2041","title":"CHG-2041 Database","start":"2026-10-10"},
+    {"id":"chg-2063","title":"CHG-2063 in freeze","start":"2026-10-14","color":"light-dark(#dc2626, #f87171)","textColor":"light-dark(#ffffff, #18181b)"},
+    {"id":"chg-2077","title":"CHG-2077 Search","start":"2026-10-20"},
+    {"id":"chg-2071","title":"CHG-2071 Cluster","start":"2026-10-24","end":"2026-10-25"},
+    {"id":"chg-2080","title":"CHG-2080 Mail server","start":"2026-10-28"},
+    {"id":"on-call","title":"On call: Mira","start":"2026-10-21","color":"light-dark(#52525b, #a1a1aa)","textColor":"light-dark(#ffffff, #18181b)"}
+  ]'
 ></c2-month-planner>
 ```
 
-```html tag=MdxCodeBlock,label=Editable trip planner
+```html tag=MdxCodeBlock,label=Month or list,bare=true
 <style>
-  .trip-planner {
-    --c2-month-planner__event--background: #0f766e;
-    --c2-month-planner__event--color: var(--c2-theme--color-on-fill, #ffffff);
-    --c2-month-planner__event--border-radius: 999px;
-    --c2-month-planner__day__range--background: rgba(15, 118, 110, 0.12);
-    --c2-month-planner__day__hover--background: rgba(15, 118, 110, 0.06);
-    --c2-month-planner__event__dragging--box-shadow: 0 8px 24px rgba(15, 118, 110, 0.25);
-    --c2-month-planner__handle--width: 8px;
+  .month-or-list {
+    --c2-month-planner__agenda--max-height: 466px;
   }
 </style>
 <c2-month-planner
-  class="trip-planner"
-  editable
-  data-planner-demo="editable"
-  heading="Summer trips"
-  month="2026-07"
-  locale="en-US"
-  events='[{"id":"lisbon","title":"Lisbon","start":"2026-07-06","end":"2026-07-10"},{"id":"porto","title":"Porto","start":"2026-07-20","end":"2026-07-23","color":"#b45309"}]'
-></c2-month-planner>
+  class="month-or-list"
+  month="2026-10"
+  locale="en-GB"
+  data-example-month="2026-10"
+  data-month-planner-today="dinner"
+  aria-label="Month plan"
+  events='[
+    {"id":"invoices","title":"Invoices due","start":"2026-10-01"},
+    {"id":"budget","title":"Budget review","start":"2026-10-06"},
+    {"id":"offsite","title":"Team offsite","start":"2026-10-08","end":"2026-10-09"},
+    {"id":"demo","title":"Product demo","start":"2026-10-13"},
+    {"id":"dinner","title":"Dinner with Ana","start":"2026-10-14"},
+    {"id":"photos","title":"Photo shoot","start":"2026-10-16"},
+    {"id":"website","title":"New website live","start":"2026-10-22"},
+    {"id":"interviews","title":"Interviews","start":"2026-10-27","end":"2026-10-28"}
+  ]'
+>
+  <c2-button-group client:only="lit" slot="actions" appearance="segmented" size="s" value="month" aria-label="View" data-month-planner-action="view">
+    <c2-button value="month">Month</c2-button>
+    <c2-button value="agenda">List</c2-button>
+  </c2-button-group>
+</c2-month-planner>
 ```
 
 </GalleryGrid>
 
-## Agenda view
+<GalleryGrid columns="2">
 
-`view="agenda"` lists the month's days that have events, each under a heading that sticks to the top of the list
-while its events scroll past (`--c2-month-planner__agenda--max-height`). The header pages between months as on the
-grid; today is marked even on a day without events.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Agenda
+```html tag=MdxCodeBlock,label=Your own list items,bare=true
 <style>
-  .agenda-plan {
-    --c2-month-planner__agenda--max-height: 360px;
-    --c2-month-planner__agenda-day--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-month-planner__agenda-day--font-size: 13px;
-    --c2-month-planner__agenda-event__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff));
+  .month-list::part(time) {
+    width: 40px;
+    flex: none;
+    font-variant-numeric: tabular-nums;
   }
-</style>
-<c2-month-planner
-  class="agenda-plan"
-  view="agenda"
-  heading="Trips"
-  month="2026-09"
-  locale="en-US"
-  events='[{"id":"summit","title":"Web Summit","start":"2026-09-01","end":"2026-09-03"},{"id":"vacation","title":"Vacation in Lisbon","start":"2026-09-10","end":"2026-09-14","color":"#0f766e"},{"id":"flight","title":"Flight TP 1235","start":"2026-09-10","color":"#b45309"},{"id":"review","title":"Quarterly review","start":"2026-09-24"},{"id":"move","title":"Moving week","start":"2026-09-28","end":"2026-10-04","color":"#be185d"}]'
-></c2-month-planner>
-```
-
-```html tag=MdxCodeBlock,label=Month or agenda
-<style>
-  .view-switch {
-    --c2-month-planner__agenda--max-height: 320px;
+  .month-list::part(job) {
+    flex: 1;
+    font-weight: 500;
   }
-  .view-switch-button {
-    --c2-button__container--height: 32px;
-    --c2-button__container--padding-left: 12px;
-    --c2-button__container--padding-right: 12px;
-    --c2-button__container--font-size: 13px;
-  }
-</style>
-<c2-month-planner
-  class="view-switch"
-  data-month-planner-example="view"
-  month="2026-10"
-  locale="en-US"
-  events='[{"id":"offsite","title":"Team offsite","start":"2026-10-12","end":"2026-10-14"},{"id":"half-term","title":"Half term","start":"2026-10-19","end":"2026-10-23","color":"#0369a1"},{"id":"launch","title":"Launch","start":"2026-10-28","color":"#be185d"}]'
->
-  <c2-button class="view-switch-button" slot="actions" toggle data-month-planner-action="view">Agenda</c2-button>
-</c2-month-planner>
-```
-
-```html tag=MdxCodeBlock,label=Empty month
-<style>
-  .agenda-empty-state__message {
-    display: grid;
-    justify-items: center;
-    gap: 4px;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 64%, var(--c2-theme--color-surface, #ffffff));
+  .month-list::part(time),
+  .month-list::part(place) {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
     font-size: 13px;
   }
-  .agenda-empty-state__message strong {
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 14px;
-  }
-  .agenda-empty-state::part(empty) {
-    padding-block: 40px;
-  }
 </style>
-<c2-month-planner class="agenda-empty-state" view="agenda" month="2026-08" locale="en-US" events="[]">
-  <div slot="empty" class="agenda-empty-state__message">
-    <strong>A quiet month</strong>
-    <span>Nothing is planned for August yet.</span>
-  </div>
-</c2-month-planner>
-```
-
-```html tag=MdxCodeBlock,label=Agenda in French
 <c2-month-planner
-  lang="fr"
+  class="month-list"
+  data-month-planner-example="visits"
   view="agenda"
-  month="2026-09"
-  events='[{"id":"vacances","title":"Vacances à Lisbonne","start":"2026-09-10","end":"2026-09-12","color":"#0f766e"},{"id":"vol","title":"Vol TP 1235","start":"2026-09-10","color":"#b45309"},{"id":"revue","title":"Revue trimestrielle","start":"2026-09-24"}]'
+  month="2026-10"
+  locale="en-GB"
+  data-example-month="2026-10"
+  data-month-planner-today="tasting"
+  aria-label="Appointments"
+  events='[
+    {"id":"fitting","title":"Kitchen fitting","start":"2026-10-06","time":"08:30","place":"14 Mill Lane"},
+    {"id":"survey","title":"Roof survey","start":"2026-10-06","time":"14:00","place":"2 Church Road"},
+    {"id":"tasting","title":"Paint samples","start":"2026-10-08","time":"11:00","place":"Showroom"},
+    {"id":"handover","title":"Bathroom handover","start":"2026-10-09","time":"16:15","place":"31 Park View"},
+    {"id":"windows","title":"Window delivery","start":"2026-10-13","time":"07:45","place":"9 Station Road"},
+    {"id":"quote","title":"Loft quote","start":"2026-10-15","time":"10:30","place":"27 Hill Street"}
+  ]'
 ></c2-month-planner>
 ```
 
-```html tag=MdxCodeBlock,label=Content-sized sidebar
+```html tag=MdxCodeBlock,label=On a phone,bare=true
 <style>
-  .planner-sidebar {
-    display: flex;
-    width: 100%;
+  .month-phone-frame {
+    padding: 24px 0;
   }
-  /* The wrapper sizes itself from the planner: ask for a sidebar's width, not the 720px default. */
-  .planner-sidebar-panel {
-    --c2-month-planner--contain-intrinsic-inline-size: 300px;
+  .month-phone {
+    width: 360px;
+    max-width: 100%;
+    margin-inline: auto;
+    --c2-month-planner--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-month-planner--border-radius: 16px;
+  }
+  @media (max-width: 480px) {
+    .month-phone-frame {
+      padding: 0;
+    }
+    .month-phone {
+      --c2-month-planner--border: none;
+    }
   }
 </style>
-<div class="planner-sidebar">
-  <div class="planner-sidebar-panel">
-    <c2-month-planner
-      month="2026-09"
-      events='[{"id":"offsite","title":"Team offsite","start":"2026-09-16","end":"2026-09-18","color":"#4f46e5"},{"id":"launch","title":"Launch","start":"2026-09-24"}]'
-    ></c2-month-planner>
-  </div>
+<div class="month-phone-frame">
+  <c2-month-planner
+    class="month-phone"
+    month="2026-10"
+    locale="en-GB"
+    data-example-month="2026-10"
+    data-month-planner-today="lunch dinner"
+    aria-label="Month plan"
+    events='[
+      {"id":"budget","title":"Budget review","start":"2026-10-06"},
+      {"id":"offsite","title":"Team offsite","start":"2026-10-08","end":"2026-10-09"},
+      {"id":"dentist","title":"Dentist","start":"2026-10-13","color":"light-dark(#0f766e, #2dd4bf)","textColor":"var(--c2-theme--color-on-primary, #ffffff)"},
+      {"id":"demo","title":"Product demo","start":"2026-10-13"},
+      {"id":"lunch","title":"Team lunch","start":"2026-10-15"},
+      {"id":"dinner","title":"Dinner with Ana","start":"2026-10-15","color":"light-dark(#0f766e, #2dd4bf)","textColor":"var(--c2-theme--color-on-primary, #ffffff)"},
+      {"id":"vacation","title":"Vacation","start":"2026-10-17","end":"2026-10-20","color":"light-dark(#0f766e, #2dd4bf)","textColor":"var(--c2-theme--color-on-primary, #ffffff)"},
+      {"id":"website","title":"New website live","start":"2026-10-22"},
+      {"id":"interviews","title":"Interviews","start":"2026-10-27","end":"2026-10-28"}
+    ]'
+  ></c2-month-planner>
 </div>
 ```
 
 </GalleryGrid>
 
-## Change calendar
-
-An event with `display: 'background'` is drawn as a shaded band behind the days it covers: a change freeze, a
-maintenance window, a public holiday. Its `color` is the shade itself, so give it a translucent one. Changes stay bars
-in their own lanes over the bands. The planner does not compare them: the app flags a change that lands in a freeze,
-here with a red bar and a title that says so.
-
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Change calendar
+```html tag=MdxCodeBlock,label=Heading and actions,bare=true
 <style>
-  .change-calendar {
-    --c2-month-planner__event--background: #4f46e5;
-    --c2-month-planner__event--color: var(--c2-theme--color-on-fill, #ffffff);
-    --c2-month-planner__band-label--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 72%, var(--c2-theme--color-surface, #ffffff));
-  }
-  .change-calendar::part(band) {
-    background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, currentColor 7%, transparent) 6px 12px);
+  .month-actions-add {
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container--height: 32px;
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
 <c2-month-planner
-  class="change-calendar"
-  heading="Change calendar"
-  month="2026-09"
-  week-start="monday"
-  locale="en-US"
-  events='[{"id":"freeze","title":"Release freeze","start":"2026-09-14","end":"2026-09-18","display":"background","color":"rgba(220, 38, 38, 0.12)"},{"id":"window-1","title":"Maintenance window","start":"2026-09-05","display":"background","color":"rgba(217, 119, 6, 0.16)"},{"id":"window-2","title":"Maintenance window","start":"2026-09-26","display":"background","color":"rgba(217, 119, 6, 0.16)"},{"id":"db","title":"CHG-2041 Database upgrade","start":"2026-09-05"},{"id":"cdn","title":"CHG-2050 CDN certificates","start":"2026-09-08","end":"2026-09-09"},{"id":"billing","title":"Conflict: CHG-2063 Billing deploy","start":"2026-09-16","color":"#b91c1c"},{"id":"k8s","title":"CHG-2071 Cluster upgrade","start":"2026-09-26","end":"2026-09-27"}]'
-></c2-month-planner>
-```
-
-```html tag=MdxCodeBlock,label=Agenda items
-<style>
-  .change-agenda {
-    --c2-month-planner__agenda--max-height: 360px;
-  }
-  .change-agenda::part(agenda-event) {
-    align-items: center;
-  }
-  .change-agenda::part(change-kind) {
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 8%, var(--c2-theme--color-surface, #ffffff));
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 72%, var(--c2-theme--color-surface, #ffffff));
-    font-size: 11px;
-    font-weight: 600;
-  }
-  .change-agenda::part(change-title) {
-    flex: 1;
-    font-weight: 500;
-  }
-  .change-agenda::part(change-progress) {
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 64%, var(--c2-theme--color-surface, #ffffff));
-    font-size: 12px;
-  }
-</style>
-<c2-month-planner
-  class="change-agenda"
-  data-month-planner-example="renderer"
-  view="agenda"
-  month="2026-09"
-  locale="en-US"
-  events='[{"id":"freeze","title":"Release freeze","start":"2026-09-14","end":"2026-09-18","display":"background","color":"rgba(220, 38, 38, 0.12)"},{"id":"cdn","title":"CHG-2050 CDN certificates","start":"2026-09-08","end":"2026-09-09"},{"id":"billing","title":"CHG-2063 Billing deploy","start":"2026-09-16","color":"#b91c1c"},{"id":"k8s","title":"CHG-2071 Cluster upgrade","start":"2026-09-26","end":"2026-09-27"}]'
-></c2-month-planner>
-```
-
-</GalleryGrid>
-
-`renderAgendaEvent` draws the content of each listed event. The planner keeps the item, a button named after the
-event's title and dates that fires `event-click`, and calls the renderer once for each day the event is listed under:
-
-```ts tag=CodeBlock
-import { html } from 'lit'
-import type { MonthPlannerAgendaEventContext } from '@c2n/components/month-planner'
-
-const days = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
-
-planner.view = 'agenda'
-planner.renderAgendaEvent = ({ event, date, start, end, background }: MonthPlannerAgendaEventContext) => {
-  const length = days(start, end) + 1
-  return html`<span part="change-kind">${background ? 'Window' : 'Change'}</span>
-    <span part="change-title">${event.title}</span>
-    ${length > 1 ? html`<span part="change-progress">Day ${days(start, date) + 1} of ${length}</span>` : ''}`
-}
-```
-
-<MonthPlannerExamplesRuntime />
-
-## Slots
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Slotted content
-<c2-month-planner
-  month="2026-09"
-  locale="en-US"
-  events='[{"title":"Vacation","start":"2026-09-10","end":"2026-09-18"},{"title":"Review","start":"2026-09-24"}]'
+  class="month-actions"
+  data-month-planner-example="filter"
+  heading="Harbor Cafe"
+  month="2026-10"
+  locale="en-GB"
+  data-example-month="2026-10"
+  data-month-planner-today="class"
+  events='[
+    {"id":"coffee-1","title":"Coffee beans","start":"2026-10-05","kind":"order","color":"light-dark(#0f766e, #2dd4bf)","textColor":"var(--c2-theme--color-on-primary, #ffffff)"},
+    {"id":"music-1","title":"Live music","start":"2026-10-09"},
+    {"id":"coffee-2","title":"Coffee beans","start":"2026-10-12","kind":"order","color":"light-dark(#0f766e, #2dd4bf)","textColor":"var(--c2-theme--color-on-primary, #ffffff)"},
+    {"id":"class","title":"Latte art class","start":"2026-10-14"},
+    {"id":"flour-1","title":"Flour and sugar","start":"2026-10-15","kind":"order","color":"light-dark(#0f766e, #2dd4bf)","textColor":"var(--c2-theme--color-on-primary, #ffffff)"},
+    {"id":"wine","title":"Wine tasting","start":"2026-10-17"},
+    {"id":"coffee-3","title":"Coffee beans","start":"2026-10-19","kind":"order","color":"light-dark(#0f766e, #2dd4bf)","textColor":"var(--c2-theme--color-on-primary, #ffffff)"},
+    {"id":"market","title":"Street market","start":"2026-10-21","end":"2026-10-22"},
+    {"id":"music-2","title":"Live music","start":"2026-10-23"},
+    {"id":"coffee-4","title":"Coffee beans","start":"2026-10-26","kind":"order","color":"light-dark(#0f766e, #2dd4bf)","textColor":"var(--c2-theme--color-on-primary, #ffffff)"},
+    {"id":"stock","title":"Stocktake","start":"2026-10-30"}
+  ]'
 >
-  <strong slot="heading">Release calendar</strong>
+  <c2-button-group client:only="lit" slot="actions" appearance="segmented" size="s" value="all" aria-label="Show" data-month-planner-action="filter">
+    <c2-button value="all">All</c2-button>
+    <c2-button value="event">Events</c2-button>
+    <c2-button value="order">Orders</c2-button>
+  </c2-button-group>
+  <c2-button class="month-actions-add" slot="actions" data-month-planner-action="add">Add event</c2-button>
+</c2-month-planner>
+<output>Choose what to show, or add an event.</output>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<c2-month-planner
+  view="agenda"
+  locale="en-GB"
+  aria-label="Month plan"
+>
+  <span slot="empty">Nothing planned this month</span>
 </c2-month-planner>
 ```
 
 </GalleryGrid>
+
+Code for "Your own list items". `event` is the object given in `events`, with the app's own fields.
+
+```js tag=CodeBlock
+import { html } from 'lit'
+
+planner.renderAgendaEvent = ({ event }) => html`
+  <span part="time">${event.time}</span>
+  <span part="job">${event.title}</span>
+  <span part="place">${event.place}</span>
+`
+```
+
+<ExampleModules />
+<MonthPlannerExamplesRuntime />
+<PlannerExamplesRuntime />

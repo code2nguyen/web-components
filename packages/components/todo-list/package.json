@@ -9,6 +9,10 @@
       "types": "./types/src/todo-list.d.ts",
       "default": "./dist/todo-list.js"
     },
+    "./custom-todo-list.js": {
+      "types": "./types/src/custom-todo-list.d.ts",
+      "default": "./dist/custom-todo-list.js"
+    },
     "./react": {
       "types": "./react.d.ts",
       "default": "./react.js"
@@ -32,6 +36,7 @@
     "todo-list",
     "todo",
     "checklist",
+    "customizable todo list",
     "progress",
     "web component",
     "lit"
@@ -64,5 +69,10 @@
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:"
   },
-  "customElements": "custom-elements.json"
+  "customElements": "custom-elements.json",
+  "c2n": {
+    "separateEntries": [
+      "./custom-todo-list.js"
+    ]
+  }
 }

@@ -108,11 +108,11 @@ import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons
 <style>
   .group-server { width: 100%; min-height: 469px; }
   .group-server c2-search-field { --c2-search-field--width: 240px; --c2-search-field--min-width: 0; --c2-search-field--min-height: 32px; }
-  .group-server c2-pagination { width: 100%; --c2-pagination--justify-content: flex-end; --c2-pagination__item--height: 32px; }
+  .group-server c2-table-pagination { width: 100%; --c2-pagination--justify-content: flex-end; --c2-pagination__item--height: 32px; }
 </style>
 <c2-group-table client:only="lit" class="group-server" data-table-example="remote-grouping" aria-label="Orders from a server, by region" row-key="id" group-by="region" selection="multiple" checkbox-selection bulk-select sortable page-size="8">
   <c2-search-field slot="toolbar" aria-label="Search orders" placeholder="Search orders" data-action="search"></c2-search-field>
-  <c2-pagination slot="footer" variant="compact" page-size="8"></c2-pagination>
+  <c2-table-pagination slot="footer" page-size="8"></c2-table-pagination>
   <c2-table-column field="customer" header="Customer" width="minmax(170px, 2fr)" pinned="start" summary-label="Total"></c2-table-column>
   <c2-table-column field="region" header="Region" hidden></c2-table-column>
   <c2-table-column field="amount" header="Amount" width="92px" align="end" format="currency" format-options='{"maximumFractionDigits":0}' summary="sum"></c2-table-column>

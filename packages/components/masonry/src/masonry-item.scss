@@ -7,20 +7,8 @@
     box-shadow: none,
     content--padding: 0px,
     controls--gap: 4px,
-    controls--background: transparent,
-    handle--size: 32px,
     actions--gap: 4px,
     actions--opacity: 0,
-    resize-handle--size: 8px,
-    resize-edge__hover--color: rgb(37 99 235 / 35%),
-    handle--icon-size: 16px,
-    handle--color: #18181b,
-    handle--background: transparent,
-    handle--border-radius: 6px,
-    handle__hover--background: transparent,
-    handle__focus--outline: 2px solid #2563eb,
-    dragging--opacity: 0.92,
-    dragging--box-shadow: 0 12px 28px rgb(15 23 42 / 24%),
   )
 );
 
@@ -36,54 +24,8 @@
   box-shadow: css.cssVar(box-shadow);
 }
 
-:host([data-dragging]) {
-  opacity: css.cssVar(dragging--opacity);
-  box-shadow: css.cssVar(dragging--box-shadow);
-}
-
-// The resize edges read the public hit-zone depth directly; a coarse pointer swaps in a 16px minimum through
-// `--_resize-hit-size`.
-$_resize-hit-size: var(--_resize-hit-size, #{css.cssVar(resize-handle--size)});
-
-.controls {
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  pointer-events: none;
-  // Unset unless a coarse pointer widens it (below), so an ancestor's property of the same name cannot leak in.
-  --_resize-hit-size: initial;
-}
-
-.controls::before {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: calc(#{css.cssVar(handle--size)} + 8px);
-  height: calc(#{css.cssVar(handle--size)} + 8px);
-  background: css.cssVar(controls--background);
-  content: '';
-  pointer-events: none;
-}
-
-.controls::after {
-  position: absolute;
-  inset: 0;
-  box-sizing: border-box;
-  border-right: 2px solid css.cssVar(resize-edge__hover--color);
-  border-bottom: 2px solid css.cssVar(resize-edge__hover--color);
-  border-radius: css.cssVar(border-radius);
-  content: '';
-  opacity: 0;
-  pointer-events: none;
-}
-
-:host(:hover) .controls::after,
-:host(:focus-within) .controls::after {
-  opacity: 1;
-}
-
-// The top-right corner: the move handle, then the slotted actions. It sits above the content and the resize edges, and
-// shows while the tile is hovered, focused or dragged.
+// The top-right corner: the slotted actions, after the move handle of an editable masonry. It sits above the content and
+// shows while the tile is hovered or focused.
 .actions {
   position: absolute;
   z-index: 3;
@@ -104,119 +46,12 @@ $_resize-hit-size: var(--_resize-hit-size, #{css.cssVar(resize-handle--size)});
 }
 
 :host(:hover) .actions,
-:host(:focus-within) .actions,
-:host([data-dragging]) .actions {
+:host(:focus-within) .actions {
   opacity: 1;
 }
 
-.actions > button,
 .actions ::slotted(*) {
   pointer-events: auto;
-}
-
-[part='move-handle'] {
-  cursor: move;
-}
-
-[part='move-handle'] svg,
-[part='move-handle'] slot,
-[part='move-handle'] slot::slotted(*) {
-  pointer-events: none;
-}
-
-:host([data-dragging]) [part='move-handle'] {
-  cursor: grabbing;
-}
-
-.resize-edge {
-  position: absolute;
-  z-index: 1;
-  background: transparent;
-  pointer-events: auto;
-  touch-action: none;
-}
-
-.resize-edge--bottom {
-  right: 0;
-  left: 0;
-  height: $_resize-hit-size;
-  cursor: ns-resize;
-}
-
-.resize-edge--bottom {
-  bottom: 0;
-}
-
-.resize-edge--right {
-  top: 0;
-  bottom: $_resize-hit-size;
-  width: $_resize-hit-size;
-  right: 0;
-  cursor: ew-resize;
-}
-
-.resize-edge--corner {
-  // Same layer as the edges, after them in the DOM so it wins where they meet; the move handle still sits above.
-  right: 0;
-  bottom: 0;
-  // A little wider than the edges so the diagonal is easy to grab, without reaching the move handle in the top corner.
-  width: calc(#{$_resize-hit-size} + 8px);
-  height: calc(#{$_resize-hit-size} + 8px);
-  cursor: nwse-resize;
-}
-
-.controls [part='resize-handle'] {
-  width: auto;
-  border-radius: 0;
-}
-
-button {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: css.cssVar(handle--size);
-  height: css.cssVar(handle--size);
-  padding: 0;
-  color: css.cssVar(handle--color);
-  background: css.cssVar(handle--background);
-  border: 0;
-  border-radius: css.cssVar(handle--border-radius);
-  cursor: grab;
-  touch-action: none;
-}
-
-[part='move-handle']:hover {
-  background: css.cssVar(handle__hover--background);
-}
-
-button:focus-visible {
-  outline: css.cssVar(handle__focus--outline);
-  outline-offset: 2px;
-}
-
-button svg {
-  display: block;
-  width: css.cssVar(handle--icon-size);
-  height: css.cssVar(handle--icon-size);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-@media (hover: none) {
-  .controls {
-    --_resize-hit-size: max(#{css.cssVar(resize-handle--size)}, 16px);
-  }
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 .content {

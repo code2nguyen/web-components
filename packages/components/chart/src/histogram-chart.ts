@@ -210,6 +210,11 @@ export class HistogramChart extends BarChart {
     return super.isMeasure(value) || Array.isArray(value)
   }
 
+  /** Its numbers are measured, and its bins have no label to name them otherwise. */
+  protected override get countsYears(): boolean {
+    return false
+  }
+
   /** With one series there is no legend to stand beside. */
   protected override get actionsBesideLegend(): boolean {
     return this.seesChildren && this.legendItems().length > 0
@@ -232,6 +237,11 @@ export class HistogramChart extends BarChart {
     return { ...super.tooltipContextAt(detail), ...(bin ? { bin: { ...bin, counts: [...bin.counts] } } : {}) }
   }
 
+  /** The bins stay on show whatever the drag, and it tells the range drawn over them: over a single one too. */
+  protected override get zooms(): boolean {
+    return this.zoom && this.cursor !== 'none'
+  }
+
   protected override pointAt(index: number, seriesIndex: number): ChartPointEventDetail | undefined {
     const point = super.pointAt(index, seriesIndex)
     return point && { ...point, label: this.formatX(point.x) }
@@ -241,7 +251,7 @@ export class HistogramChart extends BarChart {
   protected override seriesStyle(series: ChartSeriesConfig, index: number, context: ChartBuildContext): UplotSeriesStyle {
     const style = super.seriesStyle(series, index, context)
     const width = this.#pixels('--c2-chart__bin--gap', 1)
-    return width > 0 ? { ...style, stroke: context.theme.surface, width } : style
+    return width > 0 && !style.overlay ? { ...style, stroke: context.theme.surface, width } : style
   }
 
   /** The highlighted series keeps its gap: a heavier stroke would be a wider gap, thinning its bars. */

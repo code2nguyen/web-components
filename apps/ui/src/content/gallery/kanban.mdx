@@ -1,268 +1,239 @@
 ---
-description: 'Task, support and hiring boards styled through the column and card variables.'
+title: 'Kanban gallery'
+description: 'Task boards: cards with labels, a limit per column, an empty column, a header and an add button, columns that scroll and cards that move between two boards.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
 import KanbanExamplesRuntime from '../../components/KanbanExamplesRuntime.astro'
 
 import { Kanban } from '@c2n/components/kanban'
 
-## Presets
-
-These boards use the default card renderer, so their whole look comes from variables: `--c2-kanban-column__card--*`
-for the card box, the other `--c2-kanban-column__*` variables for the column, its header and the drop gap. Set them on
-the board to reach every column. Give the board a `renderItem` for richer card content.
-
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-kanban
   client:only="lit"
   editable
   aria-label="Tasks"
-  items='[{"id":"1","column":"todo","title":"Write the release notes"},{"id":"2","column":"todo","title":"Update the screenshots"},{"id":"3","column":"done","title":"Fix the build"}]'
+  items='[{"id":"1","column":"todo","title":"Update the screenshots"},{"id":"2","column":"todo","title":"Plan the photo shoot","description":"Two rooms, one morning"},{"id":"3","column":"todo","title":"Order new business cards"},{"id":"4","column":"doing","title":"Write the release notes"},{"id":"5","column":"doing","title":"Translate the price list"},{"id":"6","column":"review","title":"Welcome email"},{"id":"7","column":"done","title":"Fix the build"},{"id":"8","column":"done","title":"Book the venue"}]'
 >
   <c2-kanban-column column-id="todo" label="To do"></c2-kanban-column>
+  <c2-kanban-column column-id="doing" label="In progress"></c2-kanban-column>
+  <c2-kanban-column column-id="review" label="In review"></c2-kanban-column>
   <c2-kanban-column column-id="done" label="Done"></c2-kanban-column>
 </c2-kanban>
 ```
 
-```html tag=MdxCodeBlock,label=Sprint board
-<style>
-  .sprint-board {
-    --c2-kanban--gap: 10px;
-    --c2-kanban-column--width: 200px;
-    --c2-kanban-column__card--font-size: 13px;
-    --c2-kanban-column__description--font-size: 11px;
-  }
-  .sprint-board .sprint-add {
-    padding: 6px 8px;
-    border-radius: 6px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 13px;
-  }
-</style>
+```html tag=MdxCodeBlock,label=Cards with labels,bare=true
 <c2-kanban
   client:only="lit"
-  class="sprint-board"
+  data-kanban-example="labels"
   editable
-  aria-label="Sprint 42"
-  items='[{"id":"C2-118","column":"todo","title":"Empty state for search","description":"C2-118 · feature"},{"id":"C2-109","column":"doing","title":"Tree drag handles","description":"C2-109 · feature"},{"id":"C2-104","column":"doing","title":"Toast stacking order","description":"C2-104 · bug"}]'
+  aria-label="Sprint"
+  items='[{"id":"1","column":"todo","title":"Empty state for search","label":"feature","due":"Fri","owner":"Lea Fontaine"},{"id":"2","column":"todo","title":"Date field loses focus","label":"bug","due":"Today","owner":"Sofia Iversen"},{"id":"3","column":"todo","title":"Shortcuts for the editor","label":"feature","owner":"Priya Nair"},{"id":"4","column":"doing","title":"Drag handles in the tree","label":"feature","due":"Thu","owner":"Mira Olsen"},{"id":"5","column":"doing","title":"Toast stacking order","label":"bug","due":"Tomorrow","owner":"Sofia Iversen"},{"id":"6","column":"review","title":"Export the report as PDF","label":"feature","due":"Fri","owner":"Lea Fontaine"},{"id":"7","column":"done","title":"Guide for tag input","label":"docs","owner":"Priya Nair"},{"id":"8","column":"done","title":"Slow first load","label":"bug","owner":"Mira Olsen"}]'
 >
-  <c2-kanban-column column-id="todo" label="To do"><span slot="footer" class="sprint-add">+ Add card</span></c2-kanban-column>
-  <c2-kanban-column column-id="doing" label="In progress" limit="1"></c2-kanban-column>
+  <c2-kanban-column column-id="todo" label="To do"></c2-kanban-column>
+  <c2-kanban-column column-id="doing" label="In progress"></c2-kanban-column>
   <c2-kanban-column column-id="review" label="In review"></c2-kanban-column>
+  <c2-kanban-column column-id="done" label="Done"></c2-kanban-column>
 </c2-kanban>
+<output aria-live="off">Drag a card to another column.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Support triage
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Column limit,bare=true
 <style>
-  .triage-board {
-    --c2-kanban-column--width: 190px;
-    --c2-kanban-column--background-color: transparent;
-    --c2-kanban-column--border: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 12%, var(--c2-theme--color-surface, #ffffff));
-    --c2-kanban-column--border-radius: 14px;
-    --c2-kanban-column__cards--gap: 6px;
-    --c2-kanban-column__card--border: none;
-    --c2-kanban-column__card--border-radius: 4px;
-    --c2-kanban-column__card--padding: 8px 10px;
-    --c2-kanban-column__card--font-size: 13px;
-    --c2-kanban-column__card--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 5%, var(--c2-theme--color-surface, #ffffff));
-    --c2-kanban-column__card__dragging--transform: none;
-    --c2-kanban-column__placeholder--border: 2px dashed #0f766e;
-    --c2-kanban-column__placeholder--background-color: rgba(15, 118, 110, 0.08);
-    --c2-kanban-column__target--border-color: #0f766e;
-    --c2-kanban-column__target--background-color: rgba(15, 118, 110, 0.06);
-  }
+  .kanban-limit { --c2-kanban-column--width: max(208px, calc(50% - 6px)); }
 </style>
 <c2-kanban
   client:only="lit"
-  class="triage-board"
+  class="kanban-limit"
   editable
-  aria-label="Support inbox"
-  items='[{"id":"T-1","column":"new","title":"Checkout returns 500","description":"Acme · 4 min"},{"id":"T-2","column":"new","title":"Invoice missing VAT","description":"Globex · 1 h"},{"id":"T-3","column":"new","title":"Change billing email","description":"Initech · 3 h"},{"id":"T-4","column":"waiting","title":"Export to CSV","description":"Umbrella · 1 d"}]'
+  aria-label="Kitchen orders"
+  items='[{"id":"1","column":"doing","title":"Table 4, two soups"},{"id":"2","column":"doing","title":"Table 9, birthday cake"},{"id":"3","column":"doing","title":"Takeaway for Olsen"},{"id":"4","column":"ready","title":"Table 2, breakfast"},{"id":"5","column":"ready","title":"Table 7, fish of the day"}]'
 >
-  <c2-kanban-column column-id="new" label="New" limit="2"></c2-kanban-column>
-  <c2-kanban-column column-id="waiting" label="Waiting on customer"></c2-kanban-column>
-  <c2-kanban-column column-id="solved" label="Solved"><span slot="empty">Solve a ticket to see it here</span></c2-kanban-column>
+  <c2-kanban-column column-id="doing" label="In progress" limit="2"></c2-kanban-column>
+  <c2-kanban-column column-id="ready" label="Ready" limit="4"></c2-kanban-column>
 </c2-kanban>
 ```
 
-```html tag=MdxCodeBlock,label=Hiring pipeline
+```html tag=MdxCodeBlock,label=Empty column,bare=true
 <style>
-  .hiring-board {
-    --c2-kanban--scroll-snap-type: x mandatory;
-    --c2-kanban-column--width: 180px;
-    --c2-kanban-column--max-height: 260px;
-    --c2-kanban-column__cards--overflow-y: auto;
-    --c2-kanban-column--background-color: light-dark(#f5f3ff, #1a1536);
-    --c2-kanban-column__target--border-color: #7c3aed;
-    --c2-kanban-column__target--background-color: light-dark(#ede9fe, #1b1539);
-    --c2-kanban-column__label--color: light-dark(#4c1d95, #987ec0);
-    --c2-kanban-column__count--color: light-dark(#5b21b6, #9875cf);
-    --c2-kanban-column__card--border: none;
-    --c2-kanban-column__card--background-color: var(--c2-theme--color-surface, #ffffff);
-    --c2-kanban-column__card--color: light-dark(#2e1065, #9182ad);
-    --c2-kanban-column__card--font-size: 13px;
-    --c2-kanban-column__card--padding: 8px 10px;
-    --c2-kanban-column__card--box-shadow: 0 1px 2px rgba(76, 29, 149, 0.12);
-    --c2-kanban-column__description--color: light-dark(#6d28d9, #9c6fe3);
-    --c2-kanban-column__card__focus--outline: 2px solid rgba(124, 58, 237, 0.5);
-    --c2-kanban-column__placeholder--border: 2px dashed #7c3aed;
-    --c2-kanban-column__placeholder--background-color: rgba(124, 58, 237, 0.08);
-    --c2-kanban-column__empty--background-color: var(--c2-theme--color-surface, #ffffff);
-    --c2-kanban-column__empty--color: light-dark(#6d28d9, #9c6fe3);
-  }
+  .kanban-empty { --c2-kanban-column--width: max(208px, calc(50% - 6px)); }
 </style>
 <c2-kanban
   client:only="lit"
-  class="hiring-board"
+  class="kanban-empty"
   editable
-  aria-label="Frontend engineer pipeline"
-  items='[{"id":"1","column":"applied","title":"Amara Kofi","description":"Lagos · referral"},{"id":"2","column":"applied","title":"Jonas Lind","description":"Malmö"},{"id":"3","column":"applied","title":"Priya Shah","description":"Pune"},{"id":"4","column":"applied","title":"Tomás Mora","description":"Valencia"},{"id":"5","column":"applied","title":"Yuki Tanaka","description":"Osaka"},{"id":"6","column":"interview","title":"Léa Bernard","description":"Lyon · onsite Tue"}]'
+  aria-label="Support tickets"
+  items='[{"id":"1","column":"open","title":"Checkout stops early"},{"id":"2","column":"open","title":"Invoice without VAT"},{"id":"3","column":"open","title":"Change the billing email"}]'
 >
-  <c2-kanban-column column-id="applied" label="Applied"></c2-kanban-column>
-  <c2-kanban-column column-id="interview" label="Interview"></c2-kanban-column>
-  <c2-kanban-column column-id="offer" label="Offer"></c2-kanban-column>
+  <c2-kanban-column column-id="open" label="Open"></c2-kanban-column>
+  <c2-kanban-column column-id="solved" label="Solved"><span slot="empty">Nothing solved yet</span></c2-kanban-column>
 </c2-kanban>
 ```
 
 </GalleryGrid>
 
-## Slots
-
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Slotted content
+```html tag=MdxCodeBlock,label=Header and add button,bare=true
+<style>
+  .kanban-header__title { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 14px; }
+  .kanban-header__title span { color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .kanban-header__title c2-menu { margin-inline-start: auto; }
+  .kanban-header { --c2-text-field--width: 100%; }
+  .kanban-header c2-icon-button { --c2-icon-button__state-layer--size: 24px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .kanban-header c2-button { --c2-button__container--width: 100%; --c2-button__container--height: 32px; --c2-button__container--justify-content: flex-start; --c2-button__container--padding-left: 8px; --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface-variant, #52525b); --c2-button__container__hover--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 8%, transparent); --c2-button__container__active--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 12%, transparent); }
+</style>
 <c2-kanban
   client:only="lit"
+  class="kanban-header"
+  data-kanban-example="headers"
   editable
-  aria-label="Tasks"
-  items='[{"id":"1","column":"todo","title":"Write the release notes"},{"id":"2","column":"todo","title":"Update the screenshots"},{"id":"3","column":"done","title":"Fix the build"}]'
+  aria-label="Moving house"
+  items='[{"id":"1","column":"todo","title":"Return the old keys"},{"id":"2","column":"todo","title":"Book the van"},{"id":"3","column":"todo","title":"Label the boxes"},{"id":"4","column":"doing","title":"Pack the kitchen"},{"id":"5","column":"doing","title":"Sell the sofa"},{"id":"6","column":"waiting","title":"Internet contract"},{"id":"7","column":"done","title":"Tell the landlord"}]'
 >
   <c2-kanban-column column-id="todo" label="To do">
-    <strong slot="header">Backlog · triage weekly</strong>
+    <div slot="header" class="kanban-header__title">
+      <strong>To do</strong><span data-kanban-count>3</span>
+      <c2-menu placement="bottom-end" aria-label="To do">
+        <c2-icon-button slot="trigger" aria-label="To do, menu"><c2-feather-more-horizontal></c2-feather-more-horizontal></c2-icon-button>
+        <c2-menu-item value="sort">Sort by name</c2-menu-item>
+        <c2-menu-item value="clear" destructive>Remove all cards</c2-menu-item>
+      </c2-menu>
+    </div>
+    <c2-button slot="footer" data-kanban-add>+ Add card</c2-button>
   </c2-kanban-column>
-  <c2-kanban-column column-id="done" label="Done"></c2-kanban-column>
+  <c2-kanban-column column-id="doing" label="In progress">
+    <div slot="header" class="kanban-header__title">
+      <strong>In progress</strong><span data-kanban-count>2</span>
+      <c2-menu placement="bottom-end" aria-label="In progress">
+        <c2-icon-button slot="trigger" aria-label="In progress, menu"><c2-feather-more-horizontal></c2-feather-more-horizontal></c2-icon-button>
+        <c2-menu-item value="sort">Sort by name</c2-menu-item>
+        <c2-menu-item value="clear" destructive>Remove all cards</c2-menu-item>
+      </c2-menu>
+    </div>
+    <c2-button slot="footer" data-kanban-add>+ Add card</c2-button>
+  </c2-kanban-column>
+  <c2-kanban-column column-id="waiting" label="Waiting">
+    <div slot="header" class="kanban-header__title">
+      <strong>Waiting</strong><span data-kanban-count>1</span>
+      <c2-menu placement="bottom-end" aria-label="Waiting">
+        <c2-icon-button slot="trigger" aria-label="Waiting, menu"><c2-feather-more-horizontal></c2-feather-more-horizontal></c2-icon-button>
+        <c2-menu-item value="sort">Sort by name</c2-menu-item>
+        <c2-menu-item value="clear" destructive>Remove all cards</c2-menu-item>
+      </c2-menu>
+    </div>
+    <c2-button slot="footer" data-kanban-add>+ Add card</c2-button>
+  </c2-kanban-column>
+  <c2-kanban-column column-id="done" label="Done">
+    <div slot="header" class="kanban-header__title">
+      <strong>Done</strong><span data-kanban-count>1</span>
+      <c2-menu placement="bottom-end" aria-label="Done">
+        <c2-icon-button slot="trigger" aria-label="Done, menu"><c2-feather-more-horizontal></c2-feather-more-horizontal></c2-icon-button>
+        <c2-menu-item value="sort">Sort by name</c2-menu-item>
+        <c2-menu-item value="clear" destructive>Remove all cards</c2-menu-item>
+      </c2-menu>
+    </div>
+    <c2-button slot="footer" data-kanban-add>+ Add card</c2-button>
+  </c2-kanban-column>
+</c2-kanban>
+<output>Add a card, or open the menu of a column.</output>
+```
+
+```html tag=MdxCodeBlock,label=Scrolling columns,bare=true
+<style>
+  .kanban-scroll {
+    --c2-kanban-column--width: 232px;
+    --c2-kanban-column--max-height: 304px;
+    --c2-kanban-column__cards--overflow-y: auto;
+  }
+</style>
+<c2-kanban
+  client:only="lit"
+  class="kanban-scroll"
+  editable
+  aria-label="Candidates for a kitchen manager"
+  items='[{"id":"1","column":"applied","title":"Amara Kofi","description":"Referral"},{"id":"2","column":"applied","title":"Jonas Lind","description":"12 years in hotels"},{"id":"3","column":"applied","title":"Priya Shah","description":"Pastry chef"},{"id":"4","column":"applied","title":"Tomás Mora","description":"Speaks four languages"},{"id":"5","column":"applied","title":"Yuki Tanaka","description":"Can start now"},{"id":"6","column":"applied","title":"Omar Haddad","description":"Referral"},{"id":"7","column":"call","title":"Nora Feld","description":"Today, 14:00"},{"id":"8","column":"call","title":"Luca Marin","description":"Tomorrow, 9:30"},{"id":"9","column":"trial","title":"Léa Bernard","description":"Friday lunch"},{"id":"10","column":"trial","title":"Ivo Petrov","description":"Saturday dinner"},{"id":"11","column":"trial","title":"Grace Obi","description":"Sunday brunch"},{"id":"12","column":"offer","title":"Hana Sato","description":"Sent yesterday"},{"id":"13","column":"hired","title":"Pedro Alves","description":"Starts Monday"},{"id":"14","column":"hired","title":"Signe Dahl","description":"Starts in two weeks"},{"id":"15","column":"declined","title":"Marek Novak","description":"Too far away"}]'
+>
+  <c2-kanban-column column-id="applied" label="Applied"></c2-kanban-column>
+  <c2-kanban-column column-id="call" label="Phone call"></c2-kanban-column>
+  <c2-kanban-column column-id="trial" label="Trial shift"></c2-kanban-column>
+  <c2-kanban-column column-id="offer" label="Offer"></c2-kanban-column>
+  <c2-kanban-column column-id="hired" label="Hired"></c2-kanban-column>
+  <c2-kanban-column column-id="declined" label="Declined"></c2-kanban-column>
 </c2-kanban>
 ```
 
-</GalleryGrid>
-
-## Moving cards between boards
-
-A board with `drop-kind` takes cards from outside it: another board, a list elsewhere in the page, another window. A
-board with `drag-kind` lets its cards leave: a pointer drag carried off the board drops the card on the board under the
-pointer, each card's handle starts a drag the browser carries (dropped back on its own board it moves the card there; a drop outside c2n, in another window too, takes a copy), and `moveItemTo(target, key)`
-is the keyboard path an application wires to a command. The board under the card lights up (red for another kind, under a handle drag),
-adds it where it lands and fires `item-drop`; the card then leaves its own board, which fires `item-move-out`. Each
-board announces what it did. Drag a card to the other board, or use its arrow button.
-
-<KanbanExamplesRuntime />
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Move cards between boards
+```html tag=MdxCodeBlock,label=Two boards,bare=true
 <style>
-  .transfer-boards {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    --c2-kanban-column--width: 190px;
-    --c2-kanban-column__card--font-size: 13px;
-    --c2-button__container--height: 24px;
-    --c2-button__container--padding-left: 6px;
-    --c2-button__container--padding-right: 6px;
-  }
+  .kanban-pair { display: flex; flex-wrap: wrap; --c2-kanban-column--width: 252px; }
+  .kanban-pair__sprint { flex: 1 1 480px; }
+  .kanban-pair { --c2-icon-button__state-layer--size: 24px; --c2-icon-button__icon--width: 16px; --c2-icon-button__icon--height: 16px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); }
 </style>
-<div class="transfer-boards">
+<div class="kanban-pair">
   <c2-kanban
     client:only="lit"
+    data-kanban-example="transfer"
     editable
     drag-kind="kanban-card"
     drop-kind="kanban-card"
-    data-kanban-example="transfer"
     aria-label="Backlog"
-    items='[{"id":"B-1","column":"backlog","title":"Dark mode for charts"},{"id":"B-2","column":"backlog","title":"Export as PDF"},{"id":"B-3","column":"backlog","title":"Keyboard shortcuts"}]'
+    items='[{"id":"b1","column":"backlog","title":"Dark mode for charts"},{"id":"b2","column":"backlog","title":"Export as PDF"},{"id":"b3","column":"backlog","title":"Keyboard shortcuts"}]'
   >
     <c2-kanban-column column-id="backlog" label="Backlog"></c2-kanban-column>
   </c2-kanban>
   <c2-kanban
     client:only="lit"
+    class="kanban-pair__sprint"
+    data-kanban-example="transfer"
     editable
     drag-kind="kanban-card"
     drop-kind="kanban-card"
-    data-kanban-example="transfer"
-    aria-label="Sprint 43"
-    items='[{"id":"S-1","column":"todo","title":"Fix the login redirect"}]'
+    aria-label="Sprint"
+    items='[{"id":"s1","column":"todo","title":"Fix the login redirect"},{"id":"s2","column":"todo","title":"Shorter sign-up"},{"id":"s3","column":"todo","title":"Bigger touch targets"},{"id":"s4","column":"doing","title":"Invoice layout"},{"id":"s5","column":"done","title":"New welcome email"}]'
   >
     <c2-kanban-column column-id="todo" label="To do"></c2-kanban-column>
     <c2-kanban-column column-id="doing" label="In progress"></c2-kanban-column>
+    <c2-kanban-column column-id="done" label="Done"></c2-kanban-column>
   </c2-kanban>
 </div>
+<output aria-live="off">Drag a card from the backlog to the sprint, or use its arrow.</output>
+```
+
+```html tag=MdxCodeBlock,label=Outlined columns,bare=true
+<style>
+  .kanban-outlined {
+    --c2-kanban-column--background-color: transparent;
+    --c2-kanban-column--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-kanban-column--border-radius: 12px;
+    --c2-kanban-column__card--border: 1px solid transparent;
+    --c2-kanban-column__card--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-kanban-column__placeholder--border: 2px dashed light-dark(#0f766e, #2dd4bf);
+    --c2-kanban-column__placeholder--background-color: light-dark(#f0fdfa, #10302d);
+    --c2-kanban-column__target--border-color: light-dark(#0f766e, #2dd4bf);
+    --c2-kanban-column__target--background-color: transparent;
+  }
+</style>
+<c2-kanban
+  client:only="lit"
+  class="kanban-outlined"
+  editable
+  aria-label="Support inbox"
+  items='[{"id":"1","column":"new","title":"Checkout stops at step two","description":"Harbor Cafe, 4 min ago"},{"id":"2","column":"new","title":"Invoice without VAT","description":"Juniper Books, 1 hour ago"},{"id":"3","column":"new","title":"Change the billing email","description":"Tidewater, 3 hours ago"},{"id":"4","column":"open","title":"Labels print too small","description":"Blue Door, today"},{"id":"5","column":"open","title":"Import skips a column","description":"Lantern Tea, today"},{"id":"6","column":"waiting","title":"Export to CSV","description":"Redwood, since Monday"},{"id":"7","column":"solved","title":"Password reset","description":"Lindgren, yesterday"},{"id":"8","column":"solved","title":"Second address","description":"Atelier Rivage, yesterday"}]'
+>
+  <c2-kanban-column column-id="new" label="New"></c2-kanban-column>
+  <c2-kanban-column column-id="open" label="In progress"></c2-kanban-column>
+  <c2-kanban-column column-id="waiting" label="Waiting on customer"></c2-kanban-column>
+  <c2-kanban-column column-id="solved" label="Solved"></c2-kanban-column>
+</c2-kanban>
 ```
 
 </GalleryGrid>
 
-```ts tag=CodeBlock
-// <c2-kanban editable drag-kind="kanban-card" drop-kind="kanban-card"> on both boards: cards move by pointer or handle.
-
-// The keyboard path: a command in each card moves it to the other board.
-backlog.renderItem = ({ item }) => html`${item.title}
-  <c2-button aria-label="Move ${item.title} to the sprint" @click=${() => backlog.moveItemTo(sprint, String(item.id))}>→</c2-button>`
-
-// Save both sides of a move.
-sprint.addEventListener('item-drop', ({ detail }) => save(detail.items))
-backlog.addEventListener('item-move-out', ({ detail }) => save(detail.items))
-```
-
-## Language
-
-The empty column, the keyboard instructions and the announcements of a moving card are message tokens: an app translates them once with `addTranslations`, and each board speaks the language of its nearest `lang`.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=En français,description=The empty column and the move announcements in the language of the page,useWhen=The application is translated
-<div lang="fr">
-  <c2-kanban
-    client:only="lit"
-    editable
-    aria-label="Tâches"
-    items='[{"id":"1","column":"todo","title":"Rédiger les notes de version"},{"id":"2","column":"todo","title":"Mettre à jour les captures"}]'
-  >
-    <c2-kanban-column column-id="todo" label="À faire"></c2-kanban-column>
-    <c2-kanban-column column-id="done" label="Terminé"></c2-kanban-column>
-  </c2-kanban>
-</div>
-```
-
-</GalleryGrid>
-
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({
-  fr: {
-    kanban: {
-      card: 'Carte',
-      pickedUp: '{0} prise dans {1}, position {2} sur {3}. Déplacez-la avec les flèches, posez-la avec Espace, annulez avec Échap.',
-      dragStarted: '{0} prise.',
-      moved: '{0} déplacée dans {1}, position {2} sur {3}.',
-      dropped: '{0} posée dans {1}, position {2} sur {3}.',
-      droppedInPlace: '{0} reposée à sa place.',
-      returned: '{0} revenue dans {1}, position {2}.',
-      returnedInPlace: '{0} revenue à sa place.',
-      movedOut: '{0} a quitté le tableau.',
-      refused: '{0} ne peut pas aller dans {1} et revient à sa place.',
-      atStart: '{0} est déjà dans la première colonne.',
-      atEnd: '{0} est déjà dans la dernière colonne.',
-      readOnly: 'Déplacement annulé : le tableau n’est plus modifiable.',
-      itemsChanged: 'Les cartes ont changé. Déplacement annulé.',
-      empty: 'Aucune carte',
-      instructions: 'Appuyez sur Espace pour prendre une carte. Déplacez-la avec les flèches, Début ou Fin ; Espace la pose et Échap annule.',
-    },
-  },
-})
-```
+<KanbanExamplesRuntime />

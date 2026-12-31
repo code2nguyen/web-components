@@ -233,6 +233,8 @@ function defaultConverter(type: unknown) {
  *   also parses a string assigned directly to the property, so the same value works as an attribute on the
  *   server and as a property on the client.
  *
+ * It also holds on a hand-written accessor (`@property() get value()`).
+ *
  * An explicit `converter` always wins, so a property that needs Lit's presence-based boolean can still ask for
  * it. Import this instead of `property` from `lit/decorators.js` in every c2n component.
  */
@@ -246,8 +248,10 @@ export function property(options?: PropertyDeclaration): LitPropertyDecorator {
   const legacyDecorate = decorate as (prototype: object, name: PropertyKey, descriptor?: PropertyDescriptor) => unknown
   return ((prototype: object, name: PropertyKey, descriptor?: PropertyDescriptor) => {
     const result = legacyDecorate(prototype, name, descriptor)
-    if (typeof name !== 'object') wrapPropertySetter(prototype, name, coerce)
-    return result
+    if (typeof name === 'object') return result
+    wrapPropertySetter(prototype, name, coerce)
+    // The compiler defines an accessor again from what its decorators return: the setter before it was wrapped.
+    return descriptor ? Object.getOwnPropertyDescriptor(prototype, name) : result
   }) as LitPropertyDecorator
 }
 

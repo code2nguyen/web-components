@@ -86,9 +86,11 @@
   const initialized = new WeakSet<RecurrenceEditor>()
   const start = Date.parse('2026-11-16T00:00')
 
-  function setup(editor: RecurrenceEditor) {
+  async function setup(editor: RecurrenceEditor) {
     if (initialized.has(editor)) return
     initialized.add(editor)
+    // The server rendered the default list: hydrate it before changing it.
+    await editor.updateComplete
     if (editor.dataset.recurrenceExample === 'countdown') {
       editor.renderOccurrence = ({ date, label }) => {
         const days = Math.round((date.getTime() - start) / 86_400_000)

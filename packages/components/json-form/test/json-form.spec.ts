@@ -435,3 +435,60 @@ test('JSON object keys are distinct from inherited properties in validation, def
   expect(JSON.parse(saved)).toEqual({ constructor: 'London', ['__proto__']: 'Paris' })
   await expect(host(page)).toHaveJSProperty('errors', [])
 })
+
+test.describe('limits and list conditions', () => {
+  test('formatMinimum and formatMaximum limit a date, a time and a date-time', () => {
+    const at = (schema: JsonSchema, value: unknown) => validateSchema({ type: 'string', ...schema }, value).map((error) => error.keyword)
+    const day = { format: 'date', formatMinimum: '2027-03-01', formatMaximum: '2027-03-31' }
+    expect(at(day, '2027-02-28')).toEqual(['formatMinimum'])
+    expect(at(day, '2027-03-01')).toEqual([])
+    expect(at(day, '2027-04-01')).toEqual(['formatMaximum'])
+    // One side may leave out the seconds.
+    expect(at({ format: 'time', formatMinimum: '09:00:00' }, '09:00')).toEqual([])
+    expect(at({ format: 'time', formatMaximum: '17:00:00Z' }, '17:00Z')).toEqual([])
+    expect(at({ format: 'time', formatMinimum: '09:00Z' }, '10:00+02:00')).toEqual(['formatMinimum'])
+    expect(at({ format: 'time', formatMinimum: '09:00' }, '09:30+02:00')).toEqual([])
+    expect(at({ format: 'date-time', formatMaximum: '2027-03-31' }, '2027-03-31T18:00')).toEqual([])
+    expect(at({ format: 'time', formatMinimum: '09:00Z' }, '09:00:00.5Z')).toEqual([])
+    // What no clock or calendar shows is past every limit.
+    expect(at({ format: 'time', formatMaximum: '17:00' }, '25:00')).toEqual(['formatMaximum'])
+    expect(at(day, '2027-13-01')).toEqual(['formatMaximum'])
+    expect(at({ format: 'date-time', formatMaximum: '2027-03-31T18:00' }, '2027-03-31 18:30')).toEqual(['formatMaximum'])
+  })
+
+  test('contains needs one matching item', () => {
+    const schema: JsonSchema = { type: 'array', contains: { const: 'Vegan' } }
+    expect(validateSchema(schema, ['Vegetarian', 'Vegan'])).toEqual([])
+    expect(validateSchema(schema, ['Vegetarian']).map((error) => error.keyword)).toEqual(['contains'])
+  })
+
+  test('a date control gets the limits, and the error names the limit in the reader’s format', async ({ page, renderScenario }) => {
+    await renderScenario('<c2-json-form></c2-json-form>')
+    await props(host(page), {
+      schema: {
+        type: 'object',
+        properties: { day: { type: 'string', format: 'date', title: 'Day', formatMinimum: '2027-03-01', formatMaximum: '2027-03-31' } },
+      },
+      value: { day: '2027-02-10' },
+    })
+    await expect(host(page).locator('c2-date-input')).toHaveJSProperty('min', '2027-03-01')
+    await expect(host(page).locator('c2-date-input')).toHaveJSProperty('max', '2027-03-31')
+    await host(page).evaluate((form) => (form as HTMLElement & { reportValidity(): boolean }).reportValidity())
+    await expect(host(page).locator('c2-form-field')).toContainText('Enter Mar 1, 2027 or a later date.')
+  })
+
+  test('a Label with options.heading is a heading', async ({ page, renderScenario }) => {
+    await renderScenario('<c2-json-form></c2-json-form>')
+    await props(host(page), {
+      schema: { type: 'object', properties: { a: { type: 'string' } } },
+      uiSchema: {
+        type: 'VerticalLayout',
+        elements: [
+          { type: 'Label', text: 'Your visit', options: { heading: true } },
+          { type: 'Control', scope: 'a' },
+        ],
+      },
+    })
+    await expect(host(page).getByRole('heading', { name: 'Your visit', level: 3 })).toBeVisible()
+  })
+})

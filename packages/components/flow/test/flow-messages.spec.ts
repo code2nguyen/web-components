@@ -14,9 +14,9 @@ const EDGES: FlowEdge[] = [
 
 const flow = (attributes = '', nodes = NODES, edges = EDGES) =>
   `<c2-flow aria-label="Shop" nodes='${JSON.stringify(nodes)}' edges='${JSON.stringify(edges)}' ${attributes}></c2-flow>`
-const host = (page: Page) => page.locator('c2-flow')
+const host = (page: Page) => page.locator(':is(c2-flow, c2-flow-editor)')
 const beams = (page: Page) => page.locator('c2-flow .beam')
-const labels = (page: Page) => page.locator('c2-flow .message-label')
+const labels = (page: Page) => page.locator(':is(c2-flow, c2-flow-editor) .message-label')
 
 /** Sends without waiting for the arrival; the results collect in `window.results`. */
 const send = (page: Page, ...messages: FlowMessage[]) =>
@@ -48,7 +48,7 @@ const pathEnds = (page: Page) =>
     return { start: at(0), end: at(path.getTotalLength()) }
   })
 
-const nodeBox = async (page: Page, id: string) => (await page.locator(`c2-flow .node[data-node-id="${id}"]`).boundingBox())!
+const nodeBox = async (page: Page, id: string) => (await page.locator(`:is(c2-flow, c2-flow-editor) .node[data-node-id="${id}"]`).boundingBox())!
 
 test('a message travels from its source to its target, then arrives', async ({ page, renderScenario }) => {
   await renderScenario(flow())
@@ -111,7 +111,7 @@ test('a message follows a foreign key from row to row', async ({ page, renderSce
   )
   await send(page, { source: 'a', target: 'b', sourcePort: 'note', duration: 60_000 })
   const middle = async (table: string, row: string) => {
-    const box = (await page.locator(`c2-flow .node[data-node-id="${table}"] [data-flow-port="${row}"]`).first().boundingBox())!
+    const box = (await page.locator(`:is(c2-flow, c2-flow-editor) .node[data-node-id="${table}"] [data-flow-port="${row}"]`).first().boundingBox())!
     return box.y + box.height / 2
   }
   const { start, end } = await pathEnds(page)
@@ -289,20 +289,20 @@ test('what renderMessage draws takes the place of the edge’s label, whatever i
   await expect(host(page)).toHaveAttribute('data-clicked', '[7]')
 })
 
-test('in an editable flow a press on the edge selects it, and one on the label reports the message', async ({ page, renderScenario }) => {
-  await renderScenario(flow('editable'))
+test('in the editor a press on the edge selects it, and one on the label reports the message', async ({ page, renderScenario }) => {
+  await renderScenario(flow().replaceAll('c2-flow', 'c2-flow-editor'))
   await reportClicks(page)
   await send(page, { source: 'web', target: 'api', label: 'order', duration: 60_000, data: 1 })
   const web = await nodeBox(page, 'web')
   const api = await nodeBox(page, 'api')
   await page.mouse.click((web.x + web.width + api.x) / 2, web.y + web.height / 2)
-  await expect(page.locator('c2-flow .edge.is-selected')).toHaveCount(1)
+  await expect(page.locator('c2-flow-editor .edge.is-selected')).toHaveCount(1)
   await expect(host(page)).not.toHaveAttribute('data-clicked')
   await labels(page).click()
   await expect(host(page)).toHaveAttribute('data-clicked', '[1]')
   // The label stands in for the edge's own: a right-click still opens the menu of the edge.
   await labels(page).click({ button: 'right' })
-  await expect(page.locator('c2-flow c2-menu-item[value="flow:delete"]')).toBeVisible()
+  await expect(page.locator('c2-flow-editor c2-menu-item[value="flow:delete"]')).toBeVisible()
 })
 
 test('a flood on one edge keeps a bounded number of beams and every message arrives', async ({ page, renderScenario }) => {

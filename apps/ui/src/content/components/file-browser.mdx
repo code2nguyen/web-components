@@ -11,6 +11,7 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import TerminalExamplesRuntime from '../../components/TerminalExamplesRuntime.astro'
 
 import { FileBrowser } from '@c2n/components/file-browser'
 
@@ -96,3 +97,5 @@ Dragging items onto a folder, in the list, the grid or the tree, fires `item-mov
 ### Accessibility
 
 Both views are a multi-selectable list box with one Tab stop: the arrow keys move through the items (all four in the grid), Shift extends the selection, Ctrl or Cmd moves without selecting, Space toggles, Home and End jump to the ends, and typing jumps to a name. Each item is named by its name, kind, size and date ("Q4 roadmap.pdf, PDF, 2.4 MB, modified Nov 2, 2026"). The folder pane is a tree with its own keyboard, the breadcrumbs a navigation trail, and folder changes and moves are announced.
+
+<TerminalExamplesRuntime />

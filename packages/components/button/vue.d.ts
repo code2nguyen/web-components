@@ -8,7 +8,10 @@
 // nothing: template.compilerOptions.isCustomElement = (tag) => tag.startsWith('c2-') in vite.config.ts.
 
 import type { DefineComponent, HTMLAttributes } from 'vue'
+import type { EventMapOf } from '@c2n/core/event-helper.js'
 import type { Button } from '@c2n/button'
+import type { HoldButton } from '@c2n/button/hold-button.js'
+import type { ProgressButton } from '@c2n/button/progress-button.js'
 
 /**
  * The element's own public properties, plus every attribute Vue understands on a host element. Vue assigns a static
@@ -18,11 +21,33 @@ import type { Button } from '@c2n/button'
 type C2Props<T, Strings = never, Numbers = never> = {
   [Key in Exclude<keyof T, keyof HTMLElement>]?: T[Key] | (Key extends Strings ? string : never) | (Key extends Numbers ? `${number}` : never)
 } & HTMLAttributes
+/** The event an element fires under `name`, read from the map its `addEventListener` carries (its own or inherited). */
+type EventOf<T extends EventTarget, Name extends string> = Name extends keyof EventMapOf<T> ? EventMapOf<T>[Name] : CustomEvent
 
 declare module 'vue' {
   interface GlobalComponents {
     'c2-button': DefineComponent<
       C2Props<Button> & {
+        'aria-label'?: unknown
+        commandfor?: unknown
+        'aria-expanded'?: unknown
+        'aria-haspopup'?: unknown
+        'aria-controls'?: unknown
+      }
+    >
+    'c2-hold-button': DefineComponent<
+      C2Props<HoldButton, never, 'duration' | 'progress'> & {
+        'aria-label'?: unknown
+        commandfor?: unknown
+        'aria-expanded'?: unknown
+        'aria-haspopup'?: unknown
+        'aria-controls'?: unknown
+        onHoldStart?: (event: EventOf<HoldButton, 'hold-start'>) => void
+        onHoldCancel?: (event: EventOf<HoldButton, 'hold-cancel'>) => void
+      }
+    >
+    'c2-progress-button': DefineComponent<
+      C2Props<ProgressButton, never, 'progress'> & {
         'aria-label'?: unknown
         commandfor?: unknown
         'aria-expanded'?: unknown

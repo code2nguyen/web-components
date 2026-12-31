@@ -1,7 +1,7 @@
 import { LitElement, html, unsafeCSS, isServer, type PropertyValues } from 'lit'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
-import { isCommandInvoker } from '@c2n/core/dom-helper.js'
+import { isCommandInvoker, unwrapContents } from '@c2n/core/dom-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { computePosition, autoUpdate, flip, offset, shift, size, type Placement } from '@floating-ui/dom'
 import styles from './overlay.scss?inline'
@@ -87,7 +87,7 @@ export class Overlay extends LitElement {
   /** By default the overlay is at least as wide as its anchor; set this to size it by its content only. */
   @property({ type: Boolean, attribute: 'free-width' }) freeWidth = false
 
-  /** Anchor element, or (attribute) the id of the anchor. Falls back to the element that opens it: a `popovertarget` or `commandfor` (`toggle-popover`/`show-popover`) trigger naming this overlay's id, outside the overlay. */
+  /** Anchor element, or (attribute) the id of the anchor; one that draws no box (`display: contents`) stands for the first element it wraps. Falls back to the element that opens it: a `popovertarget` or `commandfor` (`toggle-popover`/`show-popover`) trigger naming this overlay's id, outside the overlay. */
   @property() anchor: string | HTMLElement | undefined = undefined
 
   private cleanupPosition: (() => void) | null = null
@@ -220,7 +220,8 @@ export class Overlay extends LitElement {
   private startPositioning() {
     this.stopPositioning()
     this.positionGeneration++
-    const anchor = this.anchorElement
+    // An anchor that draws no box (Astro's island, a `display: contents` element) stands for the element it wraps.
+    const anchor = unwrapContents(this.anchorElement, { onlyChild: false }) as HTMLElement | null
     if (!anchor) return
     // Placed at once when it opens; after that, a change Floating UI reports (it watches both elements' sizes) is
     // followed on the next frame. Placing it changes the room it has, and content that wraps (a row with a line of

@@ -249,3 +249,11 @@ test('speaks the language of the page', async ({ page, renderScenario, tab }) =>
   await page.keyboard.press('Escape')
   await expect(cell(page, 'high', 'high').locator('.visually-hidden').first()).toContainText('Appuyez sur Espace')
 })
+
+test('a narrow board keeps the names of its rows whole', async ({ page, renderScenario }) => {
+  await renderScenario(`<div style="width: 320px">${board()}</div>`)
+  const heights = await page
+    .locator('c2-matrix-board .label--row')
+    .evaluateAll((labels) => labels.map((label) => Math.round(label.getBoundingClientRect().height / parseFloat(getComputedStyle(label).lineHeight))))
+  expect(heights).toEqual([1, 1, 1])
+})

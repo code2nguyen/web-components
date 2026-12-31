@@ -145,7 +145,8 @@ export function renderGrammar(grammar: ElementGrammar, protocols?: Registry['pro
     out.push(`- Reads the \`${read.attribute}\` attribute on ${where}: it means nothing elsewhere.${limit}`)
   }
   for (const avoid of grammar.avoids ?? []) {
-    out.push(`- Avoid ${avoid.on === 'child' ? 'directly inside' : 'inside'}: ${matchWords(avoid.match, protocols)} (${avoid.reason})`)
+    const slot = !avoid.slot ? '' : avoid.slot === 'default' ? ', without a `slot`' : `, in its \`${avoid.slot}\` slot`
+    out.push(`- Avoid ${avoid.on === 'child' ? 'directly inside' : 'inside'}${slot}: ${matchWords(avoid.match, protocols)} (${avoid.reason})`)
   }
   for (const reference of grammar.references ?? []) {
     const requires = Object.entries(reference.requires ?? {}).map(([name, value]) => `\`${name}="${value}"\``)

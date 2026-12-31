@@ -1,0 +1,71 @@
+---
+title: 'Recent Search Field'
+description: 'A search box that offers the recent searches under it on focus, from a list you give it or a history it stores itself.'
+category: 'Inputs'
+package: '@c2n/search-field'
+tag: 'c2-recent-search-field'
+apiTags: ['c2-recent-search-field']
+keywords: ['search history', 'recent queries', 'previous searches', 'search suggestions']
+intents:
+  - 'Show recent searches when the search box is focused.'
+  - 'Remember what a person searched for and offer it again on the next visit.'
+  - 'Run a previous search again with the arrow keys and Enter.'
+  - 'Let a person clear their search history.'
+---
+
+import UsageBlock from '../../components/UsageBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+
+import { RecentSearchField } from '@c2n/components/search-field/recent-search-field'
+
+`c2-recent-search-field` opens the recent searches under the field while it has focus: all of them while it is empty, and
+the ones containing the query while typing. The arrow keys move through them, and Enter or a click runs one.
+
+It is a [`c2-search-field`](../search-field): it has the same `search` event, `debounce`, `shortcut`, `loading` and icon
+slots, and the same `--c2-search-field__*` variables. Without recent searches, use that element.
+
+## Import
+
+```typescript tag=CodeBlock
+import '@c2n/components/search-field/recent-search-field'
+```
+
+## Usage
+
+```html tag=UsageBlock,package=@c2n/search-field
+<style>
+  .search {
+    width: 280px;
+  }
+</style>
+<div data-label="Default">
+  <c2-recent-search-field class="search" placeholder="Filter issues" recent="label:bug;assignee:me;is:open sort:updated"></c2-recent-search-field>
+</div>
+<div data-label="Stored by the field">
+  <c2-recent-search-field class="search" placeholder="Search, then press Enter" history-key="docs-demo"></c2-recent-search-field>
+</div>
+```
+
+## Where the list comes from
+
+**The field keeps it.** Set `history-key`. The field records the searches committed with Enter or picked from the list,
+and keeps the latest `recent-limit` (5 by default) in `localStorage` under that key. Two fields with the same key share a
+history, and `recent` is the list to start from when nothing is stored yet.
+
+**The application keeps it.** Set `recent`, and record each `search` whose `trigger` is `submit` or `recent`:
+
+```ts tag=CodeBlock
+const field = document.querySelector('c2-recent-search-field')!
+field.addEventListener('search', ({ detail }) => {
+  if (detail.trigger !== 'submit' && detail.trigger !== 'recent') return
+  field.recent = [detail.value, ...field.recent.filter((query) => query !== detail.value)]
+})
+field.addEventListener('recent-change', ({ detail }) => saveSearches(detail.recent))
+```
+
+The Clear button of the panel empties the list, as `clearRecent()` does. Both fire `recent-change`.
+
+## Keyboard
+
+The arrow keys open the list and move through it, and Enter runs the highlighted search. Escape closes the list; a second
+Escape clears the query, or reaches the container with `escape="none"`. Tab moves to the Clear button.

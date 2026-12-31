@@ -1,5 +1,5 @@
 ---
-description: 'Todo lists on paper, mint and night backgrounds, with highlighters, hero rings and compact rows.'
+description: 'To-do lists with icons, notes, highlighters, a large progress ring, compact rows and colours of your own.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
@@ -8,190 +8,129 @@ import GalleryGrid from '../../components/GalleryGrid.astro'
 import { TodoList } from '@c2n/components/todo-list'
 import { ChipGroup } from '@c2n/components/chip-group'
 import { Chip } from '@c2n/components/chip'
-
-## Looks
-
-The background, the pen and the density come from CSS variables, so each look below is a class you can copy. The
-customize panel applies the same kinds of values for the viewer.
+import { CopyButton } from '@c2n/components/copy-button'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .todo-default {
-    width: 100%;
-    max-width: 400px;
-  }
-</style>
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-todo-list
-  class="todo-default"
   heading="This week"
-  customizable
-  tasks='[{"label":"Send the Q3 report","icon":"mail","done":true},{"label":"Dentist appointment","note":"Tue 9:30, Dr. Martin"},{"label":"Renew passport","highlight":"yellow","due":"Today","urgent":true},{"label":"Call the plumber","dropped":true}]'
+  tasks='[{"id":"1","label":"Send the sales report","icon":"mail","done":true},{"id":"2","label":"Dentist appointment","note":"Harbor Clinic, second floor","due":"Fri"},{"id":"3","label":"Renew the passport","highlight":"yellow","due":"Today","urgent":true},{"id":"4","label":"Call the plumber","dropped":true},{"id":"5","label":"Water the plants"},{"id":"6","label":"Pay the electricity bill","done":true,"archived":true}]'
 ></c2-todo-list>
 ```
 
-```html tag=MdxCodeBlock,label=Paper groceries
-<style>
-  .todo-paper {
-    width: 100%;
-    max-width: 400px;
-    --c2-todo-list__container--background-color: #fbf8f1;
-    --c2-todo-list__container--color: #2a2622;
-    --c2-todo-list__container--border: 1px solid #e6dfd2;
-    --c2-todo-list__meta--color: #6f665b;
-    --c2-todo-list__label__done--color: #6f665b;
-    --c2-todo-list__mark--color: #6f665b;
-    --c2-todo-list__track--color: #e6dfd2;
-    --c2-todo-list__chip--background-color: #f3eee3;
-    --c2-todo-list__row__divider--color: #e6dfd2;
-    --c2-todo-list__row__hover--background-color: #f3eee3;
-    --c2-todo-list__add--border-color: #e6dfd2;
-    --c2-todo-list__accent--color: #2b59c3;
-    --c2-todo-list__pen-blue--color: #2b59c3;
-    --c2-todo-list__pen-red--color: #b8322a;
-    --c2-todo-list__dropped--color: #b8322a;
-  }
-</style>
+```html tag=MdxCodeBlock,label=Icons and notes,bare=true
 <c2-todo-list
-  class="todo-paper"
   heading="Groceries"
-  tasks='[{"label":"Tomatoes","icon":"vegetables","note":"6, on the vine","done":true},{"label":"Green lentils","icon":"legumes","note":"500 g"},{"label":"Spinach","icon":"salad","dropped":true},{"label":"Oat milk","icon":"milk","note":"2 L · barista","done":true},{"label":"Comté","icon":"cheese","highlight":"orange"},{"label":"Salmon fillets","icon":"fish"},{"label":"Sourdough loaf","icon":"bread","done":true}]'
+  tasks='[{"id":"1","label":"Tomatoes","icon":"vegetables","note":"6, on the vine","done":true},{"id":"2","label":"Green lentils","icon":"legumes","note":"500 g"},{"id":"3","label":"Oat milk","icon":"milk","done":true},{"id":"4","label":"Salmon fillets","icon":"fish"},{"id":"5","label":"Sourdough loaf","icon":"bread"}]'
 ></c2-todo-list>
 ```
 
-```html tag=MdxCodeBlock,label=Highlighted priorities
-<style>
-  .todo-priorities {
-    width: 100%;
-    max-width: 400px;
-    --c2-todo-list__container--border: 0;
-    --c2-todo-list__container--border-radius: 20px;
-    --c2-todo-list__container--box-shadow: 0 24px 48px -18px rgba(76, 29, 149, 0.3);
-    --c2-todo-list__accent--color: #7c3aed;
-  }
-</style>
+```html tag=MdxCodeBlock,label=Highlights and pens,bare=true
 <c2-todo-list
-  class="todo-priorities"
-  heading="Launch"
-  icon="rocket"
-  tasks='[{"label":"Ship the v2.0 build","highlight":"pink","due":"Today","urgent":true},{"label":"Press release","highlight":"yellow","due":"Wed"},{"label":"Update the pricing page","done":true},{"label":"Thank the beta testers","ink":"violet"},{"label":"Plan the retro","ink":"green"}]'
+  heading="Product launch"
+  tasks='[{"id":"1","label":"Press release","highlight":"pink","due":"Tomorrow"},{"id":"2","label":"Check the pricing page","highlight":"yellow","due":"Fri"},{"id":"3","label":"Thank the beta testers","ink":"violet"},{"id":"4","label":"Plan the team dinner","ink":"green"},{"id":"5","label":"Order the stickers"},{"id":"6","label":"Record the demo","done":true}]'
 ></c2-todo-list>
 ```
 
-```html tag=MdxCodeBlock,label=Mint hero ring
-<style>
-  .todo-mint {
-    width: 100%;
-    max-width: 400px;
-    --c2-todo-list__container--background-color: #f1faf5;
-    --c2-todo-list__container--color: #10281f;
-    --c2-todo-list__container--border: 1px solid #cfe6da;
-    --c2-todo-list__meta--color: #43645a;
-    --c2-todo-list__label__done--color: #43645a;
-    --c2-todo-list__mark--color: #43645a;
-    --c2-todo-list__track--color: #cfe6da;
-    --c2-todo-list__chip--background-color: #e2f3ea;
-    --c2-todo-list__row__divider--color: #cfe6da;
-    --c2-todo-list__add--border-color: #cfe6da;
-    --c2-todo-list__accent--color: #0f6b63;
-    --c2-todo-list__hero-ring--size: 132px;
-  }
-</style>
+```html tag=MdxCodeBlock,label=Large progress,bare=true
 <c2-todo-list
-  class="todo-mint"
   heading="Morning routine"
   progress="hero"
-  tasks='[{"label":"Glass of water","icon":"water","done":true},{"label":"Ten minutes of meditation","icon":"meditate","done":true},{"label":"Stretch","icon":"gym"},{"label":"Journal","icon":"notebook"}]'
+  tasks='[{"id":"1","label":"Glass of water","icon":"water","done":true},{"id":"2","label":"Ten quiet minutes","icon":"meditate","done":true},{"id":"3","label":"Stretch","icon":"gym"},{"id":"4","label":"Write in the journal","icon":"notebook"}]'
 ></c2-todo-list>
 ```
 
-```html tag=MdxCodeBlock,label=Compact and flat
+```html tag=MdxCodeBlock,label=Compact,bare=true
 <style>
-  .todo-flat {
-    width: 100%;
-    max-width: 400px;
-    --c2-todo-list__container--border: 0;
-    --c2-todo-list__container--box-shadow: none;
-    --c2-todo-list__container--padding: 12px;
-    --c2-todo-list__container--gap: 10px;
+  .todo-list-compact {
+    --c2-todo-list__container--padding: 16px;
+    --c2-todo-list__container--gap: 8px;
     --c2-todo-list__heading--font-size: 15px;
-    --c2-todo-list__ring--size: 34px;
-    --c2-todo-list__ring--stroke-width: 6;
     --c2-todo-list__row--padding: 4px 8px;
-    --c2-todo-list__mark--size: 22px;
+    --c2-todo-list__mark--size: 26px;
     --c2-todo-list__label--font-size: 13px;
   }
 </style>
 <c2-todo-list
-  class="todo-flat"
+  class="todo-list-compact"
   heading="Errands"
   icon="none"
-  tasks='[{"label":"Post office","done":true},{"label":"Pick up the dry cleaning"},{"label":"Pharmacy","note":"Vitamin D"},{"label":"Return the library books","done":true},{"label":"Car wash","dropped":true}]'
+  progress="bar"
+  tasks='[{"id":"1","label":"Post office","done":true},{"id":"2","label":"Pick up the dry cleaning"},{"id":"3","label":"Pharmacy","due":"Today"},{"id":"4","label":"Return the library books","done":true},{"id":"5","label":"Car wash","dropped":true},{"id":"6","label":"Batteries for the remote"},{"id":"7","label":"Flowers for Anna"}]'
 ></c2-todo-list>
 ```
 
-```html tag=MdxCodeBlock,label=Own colours and looks
-<style>
-  .todo-brand {
-    width: 100%;
-    max-width: 400px;
-  }
-</style>
+```html tag=MdxCodeBlock,label=Your own colours,bare=true
 <c2-todo-list
-  class="todo-brand"
-  heading="Launch week"
-  customizable
-  pens='[{"name":"Ink","value":"var(--c2-theme--color-on-surface, #1f2937)"},{"name":"Brand","value":"color-mix(in srgb, #4f46e5 75%, var(--c2-theme--color-on-surface, #18181b))"},{"name":"Alert","value":"color-mix(in srgb, #b91c1c 75%, var(--c2-theme--color-on-surface, #18181b))"}]'
-  highlights='[{"name":"Important","value":"#f59e0b"},{"name":"Done soon","value":"#10b981"}]'
-  backgrounds='[{"name":"Cream","value":"#fffaeb","color":"#281e14"},{"name":"Midnight","value":"#101828","color":"#f0f0fa"}]'
-  palettes='[{"name":"Brand","accent":"#4f46e5","pens":["#1f2937","#4f46e5","#b91c1c"],"dark":{"accent":"#a5b4fc","pens":["#e5e7eb","#a5b4fc","#fca5a5"]}},{"name":"Forest","accent":"#15803d","highlights":["#86efac"],"strength":30}]'
-  tasks='[{"label":"Hero copy","ink":2,"done":true},{"label":"Legal sign-off","highlight":1,"due":"Thu"},{"label":"Fix the pricing typo","ink":3,"urgent":true,"due":"Today"},{"label":"Press kit","highlight":2}]'
+  heading="Studio week"
+  pens='[{"name":"Brand","value":"light-dark(#4338ca, #a5b4fc)"},{"name":"Alert","value":"light-dark(#b91c1c, #fca5a5)"}]'
+  highlights='[{"name":"Important","value":"#f59e0b"},{"name":"Ready","value":"#10b981"}]'
+  tasks='[{"id":"1","label":"Choose the cover","highlight":1},{"id":"2","label":"Write the captions"},{"id":"3","label":"Client call","ink":1,"due":"Tue"},{"id":"4","label":"Final files","highlight":2,"due":"Fri"},{"id":"5","label":"Collect the references","done":true}]'
 ></c2-todo-list>
 ```
 
-```html tag=MdxCodeBlock,label=No built-in glyphs
+```html tag=MdxCodeBlock,label=Tags and actions,bare=true
 <style>
-  .todo-bare {
-    width: 100%;
-    max-width: 400px;
-  }
-  .todo-bare::part(grip),
-  .todo-bare::part(menu-button),
-  .todo-bare::part(strike),
-  .todo-bare::part(add-icon),
-  .todo-bare::part(archive-icon),
-  .todo-bare::part(archive-chevron) {
-    display: none;
+  .todo-list-tagged {
+    /* The tags sit close to the heading they describe. */
+    --c2-todo-list__subheading--margin-top: -4px;
   }
 </style>
 <c2-todo-list
-  class="todo-bare"
-  heading="This week"
-  tasks='[{"label":"Send the Q3 report","done":true},{"label":"Dentist appointment","note":"Tue 9:30, Dr. Martin"},{"label":"Renew passport","due":"Today","urgent":true},{"label":"Pay the electricity bill","archived":true}]'
-></c2-todo-list>
-```
-
-```html tag=MdxCodeBlock,label=Tags under the heading
-<style>
-  .todo-tagged {
-    width: 100%;
-    max-width: 400px;
-    /* The tags closer to the heading they describe. */
-    --c2-todo-list__subheading--margin-top: -6px;
-  }
-</style>
-<c2-todo-list
-  class="todo-tagged"
-  heading="Move to Lyon"
-  tasks='[{"label":"Book the van","done":true},{"label":"Change the address at the bank"},{"label":"Pack the books","note":"12 boxes"},{"label":"Cancel the gym"}]'
+  class="todo-list-tagged"
+  heading="Moving house"
+  heading-editable
+  tasks='[{"id":"1","label":"Book the van","done":true},{"id":"2","label":"Tell the bank"},{"id":"3","label":"Pack the books","note":"12 boxes"},{"id":"4","label":"Cancel the gym"}]'
 >
   <c2-chip-group slot="subheading" aria-label="Tags">
     <c2-chip>home</c2-chip>
     <c2-chip>shared with Anna</c2-chip>
-    <c2-chip>June</c2-chip>
   </c2-chip-group>
+  <c2-copy-button slot="actions" reveal="always" label="Copy the link to this list" value="https://example.com/lists/moving-house"></c2-copy-button>
 </c2-todo-list>
+```
+
+```html tag=MdxCodeBlock,label=Paper,bare=true
+<style>
+  .todo-list-paper {
+    --c2-todo-list__container--background-color: light-dark(#fbf8f1, #26221b);
+    --c2-todo-list__container--color: light-dark(#2a2622, #f1eadc);
+    --c2-todo-list__meta--color: light-dark(#6f665b, #b8ad9c);
+    --c2-todo-list__label__done--color: light-dark(#6f665b, #b8ad9c);
+    --c2-todo-list__mark--color: light-dark(#6f665b, #b8ad9c);
+    --c2-todo-list__track--color: light-dark(#e6dfd2, #453d31);
+    --c2-todo-list__chip--background-color: light-dark(#f0eadd, #353027);
+    --c2-todo-list__row__divider--color: light-dark(#e6dfd2, #3a342a);
+    --c2-todo-list__row__hover--background-color: light-dark(#f3eee3, #302b22);
+    --c2-todo-list__add--border-color: light-dark(#cfc5b3, #5a5042);
+    --c2-todo-list__accent--color: light-dark(#2b59c3, #9db7f5);
+    --c2-todo-list__on-accent--color: light-dark(#ffffff, #1b1a17);
+    --c2-todo-list__dropped--color: light-dark(#b8322a, #f09a8f);
+  }
+</style>
+<c2-todo-list
+  class="todo-list-paper"
+  heading="Weekend"
+  icon="sun"
+  tasks='[{"id":"1","label":"Farmers market","done":true},{"id":"2","label":"Repair the bike","note":"New inner tube"},{"id":"3","label":"Lunch with Jonas","due":"Sat"},{"id":"4","label":"Swim","dropped":true},{"id":"5","label":"Bake bread","highlight":"orange"}]'
+></c2-todo-list>
+```
+
+```html tag=MdxCodeBlock,label=Empty,bare=true
+<c2-todo-list
+  heading="Holiday"
+>
+  <span slot="empty">Nothing planned yet</span>
+</c2-todo-list>
+```
+
+```html tag=MdxCodeBlock,label=Read-only,bare=true
+<c2-todo-list
+  heading="Reading list"
+  readonly
+  tasks='[{"id":"1","label":"A short history of maps","done":true},{"id":"2","label":"Bread for beginners","done":true},{"id":"3","label":"How bridges stand up"}]'
+></c2-todo-list>
 ```
 
 </GalleryGrid>

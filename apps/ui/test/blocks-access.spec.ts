@@ -36,7 +36,7 @@ const scenarios: Record<BlockId, Scenario> = {
       await block.getByRole('textbox', { name: /Full name/ }).fill('Sam Rivera')
       await block.getByRole('textbox', { name: 'Work email' }).fill('sam@example.com')
       await block.getByRole('textbox', { name: 'Company' }).fill('Northwind')
-      await block.locator('c2-password-field input').fill('demo password only')
+      await block.locator('c2-new-password-field input').fill('demo password only')
       await press(block.getByRole('button', { name: 'Create account' }))
     },
     announced: /Check your connection/,

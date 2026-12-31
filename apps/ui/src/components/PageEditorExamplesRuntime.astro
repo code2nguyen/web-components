@@ -1,0 +1,34 @@
+---
+/**
+ * Plays the application's part in the Comment card of the Page Editor gallery: `data-add-comment` adds what is written
+ * in the box under the other comments, and empties the box.
+ */
+---
+
+<script>
+  import type { PageEditor } from '@c2n/components/page-editor'
+
+  for (const button of document.querySelectorAll<HTMLElement>('[data-add-comment]')) {
+    const list = button.closest('.page-editor-comments')
+    const box = list?.querySelector<PageEditor>('.page-editor-comments__new')
+    if (!list || !box) continue
+    button.addEventListener('click', () => {
+      if (box.text.trim()) {
+        const comment = document.createElement('article')
+        const header = document.createElement('header')
+        const time = document.createElement('time')
+        time.textContent = 'Just now'
+        header.append('You', time)
+        // Shown by the component that wrote it: its value is never read as HTML.
+        const text = document.createElement('c2-page-editor')
+        text.readOnly = true
+        text.label = 'Your comment, sent'
+        text.value = box.value
+        comment.append(header, text)
+        list.insertBefore(comment, box.closest('astro-island') ?? box)
+        box.value = ''
+      }
+      box.focus()
+    })
+  }
+</script>

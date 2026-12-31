@@ -25,7 +25,7 @@ import { entryPeers, installCommand } from '../src/installation.ts'
 import { publicProperties, scriptApi, type ManifestMember } from '../src/installed.ts'
 import { parseCssVarName } from '../src/lib/css-var-name.ts'
 import { exampleSlug, summarizeExample, themeExampleCss } from './gallery.ts'
-import { contractDescription, mergeGrammar, oneSidedProtocols, protocolsOf } from './grammar.ts'
+import { contractDescription, mergeGrammar, oneSidedProtocols, protocolsOf, shownChildren } from './grammar.ts'
 import { dedent, usageRows } from './usage.ts'
 import type {
   ChangeItem,
@@ -497,7 +497,7 @@ for (const dir of packageDirs.sort()) {
       icons,
       composition: {
         internal: [...new Set(docElements.flatMap((element) => composition(element.tag, 'internalComponents')))].sort(),
-        slotted: [...new Set(docElements.flatMap((element) => composition(element.tag, 'slotComponents')))].sort(),
+        slotted: [...new Set(docElements.flatMap((element) => shownChildren(composition(element.tag, 'slotComponents'), element.grammar)))].sort(),
         usedBy: [],
       },
       install: {

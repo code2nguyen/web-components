@@ -4,19 +4,19 @@ Sign-up, settings, checkout, a record editor: anything that collects input and s
 
 ## Components
 
-| Need                                | Component                                                                                                                                    |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| The form                            | `c2-form` around a native `<form>`: validation timing, an error summary, server errors, dirty tracking, async submit                         |
-| Label, hint, error, counter         | `c2-form-field` around each control                                                                                                          |
-| A group of controls under a legend  | `c2-fieldset`                                                                                                                                |
-| Rows the user adds ("Add another")  | `c2-form-list`, its row in a `<template>`                                                                                                    |
-| Text, numbers, dates                | `c2-text-field`, `c2-textarea`, `c2-number-input`, `c2-date-input`, `c2-date-time-picker`, `c2-time-input`                                   |
-| Choices                             | `c2-select` (with `c2-list-item` options), `c2-autocomplete`, `c2-radio-group`, `c2-checkbox-group`, `c2-switch`, `c2-tag-input`             |
-| Specialised fields                  | `c2-password-field`, `c2-phone-input`, `c2-money-input`, `c2-address-field`, `c2-otp-input`, `c2-upload` (`search_components` for the rest)  |
-| Unsaved changes on a settings page  | `c2-save-bar`                                                                                                                                |
-| Several steps                       | `c2-steps` across the top, one `c2-form` per step or one form with the steps' fields shown in turn; `c2-questionnaire` for choice-only flows |
-| A form generated from a JSON Schema | `c2-json-form`                                                                                                                               |
-| The outcome                         | `c2-toast` for a saved message, `c2-banner` or `c2-status-panel` for a failure that needs more than a line                                   |
+| Need                                | Component                                                                                                                                                                                       |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The form                            | `c2-form` around a native `<form>`: validation timing, an error summary, server errors, dirty tracking, async submit                                                                            |
+| Label, hint, error, counter         | `c2-form-field` around each control                                                                                                                                                             |
+| A group of controls under a legend  | `c2-fieldset`                                                                                                                                                                                   |
+| Rows the user adds ("Add another")  | `c2-form-list`, its row in a `<template>`                                                                                                                                                       |
+| Text, numbers, dates                | `c2-text-field`, `c2-textarea`, `c2-number-input`, `c2-date-input`, `c2-date-time-picker`, `c2-time-input`                                                                                      |
+| Choices                             | `c2-select` (with `c2-list-item` options), `c2-autocomplete`, `c2-radio-group`, `c2-checkbox-group`, `c2-switch`, `c2-tag-input`                                                                |
+| Specialised fields                  | `c2-password-field` (sign-in), `c2-new-password-field` (sign-up, reset), `c2-phone-input`, `c2-money-input`, `c2-address-field`, `c2-otp-input`, `c2-upload` (`search_components` for the rest) |
+| Unsaved changes on a settings page  | `c2-save-bar`                                                                                                                                                                                   |
+| Several steps                       | `c2-steps` across the top, one `c2-form` per step or one form with the steps' fields shown in turn; `c2-questionnaire` for choice-only flows                                                    |
+| A form generated from a JSON Schema | `c2-json-form`                                                                                                                                                                                  |
+| The outcome                         | `c2-toast` for a saved message, `c2-banner` or `c2-status-panel` for a failure that needs more than a line                                                                                      |
 
 ## Build it
 

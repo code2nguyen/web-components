@@ -327,3 +327,23 @@ test('the trigger clock, the row checks and the calendar of the custom row are p
   const timeAfter = (await checked.locator('.time').boundingBox())!
   expect(timeAfter.x).toBeCloseTo(time.x, 0)
 })
+
+test('closing gives the focus back to a trigger that draws no box but takes the focus itself', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-quick-time-menu><boxless-trigger slot="trigger"><svg width="8" height="8"></svg>Remind me</boxless-trigger></c2-quick-time-menu>')
+  await page.evaluate(() =>
+    customElements.define(
+      'boxless-trigger',
+      class extends HTMLElement {
+        constructor() {
+          super()
+          this.attachShadow({ mode: 'open', delegatesFocus: true }).innerHTML = '<style>:host{display:contents}</style><button><slot></slot></button>'
+        }
+      },
+    ),
+  )
+  await page.getByRole('button', { name: 'Remind me' }).click()
+  await expect(page.getByRole('menu')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Remind me' })).toBeFocused()
+})

@@ -47,7 +47,7 @@ Continue [Blocks](BLOCKS-AND-INTERACTIONS.md#p1-block-pages). The [roadmap](COMP
 6. **Touch only your lines of `packages/umbrella/size-budget.json`.** Change your entry (and `lazy` when you add a lazy chunk) by hand or with `npm run size:add -w packages/umbrella` for a new entry. Do not commit the full rewrite `size:update` produces: it edits every entry and conflicts with every other open step.
 7. **Finish the package.** Tests in the package's `test/` directory (keyboard paths included), the docs usage row, one gallery card per example row, the rebuilt `custom-elements.json`, and what `npm run build:tools` regenerates. Then the checks CI runs: `npm run lint`, `npm run format:check`, `npm run ui:build`, `npm run mcp:smoke`.
 8. **Review before the pull request**, as `CLAUDE.md` requires: `/code-review`, `/security-review`, and the docs screenshot review when a component or its docs changed.
-9. **A variant is a companion element, not more attributes on its host.** When a row fixes what a component's items mean and brings its own data shape, derived structure, domain computation or domain chrome, build it as a companion element in the host's package that extends the host, with its own entry and docs page, even if the candidates file says _Extend_. Code two variants share goes in a module both import, never in the host. The rule is in `docs/agents/component-foundation.md`; [`TABLE-VARIANTS.md`](TABLE-VARIANTS.md) classifies the table rows.
+9. **A variant is a companion element, not more attributes on its host.** When the feature of a row can work alone and costs a lot of code, or when a row fixes what a component's items mean and brings its own data shape, derived structure, domain computation or domain chrome, build it as a companion element in the host's package that extends the host, with its own entry and docs page, even if the candidates file says _Extend_. Code two variants share goes in a module both import, never in the host. The rule is in `docs/agents/component-foundation.md`; [`TABLE-VARIANTS.md`](TABLE-VARIANTS.md) classifies the table rows.
 10. **If the recommendation does not survive contact with the code**, do not force it. Say so in the pull request, propose the alternative (lazy, companion or new package), and leave the step line in place with a note.
 
 ## Shared files and merge order
@@ -86,15 +86,13 @@ Steps on different tracks edit different packages, but a few generated files are
 
 - **pivot-table-2** · `c2-pivot-table` · planning grid #256 (lazy) · +0.5 kB on 32.3 kB, 6 kB lazy · risk high
 - **highlight-2** · `c2-highlight` · annotation layer #277 · +0.7 kB on 2.9 kB · risk medium
-- **textarea-1** · `c2-textarea` · expression input #265 · +0.5 kB on 2.9 kB, 5 kB lazy · risk medium · needs the `triggers` API listed for `c2-textarea` and `c2-text-field` in the roadmap
+- **textarea-1** · `c2-textarea` · expression input #265 · +0.5 kB on 2.9 kB, 5 kB lazy · risk medium · a companion, as `c2-mention-textarea` is, on the same controller (`@c2n/core/controllers/text-triggers.js`)
 - **rich-text-editor-2** · `c2-rich-text-editor` · track changes #278 (lazy) · +0.4 kB on 54.6 kB, 8 kB lazy · risk medium
 - **month-planner-2** · `c2-month-planner` · rate calendar #304 · +0.8 kB on 10.9 kB · risk medium
 - **scheduler-3** · `c2-scheduler` · dispatch board #305 · +1.2 kB on 38.1 kB · risk medium
 - **scheduler-4** · `c2-scheduler` · shift board #352 · +0.8 kB on 38.1 kB · risk medium
 - **scheduler-5** · `c2-scheduler` · example: on call schedule #302
-- **button-1** · `c2-button` · hold button #325 (companion), progress button #448 · +0.3 kB on 2.4 kB, 1.2 kB new entry · risk low · use the [submit feedback interaction](BLOCKS-AND-INTERACTIONS.md#launch-catalog) to decide how to support the roadmap's success and error states
 - **format-number-1** · `c2-format-number` · live value #338 (lazy) · +0.2 kB on 3.2 kB, 1.5 kB lazy · risk medium · needs the rolling-digit mode listed for `c2-format-number` in the roadmap (#37): build both in one module
-- **chart-2** · `@c2n/chart` · combo chart #524 · +1 kB on 37.2 kB · risk medium
 - **chart-4** · `@c2n/chart` · small multiples #526 (companion) · 3 kB new entry · risk medium
 - **chart-5** · `@c2n/chart` · chart navigator #527 (companion), forecast chart #528 · +1 kB on 34.0 kB, 4 kB new entry · risk low
 - **reorder-list-2** · `c2-reorder-list` · sortable grid #474 · +1.5 kB on 12.2 kB · risk medium
@@ -105,7 +103,6 @@ Steps on different tracks edit different packages, but a few generated files are
 
 ### New packages
 
-- **form-builder-1** · new package · form builder #269
 - **field-placer-1** · new package · field placer #274
 - **bank-account-field-1** · new package · bank account field #340
 - **captcha-1** · new package · captcha #446
@@ -264,6 +261,10 @@ Steps on different tracks edit different packages, but a few generated files are
 - **theme-panel-1** · new package · theme panel #648
 
 ## Work on other tracks
+
+### Variant audit
+
+Requested by the maintainer on 2026-12-30: decide for every component whether a feature should leave it and become a variant. The audit is done and so are its fifteen clear cases, which ship together in one breaking release; [`VARIANT-AUDIT.md`](VARIANT-AUDIT.md) holds the result, with the features to decide next. A split ends with the base's old attributes gone, the variant's own docs, gallery and tests, and the apps and blocks of this repository migrated.
 
 ### Folded into roadmap items
 

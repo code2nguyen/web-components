@@ -1,5 +1,5 @@
 ---
-title: 'Flow Player'
+title: 'Flow player'
 description: 'A playback bar for a recorded run in a flow diagram: play, pause, step, seek and change speed, with a sentence about each step.'
 category: 'Editors & viewers'
 keywords: ['playback controls', 'step through', 'sequence player', 'trace replay', 'walkthrough']
@@ -16,7 +16,7 @@ import CodeBlock from '../../components/CodeBlock.astro'
 import { FlowPlayer } from '@c2n/components/flow-player'
 import { Flow } from '@c2n/components/flow'
 
-`c2-flow-player` is the control bar of a [`c2-flow`](/web-components/components/flow/) that has a `recording`: the messages of one run, each with the time it leaves. Name the flow in `for`. The nodes take their state from the run, so moving back and forth in time shows what was done and what was still waiting.
+`c2-flow-player` is the control bar of a [`c2-flow`](/web-components/components/flow/) (or a [`c2-flow-editor`](/web-components/components/flow-editor/)) that has a `recording`: the messages of one run, each with the time it leaves. Name the flow in `for`. The nodes take their state from the run, so moving back and forth in time shows what was done and what was still waiting.
 
 ## Import
 
@@ -29,23 +29,25 @@ import '@c2n/components/flow-player'
 
 ```html tag=UsageBlock,package=@c2n/flow-player
 <style>
-  .fp-usage {
+  .flow-player-usage {
     display: grid;
     gap: 12px;
     width: 100%;
-  }
-  .fp-usage c2-flow {
-    --c2-flow--height: 280px;
-    --c2-flow__node--width: 130px;
-    --c2-flow__rank--gap: 96px;
+    --c2-flow--height: 260px;
+    --c2-flow__node--width: 136px;
+    --c2-flow__rank--gap: 72px;
   }
 </style>
-<div data-label="A checkout" class="fp-usage">
-  <c2-flow id="fp-checkout" aria-label="Shop architecture" nodes='[{"id":"web","label":"Web app","description":"browser"},{"id":"gateway","label":"API gateway","description":"public"},{"id":"orders","label":"Orders","description":"service"},{"id":"db","label":"Orders DB","description":"relational"},{"id":"mail","label":"Email","description":"worker"}]' edges='[{"source":"web","target":"gateway"},{"source":"gateway","target":"orders"},{"source":"orders","target":"db"},{"source":"orders","target":"mail"}]' recording='[{"source":"web","target":"gateway","kind":"request","label":"POST /orders","note":"The customer pays in the browser."},{"source":"gateway","target":"orders","kind":"request","label":"create order","note":"The request reaches the service that owns orders."},{"source":"orders","target":"db","kind":"request","label":"INSERT","note":"The order is saved as pending."},{"source":"db","target":"orders","kind":"response","label":"1 row","note":"Saved."},{"source":"orders","target":"mail","label":"order.paid","note":"The email worker sends a receipt. No one waits for it."},{"source":"orders","target":"gateway","kind":"response","label":"201 Created","note":"The answer travels back along the same edges."},{"source":"gateway","target":"web","kind":"response","label":"201 Created","note":"The browser shows the confirmation."}]'></c2-flow>
-  <c2-flow-player for="fp-checkout"></c2-flow-player>
-</div>
-<div data-label="Without a flow">
-  <c2-flow-player label="No run yet"></c2-flow-player>
+<div data-label="A checkout" class="flow-player-usage">
+  <c2-flow
+    id="flow-player-usage"
+    aria-label="A checkout"
+    fit-min-zoom="0.8"
+    nodes='[{"id":"web","label":"Web shop","description":"browser"},{"id":"gateway","label":"Gateway","description":"public"},{"id":"orders","label":"Orders","description":"service"},{"id":"db","label":"Order book","description":"database"},{"id":"mail","label":"Email","description":"worker"}]'
+    edges='[{"source":"web","target":"gateway"},{"source":"gateway","target":"orders"},{"source":"orders","target":"db"},{"source":"orders","target":"mail"}]'
+    recording='[{"source":"web","target":"gateway","label":"new order","note":"The customer pays in the browser.","kind":"request"},{"source":"gateway","target":"orders","label":"create","note":"The request reaches the service that owns the orders.","kind":"request"},{"source":"orders","target":"db","label":"save","note":"The order is saved as pending.","kind":"request"},{"source":"db","target":"orders","label":"saved","note":"It has a number now: A-1042.","kind":"response"},{"source":"orders","target":"mail","label":"receipt","note":"The email leaves on its own. No one waits for it."},{"source":"orders","target":"gateway","label":"created","note":"The answer travels back along the same lines.","kind":"response"},{"source":"gateway","target":"web","label":"created","note":"The browser shows the confirmation.","kind":"response"}]'
+  ></c2-flow>
+  <c2-flow-player for="flow-player-usage"></c2-flow-player>
 </div>
 ```
 
@@ -82,6 +84,23 @@ flow.addEventListener('playback-change', ({ detail }) => {
 ```
 
 On a canvas larger than its box, `follow` on the flow pans it so the current message stays in view.
+
+Without a flow, or with one that has no `recording`, the controls are greyed: say why near them ("No run yet").
+
+## Your own text and controls
+
+`renderStep` draws the text about each message in place of its label, its two nodes and its note. The `actions` slot, at the end
+of the bar, is for your own controls, such as the choice of another run:
+
+```ts tag=CodeBlock
+player.renderStep = ({ step }) => html`<code>${step.message.data.id}</code>`
+
+otherRunButton.addEventListener('click', async () => {
+  flow.recording = otherRun
+  await flow.updateComplete
+  flow.play()
+})
+```
 
 ## Accessibility
 

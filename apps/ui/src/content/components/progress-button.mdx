@@ -1,0 +1,98 @@
+---
+title: 'Progress button'
+description: 'A button that shows how far its action is, with a ring or a bar that fills, and then whether it succeeded or failed.'
+category: 'Buttons'
+package: '@c2n/button'
+tag: 'c2-progress-button'
+apiTags: ['c2-progress-button']
+keywords: ['loading button', 'upload button', 'submit feedback', 'button with progress bar', 'success state']
+intents:
+  - 'Show the progress of an upload or download inside the button that started it.'
+  - 'Show on the button whether the action succeeded or failed, with a retry.'
+  - 'Turn a Save button into a check for a moment once the change is saved.'
+---
+
+import UsageBlock from '../../components/UsageBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+
+import { ProgressButton } from '@c2n/components/button/progress-button'
+
+`c2-progress-button` is a [`c2-button`](../button) for an action that takes a while and may fail. When a spinner is enough, `running` on `c2-button` shows one.
+
+## Import
+
+```typescript tag=CodeBlock
+import '@c2n/components/button/progress-button'
+```
+
+## Usage
+
+```html tag=UsageBlock,package=@c2n/button
+<style>
+  .saved {
+    --c2-button__container__success--background-color: #15803d;
+    --c2-button__container__success--color: #ffffff;
+  }
+  .failed {
+    --c2-button__container__error--background-color: #b91c1c;
+    --c2-button__container__error--color: #ffffff;
+  }
+  .bar {
+    --c2-button__progress--height: 100%;
+  }
+</style>
+<div data-label="Progress">
+  <c2-progress-button running progress="40">Uploading 40%</c2-progress-button>
+  <c2-progress-button class="bar" running progress="40">Uploading 40%</c2-progress-button>
+</div>
+<div data-label="Result">
+  <c2-progress-button result="success">Saved</c2-progress-button>
+  <c2-progress-button result="error">Try again</c2-progress-button>
+</div>
+<div data-label="Colored result">
+  <c2-progress-button class="saved" result="success">Saved</c2-progress-button>
+  <c2-progress-button class="failed" result="error">Try again</c2-progress-button>
+</div>
+```
+
+## Progress
+
+Set `progress` from 0 to 100 next to `running`: a ring that fills takes the place of the spinner. For a bar as well, or instead, give it a height with `--c2-button__progress--height`: `3px` draws a line along the lower edge, `100%` fills the whole button.
+
+```js tag=CodeBlock
+button.running = true
+request.upload.onprogress = ({ loaded, total }) => {
+  button.progress = (loaded / total) * 100
+}
+```
+
+## Success and failure
+
+When the action ends, clear `running` and set `result` to `success` or `error`: a check or an exclamation mark takes the place of the prefix icon, until you clear it. The button can be pressed meanwhile, so a failed action is retried from the same place. Color the two states with the `--c2-button__container__success--*` and `--c2-button__container__error--*` variables, and replace the icons in the `success-icon` and `error-icon` slots.
+
+```js tag=CodeBlock
+button.addEventListener('click', async () => {
+  button.result = ''
+  button.running = true
+  try {
+    await save()
+    button.result = 'success'
+    button.textContent = 'Saved'
+    setTimeout(() => {
+      button.result = ''
+      button.textContent = 'Save'
+    }, 2000)
+  } catch {
+    button.result = 'error'
+    button.textContent = 'Try again'
+  } finally {
+    button.running = false
+  }
+})
+```
+
+The icons have no text, and a screen reader does not announce a label that changes. Change the label with the state, and say the outcome in a live region of the page too, such as a [toast](../toast) or a paragraph with `role="status"`. For an action that must not start by a slip, use the [hold button](../hold-button).
+
+## Theming
+
+Every `--c2-button__*` variable applies, next to those of the two results and of the bar.

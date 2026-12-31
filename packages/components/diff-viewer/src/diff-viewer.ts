@@ -408,7 +408,9 @@ export class DiffViewer extends LitElement {
   }
 
   private renderContent(line: DiffLine, kind: LineKind) {
-    const text: unknown = line.segments ? line.segments.map((segment) => renderSegment(segment, kind)) : line.text
+    // `nothing` for an empty line: hydrated as an empty string, its cell would never show the text of another line, which
+    // takes this row when a fold above it opens.
+    const text: unknown = line.segments ? line.segments.map((segment) => renderSegment(segment, kind)) : line.text || nothing
     const note = line.noNewline ? html`<span class="no-newline" part="no-newline">${this.msg.t('noNewline')}</span>` : nothing
     return html`<td class="content ${kind}" part="content">${text}${note}</td>`
   }

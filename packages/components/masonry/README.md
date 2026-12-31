@@ -1,6 +1,6 @@
 # @c2n/masonry
 
-`c2-masonry` automatically packs explicitly sized `c2-masonry-item` tiles into the first free grid cells. Use it for dashboards where cards have different row and column spans and should close gaps after content changes. Use `c2-dashboard` instead when the application chooses fixed tracks and card coordinates. This package does not depend on `c2-dashboard` or any application framework.
+`c2-masonry` automatically packs explicitly sized `c2-masonry-item` tiles into the first free grid cells. Use it for dashboards where cards have different row and column spans and should close gaps after content changes. Use `c2-dashboard` instead when the application chooses fixed tracks and card coordinates. `c2-editable-masonry` is the same grid with tiles people move and resize; it has an entry of its own, so a plain masonry does not load the editing. This package does not depend on `c2-dashboard` or any application framework.
 
 ```bash
 npm install @c2n/components
@@ -11,7 +11,7 @@ npm install @c2n/components
   import '@c2n/components/masonry'
 </script>
 
-<c2-masonry id="operations" class="operations" editable>
+<c2-masonry class="operations">
   <c2-masonry-item item-id="revenue" label="Revenue" rows="12" cols="3" cols-sm="4" cols-md="5" cols-lg="6">
     <article>
       <h2>Revenue</h2>
@@ -50,17 +50,25 @@ The container observes its own content width: `xs` is below 600 px (1 column), `
 
 ## Editing and persistence
 
-Every tile needs a unique, nonempty `item-id` before editing is available. Missing or duplicate IDs leave content visible, disable all layout editing, and emit `layout-error`. The `editable` attribute shows separate named move and resize controls. Slotted controls and links do not initiate a layout gesture. A focused edit control starts a session with Enter or Space; arrow keys adjust its candidate, Enter/Space commits, and Escape cancels. Move also supports Home/End. Pointer gestures use the same controls and can auto-scroll a nearby scrolling container. Live status announces position and span; focus remains on the control after completion. Reduced-motion preference removes decorative movement.
+```html
+<script type="module">
+  import '@c2n/components/masonry/editable-masonry'
+</script>
+
+<c2-editable-masonry id="operations">...</c2-editable-masonry>
+```
+
+`c2-editable-masonry` extends `c2-masonry` and takes the same tiles, the same `layout` and the same variables. Every tile needs a unique, nonempty `item-id` before editing is available. Missing or duplicate IDs leave content visible, disable all layout editing, and emit `layout-error`. Each tile shows separate named move and resize controls; `readonly` hides them all until the person asks to edit. Slotted controls and links do not initiate a layout gesture. A focused edit control starts a session with Enter or Space; arrow keys adjust its candidate, Enter/Space commits, and Escape cancels. Move also supports Home/End. Pointer gestures use the same controls and can auto-scroll a nearby scrolling container. Live status announces position and span; focus remains on the control after completion. Reduced-motion preference removes decorative movement.
 
 Listen on the container itself: events do not bubble. One real user commit emits one `layout-change`; initialization, width changes, programmatic `layout` assignment, cancellation, and no-op completion emit none. Committed edits are saved to and restored from `localStorage` by default. The automatic key is `c2-masonry:<pathname>:<element-id>`; if the container has no `id`, its position among masonry containers in the same document or shadow root is used instead. Give the container a stable `id` or `storage-key` when its position may change. An explicit `layout` property takes precedence over stored data. Invalid or unavailable storage is ignored without preventing edits or events.
 
 Use `save-layout="false"` to opt out, or set a custom key:
 
 ```html
-<c2-masonry editable save-layout="false">...</c2-masonry> <c2-masonry editable storage-key="operations-layout">...</c2-masonry>
+<c2-editable-masonry save-layout="false">...</c2-editable-masonry> <c2-editable-masonry storage-key="operations-layout">...</c2-editable-masonry>
 ```
 
-The property-only `layout` snapshot has this complete shape. Array position is global order; it stores no pixel positions or coordinates:
+The property-only `layout` snapshot, which `c2-masonry` accepts too, has this complete shape. Array position is global order; it stores no pixel positions or coordinates:
 
 ```ts
 interface MasonryLayoutSnapshot {
@@ -77,23 +85,23 @@ interface MasonryLayoutSnapshot {
 
 ## Public API
 
-| Element           | Property / attribute                                                                   | Default     | Purpose                                                                   |
-| ----------------- | -------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------- |
-| `c2-masonry`      | `editable`                                                                             | `false`     | Enable explicit move/resize controls. `editable="false"` stays false.     |
-| `c2-masonry`      | `saveLayout` / `save-layout`                                                           | `true`      | Restore and save committed layouts in localStorage; `"false"` opts out.   |
-| `c2-masonry`      | `storageKey` / `storage-key`                                                           | absent      | Override the automatic localStorage key.                                  |
-| `c2-masonry`      | `layout` property only                                                                 | `undefined` | Apply an application-owned versioned snapshot.                            |
-| `c2-masonry-item` | `itemId` / `item-id`                                                                   | absent      | Stable unique identity required for editing.                              |
-| `c2-masonry-item` | `label`                                                                                | absent      | Edit-control and scroll-region name; falls back to `aria-label`, then ID. |
-| `c2-masonry-item` | `rows`                                                                                 | `10`        | Positive integer row span for all ranges.                                 |
-| `c2-masonry-item` | `cols`                                                                                 | `3`         | Positive integer base column span.                                        |
-| `c2-masonry-item` | `colsXs` / `cols-xs`, `colsSm` / `cols-sm`, `colsMd` / `cols-md`, `colsLg` / `cols-lg` | absent      | Optional positive integer overrides by container-width range.             |
-| `c2-masonry-item` | `minRows` / `min-rows`                                                                 | `1`         | Smallest row span a user resize reaches; invalid values count as 1.       |
-| `c2-masonry-item` | `minCols` / `min-cols`                                                                 | `1`         | Smallest column span a user resize reaches, capped per range.             |
+| Element               | Property / attribute                                                                   | Default     | Purpose                                                                   |
+| --------------------- | -------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------- |
+| `c2-editable-masonry` | `readOnly` / `readonly`                                                                | `false`     | Show the arrangement without the move and resize controls.                |
+| `c2-editable-masonry` | `saveLayout` / `save-layout`                                                           | `true`      | Restore and save committed layouts in localStorage; `"false"` opts out.   |
+| `c2-editable-masonry` | `storageKey` / `storage-key`                                                           | absent      | Override the automatic localStorage key.                                  |
+| `c2-masonry`          | `layout` property only                                                                 | `undefined` | Apply an application-owned versioned snapshot.                            |
+| `c2-masonry-item`     | `itemId` / `item-id`                                                                   | absent      | Stable unique identity required for editing.                              |
+| `c2-masonry-item`     | `label`                                                                                | absent      | Edit-control and scroll-region name; falls back to `aria-label`, then ID. |
+| `c2-masonry-item`     | `rows`                                                                                 | `10`        | Positive integer row span for all ranges.                                 |
+| `c2-masonry-item`     | `cols`                                                                                 | `3`         | Positive integer base column span.                                        |
+| `c2-masonry-item`     | `colsXs` / `cols-xs`, `colsSm` / `cols-sm`, `colsMd` / `cols-md`, `colsLg` / `cols-lg` | absent      | Optional positive integer overrides by container-width range.             |
+| `c2-masonry-item`     | `minRows` / `min-rows`                                                                 | `1`         | Smallest row span a user resize reaches; invalid values count as 1.       |
+| `c2-masonry-item`     | `minCols` / `min-cols`                                                                 | `1`         | Smallest column span a user resize reaches, capped per range.             |
 
-`layout-change` detail is `{ layout, itemId, action: 'move' | 'resize', inputMethod: 'mouse' | 'touch' | 'pen' | 'keyboard' }`. `layout-error` detail is `{ reason: 'missing-id' | 'duplicate-id' | 'invalid-span' | 'invalid-layout', itemId? }`. Both are nonbubbling, noncancelable `CustomEvent`s on `c2-masonry`.
+`layout-change` detail is `{ layout, itemId, action: 'move' | 'resize', inputMethod: 'mouse' | 'touch' | 'pen' | 'keyboard' }`. `layout-error` detail is `{ reason: 'missing-id' | 'duplicate-id' | 'invalid-span' | 'invalid-layout', itemId? }`. Both are nonbubbling, noncancelable `CustomEvent`s on the container; only `c2-editable-masonry` fires `layout-change`.
 
-The container accepts direct tile children in its default slot. Each tile accepts application content in its default slot and an optional `move-icon` with a built-in SVG fallback. Hovering a tile reveals its move handle and highlights the right and bottom resize borders. Resizing has no icon: drag the right border for columns, the bottom border for rows, or the bottom-right corner for both at once, or focus the bottom border and use arrow keys. Keyboard focus also reveals the controls. Exposed parts: container `grid`, `placeholder`; tile `content`, `controls`, `move-handle`, `resize-handle`, `resize-edge`, `resize-corner`.
+The container accepts direct tile children in its default slot. Each tile accepts application content in its default slot and an optional `move-icon` with a built-in SVG fallback. In a `c2-editable-masonry`, hovering a tile reveals its move handle and highlights the right and bottom resize borders. Resizing has no icon: drag the right border for columns, the bottom border for rows, or the bottom-right corner for both at once, or focus the bottom border and use arrow keys. Keyboard focus also reveals the controls. Exposed parts: container `grid`, and `placeholder` on the editable one; tile `content`, `actions`, and in an editable masonry `controls`, `move-handle`, `resize-handle`, `resize-edge`, `resize-corner`.
 
 ## Styling
 
@@ -134,4 +142,4 @@ All presentation settings below are CSS custom properties; row/column spans rema
 | `--c2-masonry-item__dragging--opacity`         | `0.92`                            | Active tile opacity   |
 | `--c2-masonry-item__dragging--box-shadow`      | `0 12px 28px rgb(15 23 42 / 24%)` | Active tile elevation |
 
-The root import registers both tags. For tree-shaken use, `@c2n/components/masonry/masonry-item` registers only the tile element. The package's `custom-elements.json` and the UI API tab provide machine-readable details.
+The root import registers `c2-masonry` and `c2-masonry-item`; `@c2n/components/masonry/editable-masonry` registers `c2-editable-masonry` with them. For tree-shaken use, `@c2n/components/masonry/masonry-item` registers only the tile element. The placeholder, handle, resize and dragging variables show only in an editable masonry. The package's `custom-elements.json` and the UI API tab provide machine-readable details.

@@ -1,128 +1,646 @@
 ---
 /**
- * Plays the application's part in the selection toolbar's inline prompt examples: a fake model that streams a
- * rewrite of the selection into the `result` slot, then Replace, Insert below, Retry and Discard on it. Nothing leaves
- * the page. It also registers the French text the translated card shows, as an application adds its languages.
+ * Plays the application's part in the selection toolbar examples, in the gallery and on the Docs page.
+ *
+ * - The first sight: once scrolling stops, a phrase is selected in the example nearest the middle of the window, so its
+ *   toolbar shows by itself. It moves neither focus nor scroll, and ends for good at the reader's first press or key.
+ * - The actions: every button does what it says, and the `<output>` of the example tells what happened. Ask AI is played
+ *   by sentences written here: nothing leaves the page.
  */
 ---
 
+<style is:global>
+  :is(.example, .usage) c2-selection-toolbar {
+    article {
+      box-sizing: border-box;
+      font-size: 16px;
+      line-height: 1.7;
+      /* The caret shows that a note has the focus. */
+      &:focus-visible {
+        outline: none;
+      }
+    }
+    h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      line-height: 1.4;
+    }
+    p {
+      margin: 0 0 12px;
+      color: inherit;
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+    article a {
+      color: var(--site-color-primary);
+      text-decoration: underline;
+    }
+    mark {
+      border-radius: 2px;
+      background: light-dark(#fef08a, #5c4308);
+      color: inherit;
+    }
+  }
+  /* A page of text: a column in the middle of the card. */
+  .example c2-selection-toolbar article {
+    min-height: 240px;
+    padding: 56px max(24px, calc(50% - 344px)) 40px;
+  }
+  .usage c2-selection-toolbar {
+    flex: 1 1 100%;
+    max-width: 688px;
+  }
+  /* Room for the toolbar over what the row tells. */
+  .usage c2-selection-toolbar[placement='bottom'] article {
+    padding-bottom: 40px;
+  }
+  .usage [data-label] > output {
+    flex: 1 1 100%;
+  }
+  .usage [data-label] > output,
+  .example [role='toolbar']:has([data-open-prompt]) > output {
+    color: var(--site-color-on-surface-variant);
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .example [role='toolbar']:has([data-open-prompt]) > output {
+    padding-inline-start: 4px;
+  }
+  .selection-toolbar-undo {
+    margin-inline-start: 4px;
+    vertical-align: top;
+    --c2-button__container--height: 20px;
+    --c2-button__container--padding-left: 4px;
+    --c2-button__container--padding-right: 4px;
+    --c2-button__container--font-size: 13px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-primary);
+    --c2-button__container__hover--background-color: var(--site-color-primary-soft);
+    --c2-button__container__active--background-color: var(--site-color-primary-soft);
+  }
+</style>
+
 <script>
-  import { addTranslations } from '@c2n/core/localize.js'
+  import type { Button } from '@c2n/components/button'
+  import type { ChatInput } from '@c2n/components/chat-input'
+  import type { IconButton } from '@c2n/components/icon-button'
   import type { SelectionToolbar } from '@c2n/components/selection-toolbar'
   import type { StreamingText } from '@c2n/components/streaming-text'
-  import '@c2n/components/selection-toolbar'
-  import '@c2n/components/streaming-text'
-  import '@c2n/components/button'
+  import type { TextField } from '@c2n/components/text-field'
 
-  addTranslations({
-    fr: {
-      'selection-toolbar': {
-        label: 'Actions sur la sélection',
-        hint: 'Actions disponibles, appuyez sur Alt+F10',
-        prompt: 'Demander à propos de la sélection',
-      },
-    },
-  })
+  const toolbars = [...document.querySelectorAll<SelectionToolbar>('c2-selection-toolbar')]
 
-  const FILLER = /\b(very|really|just|quite|actually|basically|that)\s+/gi
-
-  /** The fake model: a deterministic rewrite of the text for each quick action or typed instruction. */
-  const rewrite = (text: string, instruction: string) => {
+  /** The example a toolbar is in: a card of the gallery or a row of the Docs page. */
+  const exampleOf = (toolbar: Element) => toolbar.closest<HTMLElement>('[data-label]')
+  const editorOf = (toolbar: Element) => toolbar.querySelector<HTMLElement>('[contenteditable]')
+  const wordCount = (text: string) => text.trim().split(/\s+/).filter(Boolean).length
+  const words = (count: number) => (count === 1 ? '1 word' : `${count} words`)
+  const quoted = (text: string) => {
     const clean = text.replace(/\s+/g, ' ').trim()
-    // At a caret there is nothing to rewrite: the model writes something new.
-    if (!clean) return `A sentence the model wrote for “${instruction}”, ready to insert at the caret.`
-    if (/short|brief|concise/i.test(instruction)) {
-      const words = clean.replace(FILLER, '').split(' ')
-      return words.length > 8 ? `${words.slice(0, 8).join(' ')}…` : words.join(' ')
+    return `“${clean.length > 48 ? `${clean.slice(0, 47).trimEnd()}…` : clean}”`
+  }
+
+  // ---- What an example tells of what happened ----------------------------------------------------------------------
+
+  const hints = new WeakMap<HTMLOutputElement, string>()
+
+  function say(toolbar: SelectionToolbar, message: string, undo?: () => string) {
+    const output = exampleOf(toolbar)?.querySelector('output')
+    if (!output) return
+    if (!hints.has(output)) hints.set(output, output.textContent ?? '')
+    output.textContent = message
+    if (!undo) return
+    const button = document.createElement('c2-button')
+    button.className = 'selection-toolbar-undo'
+    button.textContent = 'Undo'
+    button.addEventListener('click', () => {
+      const done = undo()
+      say(toolbar, done)
+      // The button that had the focus is gone.
+      if (editorOf(toolbar)) return
+      output.tabIndex = -1
+      output.focus({ preventScroll: true })
+    })
+    output.append(' ', button)
+  }
+
+  /** Undo by putting the text back as it was. */
+  function remember(toolbar: SelectionToolbar) {
+    const article = toolbar.querySelector('article')
+    const before = [...(article?.childNodes ?? [])].map((node) => node.cloneNode(true))
+    return () => {
+      article?.replaceChildren(...before)
+      return 'The text is back as it was.'
     }
-    if (/translat|french/i.test(instruction)) return `« ${clean} » — traduit en français, comme le ferait un modèle.`
-    const sentence = clean.replace(FILLER, '').replace(/^./, (first) => first.toUpperCase())
-    return /[.!?…]$/.test(sentence) ? sentence : `${sentence}.`
   }
 
-  const button = (action: string, label: string) => {
-    const element = document.createElement('c2-button')
-    element.dataset.action = action
-    element.textContent = label
-    return element
+  // ---- Marks, copies, formats --------------------------------------------------------------------------------------
+
+  /** The text nodes of a range, cut at its two ends. */
+  function textIn(range: Range) {
+    const { startContainer, startOffset, endContainer, endOffset } = range
+    const root = range.commonAncestorContainer
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    const nodes: Text[] = []
+    for (let node: Node | null = root instanceof Text ? root : walker.nextNode(); node; node = walker.nextNode()) {
+      if (range.intersectsNode(node) && node.nodeValue?.trim()) nodes.push(node as Text)
+    }
+    return nodes
+      .map((node) => {
+        const end = node === endContainer ? endOffset : node.length
+        const start = node === startContainer ? startOffset : 0
+        if (end < node.length) node.splitText(end)
+        return start > 0 ? node.splitText(start) : node
+      })
+      .filter((node) => node.length > 0)
   }
 
-  /** Per toolbar: the answer shown in its `result` slot and the instruction it answers, for Retry. */
-  const states = new WeakMap<SelectionToolbar, { answer: StreamingText; instruction: string; timer?: ReturnType<typeof setTimeout> }>()
-
-  const stop = (toolbar: SelectionToolbar) => {
-    const state = states.get(toolbar)
-    clearTimeout(state?.timer)
-    for (const element of toolbar.querySelectorAll('[slot="result"]')) element.remove()
-    states.delete(toolbar)
+  /** Marks the text of a range; marks it no more when all of it is marked already. */
+  function mark(range: Range, comment = '') {
+    const nodes = textIn(range)
+    const marked = !comment && nodes.length > 0 && nodes.every((node) => node.parentElement?.closest('mark'))
+    for (const node of nodes) {
+      const old = node.parentElement?.closest('mark')
+      if (marked) {
+        old?.replaceWith(...old.childNodes)
+      } else if (!old) {
+        const element = document.createElement('mark')
+        if (comment) element.title = comment
+        node.replaceWith(element)
+        element.append(node)
+      } else if (comment) old.title = comment
+    }
+    return !marked
   }
 
-  /** Streams the rewrite word by word into the result slot, as a model's answer arrives. */
-  const ask = (toolbar: SelectionToolbar, instruction: string) => {
-    const text = toolbar.selection?.text ?? ''
-    stop(toolbar)
-    const answer = document.createElement('c2-streaming-text') as StreamingText
-    answer.className = 'prompt-answer'
-    answer.slot = 'result'
-    answer.setAttribute('aria-live', 'polite')
-    const actions = document.createElement('div')
-    actions.className = 'prompt-actions'
-    actions.slot = 'result'
-    actions.append(button('replace', 'Replace'), button('insert', 'Insert below'), button('retry', 'Retry'), button('discard', 'Discard'))
-    toolbar.append(answer, actions)
-    const state = { answer, instruction, timer: undefined as ReturnType<typeof setTimeout> | undefined }
-    states.set(toolbar, state)
-    answer.streaming = true
-    const words = rewrite(text, instruction).split(/(?<= )/)
+  async function copy(toolbar: SelectionToolbar, text: string, done: string) {
+    try {
+      await navigator.clipboard.writeText(text)
+      say(toolbar, done)
+    } catch {
+      say(toolbar, 'This browser does not let the page copy.')
+    }
+  }
+
+  /** The action is over: the selection goes, and its toolbar with it. */
+  const letGo = () => document.getSelection()?.removeAllRanges()
+
+  function selectAgain(range: Range) {
+    document.getSelection()?.setBaseAndExtent(range.startContainer, range.startOffset, range.endContainer, range.endOffset)
+  }
+
+  const linkAt = (range: Range) => {
+    const inside = range.startContainer instanceof Element ? range.startContainer.childNodes[range.startOffset] : range.startContainer
+    return (inside instanceof Element ? inside : inside?.parentElement)?.closest('a')
+  }
+
+  /** What a link is for: the text selected when its button was pressed. A format just given to it made new elements. */
+  const linked = new WeakMap<SelectionToolbar, Range>()
+
+  /** The address a person typed, or null when it is not one of a page. */
+  function pageAddress(typed: string) {
+    try {
+      const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(typed) ? typed : `https://${typed}`)
+      return ['http:', 'https:'].includes(url.protocol) && !/\s/.test(typed) ? url.href : null
+    } catch {
+      return null
+    }
+  }
+
+  /** The buttons of the bubble look pressed over text that has their format. */
+  function showFormats(toolbar: SelectionToolbar) {
+    for (const command of ['bold', 'italic']) {
+      const button = toolbar.querySelector<IconButton>(`[data-action="${command}"]`)
+      if (button) button.selected = document.queryCommandState(command)
+    }
+  }
+
+  // ---- Ask AI ------------------------------------------------------------------------------------------------------
+
+  type Request = 'improve' | 'shorten' | 'translate' | 'continue' | 'thanks'
+
+  const INSTRUCTIONS: Record<Request, string> = {
+    improve: 'Improve the writing',
+    shorten: 'Make it shorter',
+    translate: 'Translate to French',
+    continue: 'Continue the note',
+    thanks: 'Add a thank-you',
+  }
+
+  /** What the played model answers for each sentence of the page, and then on Try again. */
+  const REWRITES: Record<string, Record<'improve' | 'shorten' | 'translate', [string, string]>> = {
+    'We tried the four-day week for a quarter, with the same pay and the same goals.': {
+      improve: [
+        'For one quarter we worked four days a week, for the same pay and towards the same goals.',
+        'We ran a four-day week for a full quarter, and changed neither the pay nor the goals.',
+      ],
+      shorten: ['We tried a four-day week for a quarter, on the same pay.', 'For a quarter we worked four days, on full pay.'],
+      translate: [
+        'Nous avons essayé la semaine de quatre jours pendant un trimestre, avec le même salaire et les mêmes objectifs.',
+        'Pendant un trimestre, nous avons testé la semaine de quatre jours, à salaire et objectifs égaux.',
+      ],
+    },
+    'Support answered as fast as before, because the team split its days off instead of closing on Friday, which was really quite a big surprise to basically everyone involved.':
+      {
+        improve: [
+          'Support answered as fast as before, which surprised us all: the team split its days off instead of closing on Friday.',
+          'To everyone’s surprise, support stayed as fast as before. The team had split its days off instead of closing on Friday.',
+        ],
+        shorten: [
+          'Support answered as fast as before, because the team split its days off instead of closing on Friday.',
+          'Support stayed just as fast: the team split its days off.',
+        ],
+        translate: [
+          'Le support a répondu aussi vite qu’avant, car l’équipe a réparti ses jours de repos au lieu de fermer le vendredi, ce qui a surpris tout le monde.',
+          'À la surprise générale, le support est resté aussi rapide : l’équipe a réparti ses jours de repos au lieu de fermer le vendredi.',
+        ],
+      },
+  }
+
+  const ADDITIONS: Record<'continue' | 'thanks', [string, string]> = {
+    continue: ['Please take your plants and anything fragile home on Thursday.', 'The new keys are at the front desk from Monday morning.'],
+    thanks: ['Thank you for packing your own desks, it saves us a whole day.', 'Thank you all for your patience with the noise this week.'],
+  }
+
+  const FILLER = /\s*\b(very|really|just|quite|actually|basically)\b/gi
+
+  function requestFor(instruction: string, atCaret: boolean): Request {
+    if (atCaret) return /thank/i.test(instruction) ? 'thanks' : 'continue'
+    if (/short|brief|concise|cut/i.test(instruction)) return 'shorten'
+    if (/translat|french/i.test(instruction)) return 'translate'
+    return 'improve'
+  }
+
+  /** The played answer. `note` is a word to the reader, not a text to put in the page. */
+  function answerTo(request: Request, text: string, round: number): { text: string; note?: boolean } {
+    if (request === 'continue' || request === 'thanks') return { text: ADDITIONS[request][round % 2] }
+    const clean = text.replace(/\s+/g, ' ').trim()
+    // A selection often stops just before the full stop, and so does its answer then.
+    const stopped = clean.endsWith('.')
+    const full = stopped ? clean : `${clean}.`
+    const known = Object.keys(REWRITES).filter((sentence) => full.includes(sentence))
+    if (known.length && known.reduce((rest, sentence) => rest.replace(sentence, ''), full).trim() === '') {
+      const answer = known.map((sentence) => REWRITES[sentence][request][round % 2]).join(' ')
+      return { text: stopped ? answer : answer.replace(/\.$/, '') }
+    }
+    const plain = clean.replace(FILLER, '').trim()
+    if (request !== 'translate' && plain && plain !== clean) return { text: plain }
+    return { text: 'The sample answers cover whole sentences. Select one from its first word to its full stop.', note: true }
+  }
+
+  interface Answer {
+    request: Request
+    round: number
+    element: StreamingText
+    timer?: ReturnType<typeof setTimeout>
+  }
+  const answers = new WeakMap<SelectionToolbar, Answer>()
+
+  const promptField = (toolbar: SelectionToolbar) => toolbar.querySelector<TextField>('c2-text-field')
+  const quickActions = (toolbar: SelectionToolbar) => toolbar.querySelector<HTMLElement>('.selection-toolbar-quick')
+
+  const resultOf = (toolbar: SelectionToolbar) => toolbar.querySelector<HTMLElement>('.selection-toolbar-answer')
+
+  /** Empties the `result` slot of the example and stops what still arrives in it. */
+  function clearAnswer(toolbar: SelectionToolbar) {
+    const answer = answers.get(toolbar)
+    if (!answer) return
+    clearTimeout(answer.timer)
+    answers.delete(toolbar)
+    answer.element.streaming = false
+    answer.element.clear()
+    const result = resultOf(toolbar)
+    if (result) result.hidden = true
+  }
+
+  /** Fills the `result` slot written in the markup of the example. */
+  function ask(toolbar: SelectionToolbar, request: Request, round = 0) {
+    const result = resultOf(toolbar)
+    const element = result?.querySelector<StreamingText>('c2-streaming-text')
+    const row = result?.querySelector<HTMLElement>('.selection-toolbar-actions')
+    if (!toolbar.prompting || !result || !element || !row) return
+    clearAnswer(toolbar)
+    const reply = answerTo(request, toolbar.selection?.text ?? '', round)
+    const buttons = row.querySelectorAll<Button>('c2-button')
+    for (const button of buttons) button.disabled = true
+    row.hidden = !!reply.note
+    result.hidden = false
+    const quick = quickActions(toolbar)
+    if (quick) quick.hidden = !reply.note
+    const answer: Answer = { request, round, element }
+    answers.set(toolbar, answer)
+    element.setAttribute('aria-busy', 'true')
+    element.streaming = true
+    // As a model's answer arrives: a word at a time.
+    const parts = reply.text.split(/(?<= )/)
     const next = () => {
-      const word = words.shift()
-      if (word === undefined) {
-        answer.streaming = false
+      const part = parts.shift()
+      if (part !== undefined) {
+        element.appendText(part)
+        answer.timer = setTimeout(next, 45)
         return
       }
-      answer.appendText(word)
-      state.timer = setTimeout(next, 70)
+      element.streaming = false
+      element.setAttribute('aria-busy', 'false')
+      for (const button of buttons) button.disabled = false
     }
     next()
   }
 
-  for (const toolbar of document.querySelectorAll<SelectionToolbar>('c2-selection-toolbar[data-selection-toolbar-example]')) {
-    toolbar.addEventListener('submit-message', (event) => {
-      event.preventDefault()
-      ask(toolbar, (event as CustomEvent<string>).detail)
-    })
-    toolbar.addEventListener('selection-action', (event) => {
-      const { action } = event.detail
-      const state = states.get(toolbar)
-      const range = toolbar.selection?.range
-      if (action === 'retry' && state) return ask(toolbar, state.instruction)
-      if ((action === 'replace' || action === 'insert') && state && range) {
-        const result = state.answer.value
-        if (action === 'replace') {
-          range.deleteContents()
-          range.insertNode(document.createTextNode(result))
-        } else {
-          const block = (range.endContainer instanceof Element ? range.endContainer : range.endContainer.parentElement)?.closest('p, [contenteditable]')
-          block?.after(Object.assign(document.createElement('p'), { textContent: result }))
-        }
-      }
-      if (action === 'replace' || action === 'insert' || action === 'discard') toolbar.prompting = false
-      else if (action !== 'retry' && action !== 'comment') ask(toolbar, action)
-    })
-    // Closed by Escape, by the app, or by disabling it: the answer stops streaming.
-    toolbar.addEventListener('toggle', (event) => {
-      if (!event.detail.open) stop(toolbar)
+  /** Puts the answer in the place of the selected text. */
+  function replaceText(range: Range, text: string) {
+    // Over two paragraphs, their common ancestor is the article itself.
+    const common = range.commonAncestorContainer
+    const article = (common instanceof Element ? common : common.parentElement)?.closest('article')
+    const blocks = [...(article?.children ?? [])].filter((block) => range.intersectsNode(block))
+    range.deleteContents()
+    const node = document.createTextNode(text)
+    const inside = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement
+    // Between two blocks once a selection over both is gone: the first one takes the text.
+    if (inside?.matches('article')) blocks[0]?.append(node)
+    else range.insertNode(node)
+    for (const block of blocks) if (!block.textContent?.trim()) block.remove()
+  }
+
+  /** Types the answer at the caret (or after the selected text), with a space on each side that needs one. */
+  function putAtCaret(toolbar: SelectionToolbar, editor: HTMLElement, text: string) {
+    let range = toolbar.selection?.range
+    toolbar.prompting = false
+    if (!range || !editor.contains(range.startContainer)) {
+      range = document.createRange()
+      range.selectNodeContents(editor.lastElementChild ?? editor)
+    }
+    range.collapse(false)
+    const { endContainer: node, endOffset: at } = range
+    const [before, after] =
+      node instanceof Text ? [node.data[at - 1], node.data[at]] : [node.childNodes[at - 1]?.textContent?.at(-1), node.childNodes[at]?.textContent?.[0]]
+    editor.focus({ preventScroll: true })
+    selectAgain(range)
+    document.execCommand('insertText', false, `${before && /\S/.test(before) ? ' ' : ''}${text}${after && /\S/.test(after) ? ' ' : ''}`)
+    say(toolbar, `Added ${words(wordCount(text))} at the caret.`, () => {
+      editor.focus({ preventScroll: true })
+      document.execCommand('undo')
+      return 'The note is back as it was.'
     })
   }
 
-  // The caret card: Ctrl+J or ⌘J in the editor, or its button, opens the prompt at the caret.
-  for (const toolbar of document.querySelectorAll<SelectionToolbar>('[data-selection-toolbar-example="caret"]')) {
-    toolbar.addEventListener('keydown', (event) => {
-      if (event.key.toLowerCase() === 'j' && (event.ctrlKey || event.metaKey) && (event.target as Element).closest('[contenteditable]')) {
-        event.preventDefault()
-        toolbar.prompting = true
+  // ---- The buttons -------------------------------------------------------------------------------------------------
+
+  function act(toolbar: SelectionToolbar, action: string, text: string) {
+    const range = toolbar.selection?.range
+    const answer = answers.get(toolbar)
+    const editor = editorOf(toolbar)
+    switch (action) {
+      case 'highlight': {
+        if (!range) return
+        const undo = remember(toolbar)
+        const on = mark(range)
+        letGo()
+        return say(toolbar, `${on ? 'Highlighted' : 'No longer highlighted:'} ${quoted(text)}.`, undo)
       }
-    })
-    toolbar.querySelector('[data-open-prompt]')?.addEventListener('click', () => (toolbar.prompting = true))
+      case 'copy':
+        return void copy(toolbar, `“${text.trim()}”`, `Copied ${quoted(text)}.`)
+      case 'copy-source': {
+        const title = toolbar.querySelector('h3')?.textContent ?? document.title
+        return void copy(toolbar, `“${text.trim()}”\n${title}`, 'Copied the quote and the title of the text.')
+      }
+      case 'copy-link': {
+        // The browser that opens it scrolls to the passage and highlights it.
+        const passage = encodeURIComponent(text.replace(/\s+/g, ' ').trim()).replaceAll('-', '%2D')
+        return void copy(toolbar, `${location.origin}${location.pathname}#:~:text=${passage}`, `Copied a link to ${quoted(text)}.`)
+      }
+      case 'bold':
+      case 'italic': {
+        editor?.focus({ preventScroll: true })
+        document.execCommand(action)
+        showFormats(toolbar)
+        const on = document.queryCommandState(action)
+        return say(toolbar, `${quoted(text)} is ${on ? 'now' : 'no longer'} ${action === 'bold' ? 'bold' : 'in italics'}.`)
+      }
+      case 'quote': {
+        const composer = exampleOf(toolbar)?.querySelector<ChatInput>('c2-chat-input')
+        if (!composer) return
+        const lines = text.trim().split(/\n+/)
+        composer.value = `${lines.map((line) => `> ${line}`).join('\n')}\n\n`
+        letGo()
+        composer.focus()
+        return say(toolbar, 'The quote is in your reply.')
+      }
+      case 'improve':
+      case 'shorten':
+      case 'translate':
+      case 'continue':
+      case 'thanks': {
+        const field = promptField(toolbar)
+        if (field) {
+          field.value = INSTRUCTIONS[action]
+          field.focus()
+        }
+        return ask(toolbar, action)
+      }
+      case 'retry':
+        promptField(toolbar)?.focus()
+        return answer && ask(toolbar, answer.request, answer.round + 1)
+      case 'put':
+        return editor && answer ? putAtCaret(toolbar, editor, answer.element.value) : undefined
+      case 'replace':
+      case 'insert': {
+        if (!range || !answer) return
+        const undo = remember(toolbar)
+        const result = answer.element.value
+        if (action === 'replace') replaceText(range, result)
+        else {
+          const last = range.endContainer instanceof Element ? range.endContainer : range.endContainer.parentElement
+          const paragraph = document.createElement('p')
+          paragraph.textContent = result
+          last?.closest('article > *')?.after(paragraph)
+        }
+        toolbar.prompting = false
+        letGo()
+        return say(toolbar, action === 'replace' ? `Replaced ${words(wordCount(text))}.` : 'Added a paragraph below.', undo)
+      }
+    }
   }
+
+  /** A comment on the text, or the address of a link: what was typed in the prompt of an example without AI. */
+  function submit(toolbar: SelectionToolbar, typed: string) {
+    const selection = toolbar.selection
+    if (!selection) return
+    const editor = editorOf(toolbar)
+    if (!editor) {
+      const undo = remember(toolbar)
+      mark(selection.range, typed)
+      toolbar.prompting = false
+      letGo()
+      return say(toolbar, `Commented on ${quoted(selection.text)}: ${quoted(typed)}.`, undo)
+    }
+    const address = pageAddress(typed)
+    if (!address) return say(toolbar, `${quoted(typed)} is not the address of a page.`)
+    toolbar.prompting = false
+    editor.focus({ preventScroll: true })
+    selectAgain(linked.get(toolbar) ?? selection.range)
+    document.execCommand('createLink', false, address)
+    document.getSelection()?.collapseToEnd()
+    say(toolbar, `${quoted(selection.text)} is now a link to ${new URL(address).host}.`)
+  }
+
+  for (const toolbar of toolbars) {
+    toolbar.addEventListener('selection-action', ({ detail }) => act(toolbar, detail.action, detail.text))
+    toolbar.addEventListener('selection-change', () => showFormats(toolbar))
+    toolbar.addEventListener('submit-message', (event) => submit(toolbar, (event as CustomEvent<string>).detail.trim()))
+    // In the capture phase: once the prompt is open, its field has the selection.
+    const keepRange = (event: Event) => {
+      const page = document.getSelection()
+      if (!(event.target instanceof Element && event.target.closest('[data-prompt]')) || !editorOf(toolbar) || !page?.rangeCount) return
+      const range = page.getRangeAt(0).cloneRange()
+      linked.set(toolbar, range)
+      const field = toolbar.querySelector<ChatInput>('c2-chat-input')
+      const link = linkAt(range)
+      if (field && link) field.value = link.href
+    }
+    toolbar.addEventListener('click', keepRange, true)
+    promptField(toolbar)?.addEventListener('keydown', (event) => {
+      const typed = promptField(toolbar)?.value.trim()
+      if (event.key !== 'Enter' || event.isComposing || !typed) return
+      event.preventDefault()
+      ask(toolbar, requestFor(typed, !!editorOf(toolbar)))
+    })
+    // Closed by an action or by Escape: the next prompt starts empty.
+    toolbar.addEventListener('toggle', ({ detail }) => {
+      if (detail.open) return
+      clearAnswer(toolbar)
+      const quick = quickActions(toolbar)
+      if (quick) quick.hidden = false
+      for (const field of toolbar.querySelectorAll<TextField | ChatInput>('c2-text-field, c2-chat-input')) field.value = ''
+    })
+    // Undo is for the last change only: typing ends it.
+    editorOf(toolbar)?.addEventListener('keydown', () => {
+      const output = exampleOf(toolbar)?.querySelector('output')
+      if (output?.querySelector('.selection-toolbar-undo')) output.textContent = hints.get(output) ?? ''
+    })
+  }
+
+  // The caret: Ctrl+J, ⌘J on a Mac, or the button under the note.
+  const mac = /mac|iphone|ipad/i.test(navigator.platform)
+  const touch = matchMedia('(pointer: coarse)').matches
+  for (const key of document.querySelectorAll('[data-caret-key]')) {
+    const hint = key.closest('output')
+    if (touch && hint) hint.textContent = 'Tap where the text should go, then press Ask AI.'
+    else key.textContent = mac ? '⌘J' : 'Ctrl+J'
+  }
+  for (const button of document.querySelectorAll<HTMLElement>('[data-open-prompt]')) {
+    const toolbar = exampleOf(button)?.querySelector('c2-selection-toolbar')
+    const editor = toolbar && editorOf(toolbar)
+    if (!editor) continue
+    // The note keeps its caret while the button is pressed.
+    button.addEventListener('mousedown', (event) => event.preventDefault())
+    button.addEventListener('click', () => {
+      const at = document.getSelection()?.anchorNode
+      if (!at || !editor.contains(at)) {
+        // No caret yet: the end of the first paragraph.
+        const paragraph = editor.querySelector('p')
+        editor.focus({ preventScroll: true })
+        if (paragraph) document.getSelection()?.setPosition(paragraph, paragraph.childNodes.length)
+      }
+      toolbar.prompting = true
+    })
+    editor.addEventListener('keydown', (event) => {
+      if (event.key.toLowerCase() !== 'j' || !(event.ctrlKey || event.metaKey)) return
+      event.preventDefault()
+      toolbar.prompting = true
+    })
+  }
+
+  // The reply under a quoted answer.
+  for (const composer of document.querySelectorAll<ChatInput>('c2-chat-input')) {
+    const toolbar = !composer.closest('c2-selection-toolbar') && exampleOf(composer)?.querySelector('c2-selection-toolbar')
+    if (toolbar) composer.addEventListener('submit-message', () => say(toolbar, 'Your reply is sent.'))
+  }
+
+  // ---- The first sight ---------------------------------------------------------------------------------------------
+
+  /** What is selected, in the example that holds it. */
+  const PHRASES = [
+    'Meetings fell by a third',
+    'signed contract',
+    'cut just above it, at a slant',
+    'Support answered as fast as before, because the team split its days off instead of closing on Friday, which was really quite a big surprise to basically everyone involved.',
+    'within 30 days of delivery',
+  ]
+
+  function phraseIn(toolbar: SelectionToolbar): Range | null {
+    const root = toolbar.querySelector('c2-markdown')?.shadowRoot ?? toolbar.querySelector('article')
+    if (!root) return null
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    const nodes: Text[] = []
+    while (walker.nextNode()) nodes.push(walker.currentNode as Text)
+    const whole = nodes.map((node) => node.data).join('')
+    const phrase = PHRASES.find((candidate) => whole.includes(candidate))
+    if (!phrase) return null
+    const range = document.createRange()
+    const from = whole.indexOf(phrase)
+    let at = 0
+    for (const node of nodes) {
+      if (from >= at && from < at + node.length) range.setStart(node, from - at)
+      if (from + phrase.length > at && from + phrase.length <= at + node.length) range.setEnd(node, from + phrase.length - at)
+      at += node.length
+    }
+    return range
+  }
+
+  function firstSight() {
+    const page = document.getSelection()
+    if (!page || toolbars.length === 0) return
+    const ends = () => [page.anchorNode, page.anchorOffset, page.focusNode, page.focusOffset]
+    let ours: unknown[] | null = null
+    let timer: ReturnType<typeof setTimeout>
+    const over = new AbortController()
+    const stop = () => {
+      clearTimeout(timer)
+      over.abort()
+    }
+
+    const look = () => {
+      // Something is selected or has the caret, and not by this script: the reader was faster.
+      if (page.rangeCount > 0 && !(ours && ends().every((value, index) => value === ours?.[index]))) return stop()
+      const middle = innerHeight / 2
+      const distance = (toolbar: SelectionToolbar) => {
+        const box = (exampleOf(toolbar) ?? toolbar).getBoundingClientRect()
+        return Math.abs((box.top + box.bottom) / 2 - middle)
+      }
+      const nearest = toolbars.reduce((best, toolbar) => (distance(toolbar) < distance(best) ? toolbar : best))
+      const range = phraseIn(nearest)
+      const box = range?.getBoundingClientRect()
+      // Whole in the window, with room for the toolbar under the header of the site.
+      if (range && box && box.top > 112 && box.bottom < innerHeight - 8) {
+        if (ours && page.anchorNode === range.startContainer && page.anchorOffset === range.startOffset) return
+        // A selection in a note that can be edited gives it the focus (and a phone its keyboard): not while it is off.
+        const editor = editorOf(nearest)
+        if (editor) editor.contentEditable = 'false'
+        selectAgain(range)
+        if (editor) editor.contentEditable = 'true'
+        ours = ends()
+      } else if (ours) {
+        page.removeAllRanges()
+        ours = null
+      }
+    }
+    const later = () => {
+      clearTimeout(timer)
+      timer = setTimeout(look, 200)
+    }
+
+    const { signal } = over
+    // A finger that scrolls is not a press: the browser takes the pointer from the page and cancels it.
+    addEventListener('pointerdown', (event) => event.pointerType === 'touch' || stop(), { capture: true, signal })
+    addEventListener('pointerup', stop, { capture: true, signal })
+    addEventListener('contextmenu', stop, { capture: true, signal })
+    addEventListener('keydown', stop, { capture: true, signal })
+    addEventListener('scroll', later, { passive: true, signal })
+    addEventListener('resize', later, { signal })
+    later()
+  }
+
+  void customElements.whenDefined('c2-selection-toolbar').then(firstSight)
 </script>

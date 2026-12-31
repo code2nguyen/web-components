@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>c2-slider</title>
     <script type="module" src="/src/slider.ts"></script>
+    <script type="module" src="/src/range-slider.ts"></script>
     <style>
       body {
         padding: 24px;
@@ -90,20 +91,20 @@
     </section>
 
     <section>
-      <h2>Range mode: two thumbs (value-start / value-end), ticks, vertical</h2>
+      <h2>c2-range-slider: two thumbs (value-start / value-end), ticks, vertical</h2>
       <div class="field">
         <header><label>Price</label><output id="price-out">20 – 80</output></header>
-        <c2-slider id="price" mode="range" value-start="20" value-end="80" show-value aria-label="Price"></c2-slider>
+        <c2-range-slider id="price" value-start="20" value-end="80" show-value aria-label="Price"></c2-range-slider>
       </div>
       <script>
         const price = document.getElementById('price')
         price.formatValue = (v) => `$${v}`
         price.addEventListener('input', () => (document.getElementById('price-out').textContent = `${price.valueStart} – ${price.valueEnd}`))
       </script>
-      <c2-slider mode="range" min="0" max="10" step="1" value-start="3" value-end="7" ticks show-value aria-label="Rating range"></c2-slider>
+      <c2-range-slider min="0" max="10" step="1" value-start="3" value-end="7" ticks show-value aria-label="Rating range"></c2-range-slider>
       <div class="row" style="margin-top: 24px">
-        <c2-slider mode="range" orientation="vertical" value-start="30" value-end="70" show-value aria-label="Vertical range"></c2-slider>
-        <div dir="rtl" style="flex: 1"><c2-slider mode="range" value-start="30" value-end="60" aria-label="RTL range"></c2-slider></div>
+        <c2-range-slider orientation="vertical" value-start="30" value-end="70" show-value aria-label="Vertical range"></c2-range-slider>
+        <div dir="rtl" style="flex: 1"><c2-range-slider value-start="30" value-end="60" aria-label="RTL range"></c2-range-slider></div>
       </div>
     </section>
 
@@ -137,7 +138,7 @@
         <c2-slider orientation="vertical" value="60" aria-label="Vertical markers" markers='[{"value":20},{"value":50},{"value":80}]'></c2-slider>
         <div dir="rtl" style="flex: 1"><c2-slider value="40" aria-label="RTL markers" markers='[{"value":20},{"value":50},{"value":80}]'></c2-slider></div>
       </div>
-      <c2-slider mode="range" value-start="30" value-end="70" aria-label="Range markers" markers='[{"value":10},{"value":50},{"value":90}]'></c2-slider>
+      <c2-range-slider value-start="30" value-end="70" aria-label="Range markers" markers='[{"value":10},{"value":50},{"value":90}]'></c2-range-slider>
     </section>
   </body>
 </html>

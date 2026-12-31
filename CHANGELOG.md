@@ -3,6 +3,219 @@
 All `@c2n/*` packages are versioned together. This file is generated from the commit history by
 `pnpm run changelog` — do not edit it by hand.
 
+## [1.0.45](https://github.com/code2nguyen/web-components/releases/tag/v1.0.45) — 2026-12-30
+
+### Breaking changes
+
+- **pivot-table:** The numbers on strong heatmap colours can be read, in the pivot and the aging table ([ab503fb](https://github.com/code2nguyen/web-components/commit/ab503fb))
+
+  `--c2-pivot-table__heat--on-color` has no default any more (it was `#ffffff`): set it to keep one colour on every strong cell. On a heatmap, `--c2-aging-table__overdue--color` and `--c2-aging-table__oldest--color` colour the totals only: a tinted amount keeps the text colour of the table.
+
+- **chart:** Write dark heatmap values in black, so every value reaches a contrast of 4.5:1 ([6b165a2](https://github.com/code2nguyen/web-components/commit/6b165a2))
+
+  the default of `--c2-chart__cell-label--color` is now `#000000` instead of `#18181b`. Set the variable to `#18181b` to keep the softer text.
+
+- **chart:** Put the controls of the actions slot beside the legend instead of over the data ([8b88827](https://github.com/code2nguyen/web-components/commit/8b88827))
+
+  the actions of a chart take their room from its height, where they lay over the plot, and offsets set on ::part(actions) (top, right, bottom, left) no longer move them. Raise --c2-chart--height on a very low chart with actions. The zoom buttons of a map still follow those offsets. With actions, the legend is a part of their row: center it with justify-content on ::part(legend), where align-self worked before.
+
+- **chart:** Require ECharts 6, and stop loading all of ECharts for a chord chart ([96dc0a3](https://github.com/code2nguyen/web-components/commit/96dc0a3))
+
+  the optional peer `echarts` is now `^6.0.0`. Any application with ECharts 5 installed upgrades with `npm install echarts@6`, also when only its own code uses ECharts: npm refuses to install the two together, and where the package manager only warns, the build or the chord chart can fail. An application on ECharts 6, or without ECharts, has nothing to do.
+
+- **chart:** Keep the value of a gauge readable, without a needle across it ([38c734a](https://github.com/code2nguyen/web-components/commit/38c734a))
+
+  `c2-gauge-chart` draws no needle any more. With the progress arc (the default), `pointer="show"` draws nothing: the end of the arc is the mark. With `progress="none"`, it draws a mark on the ring at the value.
+
+- **ui:** Save each switch at once in the Notification settings block, and show on its row what failed ([34d41ae](https://github.com/code2nguyen/web-components/commit/34d41ae))
+
+  onSave of the Notification settings block now gets only the preferences that the person changed, such as { digest: true }, not all of them. An application that updates its copy of the block merges them into what it stores.
+
+- **otp-input:** A code field counts as a text field when Enter submits a form ([ee6ab8b](https://github.com/code2nguyen/web-components/commit/ee6ab8b))
+
+  A c2-otp-input now counts as a text field for implicit submission, as a native input does. In a form that has another text field and no submit button, Enter no longer submits from either field: add a submit button.
+
+- **theme:** Give the success, warning and info badges dark colours in the dark theme ([3e44381](https://github.com/code2nguyen/web-components/commit/3e44381))
+
+  in the dark theme, the success, warning and info tones of c2-badge have a dark background and a light text, as the other tones do. An application that sets only one of --c2-badge__\<tone\>--background and --c2-badge__\<tone\>--color sets both.
+
+- **badge:** Draw a dot in the text colour of its tone, not in its pale background ([af1361b](https://github.com/code2nguyen/web-components/commit/af1361b))
+
+  a c2-badge dot with a tone, and the dot of a c2-bottom-nav-item, is drawn in the tone's text colour, as documented, so it is darker in a light theme. --c2-badge__\<tone\>--background no longer colours a dot: set --c2-badge__\<tone\>--color. If your tones are solid with white text, or the dot sits on a dark bar in a light theme, it would hardly show: set --c2-badge--background on the badge or on the c2-bottom-nav-item. A transparent or pale --c2-badge--background, such as an outlined look, still empties a dot with a tone, and leaves a neutral dot as it was.
+
+- **otp-input:** Submit the form on Enter, as the other text fields do ([439c03a](https://github.com/code2nguyen/web-components/commit/439c03a))
+
+  Enter in a c2-otp-input now submits its form by the native rules. An application that does something else on Enter, such as checking the code with fetch, calls preventDefault() on the keydown. One that submits the form from a keydown listener on the field is not submitted twice, but one that submits from keyup, from a capture listener or after an await is: remove that handler. One that submits on complete ignores a second submit while the code is being checked, since the user may press Enter too.
+
+- **notepad:** Add code blocks and lists nested with Tab, and paste HTML source, CSV and tables as lists ([51c25e2](https://github.com/code2nguyen/web-components/commit/51c25e2))
+
+  a line of a saved value that starts with spaces and `- ` is now a nested bullet or checklist item; write `\- ` after the spaces to keep it as text. Lines between two ``` or ~~~ fences are now a code block, not written lines; write `\` before the first fence to keep it as text. Numbered lines in a list with nested items are written with the indentation of their level, not the one they had. In a list, Tab nests the item instead of moving focus: Escape, then Tab, leaves the notepad.
+
+- **components:** Make heavy dependencies optional and expose installation contracts ([0b962fb](https://github.com/code2nguyen/web-components/commit/0b962fb))
+
+  `@c2n/components` no longer installs the libraries only some components need. They are optional peer dependencies: install the ones for the entries you import, or the import fails.
+  - `code-viewer`: `npm install shiki`
+  - `markdown`: `npm install marked`, plus `shiki` for highlighted code, `temml` for math and `mermaid` for diagrams
+  - `math`: `npm install temml`
+  - `notepad`, `page-editor`, `rich-text-editor`: `npm install prosemirror-commands prosemirror-history prosemirror-inputrules prosemirror-keymap prosemirror-model prosemirror-state prosemirror-view`, plus `shiki` for highlighted code in `page-editor`
+  - `chart/map-chart`: `npm install d3-geo topojson-client echarts`, and in TypeScript `npm install -D @types/geojson @types/topojson-specification`
+  - `chart/overlap-chart`: `npm install @upsetjs/venn.js echarts`
+  - The `chart` entry, which registers every chart: `npm install d3-geo topojson-client @upsetjs/venn.js`, plus the `uplot` or `echarts` engine of the charts you use
+  - `google-map` in TypeScript: `npm install -D @types/google.maps`
+  - The `installations` map in `custom-elements.json` lists the peers of every entry.
+
+- **components:** Standardize form, overlay, selection and data APIs across c2n ([93e2dfa](https://github.com/code2nguyen/web-components/commit/93e2dfa))
+
+  Use readOnly, maxLength, minLength and crossOrigin in JavaScript. Replace overlay hide() with close(), shortcut-sheet --hide with --close, tooltip.showing with open, treeSelect.clear() with clearSelection() and mapper.reload() with refresh(). Import preview pages now start at one. Include an AbortSignal when constructing data requests as documented in packages/umbrella/README.md.
+
+### Features
+
+- **chart:** Draw charts with a light engine of our own, `engine="native"` or `setChartEngine()` (experimental) ([ce93cd9](https://github.com/code2nguyen/web-components/commit/ce93cd9))
+- **table:** Say beside the cell why a typed value is wrong, and keep the focus on it ([5511004](https://github.com/code2nguyen/web-components/commit/5511004))
+- **skill:** Update a block already in the project, keeping local edits and showing the diff first ([477ec80](https://github.com/code2nguyen/web-components/commit/477ec80))
+- **theme:** Add subtree.css, a dark or light theme on one part of a page ([c00c2a8](https://github.com/code2nguyen/web-components/commit/c00c2a8))
+- **app-shell:** Add --c2-app-shell--min-height, so a short page fills the window with its navigation ([63f413c](https://github.com/code2nguyen/web-components/commit/63f413c))
+- **notification-center:** Offer an action on an item with actionLabel and notification-action ([eb0993b](https://github.com/code2nguyen/web-components/commit/eb0993b))
+- **flow:** Add commitEdit() to save the label being typed, with or without closing the field ([d6037b4](https://github.com/code2nguyen/web-components/commit/d6037b4))
+- **code-viewer:** Add scrollToLine() and a raw attribute that keeps a typed \n as written ([b39eb32](https://github.com/code2nguyen/web-components/commit/b39eb32))
+- **mcp:** Explain to coding agents how to connect an API or import a CSV or Excel file ([42fb4fa](https://github.com/code2nguyen/web-components/commit/42fb4fa))
+- **data:** Read amounts with spaces between thousands, such as 1 234,50, as numbers ([e1c8843](https://github.com/code2nguyen/web-components/commit/e1c8843))
+- **core:** Report component usage to your own analytics with trackComponents, without form values, rows or search text ([6d93c64](https://github.com/code2nguyen/web-components/commit/6d93c64))
+- **data:** Connect a table or a virtual list to a REST API with restTableSource and restListSource ([6d98850](https://github.com/code2nguyen/web-components/commit/6d98850))
+- **page-editor:** Paste HTML source, CSV, Markdown and lists from Word or Google Docs as blocks, and copy real lists ([7108190](https://github.com/code2nguyen/web-components/commit/7108190))
+- **data:** Add @c2n/data, which reads CSV, TSV and Excel files into table columns and rows ([fe6926c](https://github.com/code2nguyen/web-components/commit/fe6926c))
+- **core:** Read CSV and TSV text with parseCsv and readCsv from @c2n/core/csv.js ([597e368](https://github.com/code2nguyen/web-components/commit/597e368))
+- **chart:** Select points by dragging a rectangle with area-select ([6d295f5](https://github.com/code2nguyen/web-components/commit/6d295f5))
+- **flow:** Draw application architectures with nested groups, database, queue and cloud nodes, and dashed edges ([367977d](https://github.com/code2nguyen/web-components/commit/367977d))
+- **flow:** Replay a recorded run step by step, with the new flow player ([6a5a8f2](https://github.com/code2nguyen/web-components/commit/6a5a8f2))
+- **components:** Type every c2-* tag in Svelte templates with @c2n/components/svelte ([769ffc8](https://github.com/code2nguyen/web-components/commit/769ffc8))
+- **theme:** Use the theme tokens as Tailwind v4 utilities with the optional tailwind.css ([af56b3f](https://github.com/code2nguyen/web-components/commit/af56b3f))
+- **flow:** Show messages and traffic moving along the edges as beams of light ([e71ff8a](https://github.com/code2nguyen/web-components/commit/e71ff8a))
+- **table:** Add printable grouped reports with subtotals and exports ([208a90a](https://github.com/code2nguyen/web-components/commit/208a90a))
+- **mcp:** Add block discovery, composition guidance, API contracts, framework bindings and agent evaluations ([821367c](https://github.com/code2nguyen/web-components/commit/821367c))
+- **json-editor:** Add Form and Code modes with editable tables in Broker Chatroom ([12c7e68](https://github.com/code2nguyen/web-components/commit/12c7e68))
+
+### Fixes
+
+- **kanban:** A board wider than its place no longer makes the page around it scroll sideways ([3115744](https://github.com/code2nguyen/web-components/commit/3115744))
+- **table:** Keep the loading, empty and error messages in view when the columns are wider than the table ([73efe12](https://github.com/code2nguyen/web-components/commit/73efe12))
+- **quick-time-menu, overlay:** A menu opened by your own button stands under it on a server-rendered page ([1880861](https://github.com/code2nguyen/web-components/commit/1880861))
+- **chart:** Bars of rows that share a date are drawn at full width, and stack ([c74edf7](https://github.com/code2nguyen/web-components/commit/c74edf7))
+- **chart:** Bars on a date axis are drawn whole at both ends, each date under its own bar ([fd94e85](https://github.com/code2nguyen/web-components/commit/fd94e85))
+- **chart:** A bar chart with a single category centres its bar, under its value label ([e509556](https://github.com/code2nguyen/web-components/commit/e509556))
+- **filter-builder:** Opening a filter far down a page no longer scrolls the page to the top ([120fbdf](https://github.com/code2nguyen/web-components/commit/120fbdf))
+- **chart:** Draw data that starts with an empty value, and redraw the series when new rows hold other fields ([8fd121d](https://github.com/code2nguyen/web-components/commit/8fd121d))
+- **chart:** Place the labels of the native engine again in Safari once a web font has loaded ([099d745](https://github.com/code2nguyen/web-components/commit/099d745))
+- **chart:** Write heatmap values in the colour that reads best, and turn a live sparkline when it falls ([97e679d](https://github.com/code2nguyen/web-components/commit/97e679d))
+- **chart:** End a page at its content under a heatmap with many cells ([c844845](https://github.com/code2nguyen/web-components/commit/c844845))
+- **chart:** Hide the labels that overlap in sankey, chord and pie charts in a production build ([ec502d4](https://github.com/code2nguyen/web-components/commit/ec502d4))
+- **chart:** Remove the dots that floated between the bars under the pointer ([61d4091](https://github.com/code2nguyen/web-components/commit/61d4091))
+- **chart:** Close the gap between the x axis and the legend of a line, area, bar or histogram chart ([c3b6983](https://github.com/code2nguyen/web-components/commit/c3b6983))
+- **chart:** Draw a chart at its new size at once when it is resized ([4f3693b](https://github.com/code2nguyen/web-components/commit/4f3693b))
+- **chart:** Keep the labels of a small gauge apart from its value ([d864bde](https://github.com/code2nguyen/web-components/commit/d864bde))
+- **chart:** Start bars at zero with only y-max set, and on a right axis ([34be9d0](https://github.com/code2nguyen/web-components/commit/34be9d0))
+- **chart:** Keep the proportions of a map in any box, with ECharts 6 ([f2397ec](https://github.com/code2nguyen/web-components/commit/f2397ec))
+- **chart:** Give the colour key of a heatmap the colours of its cells in a dark theme ([35f4762](https://github.com/code2nguyen/web-components/commit/35f4762))
+- **chart:** Follow new data with the names and the scale of a butterfly, radar, candlestick and scatter chart ([19af3fa](https://github.com/code2nguyen/web-components/commit/19af3fa))
+- **chart:** End the zoom with a double click in Firefox ([a0ea92e](https://github.com/code2nguyen/web-components/commit/a0ea92e))
+- **chart:** Draw a chart again, with its zoom, after it moves in the page ([d0a7438](https://github.com/code2nguyen/web-components/commit/d0a7438))
+- **chart:** Take a click that moves by a few pixels for a click ([6affb9d](https://github.com/code2nguyen/web-components/commit/6affb9d))
+- **chart:** Take the colours of the dark theme inside tabs that render later ([b1b1914](https://github.com/code2nguyen/web-components/commit/b1b1914))
+- **chart:** Keep the zoom when the look of a chart changes, and fire range-change only for a zoom ([b6a0f3b](https://github.com/code2nguyen/web-components/commit/b6a0f3b))
+- **chart:** Show the names of the new rows on the axis after an update ([c5c320c](https://github.com/code2nguyen/web-components/commit/c5c320c))
+- **framework-types:** Accept a static attribute the element parses in a strict Vue template ([bde151e](https://github.com/code2nguyen/web-components/commit/bde151e))
+- **framework-types:** Accept data-* attributes in a Vue template checked with tsconfig.vue.json ([65721a2](https://github.com/code2nguyen/web-components/commit/65721a2))
+- **code-viewer:** Let the keyboard reach code that scrolls, named by its title ([b243d8f](https://github.com/code2nguyen/web-components/commit/b243d8f))
+- **save-bar:** Announce a slotted message each time its text changes ([6bb284a](https://github.com/code2nguyen/web-components/commit/6bb284a))
+- **button:** Keep the keyboard focus on a button while it is running ([b1c07b6](https://github.com/code2nguyen/web-components/commit/b1c07b6))
+- **chart:** Follow a theme set inside the wrapper the chart is slotted into ([ca3c78c](https://github.com/code2nguyen/web-components/commit/ca3c78c))
+- **chart:** Follow a theme set on the part of the page the chart is in ([20fe208](https://github.com/code2nguyen/web-components/commit/20fe208))
+- **form:** Show the form's own errors on Enter in a form without a submit button ([e173051](https://github.com/code2nguyen/web-components/commit/e173051))
+- **app-shell:** Show the navigation header and footer of a server-rendered shell ([8096e9b](https://github.com/code2nguyen/web-components/commit/8096e9b))
+- **flow:** Save the label typed over a node drawn in a slot ([aad49a7](https://github.com/code2nguyen/web-components/commit/aad49a7))
+- **page-header:** Click a link or submit button folded into More actions itself ([8b19c6f](https://github.com/code2nguyen/web-components/commit/8b19c6f))
+- **code-editor:** Fire input once per key in the plain text fallback ([4186d27](https://github.com/code2nguyen/web-components/commit/4186d27))
+- **page-editor:** Keep typing a link address from firing input ([36d495d](https://github.com/code2nguyen/web-components/commit/36d495d))
+- **tree-select:** Keep typing in the search box from firing input ([ec3ca43](https://github.com/code2nguyen/web-components/commit/ec3ca43))
+- **shortcut:** Fire open and close from the shortcut sheet itself ([36566a0](https://github.com/code2nguyen/web-components/commit/36566a0))
+- **time-slot-picker:** Fire range-change from the picker itself ([d6ac2b7](https://github.com/code2nguyen/web-components/commit/d6ac2b7))
+- **form-field:** Keep a stacked field inside a narrow column ([79b0d9a](https://github.com/code2nguyen/web-components/commit/79b0d9a))
+- **theme:** Give the status circles of status-panel dark colours in the dark theme ([e932021](https://github.com/code2nguyen/web-components/commit/e932021))
+- **form:** Show a message set with setErrors() or errors that matches no field at once, and let the form be sent again ([bf5f117](https://github.com/code2nguyen/web-components/commit/bf5f117))
+- **form:** Show a server or validator message that matches no field in the error summary, and do not submit past it ([8b63aa4](https://github.com/code2nguyen/web-components/commit/8b63aa4))
+- **tag-input:** Show the message for an invalid tag in the page's language, from translations the app adds ([06f7140](https://github.com/code2nguyen/web-components/commit/06f7140))
+- **table:** Fire row-activate for a click on a DOM node that renderCell made ([06633ec](https://github.com/code2nguyen/web-components/commit/06633ec))
+- **app-shell:** Keep the navigation and the aside under the header and in view while the page scrolls ([c1a0b77](https://github.com/code2nguyen/web-components/commit/c1a0b77))
+- **rate:** Say the value to screen readers in the page's language, from translations the app adds ([bda8ca3](https://github.com/code2nguyen/web-components/commit/bda8ca3))
+- **inputs:** Keep a required or invalid control blocking its form when the translation of its message is empty ([53b2c8a](https://github.com/code2nguyen/web-components/commit/53b2c8a))
+- **rate:** Show the required message in the page's language, from translations the app adds ([82db230](https://github.com/code2nguyen/web-components/commit/82db230))
+- **components:** Read a JSON string in the remaining list and sort properties ([3c07cb1](https://github.com/code2nguyen/web-components/commit/3c07cb1))
+- **flow:** Lead an edge that skips a step round the nodes in between instead of behind them ([c86f47d](https://github.com/code2nguyen/web-components/commit/c86f47d))
+- **flow:** Keep the light of a played message in time with the clock on a busy page ([3149568](https://github.com/code2nguyen/web-components/commit/3149568))
+- **chart:** Show data set by the application after a window failed to load ([faaca46](https://github.com/code2nguyen/web-components/commit/faaca46))
+- **table:** Report a remote page as loading until its rows arrive, and keep the loaded rows on retry ([6cac8c7](https://github.com/code2nguyen/web-components/commit/6cac8c7))
+- **virtual-list:** Keep the loaded rows and the position on retry, and report a data source that answers with nothing ([b06d97e](https://github.com/code2nguyen/web-components/commit/b06d97e))
+- **inputs:** Keep setCustomValidity working on disabled, just enabled and partly filled controls, and apply it at once ([245acbd](https://github.com/code2nguyen/web-components/commit/245acbd))
+- **tree-select:** Let a click take out the only selected row again ([c5ddd70](https://github.com/code2nguyen/web-components/commit/c5ddd70))
+- **components:** Read a JSON string assigned to questionnaire questions, reaction-bar quick, theme-select modes and google-map-route waypoints ([c4fd9b3](https://github.com/code2nguyen/web-components/commit/c4fd9b3))
+- **flow:** Type the message-arrive and message-click events in Svelte templates ([3b99118](https://github.com/code2nguyen/web-components/commit/3b99118))
+- **flow:** Draw the edges of a server-rendered flow with the gaps its style sets ([eec9949](https://github.com/code2nguyen/web-components/commit/eec9949))
+- **components:** Type the message events of c2-flow in Svelte templates ([a4aaa8d](https://github.com/code2nguyen/web-components/commit/a4aaa8d))
+- **table-of-contents:** Leave the scroll position of a container alone when the list and its content share a shadow root inside it ([b573789](https://github.com/code2nguyen/web-components/commit/b573789))
+- **table:** Keep every figure and label right in grouped report exports and prints ([1a5bf53](https://github.com/code2nguyen/web-components/commit/1a5bf53))
+- **json-editor:** Preserve integer IDs on submission and accept null after numeric overflow ([f4c4c0d](https://github.com/code2nguyen/web-components/commit/f4c4c0d))
+- **form:** Cancel pending validation immediately on reset ([2bdaee4](https://github.com/code2nguyen/web-components/commit/2bdaee4))
+- **flow:** Keep short messages visible and show the latest group's label ([757a299](https://github.com/code2nguyen/web-components/commit/757a299))
+- **overlay:** Follow a new anchor while open ([1ff927f](https://github.com/code2nguyen/web-components/commit/1ff927f))
+- **inputs:** Accept setCustomValidity on a read-only textarea, number, date, time, date-time or mask input ([491b9bd](https://github.com/code2nguyen/web-components/commit/491b9bd))
+- **form:** Ignore a second submit while an async validator is deciding ([4ad1e14](https://github.com/code2nguyen/web-components/commit/4ad1e14))
+- **tooltip:** Show the hint again on hover after its button was pressed ([6699b5b](https://github.com/code2nguyen/web-components/commit/6699b5b))
+- **chat-message-list:** Keep row heights and the reading position when messages are deleted, inserted or replaced ([4c4db10](https://github.com/code2nguyen/web-components/commit/4c4db10))
+- **mcp:** Bind boolean attributes in get_api_contract so that false removes the attribute ([6b054f4](https://github.com/code2nguyen/web-components/commit/6b054f4))
+- **angular:** Clear c2-json-editor and c2-json-form to an empty document instead of an empty string ([c303d02](https://github.com/code2nguyen/web-components/commit/c303d02))
+- **json-editor:** Keep the draft when value is assigned back, submit large numbers as written, and ignore required fields a rule hides ([01b895a](https://github.com/code2nguyen/web-components/commit/01b895a))
+- **table:** Keep column order, open filters, unsaved edits and restored pages when columns or rows change, and accept decimals in number filters ([07e6ab5](https://github.com/code2nguyen/web-components/commit/07e6ab5))
+
+### Performance
+
+- **components:** Leave a source comment out of the styles of every component ([1f1603f](https://github.com/code2nguyen/web-components/commit/1f1603f))
+- **chart:** Leave the comments of the stylesheet out of the package, about 1.5 kB less for each chart ([c9f83c8](https://github.com/code2nguyen/web-components/commit/c9f83c8))
+- **chart:** Download only the parts of ECharts a chart uses ([ca0cda0](https://github.com/code2nguyen/web-components/commit/ca0cda0))
+- **chart:** Draw scatter and bubble charts with thousands of points several times faster ([f951d46](https://github.com/code2nguyen/web-components/commit/f951d46))
+- **chart:** Redraw faster on new data, highlights, legend toggles and hover ([e908aa8](https://github.com/code2nguyen/web-components/commit/e908aa8))
+
+### Docs site & examples
+
+- **ui:** Clear the broker chat room's message field when Enter comes right after the text ([a7a24c1](https://github.com/code2nguyen/web-components/commit/a7a24c1))
+- **ui:** Give Charts a page of its own, with every chart by what it shows and a page per topic ([d3693c1](https://github.com/code2nguyen/web-components/commit/d3693c1))
+- **ui:** Give Table a page of its own, with a live grid to configure and a page per topic ([fa9dc06](https://github.com/code2nguyen/web-components/commit/fa9dc06))
+- **ui:** Give the component pages of the docs site to the live examples ([023d0b1](https://github.com/code2nguyen/web-components/commit/023d0b1))
+- **ui:** Load the histogram and record merge examples without an error on a slow connection ([e10e5c2](https://github.com/code2nguyen/web-components/commit/e10e5c2))
+- **ui:** Keep the fields of the Log in block readable while it logs in, in a dark app without the c2n theme ([ac4e0f4](https://github.com/code2nguyen/web-components/commit/ac4e0f4))
+- **ui:** Show progress on the button alone in the Validated signup block, and offer to log in when the email has an account ([dd1746a](https://github.com/code2nguyen/web-components/commit/dd1746a))
+- **ui:** Show each element of the docs site once on a slow connection ([f8aee31](https://github.com/code2nguyen/web-components/commit/f8aee31))
+- **ui:** Give each step of the Log in block one clear screen, and answer on the button that was pressed ([4a1a20d](https://github.com/code2nguyen/web-components/commit/4a1a20d))
+- **ui:** Save each email notification at once in the Support Inbox example ([be0fb31](https://github.com/code2nguyen/web-components/commit/be0fb31))
+- **ui:** Let Log in and Broker Chatroom compile in a new Angular project ([5b566f8](https://github.com/code2nguyen/web-components/commit/5b566f8))
+- **ui:** Show in the Account security block what happens on the row it is about ([70fd7a6](https://github.com/code2nguyen/web-components/commit/70fd7a6))
+- **ui:** Say in the Angular instructions of a large block which style budget to raise ([5a7470b](https://github.com/code2nguyen/web-components/commit/5a7470b))
+- **ui:** Redesign the Agent workspace block around the conversation ([ca1a585](https://github.com/code2nguyen/web-components/commit/ca1a585))
+- **ui:** Give messages of the Chat block standard UUIDs, and let it compile with an older TypeScript library ([049c048](https://github.com/code2nguyen/web-components/commit/049c048))
+- **ui:** Give the Broker Chatroom block the clean look of the Chat block, with Discard ([ef0f3b5](https://github.com/code2nguyen/web-components/commit/ef0f3b5))
+- **ui:** Show each message at once in the Chat block, with its delivery under it ([cf4f155](https://github.com/code2nguyen/web-components/commit/cf4f155))
+- **ui:** Make the Broker Chatroom block compile with a library older than ES2022 ([c61c2bd](https://github.com/code2nguyen/web-components/commit/c61c2bd))
+- **ui:** Show the Notification settings block at work in the Support Inbox example ([a9ae20f](https://github.com/code2nguyen/web-components/commit/a9ae20f))
+- **ui:** List the entries that hold the searched words side by side first in the docs search ([4d5f5f3](https://github.com/code2nguyen/web-components/commit/4d5f5f3))
+- **ui:** Fix the heading order, code contrast and text links of the block pages ([f43ef1d](https://github.com/code2nguyen/web-components/commit/f43ef1d))
+- **ui:** Show a typed \n in a code example as written, without a stray backslash ([55ebdfa](https://github.com/code2nguyen/web-components/commit/55ebdfa))
+- **ui:** Add log in and account security blocks, and a guide that connects them to Better Auth or Supabase ([7af9da5](https://github.com/code2nguyen/web-components/commit/7af9da5))
+- **examples:** Add a reference order application on Next.js, Postgres, Drizzle and Better Auth ([52def3d](https://github.com/code2nguyen/web-components/commit/52def3d))
+- **ui:** Add a code walkthrough block that highlights each step's lines as you scroll ([d7744f5](https://github.com/code2nguyen/web-components/commit/d7744f5))
+- **examples:** Correct an invalid points value and untyped columns in the SvelteKit workbench ([ca3457d](https://github.com/code2nguyen/web-components/commit/ca3457d))
+- **ui:** Reduce homepage requests by merging small preview registration chunks ([2c673aa](https://github.com/code2nguyen/web-components/commit/2c673aa))
+- **ui:** Isolate homepage preview dependencies and account for WebKit grid rounding ([4f36973](https://github.com/code2nguyen/web-components/commit/4f36973))
+- **ui:** Remove Markdown actions from component and icon pages ([a60035a](https://github.com/code2nguyen/web-components/commit/a60035a))
+
 ## [1.0.44](https://github.com/code2nguyen/web-components/releases/tag/v1.0.44) — 2026-12-21
 
 ### Breaking changes

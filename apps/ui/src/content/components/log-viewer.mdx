@@ -1,5 +1,5 @@
 ---
-title: 'Log Viewer'
+title: 'Log viewer'
 description: 'Explore large logs with variable-height virtual scrolling and sticky tabular attributes.'
 category: 'Editors & viewers'
 keywords: ['logs', 'console output', 'server logs']
@@ -12,12 +12,10 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import ExampleModules from '../../components/ExampleModules.astro'
+import LogViewerExamplesRuntime from '../../components/LogViewerExamplesRuntime.astro'
 
 import { LogViewer } from '@c2n/components/log-viewer'
 import { Button } from '@c2n/components/button'
-
-<ExampleModules />
 
 Read thousands of log entries without rendering thousands of rows. `c2-log-viewer` combines **virtual scrolling for variable-height text** with **sticky attributes** that keep a long entry's context visible. Single-line messages, wrapped output and multiline traces can share the same viewport.
 
@@ -29,107 +27,38 @@ import '@c2n/components/log-viewer'
 
 ## Usage
 
-These examples model a server access stream and a commercial checkout incident. The log viewers use their **default CSS values**; the surrounding title bars and navigation buttons belong to the application.
-
-**Try live streaming:** the first example receives **1,000 entries over five minutes**, like a running service. It stays on the latest entry as they arrive; scroll up to read and new entries keep your place, then press **Latest entry** (or End) to follow again.
-
-**Try virtual scrolling:** the second example contains **10,000 entries**, including messages with different heights. Scroll through the stream, or jump between the beginning and the latest entry.
-
-**Try sticky attributes:** in the third example, scroll slowly through the long error trace. Its timestamp and `ERROR` label stay at the top while the message moves. They leave with that entry when the next one arrives.
+The first example receives a line every 700 ms and stays on the latest one. Scroll up to read and new lines keep your place; **Latest** (or End) follows again. In the second, scroll slowly through the error: its time and level stay at the top until the next entry arrives.
 
 ```html tag=UsageBlock,package=@c2n/log-viewer
 <style>
-  .feature-row { padding-left: 0 !important; padding-top: 32px !important; }
-  .feature-row::before { top: 8px !important; transform: none !important; width: auto !important; }
-  .log-demo {
-    width: 100%; min-width: 0; overflow: hidden; border: 1px solid #25334b; border-radius: 14px;
-    background: #0b1220; color: #dbe5f5; box-shadow: 0 16px 36px rgb(2 6 23 / 14%);
-    font-family: system-ui, sans-serif;
+  .log-demo { width: 100%; --c2-log-viewer--height: 320px; }
+  .log-demo__bar {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    --c2-button__container--height: 32px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
-  .log-demo__bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 16px 18px; background: #121d30; border-bottom: 1px solid #25334b; }
-  .log-demo__dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 4px rgb(52 211 153 / 10%); }
-  .log-demo__dot--error { background: #fb7185; box-shadow: 0 0 0 4px rgb(251 113 133 / 10%); }
-  .log-demo__title { flex: 1; font-size: 13px; font-weight: 600; letter-spacing: .02em; }
-  .log-demo__badge { border: 1px solid #30425f; border-radius: 20px; padding: 4px 9px; color: #9cb5da; font-size: 11px; white-space: nowrap; }
-  .log-demo__viewer { height: 340px; width: 100%; }
-  .log-demo__footer { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 16px; border-top: 1px solid #25334b; background: #101a2b; }
-  .log-demo__hint { flex: 1; min-width: 150px; font-size: 11px; line-height: 1.6; color: #94a9c7; }
-  .log-demo__action {
-    --c2-button__container--height: 28px;
-    --c2-button__container--padding-left: 10px;
-    --c2-button__container--padding-right: 10px;
-    --c2-button__container--font-size: 11px;
-    --c2-button__container--background-color: #1c2d47;
-    --c2-button__container--color: #dbeafe;
-    --c2-button__container--border: 1px solid #34496a;
-    --c2-button__container__hover--background-color: #2a4060;
-    --c2-button__container__hover--color: #ffffff;
-  }
+  .log-viewer-status { display: flex; align-items: center; gap: 8px; margin-right: auto; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--c2-theme--color-on-surface-variant, #6b6b74); }
+  .log-viewer-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: light-dark(#16a34a, #4ade80); }
+  .log-viewer-status[data-paused]::before { background: var(--c2-theme--color-on-surface-variant, #6b6b74); }
 </style>
-<div class="feature-row" data-label="Live stream · 1,000 entries in 5 minutes">
-  <div class="log-demo" data-log-demo>
-    <div class="log-demo__bar">
-      <span class="log-demo__dot" aria-hidden="true"></span>
-      <span class="log-demo__title">Checkout service / live</span>
-      <span class="log-demo__badge" data-log-live-count>0 / 1,000</span>
-    </div>
-    <c2-log-viewer class="log-demo__viewer" data-log-viewer-demo="live" wrap aria-label="Live checkout service log"></c2-log-viewer>
-    <div class="log-demo__footer">
-      <span class="log-demo__hint">New entries follow the end. Scroll up to pause following.</span>
-      <c2-button class="log-demo__action" data-log-action="toggle">Pause</c2-button>
-      <c2-button class="log-demo__action" data-log-action="end">Latest entry</c2-button>
-    </div>
+<div data-label="Live tail">
+  <div class="log-demo__bar" role="toolbar" aria-label="Live log">
+    <span class="log-viewer-status" data-log-control="status">Live</span>
+    <c2-button data-log-control="pause">Pause</c2-button>
+    <c2-button data-log-control="latest">Latest</c2-button>
   </div>
+  <c2-log-viewer class="log-demo" data-log-example="tail" wrap aria-label="Shop log, live"></c2-log-viewer>
 </div>
-<div class="feature-row" data-label="Virtual scrolling · 10,000 entries">
-  <div class="log-demo" data-log-demo>
-    <div class="log-demo__bar">
-      <span class="log-demo__dot" aria-hidden="true"></span>
-      <span class="log-demo__title">Server access / eu-west-1</span>
-      <span class="log-demo__badge">10,000 entries</span>
-    </div>
-    <c2-log-viewer class="log-demo__viewer" data-log-viewer-demo="virtual" wrap aria-label="10,000 server access log entries"></c2-log-viewer>
-    <div class="log-demo__footer">
-      <span class="log-demo__hint">Scroll the stream. Only the visible window is rendered.</span>
-      <c2-button class="log-demo__action" data-log-action="start">First entry</c2-button>
-      <c2-button class="log-demo__action" data-log-action="end">Latest entry</c2-button>
-    </div>
-  </div>
-</div>
-<div class="feature-row" data-label="Sticky attributes · one long trace">
-  <div class="log-demo" data-log-demo>
-    <div class="log-demo__bar">
-      <span class="log-demo__dot log-demo__dot--error" aria-hidden="true"></span>
-      <span class="log-demo__title">Commerce checkout / ORD-10428</span>
-      <span class="log-demo__badge">Sticky context</span>
-    </div>
-    <c2-log-viewer class="log-demo__viewer" data-log-viewer-demo="sticky" wrap aria-label="Commerce checkout failure with sticky timestamp and level"></c2-log-viewer>
-    <div class="log-demo__footer">
-      <span class="log-demo__hint">Scroll down: the timestamp and level stay with the trace.</span>
-      <c2-button class="log-demo__action" data-log-action="start">Replay trace</c2-button>
-      <c2-button class="log-demo__action" data-log-action="end">Recovery</c2-button>
-    </div>
-  </div>
-</div>
-<div class="feature-row" data-label="Commerce operations · filter or highlight">
-  <div class="log-demo" data-log-demo>
-    <div class="log-demo__bar">
-      <span class="log-demo__dot log-demo__dot--error" aria-hidden="true"></span>
-      <span class="log-demo__title">Checkout investigation / ORD-10428</span>
-      <span class="log-demo__badge">Warnings + errors</span>
-    </div>
-    <c2-log-viewer class="log-demo__viewer" data-log-viewer-demo="matches" wrap aria-label="Commerce logs with warning and error matching"></c2-log-viewer>
-    <div class="log-demo__footer">
-      <span class="log-demo__hint">Highlight keeps surrounding requests; filter shows only matches.</span>
-      <c2-button class="log-demo__action" data-log-action="highlight">Highlight matches</c2-button>
-      <c2-button class="log-demo__action" data-log-action="filter">Only matches</c2-button>
-      <c2-button class="log-demo__action" data-log-action="start">Clear</c2-button>
-    </div>
-  </div>
+<div data-label="Long entry">
+  <c2-log-viewer class="log-demo" data-log-example="trace" wrap aria-label="A failed checkout and its trace"></c2-log-viewer>
 </div>
 ```
 
-## Readable log colors
+## Readable log colours
 
 Message text is colored automatically in both layouts: ERROR/FATAL in rose, WARN/WARNING in amber, INFO in green, and DEBUG/TRACE and timestamps in muted gray. Quoted values, numbers, URLs and recognizable IDs use soft blue. Ordinary text keeps the neutral foreground. Colors do not change wrapping or row height, and filtering highlights remain a separate background treatment.
 
@@ -174,7 +103,7 @@ Tabular mode is enabled by default. Attributes align vertically in columns, and 
 
 There is no separate sticky switch: it is part of tabular mode. Use `columns` to choose the attributes and their order; set `tabular = false` for continuous text. `wrap` controls long-line wrapping in either mode.
 
-The title bars and buttons above belong to the example application. The log viewer itself remains a content viewport, controlled through its public API.
+The buttons above belong to the example application. The log viewer itself remains a content viewport, controlled through its public API.
 
 ### Connect your data
 
@@ -184,12 +113,12 @@ import '@c2n/components/log-viewer'
 const viewer = document.querySelector('c2-log-viewer')!
 viewer.columns = ['timestamp', 'level', 'message']
 viewer.appendEntries([
-  { timestamp: '14:08:18', level: 'INFO', orderId: 'ORD-10428', message: 'Checkout started · EUR 129.90' },
-  { timestamp: '14:08:32', level: 'ERROR', orderId: 'ORD-10428', message: 'Payment timeout\nRetry scheduled · cart preserved' },
+  { timestamp: '14:08:18', level: 'INFO', orderId: 'A-1042', message: 'Checkout started · EUR 129.90' },
+  { timestamp: '14:08:32', level: 'ERROR', orderId: 'A-1042', message: 'Payment timeout\nRetry scheduled · cart preserved' },
 ])
 
 // Call from an application search field, filter panel, or another component.
-viewer.setFilter({ attributes: { level: ['ERROR', 'WARN'], orderId: 'ORD-10428' }, search: 'retry' })
+viewer.setFilter({ attributes: { level: ['ERROR', 'WARN'], orderId: 'A-1042' }, search: 'retry' })
 viewer.setFilter(null) // Restore every retained entry.
 viewer.wrap = true
 viewer.tabular = false
@@ -223,6 +152,18 @@ viewer.closeFind()
 
 Set `find-shortcut="false"` when the page has its own Ctrl/Command+F; the methods still work.
 
+For a bar with only the field and the counter, hide its other parts. Enter, Shift+Enter and Escape still step and close:
+
+```css tag=CodeBlock
+c2-log-viewer::part(find-case),
+c2-log-viewer::part(find-divider),
+c2-log-viewer::part(find-previous),
+c2-log-viewer::part(find-next),
+c2-log-viewer::part(find-close) {
+  display: none;
+}
+```
+
 ## Filter or highlight
 
 Use the same criteria in two modes:
@@ -253,3 +194,5 @@ Rows use a cumulative height index and binary viewport lookup. Wrapped text uses
 Each attribute column is automatically sized to its widest value, including cell padding. Only the message column takes the remaining viewport width, with `--c2-log-viewer__message--min-width` as its minimum. Widths are measured across all retained entries, so filtering keeps the columns aligned. With wrap disabled, long messages scroll horizontally without changing attribute column widths. In narrow viewports, columns remain aligned and can scroll horizontally. Cell padding, plain text inset and empty state padding are also exposed as CSS variables and included in layout measurement.
 
 The viewport is one Tab stop: a named tree grid (`aria-rowcount`, `aria-rowindex` on each rendered row) whose active entry is announced through `aria-activedescendant`, so focus never leaves the scroll area. Home jumps to the first entry; End jumps to the latest and resumes following appends. Ctrl/Command with Home or End also works. Movement is immediate, and Left/Right retain native horizontal scrolling. Find announces "Match 3 of 128" through a live region. Selection across unrendered content and printing only see the rendered window; use application data for complete exports.
+
+<LogViewerExamplesRuntime />

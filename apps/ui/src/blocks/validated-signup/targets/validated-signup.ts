@@ -3,7 +3,7 @@ import { keyed } from 'lit/directives/keyed.js'
 import '@c2n/components/form'
 import '@c2n/components/form-field'
 import '@c2n/components/text-field'
-import '@c2n/components/password-field'
+import '@c2n/components/password-field/new-password-field'
 import '@c2n/components/button'
 import '@c2n/components/link-button'
 import '@c2n/components/status-panel'
@@ -114,14 +114,7 @@ class ValidatedSignupElement extends LitElement {
                       <span slot="error">Use a complete email address, like alex@northwind.com.</span>
                     </c2-form-field>
                     <c2-form-field class="wide" label="Password" hint="At least 12 characters.">
-                      <c2-password-field
-                        name="password"
-                        autocomplete="new-password"
-                        required
-                        minlength="12"
-                        placeholder="Choose a password"
-                        ?inert=${pending}
-                      ></c2-password-field>
+                      <c2-new-password-field name="password" required minlength="12" placeholder="Choose a password" ?inert=${pending}></c2-new-password-field>
                       <span slot="error">Use at least 12 characters.</span>
                     </c2-form-field>
                     <c2-button type="submit">Create account</c2-button>
