@@ -10,6 +10,7 @@
     placeholder--font-size: 12px,
     center--size: 20%,
     center--background-color: #ffffff,
+    center--color: #18181b,
     center--padding: 4px,
     center--border-radius: 6px,
   )
@@ -77,7 +78,9 @@
   align-items: center;
   justify-content: center;
   border-radius: css.cssVar(center--border-radius);
+  // What stands on it is as dark as the code, in the dark theme too: a logo in `currentColor`, a letter.
   background: css.cssVar(center--background-color);
+  color: css.cssVar(center--color);
 }
 
 ::slotted([slot='center']) {

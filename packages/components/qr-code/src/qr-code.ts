@@ -43,6 +43,7 @@ export interface QrCode {
  * @cssproperty {font-size} [--c2-qr-code__placeholder--font-size=12px]
  * @cssproperty {length} [--c2-qr-code__center--size=20%] - Width and height of the logo area in the middle of the code.
  * @cssproperty {color} [--c2-qr-code__center--background-color=#ffffff]
+ * @cssproperty {color} [--c2-qr-code__center--color=#18181b] - Text and icons in the middle, which stand on a surface of their own: they do not follow the page.
  * @cssproperty {padding} [--c2-qr-code__center--padding=4px]
  * @cssproperty {border-radius} [--c2-qr-code__center--border-radius=6px]
  */
