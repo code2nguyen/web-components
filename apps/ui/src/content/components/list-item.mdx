@@ -1,5 +1,5 @@
 ---
-title: 'List Item'
+title: 'List item'
 description: 'Selectable row with icon slots, used on its own, as the option of list and select, as a navigation link with collapsible groups, or as a settings row around a control.'
 category: 'Data display'
 intents:
@@ -13,15 +13,16 @@ import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 
 import { ListItem, ListGroup } from '@c2n/components/list-item'
-import { List } from '@c2n/components/list'
+import { Checkbox } from '@c2n/components/checkbox'
 import { FeatherInboxIcon as FeatherInbox } from '@c2n/feather-icons/icons/inbox.js'
-import { FeatherSendIcon as FeatherSend } from '@c2n/feather-icons/icons/send.js'
-import { FeatherArchiveIcon as FeatherArchive } from '@c2n/feather-icons/icons/archive.js'
-import { FeatherCheckIcon as FeatherCheck } from '@c2n/feather-icons/icons/check.js'
+import { FeatherChevronRightIcon as FeatherChevronRight } from '@c2n/feather-icons/icons/chevron-right.js'
+import { FeatherPackageIcon as FeatherPackage } from '@c2n/feather-icons/icons/package.js'
+import { FeatherTruckIcon as FeatherTruck } from '@c2n/feather-icons/icons/truck.js'
 import { FeatherHomeIcon as FeatherHome } from '@c2n/feather-icons/icons/home.js'
-import { FeatherFolderIcon as FeatherFolder } from '@c2n/feather-icons/icons/folder.js'
 import { Switch } from '@c2n/components/switch'
 import { Select } from '@c2n/components/select'
+
+Use a row by itself for a link, a navigation or a setting. For choosing among rows, see [List](../list).
 
 `c2-list-item` is the row that `c2-list` and `c2-select` are built from. On its own it is a self-contained toggle: a click, Enter or Space flips `selected` and fires `selected-change`. Inside a `c2-list` the list takes over: it matches each row's `value` against its own, sets `selected` for you and handles the keyboard, so rows in a list never carry the attribute themselves. The default slot is the content, `description` a second muted line; `prefix-icon` and `suffix-icon` take an inline SVG, a `c2-feather-*` icon or a `c2-mat-icon` and are sized by `--c2-list-item__icon--size`. `href` turns the row into a link. `label` is the short text a select shows in its trigger when the row content is richer than a line of text. `current` marks the link of the page the reader is on, and `c2-list-group`, from the same package, folds navigation rows under a collapsible heading. A control in the `control` slot, such as a `c2-switch` or a `c2-select`, makes the row a settings row that names and activates it. Rows expose `role="button"` with `aria-pressed` on their own and `role="option"` with `aria-selected` inside a list, and draw a focus ring for keyboard users.
 
@@ -39,98 +40,68 @@ Rows stretch to their container, so give the wrapper a width. Hover, selected an
 
 ```html tag=UsageBlock,package=@c2n/list-item
 <style>
-  .col {
-    display: flex;
-    flex-direction: column;
-    width: 200px;
+  .usage-item {
+    flex: 1 1 100%;
   }
-  .menu {
-    width: 220px;
-    --c2-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-top-left-radius: 8px;
-    --c2-list--border-top-right-radius: 8px;
-    --c2-list--border-bottom-left-radius: 8px;
-    --c2-list--border-bottom-right-radius: 8px;
+  .usage-item [slot='suffix-icon'],
+  .usage-item [slot='suffix'] {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
   }
-  .settings {
-    display: flex;
-    flex-direction: column;
-    width: 260px;
-  }
-  .settings .theme {
-    width: 110px;
-  }
-  .hint {
-    font-size: 12px;
-    color: var(--c2-theme--color-outline-strong, #a1a1aa);
+  .usage-item c2-select {
+    width: 144px;
   }
 </style>
 <div data-label="States">
-  <div class="col">
-    <c2-list-item>Default</c2-list-item>
+  <div class="usage-item">
+    <c2-list-item>At rest</c2-list-item>
     <c2-list-item selected>Selected</c2-list-item>
     <c2-list-item disabled>Disabled</c2-list-item>
   </div>
 </div>
-<div data-label="Prefix icon">
-  <div class="col">
-    <c2-list-item selected><c2-feather-inbox slot="prefix-icon"></c2-feather-inbox>Inbox</c2-list-item>
-    <c2-list-item><c2-feather-send slot="prefix-icon"></c2-feather-send>Sent</c2-list-item>
-    <c2-list-item><c2-feather-archive slot="prefix-icon"></c2-feather-archive>Archive</c2-list-item>
+<div data-label="Icon and count">
+  <div class="usage-item">
+    <c2-list-item><c2-feather-inbox slot="prefix-icon"></c2-feather-inbox>All orders<span slot="suffix-icon">31</span></c2-list-item>
+    <c2-list-item><c2-feather-package slot="prefix-icon"></c2-feather-package>To pack<span slot="suffix-icon">4</span></c2-list-item>
+    <c2-list-item><c2-feather-truck slot="prefix-icon"></c2-feather-truck>On the way<span slot="suffix-icon">6</span></c2-list-item>
   </div>
 </div>
-<div data-label="Suffix icon">
-  <div class="col">
-    <c2-list-item selected>Selected<c2-feather-check slot="suffix-icon"></c2-feather-check></c2-list-item>
-    <c2-list-item>Shortcut<span slot="suffix-icon" class="hint">⌘K</span></c2-list-item>
+<div data-label="Two lines">
+  <div class="usage-item">
+    <c2-list-item>Clay cup<span slot="description">300 ml, 24 in stock</span></c2-list-item>
+    <c2-list-item>Moss cup<span slot="description">400 ml, 8 in stock</span></c2-list-item>
   </div>
 </div>
-<div data-label="Description">
-  <div class="col">
-    <c2-list-item label="Pro">Pro<span slot="description">Unlimited projects, priority support</span></c2-list-item>
-    <c2-list-item label="Team" selected>Team<span slot="description">Everything in Pro, plus SSO</span></c2-list-item>
+<div data-label="Link">
+  <div class="usage-item">
+    <c2-list-item href="#arrival">Arrival<span slot="description">From 15:00, key in the box</span><c2-feather-chevron-right slot="suffix-icon"></c2-feather-chevron-right></c2-list-item>
+    <c2-list-item href="#house-rules">House rules<span slot="description">Nine short ones</span><c2-feather-chevron-right slot="suffix-icon"></c2-feather-chevron-right></c2-list-item>
   </div>
 </div>
-<div data-label="Link rows">
-  <div class="col">
-    <c2-list-item href="https://github.com/code2nguyen/web-components" target="_blank">GitHub repository<span slot="suffix-icon" class="hint">↗</span></c2-list-item>
-    <c2-list-item href="https://www.npmjs.com/org/c2n" target="_blank">npm packages<span slot="suffix-icon" class="hint">↗</span></c2-list-item>
-  </div>
-</div>
-<div data-label="Navigation">
-  <nav class="col" aria-label="Example">
-    <c2-list-item href="#overview" current><c2-feather-home slot="prefix-icon"></c2-feather-home>Overview</c2-list-item>
-    <c2-list-group label="Projects" open>
-      <c2-feather-folder slot="prefix-icon"></c2-feather-folder>
-      <span slot="suffix" class="hint">2</span>
-      <c2-list-item href="#website">Website</c2-list-item>
-      <c2-list-item href="#mobile-app">Mobile app</c2-list-item>
+<div data-label="Navigation with a group">
+  <nav class="usage-item" aria-label="Shop">
+    <c2-list-item href="#home"><c2-feather-home slot="prefix-icon"></c2-feather-home>Home</c2-list-item>
+    <c2-list-group label="Products" open>
+      <c2-feather-package slot="prefix-icon"></c2-feather-package>
+      <span slot="suffix">2</span>
+      <c2-list-item href="#all-products" current>All products</c2-list-item>
+      <c2-list-item href="#collections">Collections</c2-list-item>
     </c2-list-group>
   </nav>
 </div>
-<div data-label="Settings rows">
-  <div class="settings">
-    <c2-list-item>Wi-Fi<span slot="description">Join known networks</span><c2-switch slot="control" checked></c2-switch></c2-list-item>
+<div data-label="With a control">
+  <div class="usage-item">
+    <c2-list-item>New orders<span slot="description">A message for each one</span><c2-switch slot="control" checked></c2-switch></c2-list-item>
+    <c2-list-item>Weekly summary<c2-checkbox slot="control"></c2-checkbox></c2-list-item>
     <c2-list-item>
       Theme
-      <c2-select slot="control" class="theme" value="system">
+      <c2-select slot="control" value="system">
         <c2-list-item value="light">Light</c2-list-item>
-        <c2-list-item value="system">System</c2-list-item>
         <c2-list-item value="dark">Dark</c2-list-item>
+        <c2-list-item value="system">Automatic</c2-list-item>
       </c2-select>
     </c2-list-item>
   </div>
-</div>
-<div data-label="Inside a list">
-  <c2-list client:only="lit" value="sent" class="menu">
-    <c2-list-item value="inbox">Inbox</c2-list-item>
-    <c2-list-item value="sent">Sent</c2-list-item>
-    <c2-list-item value="drafts">Drafts</c2-list-item>
-    <c2-list-item value="archive" disabled>Archive</c2-list-item>
-  </c2-list>
 </div>
 ```
 

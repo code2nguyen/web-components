@@ -1,118 +1,142 @@
 ---
-description: 'Ready-made looks for c2-chip-group: the default +N pill, a solid count and a text link indicator. Open any card in the studio to start from it.'
+title: 'Chip group gallery'
+description: 'Tags on one line that fold into +3: those of a product, the filters over a list, and the tags and people of five products.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
 import ChipGroupExamplesRuntime from '../../components/ChipGroupExamplesRuntime.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
 
-import { ChipGroup } from '@c2n/components/chip-group'
+import { Button } from '@c2n/components/button'
 import { Chip } from '@c2n/components/chip'
-import { Badge } from '@c2n/components/badge'
-
-## Presets
-
-The group itself only owns the gap and the `+N` indicator: `--c2-chip-group__overflow--*` sets its pill (height, padding, border, background, colour, type) and the `__hover`/`__focus` states apply when it is an `expandable` button. Style the items through their own `c2-chip` and `c2-badge` variables.
+import { ChipGroup } from '@c2n/components/chip-group'
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
-<style>
-  .default-group {
-    width: 260px;
-  }
-</style>
-<c2-chip-group class="default-group" aria-label="Topics">
-  <c2-chip>Design</c2-chip>
-  <c2-chip>Engineering</c2-chip>
-  <c2-chip>Product</c2-chip>
-  <c2-chip>Marketing</c2-chip>
-</c2-chip-group>
-```
-
-```html tag=MdxCodeBlock,label=Solid count
-<style>
-  .solid-count {
-    width: 240px;
-    --c2-chip-group--gap: 4px;
-    --c2-chip-group__overflow--height: 20px;
-    --c2-chip-group__overflow--min-width: 20px;
-    --c2-chip-group__overflow--padding-left: 6px;
-    --c2-chip-group__overflow--padding-right: 6px;
-    --c2-chip-group__overflow--border: 1px solid transparent;
-    --c2-chip-group__overflow--background-color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-chip-group__overflow--color: var(--c2-theme--color-surface, #ffffff);
-  }
-</style>
-<c2-chip-group class="solid-count" aria-label="Labels">
-  <c2-badge tone="primary">frontend</c2-badge>
-  <c2-badge tone="success">ready</c2-badge>
-  <c2-badge tone="warning">needs review</c2-badge>
-  <c2-badge tone="danger">bug</c2-badge>
-  <c2-badge tone="info">docs</c2-badge>
-</c2-chip-group>
-```
-
-```html tag=MdxCodeBlock,label=Text link
-<style>
-  .text-link {
-    width: 260px;
-    --c2-chip-group__overflow--border: 1px solid transparent;
-    --c2-chip-group__overflow--background-color: transparent;
-    --c2-chip-group__overflow--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-chip-group__overflow--font-size: 14px;
-    --c2-chip-group__overflow__hover--border: 1px solid transparent;
-    --c2-chip-group__overflow__hover--color: var(--c2-theme--color-primary, #0265dc);
-  }
-</style>
-<c2-chip-group class="text-link" expandable aria-label="Filters">
-  <c2-chip removable>Status: Active</c2-chip>
-  <c2-chip removable>Owner: me</c2-chip>
-  <c2-chip removable>Priority: High</c2-chip>
-  <c2-chip removable>Due: This week</c2-chip>
-</c2-chip-group>
-```
-
-</GalleryGrid>
-
-## Language
-
-<ChipGroupExamplesRuntime />
-
-The name of the `+N` indicator and the collapse button are message tokens: an app translates them once with `addTranslations`, and each group speaks the language of its nearest `lang`. `more-label` and `collapse-label` still override one instance.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=En français,description=The collapse button and the indicator in the language of the page,useWhen=The application is translated
-<style>
-  .chip-group-fr {
-    width: 180px;
-  }
-</style>
-<div lang="fr">
-  <c2-chip-group client:only="lit" class="chip-group-fr" expandable expanded aria-label="Sujets">
-    <c2-chip>Design</c2-chip>
-    <c2-chip>Ingénierie</c2-chip>
-    <c2-chip>Produit</c2-chip>
-    <c2-chip>Marketing</c2-chip>
-    <c2-chip>Ventes</c2-chip>
-    <c2-chip>Support</c2-chip>
-  </c2-chip-group>
+<div style="display: flex; gap: 16px; align-items: center; width: 100%">
+  <img src="/web-components/images/cup-moss.svg" alt="" style="width: 96px; height: 72px; object-fit: cover; border-radius: 8px" />
+  <div style="flex: 1; min-width: 0">
+    <strong style="display: block; margin-bottom: 12px">Moss cup</strong>
+    <c2-chip-group expandable aria-label="Tags of the Moss cup">
+      <c2-chip>Stoneware</c2-chip>
+      <c2-chip>Handmade</c2-chip>
+      <c2-chip>Dishwasher safe</c2-chip>
+      <c2-chip>400 ml</c2-chip>
+      <c2-chip>New</c2-chip>
+      <c2-chip>Gift</c2-chip>
+    </c2-chip-group>
+  </div>
 </div>
 ```
 
+```html tag=MdxCodeBlock,label=Filters,bare=true
+<style>
+  .chip-group-filters c2-chip-group {
+    flex: 1;
+    min-width: 0;
+  }
+  .chip-group-filters c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  .chip-group-orders {
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+<div class="chip-group-filters" role="toolbar" aria-label="Filters" data-chip-group-example="filters">
+  <c2-chip-group expandable aria-label="Filters in use">
+    <c2-chip removable value="paid">Status: Paid</c2-chip>
+    <c2-chip removable value="week">Placed: this week</c2-chip>
+    <c2-chip removable value="norway">Country: Norway</c2-chip>
+    <c2-chip removable value="fifty">Total over €50</c2-chip>
+  </c2-chip-group>
+  <c2-button>Clear</c2-button>
+</div>
+<ul class="rows chip-group-orders">
+  <li><span>A-1042</span><span>Mira Olsen</span><span>€184.50</span></li>
+  <li><span>A-1040</span><span>Amara Lind</span><span>€92.00</span></li>
+  <li><span>A-1039</span><span>Noor Haddad</span><span>€129.50</span></li>
+</ul>
+<output>3 of 7 orders.</output>
+```
+
 </GalleryGrid>
 
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
+<GalleryGrid columns="1">
 
-addTranslations({
-  fr: {
-    'chip-group': {
-      more: '{0} de plus',
-      collapse: 'Afficher moins',
-    },
-  },
-})
+```html tag=MdxCodeBlock,label=In a list,bare=true
+<style>
+  ul.chip-group-products > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px 104px 72px;
+    gap: 8px 24px;
+    font-variant-numeric: tabular-nums;
+  }
+  .chip-group-products c2-chip-group {
+    --c2-chip-group__overflow--height: 22px;
+    --c2-chip-group__overflow--padding-left: 6px;
+    --c2-chip-group__overflow--padding-right: 6px;
+  }
+  .chip-group-products .chip-group-products__people {
+    --c2-chip-group__overflow--height: 28px;
+    --c2-avatar--size: 28px;
+  }
+  @media (max-width: 700px) {
+    ul.chip-group-products > li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 12px 16px;
+    }
+    .chip-group-products > li > :last-child {
+      grid-area: 1 / 2;
+    }
+    .chip-group-products .chip-group-products__people {
+      justify-self: end;
+    }
+  }
+</style>
+<ul class="rows chip-group-products">
+  <li>
+    <span>Moss cup</span>
+    <c2-chip-group client:only="lit" aria-label="Tags of Moss cup"><c2-badge>Stoneware</c2-badge><c2-badge>Handmade</c2-badge><c2-badge>Dishwasher safe</c2-badge><c2-badge>400 ml</c2-badge><c2-badge>New</c2-badge><c2-badge>Gift</c2-badge></c2-chip-group>
+    <c2-chip-group client:only="lit" class="chip-group-products__people" max="2" aria-label="People for Moss cup"><c2-avatar name="Maya Lind" src="/web-components/media/avatars/maya.jpg"></c2-avatar><c2-avatar name="Jordan Reyes" src="/web-components/media/avatars/jordan.jpg"></c2-avatar><c2-avatar name="Tom Becker"></c2-avatar><c2-avatar name="Priya Nair"></c2-avatar><c2-avatar name="Theo Marsh"></c2-avatar></c2-chip-group>
+    <span>€20.00</span>
+  </li>
+  <li>
+    <span>Oak side table</span>
+    <c2-chip-group client:only="lit" aria-label="Tags of Oak side table"><c2-badge>Oak</c2-badge><c2-badge>Oiled by hand</c2-badge><c2-badge>Made to order</c2-badge><c2-badge>45 cm</c2-badge><c2-badge>Flat pack</c2-badge></c2-chip-group>
+    <c2-chip-group client:only="lit" class="chip-group-products__people" max="2" aria-label="People for Oak side table"><c2-avatar name="Jordan Reyes" src="/web-components/media/avatars/jordan.jpg"></c2-avatar><c2-avatar name="Theo Marsh"></c2-avatar></c2-chip-group>
+    <span>€129.00</span>
+  </li>
+  <li>
+    <span>Linen cushion</span>
+    <c2-chip-group client:only="lit" aria-label="Tags of Linen cushion"><c2-badge>Linen</c2-badge><c2-badge>Wash at 30°</c2-badge><c2-badge>With a zip</c2-badge><c2-badge>45 by 45 cm</c2-badge><c2-badge>Four colours</c2-badge><c2-badge>Gift</c2-badge></c2-chip-group>
+    <c2-chip-group client:only="lit" class="chip-group-products__people" max="2" aria-label="People for Linen cushion"><c2-avatar name="Lin Aoki" src="/web-components/media/avatars/lin.jpg"></c2-avatar><c2-avatar name="Maya Lind" src="/web-components/media/avatars/maya.jpg"></c2-avatar><c2-avatar name="Priya Nair"></c2-avatar></c2-chip-group>
+    <span>€34.50</span>
+  </li>
+  <li>
+    <span>Candle, fig</span>
+    <c2-chip-group client:only="lit" aria-label="Tags of Candle, fig"><c2-badge>Soy wax</c2-badge><c2-badge>Burns 40 hours</c2-badge></c2-chip-group>
+    <c2-chip-group client:only="lit" class="chip-group-products__people" max="2" aria-label="People for Candle, fig"><c2-avatar name="Tom Becker"></c2-avatar></c2-chip-group>
+    <span>€21.00</span>
+  </li>
+  <li>
+    <span>Wall clock</span>
+    <c2-chip-group client:only="lit" aria-label="Tags of Wall clock"><c2-badge>Birch</c2-badge><c2-badge>Silent</c2-badge><c2-badge>One AA battery</c2-badge><c2-badge>30 cm</c2-badge><c2-badge>New</c2-badge></c2-chip-group>
+    <c2-chip-group client:only="lit" class="chip-group-products__people" max="2" aria-label="People for Wall clock"><c2-avatar name="Jordan Reyes" src="/web-components/media/avatars/jordan.jpg"></c2-avatar><c2-avatar name="Lin Aoki" src="/web-components/media/avatars/lin.jpg"></c2-avatar><c2-avatar name="Tom Becker"></c2-avatar><c2-avatar name="Theo Marsh"></c2-avatar></c2-chip-group>
+    <span>€48.00</span>
+  </li>
+</ul>
 ```
+
+</GalleryGrid>
+
+<ExampleModules />
+<ChipGroupExamplesRuntime />

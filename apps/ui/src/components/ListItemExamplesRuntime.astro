@@ -1,0 +1,72 @@
+---
+/**
+ * Plays the application's part in the list item gallery: says which row was opened, moves the current page of a
+ * navigation, removes a person and brings them back, and lists the channels that are ticked. Listens on the document, so
+ * it also serves a page the site opens again.
+ */
+---
+
+<script>
+  import type { Checkbox } from '@c2n/components/checkbox'
+  import type { ListItem } from '@c2n/components/list-item'
+
+  const outputOf = (element: Element) => element.closest('.example')!.querySelector('output')!
+
+  /** The name of a row: its text, without what stands in its other slots. */
+  const nameOf = (row: Element) =>
+    [...row.childNodes]
+      .map((node) => (node instanceof Text ? node.data : ''))
+      .join('')
+      .trim() || row.textContent!.trim()
+
+  function onNavigate(event: Event, example: HTMLElement, row: ListItem) {
+    event.preventDefault()
+    const name = row.displayText || nameOf(row)
+    if (example.dataset.listItemExample === 'open') {
+      outputOf(example).textContent = `${name} is open.`
+      return
+    }
+    for (const other of example.querySelectorAll<ListItem>('c2-list-item')) other.current = other === row
+    example.lastElementChild!.textContent = name
+  }
+
+  /** People: the last person removed comes back with Undo. */
+  function show(output: Element, text: string, undo: boolean) {
+    output.querySelector('span')!.textContent = text
+    output.querySelector<HTMLElement>('c2-button')!.hidden = !undo
+  }
+  function onRemove(row: HTMLElement) {
+    const example = row.closest<HTMLElement>('[data-list-item-example]')!
+    for (const other of example.querySelectorAll('[data-last-removed]')) other.removeAttribute('data-last-removed')
+    row.hidden = true
+    row.setAttribute('data-last-removed', '')
+    show(outputOf(row), `${row.dataset.name} is removed.`, true)
+  }
+  function onUndo(output: Element) {
+    const row = output.closest('.example')!.querySelector<HTMLElement>('[data-last-removed]')
+    if (!row) return
+    row.hidden = false
+    row.removeAttribute('data-last-removed')
+    row.querySelector<HTMLElement>('c2-icon-button')?.focus()
+    show(output, `${row.dataset.name} is back.`, false)
+  }
+
+  document.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement
+    const button = target.closest<HTMLElement>('c2-icon-button, c2-button')
+    if (button?.matches('.example:has([data-list-item-example="people"]) output c2-button')) return onUndo(button.closest('output')!)
+    const example = target.closest<HTMLElement>('[data-list-item-example]')
+    const row = target.closest<ListItem>('c2-list-item')
+    if (!example || !row) return
+    if (example.dataset.listItemExample === 'people') {
+      if (button && !button.hasAttribute('disabled')) onRemove(row)
+    } else if (row.href && example.dataset.listItemExample !== 'channels') onNavigate(event, example, row)
+  })
+
+  document.addEventListener('change', (event) => {
+    const example = (event.target as Element).closest?.('[data-list-item-example="channels"]')
+    if (!example) return
+    const on = [...example.querySelectorAll<Checkbox>('c2-checkbox')].filter((box) => box.checked).map((box) => box.value)
+    outputOf(example).textContent = on.length ? `On: ${on.join(', ')}.` : 'Nothing is on.'
+  })
+</script>

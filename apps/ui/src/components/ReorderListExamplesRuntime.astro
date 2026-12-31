@@ -1,139 +1,102 @@
 ---
-/** Enhances reorder list examples whose property-only API (`renderRank`) or form behaviour cannot be expressed as HTML. */
+/**
+ * Plays the application's part in the reorder list gallery: says where the row that moved is now, calls the first photo
+ * the cover, sends the ranking, and lets two lists trade rows. Goes at the end of the page.
+ */
 ---
 
 <script>
-  import { html } from 'lit'
   import type { ReorderList } from '@c2n/components/reorder-list'
-  import '@c2n/components/reorder-list'
-  import { addTranslations } from '@c2n/core/localize.js'
   import '@c2n/components/button'
+  import '@c2n/components/icon-button'
+  import '@c2n/components/reorder-list'
+  import '@c2n/feather-icons/icons/arrow-left.js'
+  import '@c2n/feather-icons/icons/arrow-right.js'
 
-  // The French an app would add for the gallery's French card: the library ships English only.
-  addTranslations({
-    fr: {
-      'reorder-list': {
-        instructions: 'Appuyez sur Espace pour saisir un élément. Déplacez-le avec les flèches, Début ou Fin ; Espace le dépose et Échap annule.',
-        item: 'Élément',
-        pickedUp: '{0} saisi, position {1} sur {2}. Déplacez-le avec les flèches, Début ou Fin ; Espace le dépose et Échap annule.',
-        returned: '{0} revenu à la position {1}.',
-        atFirst: '{0} est déjà à la première position permise.',
-        atLast: '{0} est déjà à la dernière position permise.',
-        moved: '{0} déplacé à la position {1} sur {2}.',
-        dropped: '{0} déplacé de la position {1} à {2}.',
-        movedOut: '{0} a quitté la liste.',
-        canceled: "Réorganisation annulée. L'élément est revenu à sa position d'origine.",
-        canceledNotEditable: "Réorganisation annulée : la modification n'est plus disponible.",
-        canceledItemsChanged: 'Les éléments ont changé. Réorganisation annulée.',
-        rank: { '1': '1er', other: '{0}e' },
-      },
-    },
-  })
+  const PLACES = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth']
+  const say = (list: Element, text: string) => (list.closest('.example')!.querySelector('output')!.textContent = text)
+  const labelOf = (row: HTMLElement) => row.dataset.reorderLabel ?? row.textContent!.trim()
 
-  const ordinals = new Intl.PluralRules('en', { type: 'ordinal' })
-  const suffixes: Record<string, string> = { one: 'st', two: 'nd', few: 'rd', other: 'th' }
-
-  function setupPodium(list: ReorderList) {
-    list.renderRank = ({ rank }) => html`${rank}<sup>${suffixes[ordinals.select(rank)]}</sup>`
+  /** Every card: what is where, after a move. */
+  function announce(list: ReorderList) {
+    list.addEventListener('reorder', ({ detail }) => {
+      say(list, `${labelOf(detail.item.element)} is now ${PLACES[detail.toIndex]} of ${detail.order.length}.`)
+    })
   }
 
-  function setupForm(list: ReorderList) {
-    const form = list.closest('form')
-    const output = form?.querySelector('output')
-    if (!form || !output) return
-    const show = () => {
-      output.value = new FormData(form).getAll(list.name).join(' › ')
-    }
-    void list.updateComplete.then(show)
-    list.addEventListener('input', show)
+  function setUpForm(list: ReorderList) {
+    const form = list.closest('form')!
+    const hint = form.closest('.example')!.querySelector('output')!.textContent!
     form.addEventListener('submit', (event) => {
       event.preventDefault()
-      show()
+      const [first] = new FormData(form).getAll(list.name)
+      say(list, `Sent. ${labelOf(list.querySelector<HTMLElement>(`[data-reorder-key="${CSS.escape(String(first))}"]`)!)} comes first.`)
     })
-    form.addEventListener('reset', () => requestAnimationFrame(show))
+    form.addEventListener('reset', () => say(list, hint))
   }
 
   interface Task {
     id: string
     label: string
-    /** The list the row came from, which `dragData` adds to what a row carries. */
-    from?: string
   }
 
-  /**
-   * Lists that trade rows (`drag-kind` and `drop-kind`): the list a row lands on fires `item-drop` with the row to insert
-   * before, and the page adds one; the list it left fires `item-move-out`, and the page removes the old one. The arrow
-   * button is the keyboard path: `moveItemTo` on the list the row is in.
-   */
-  function setupTransfer(list: ReorderList) {
-    // What a row carries: the default `{ id, label }`, plus the list it leaves.
-    list.dragData = ({ key, element }) => ({ id: key, label: element.dataset.reorderLabel ?? '', from: list.getAttribute('aria-label') ?? '' })
-    list.addEventListener('item-drop', ({ detail }) => {
-      for (const task of detail.items as Task[]) list.insertBefore(rowFor(list, task), detail.before ?? null)
-    })
-    list.addEventListener('item-move-out', ({ detail }) => {
-      for (const row of detail.rows) row.remove()
-    })
-    list.querySelectorAll<HTMLElement>(':scope > [data-reorder-key]').forEach((row) => wireMove(list, row))
-  }
+  const daysOf = (list: Element) => [...list.closest('.reorder-list-days')!.querySelectorAll<ReorderList>('c2-reorder-list')]
+  const otherDay = (list: Element) => daysOf(list).find((day) => day !== list)
 
-  /** A row as the page builds one, with its "move to the other list" button. */
+  /** A row as the page draws one, with the arrow that moves it to the other list. */
   function rowFor(list: ReorderList, task: Task): HTMLElement {
+    const [today] = daysOf(list)
     const row = document.createElement('div')
+    row.className = list.querySelector<HTMLElement>('.reorder-list-row')?.className ?? 'reorder-list-row'
     row.dataset.reorderKey = task.id
     row.dataset.reorderLabel = task.label
     const label = document.createElement('span')
     label.textContent = task.label
-    if (task.from) {
-      const from = document.createElement('small')
-      from.className = 'transfer-from'
-      from.textContent = ` · from ${task.from}`
-      label.append(from)
-    }
-    row.append(label)
-    wireMove(list, row)
+    const arrow = document.createElement('c2-icon-button')
+    arrow.setAttribute('aria-label', `Move ${task.label} to ${otherDay(list)!.getAttribute('aria-label')}`)
+    const icon: string = list === today ? 'c2-feather-arrow-right' : 'c2-feather-arrow-left'
+    arrow.append(document.createElement(icon))
+    row.append(label, arrow)
     return row
   }
 
-  function otherList(list: ReorderList): ReorderList | undefined {
-    // The card's container, not the parent: each list sits in its own island wrapper on the docs site.
-    const lists = list.closest('.task-lists')?.querySelectorAll<ReorderList>('c2-reorder-list[data-reorder-list-example="transfer"]') ?? []
-    return [...lists].find((candidate) => candidate !== list)
-  }
-
-  /** Adds the keyboard path to a row: a button that moves it to the other list, from whichever list it is in now. */
-  function wireMove(list: ReorderList, row: HTMLElement) {
-    row.querySelector('c2-button')?.remove()
-    const target = otherList(list)
-    const button = document.createElement('c2-button')
-    button.className = 'transfer-move'
-    button.textContent = '→'
-    button.setAttribute('aria-label', `Move ${row.dataset.reorderLabel} to ${target?.getAttribute('aria-label') ?? 'the other list'}`)
-    button.addEventListener('click', () => {
-      const from = row.closest<ReorderList>('c2-reorder-list')
-      const to = from && otherList(from)
-      if (from && to && row.dataset.reorderKey) from.moveItemTo(to, row.dataset.reorderKey)
+  /** Two lists: the one a row lands on asks the page to add it, the one it leaves asks the page to remove it. */
+  function setUpDay(list: ReorderList) {
+    const name = list.getAttribute('aria-label')!
+    const count = () => (list.closest('section')!.querySelector('h3 span')!.textContent = String(list.querySelectorAll('[data-reorder-key]').length))
+    list.addEventListener('item-drop', ({ detail }) => {
+      for (const task of detail.items as Task[]) {
+        list.insertBefore(rowFor(list, task), detail.before ?? null)
+        say(list, `${task.label} is now in ${name}.`)
+      }
+      count()
     })
-    row.append(button)
-  }
-
-  const initialized = new WeakSet<ReorderList>()
-
-  function setup() {
-    document.querySelectorAll<ReorderList>('c2-reorder-list[data-reorder-list-example]').forEach((list) => {
-      if (initialized.has(list)) return
-      // A pair is wired once both lists are in the page: each is an island of its own, and the move buttons name the
-      // other one.
-      if (list.dataset.reorderListExample === 'transfer' && !otherList(list)) return
-      initialized.add(list)
-      if (list.dataset.reorderListExample === 'podium') setupPodium(list)
-      if (list.dataset.reorderListExample === 'form') setupForm(list)
-      if (list.dataset.reorderListExample === 'transfer') setupTransfer(list)
+    list.addEventListener('item-move-out', ({ detail }) => {
+      for (const row of detail.rows) row.remove()
+      count()
+    })
+    list.addEventListener('click', (event) => {
+      const row = (event.target as Element).closest('c2-icon-button')?.closest<HTMLElement>('[data-reorder-key]')
+      if (row) list.moveItemTo(otherDay(list)!, row.dataset.reorderKey!)
     })
   }
 
-  setup()
-  const observer = new MutationObserver(setup)
-  observer.observe(document.documentElement, { childList: true, subtree: true })
-  document.addEventListener('astro:page-load', setup)
+  const SETUP: Record<string, (list: ReorderList) => void> = {
+    photos: (list) => (list.renderRank = ({ rank }) => (rank === 1 ? 'Cover' : String(rank))),
+    form: setUpForm,
+    days: setUpDay,
+  }
+  const ready = new WeakSet<Element>()
+
+  // Drawn in the browser only, so each list is set up as it comes into the page.
+  function setUp() {
+    for (const list of document.querySelectorAll<ReorderList>('c2-reorder-list[data-reorder-list-example]')) {
+      if (ready.has(list)) continue
+      ready.add(list)
+      announce(list)
+      SETUP[list.dataset.reorderListExample!]?.(list)
+    }
+  }
+  setUp()
+  new MutationObserver(setUp).observe(document.documentElement, { childList: true, subtree: true })
 </script>

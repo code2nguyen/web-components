@@ -1,254 +1,345 @@
 ---
-description: 'Ready-made looks for c2-list: bordered menus, sidebars with headings and dividers, checklists, plan pickers, a dark command palette, flush cards and more. Open any card in the studio to start from it.'
+title: 'List gallery'
+description: 'Lists to choose from: filters with their counts, folders and labels, an inbox, one product out of five and the people of a team.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 
+import { Avatar } from '@c2n/components/avatar'
 import { List } from '@c2n/components/list'
 import { ListItem } from '@c2n/components/list-item'
-import { Separator } from '@c2n/components/separator'
-import { FeatherInboxIcon as FeatherInbox } from '@c2n/feather-icons/icons/inbox.js'
-import { FeatherSendIcon as FeatherSend } from '@c2n/feather-icons/icons/send.js'
-import { FeatherArchiveIcon as FeatherArchive } from '@c2n/feather-icons/icons/archive.js'
-import { FeatherSettingsIcon as FeatherSettings } from '@c2n/feather-icons/icons/settings.js'
 import { FeatherCheckIcon as FeatherCheck } from '@c2n/feather-icons/icons/check.js'
-
-## Presets
-
-Curated looks for `c2-list`. Open any card in the studio to start from it. The container is `--c2-list--*` (background, padding, borders, radius, shadow, gap, max-height), group headings and dividers are `--c2-list__heading--*` / `--c2-list__divider--*`, and the rows inherit any `--c2-list-item--*` variable set on the list.
+import { FeatherCheckCircleIcon as FeatherCheckCircle } from '@c2n/feather-icons/icons/check-circle.js'
+import { FeatherCornerUpLeftIcon as FeatherCornerUpLeft } from '@c2n/feather-icons/icons/corner-up-left.js'
+import { FeatherFolderIcon as FeatherFolder } from '@c2n/feather-icons/icons/folder.js'
+import { FeatherInboxIcon as FeatherInbox } from '@c2n/feather-icons/icons/inbox.js'
+import { FeatherPackageIcon as FeatherPackage } from '@c2n/feather-icons/icons/package.js'
+import { FeatherTruckIcon as FeatherTruck } from '@c2n/feather-icons/icons/truck.js'
+import { FeatherXCircleIcon as FeatherXCircle } from '@c2n/feather-icons/icons/x-circle.js'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .default-list {
-    width: 220px;
-  }
-</style>
-<c2-list class="default-list" value="design" client:only="lit">
-  <c2-list-item value="inbox">Inbox</c2-list-item>
-  <c2-list-item value="design">Design</c2-list-item>
-  <c2-list-item value="archive">Archive</c2-list-item>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-list value="pack" required aria-label="Orders">
+  <c2-list-item value="all"><c2-feather-inbox slot="prefix-icon"></c2-feather-inbox>All orders<span slot="suffix-icon">31</span></c2-list-item>
+  <c2-list-item value="pack"><c2-feather-package slot="prefix-icon"></c2-feather-package>To pack<span slot="suffix-icon">4</span></c2-list-item>
+  <c2-list-item value="way"><c2-feather-truck slot="prefix-icon"></c2-feather-truck>On the way<span slot="suffix-icon">6</span></c2-list-item>
+  <c2-list-item value="delivered"><c2-feather-check-circle slot="prefix-icon"></c2-feather-check-circle>Delivered<span slot="suffix-icon">17</span></c2-list-item>
+  <c2-list-item value="returned"><c2-feather-corner-up-left slot="prefix-icon"></c2-feather-corner-up-left>Returned<span slot="suffix-icon">3</span></c2-list-item>
+  <c2-list-item value="cancelled"><c2-feather-x-circle slot="prefix-icon"></c2-feather-x-circle>Cancelled<span slot="suffix-icon">1</span></c2-list-item>
 </c2-list>
 ```
 
-```html tag=MdxCodeBlock,label=Bordered menu
+```html tag=MdxCodeBlock,label=Groups,bare=true
 <style>
-  .bordered {
-    width: 220px;
-    --c2-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-top-left-radius: 10px;
-    --c2-list--border-top-right-radius: 10px;
-    --c2-list--border-bottom-left-radius: 10px;
-    --c2-list--border-bottom-right-radius: 10px;
-    --c2-list--box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  .list-label {
+    width: 8px;
+    height: 8px;
+    margin: 0 4px;
+    border-radius: 50%;
+    background: light-dark(#d97706, #fbbf24);
+  }
+  .list-label--urgent {
+    background: light-dark(#dc2626, #f87171);
   }
 </style>
-<c2-list class="bordered" value="design" client:only="lit">
-  <c2-list-item value="inbox">Inbox</c2-list-item>
-  <c2-list-item value="design">Design</c2-list-item>
-  <c2-list-item value="archive">Archive</c2-list-item>
+<c2-list value="suppliers" required aria-label="Move to">
+  <h3>Folders</h3>
+  <c2-list-item value="suppliers"><c2-feather-folder slot="prefix-icon"></c2-feather-folder>Suppliers<span slot="suffix-icon">12</span></c2-list-item>
+  <c2-list-item value="invoices"><c2-feather-folder slot="prefix-icon"></c2-feather-folder>Invoices<span slot="suffix-icon">48</span></c2-list-item>
+  <hr />
+  <h3>Labels</h3>
+  <c2-list-item value="urgent"><span slot="prefix-icon" class="list-label list-label--urgent"></span>Urgent<span slot="suffix-icon">2</span></c2-list-item>
+  <c2-list-item value="waiting"><span slot="prefix-icon" class="list-label"></span>Waiting<span slot="suffix-icon">5</span></c2-list-item>
 </c2-list>
 ```
 
-```html tag=MdxCodeBlock,label=Sidebar
-<style>
-  .sidebar {
-    width: 220px;
-    --c2-list--background: var(--c2-theme--color-surface-container-low, #fafafa);
-    --c2-list--padding-top: 8px;
-    --c2-list--padding-bottom: 8px;
-    --c2-list--padding-left: 8px;
-    --c2-list--padding-right: 8px;
-    --c2-list--border-top-left-radius: 12px;
-    --c2-list--border-top-right-radius: 12px;
-    --c2-list--border-bottom-left-radius: 12px;
-    --c2-list--border-bottom-right-radius: 12px;
-    --c2-list-item--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 82%, var(--c2-theme--color-surface, #ffffff));
-    --c2-list-item__hover--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-list-item__selected--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-list-item__selected__hover--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-list-item--font-weight: 500;
-    --c2-list-item--font-size: 13px;
-    --c2-separator--spacing: 4px;
-  }
-</style>
-<c2-list class="sidebar" value="inbox" client:load>
-  <h6>Mail</h6>
-  <c2-list-item value="inbox"><c2-feather-inbox slot="prefix-icon"></c2-feather-inbox>Inbox</c2-list-item>
-  <c2-list-item value="sent"><c2-feather-send slot="prefix-icon"></c2-feather-send>Sent</c2-list-item>
-  <c2-list-item value="archive"><c2-feather-archive slot="prefix-icon"></c2-feather-archive>Archive</c2-list-item>
-  <c2-separator decorative></c2-separator>
-  <h6>Account</h6>
-  <c2-list-item value="settings"><c2-feather-settings slot="prefix-icon"></c2-feather-settings>Settings</c2-list-item>
-</c2-list>
-```
+</GalleryGrid>
 
-```html tag=MdxCodeBlock,label=Checklist
-<style>
-  .checklist {
-    width: 220px;
-    --c2-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-top-left-radius: 10px;
-    --c2-list--border-top-right-radius: 10px;
-    --c2-list--border-bottom-left-radius: 10px;
-    --c2-list--border-bottom-right-radius: 10px;
-    --c2-list--padding-top: 6px;
-    --c2-list--padding-bottom: 6px;
-    --c2-list--padding-left: 6px;
-    --c2-list--padding-right: 6px;
-    --c2-list-item__selected--background: light-dark(#f0fdf4, #153020);
-    --c2-list-item__selected--color: light-dark(#166534, #90b49e);
-    --c2-list-item__selected__hover--background: light-dark(#dcfce7, #134627);
-    --c2-list-item__icon--color: light-dark(#16a34a, #59bb7d);
-  }
-</style>
-<c2-list class="checklist" multiple value="design;tests" client:load>
-  <c2-list-item value="design">Design review<c2-feather-check slot="suffix-icon"></c2-feather-check></c2-list-item>
-  <c2-list-item value="tests">Write tests<c2-feather-check slot="suffix-icon"></c2-feather-check></c2-list-item>
-  <c2-list-item value="docs">Update docs<c2-feather-check slot="suffix-icon"></c2-feather-check></c2-list-item>
-  <c2-list-item value="ship">Ship it<c2-feather-check slot="suffix-icon"></c2-feather-check></c2-list-item>
-</c2-list>
-```
+<GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Plans
+```html tag=MdxCodeBlock,label=Inbox,bare=true
 <style>
-  .plans {
-    width: 220px;
-    --c2-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-top-left-radius: 10px;
-    --c2-list--border-top-right-radius: 10px;
-    --c2-list--border-bottom-left-radius: 10px;
-    --c2-list--border-bottom-right-radius: 10px;
-    --c2-list--gap: 4px;
-    --c2-list--padding-top: 6px;
-    --c2-list--padding-bottom: 6px;
-    --c2-list--padding-left: 6px;
-    --c2-list--padding-right: 6px;
-    --c2-list-item--padding-top: 8px;
-    --c2-list-item--padding-bottom: 8px;
-    --c2-list-item--border-top: 1px solid transparent;
-    --c2-list-item--border-right: 1px solid transparent;
-    --c2-list-item--border-bottom: 1px solid transparent;
-    --c2-list-item--border-left: 1px solid transparent;
-    --c2-list-item__selected--border-top: 1px solid var(--c2-theme--color-primary, #2563eb);
-    --c2-list-item__selected--border-right: 1px solid var(--c2-theme--color-primary, #2563eb);
-    --c2-list-item__selected--border-bottom: 1px solid var(--c2-theme--color-primary, #2563eb);
-    --c2-list-item__selected--border-left: 1px solid var(--c2-theme--color-primary, #2563eb);
-    --c2-list-item__selected--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 4%, var(--c2-theme--color-surface, #ffffff));
-    --c2-list-item__selected--color: color-mix(in srgb, var(--c2-theme--color-primary, #2563eb) 60%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-list-item--font-weight: 600;
-  }
-</style>
-<c2-list class="plans" required value="team" client:only="lit">
-  <c2-list-item value="free">Free<span slot="description">1 project, community support</span></c2-list-item>
-  <c2-list-item value="team">Team<span slot="description">Unlimited projects, SSO</span></c2-list-item>
-  <c2-list-item value="enterprise">Enterprise<span slot="description">Audit log, dedicated support</span></c2-list-item>
-</c2-list>
-```
-
-```html tag=MdxCodeBlock,label=Flush card
-<style>
-  .flush {
-    width: 220px;
+  .list-lines {
     --c2-list--padding-top: 0px;
+    --c2-list--padding-right: 0px;
     --c2-list--padding-bottom: 0px;
     --c2-list--padding-left: 0px;
-    --c2-list--padding-right: 0px;
-    --c2-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-top-left-radius: 10px;
-    --c2-list--border-top-right-radius: 10px;
-    --c2-list--border-bottom-left-radius: 10px;
-    --c2-list--border-bottom-right-radius: 10px;
+    --c2-list-item--gap: 12px;
+    --c2-list-item--padding-right: 16px;
+    --c2-list-item--padding-left: 16px;
     --c2-list-item--border-top-left-radius: 0px;
     --c2-list-item--border-top-right-radius: 0px;
     --c2-list-item--border-bottom-left-radius: 0px;
     --c2-list-item--border-bottom-right-radius: 0px;
-    --c2-list-item--padding-top: 10px;
-    --c2-list-item--padding-bottom: 10px;
-    --c2-list-item--padding-left: 14px;
-    --c2-list-item--padding-right: 14px;
-    --c2-list-item--border-bottom: 1px solid var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-list-item__selected--background: var(--c2-theme--color-surface-container-low, #fafafa);
     --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-list-item__selected--background: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 7%, transparent);
+    --c2-list-item__selected__hover--background: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 10%, transparent);
+  }
+  .list-lines > :not(:first-child) {
+    --c2-list-item--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .list-inbox {
+    --c2-list-item--min-height: 48px;
+  }
+  .list-inbox__message {
+    position: relative;
+    display: grid;
+    grid-template-columns: 168px minmax(0, 1fr) auto;
+    gap: 0 16px;
+    padding-left: 18px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .list-inbox__message > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .list-inbox b {
+    margin-right: 6px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-weight: 400;
+  }
+  .list-inbox time {
+    font-size: 13px;
+  }
+  .list-inbox .is-new b {
+    font-weight: 600;
+  }
+  .list-inbox .is-new .list-inbox__message::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c2-theme--color-primary, #0265dc);
+  }
+  @media (max-width: 700px) {
+    .list-inbox {
+      --c2-list-item--padding-top: 10px;
+      --c2-list-item--padding-bottom: 10px;
+    }
+    .list-inbox__message {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .list-inbox__message > span {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+    .list-inbox__message span b {
+      display: block;
+    }
   }
 </style>
-<c2-list class="flush" value="members" client:only="lit">
-  <c2-list-item value="general">General</c2-list-item>
-  <c2-list-item value="members">Members</c2-list-item>
-  <c2-list-item value="billing">Billing</c2-list-item>
-  <c2-list-item value="danger" style="--c2-list-item--border-bottom: none">Danger zone</c2-list-item>
+<c2-list class="list-lines list-inbox" value="jonas" required aria-label="Messages">
+  <c2-list-item value="mira" label="Mira Olsen" class="is-new">
+    <div class="list-inbox__message">
+      <b>Mira Olsen</b>
+      <span><b>A scratch on the side table</b> The table arrived this morning, and it is lovely. There is one long scratch under the top.</span>
+      <time>09:42</time>
+    </div>
+  </c2-list-item>
+  <c2-list-item value="noor" label="Noor Haddad" class="is-new">
+    <div class="list-inbox__message">
+      <b>Noor Haddad</b>
+      <span><b>Is the bread board oiled?</b> I would like to use it tonight, and the card in the box does not say.</span>
+      <time>09:10</time>
+    </div>
+  </c2-list-item>
+  <c2-list-item value="jonas" label="Jonas Reyes">
+    <div class="list-inbox__message">
+      <b>Jonas Reyes</b>
+      <span><b>Can I change the address?</b> The parcel is for my sister. She lives in the same street, at number 14.</span>
+      <time>08:55</time>
+    </div>
+  </c2-list-item>
+  <c2-list-item value="amara" label="Amara Lind">
+    <div class="list-inbox__message">
+      <b>Amara Lind</b>
+      <span><b>Two lamps for the same room</b> One is a little warmer than the other. Do you have a pair from the same batch?</span>
+      <time>Yesterday</time>
+    </div>
+  </c2-list-item>
+  <c2-list-item value="elif" label="Elif Demir">
+    <div class="list-inbox__message">
+      <b>Elif Demir</b>
+      <span><b>My refund for the clock</b> It came back this morning. Thank you, that was quick.</span>
+      <time>Mon</time>
+    </div>
+  </c2-list-item>
+  <c2-list-item value="tomas" label="Tomas Berg">
+    <div class="list-inbox__message">
+      <b>Tomas Berg</b>
+      <span><b>A tablecloth of 3 metres</b> Could you sew one for a table of 2.60? We need it by the end of the month.</span>
+      <time>Mon</time>
+    </div>
+  </c2-list-item>
 </c2-list>
+<output>Click a message, then use the arrow keys.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Scrolling
-<style>
-  .scrolling {
-    width: 220px;
-    --c2-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-top-left-radius: 10px;
-    --c2-list--border-top-right-radius: 10px;
-    --c2-list--border-bottom-left-radius: 10px;
-    --c2-list--border-bottom-right-radius: 10px;
-    --c2-list--max-height: 150px;
-  }
-</style>
-<c2-list class="scrolling" value="3" client:only="lit">
-  <c2-list-item value="1">January</c2-list-item>
-  <c2-list-item value="2">February</c2-list-item>
-  <c2-list-item value="3">March</c2-list-item>
-  <c2-list-item value="4">April</c2-list-item>
-  <c2-list-item value="5">May</c2-list-item>
-  <c2-list-item value="6">June</c2-list-item>
-  <c2-list-item value="7">July</c2-list-item>
-  <c2-list-item value="8">August</c2-list-item>
-</c2-list>
-```
+</GalleryGrid>
 
-```html tag=MdxCodeBlock,label=Spaced pills
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Choose one,bare=true
 <style>
-  .pills {
-    width: 220px;
-    --c2-list--gap: 6px;
+  .list-lines {
     --c2-list--padding-top: 0px;
+    --c2-list--padding-right: 0px;
     --c2-list--padding-bottom: 0px;
     --c2-list--padding-left: 0px;
-    --c2-list--padding-right: 0px;
-    --c2-list--background: transparent;
-    --c2-list-item--border-top-left-radius: 999px;
-    --c2-list-item--border-top-right-radius: 999px;
-    --c2-list-item--border-bottom-left-radius: 999px;
-    --c2-list-item--border-bottom-right-radius: 999px;
-    --c2-list-item--padding-left: 16px;
+    --c2-list-item--gap: 12px;
     --c2-list-item--padding-right: 16px;
-    --c2-list-item--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-list-item__hover--background: var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list-item__selected--background: var(--c2-theme--color-inverse-surface, #18181b);
-    --c2-list-item__selected--color: var(--c2-theme--color-on-primary, #ffffff);
-    --c2-list-item__selected__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 93%, var(--c2-theme--color-surface, #ffffff));
+    --c2-list-item--padding-left: 16px;
+    --c2-list-item--border-top-left-radius: 0px;
+    --c2-list-item--border-top-right-radius: 0px;
+    --c2-list-item--border-bottom-left-radius: 0px;
+    --c2-list-item--border-bottom-right-radius: 0px;
+    --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-list-item__selected--background: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 7%, transparent);
+    --c2-list-item__selected__hover--background: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 10%, transparent);
+  }
+  .list-lines > :not(:first-child) {
+    --c2-list-item--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .list-cups {
+    --c2-list-item--min-height: 64px;
+    --c2-list-item__icon--size: 18px;
+  }
+  .list-cups img {
+    width: 56px;
+    height: 42px;
+    border-radius: 6px;
+    object-fit: cover;
+  }
+  .list-cups c2-feather-check {
+    color: var(--c2-theme--color-primary, #0265dc);
+  }
+  .list-cups c2-list-item:not([selected]) c2-feather-check {
+    visibility: hidden;
   }
 </style>
-<c2-list class="pills" value="design" client:only="lit">
-  <c2-list-item value="inbox">Inbox</c2-list-item>
-  <c2-list-item value="design">Design</c2-list-item>
-  <c2-list-item value="archive">Archive</c2-list-item>
+<c2-list class="list-lines list-cups" value="moss" required aria-label="Cup">
+  <c2-list-item value="clay">
+    <img slot="prefix-icon" src="/web-components/images/cup-clay.svg" alt="" />
+    Clay cup
+    <span slot="description">300 ml, 24 in stock</span>
+    <span slot="suffix-icon">€18.00</span>
+    <c2-feather-check slot="suffix-icon"></c2-feather-check>
+  </c2-list-item>
+  <c2-list-item value="sea">
+    <img slot="prefix-icon" src="/web-components/images/cup-sea.svg" alt="" />
+    Sea cup
+    <span slot="description">300 ml, 12 in stock</span>
+    <span slot="suffix-icon">€18.00</span>
+    <c2-feather-check slot="suffix-icon"></c2-feather-check>
+  </c2-list-item>
+  <c2-list-item value="moss">
+    <img slot="prefix-icon" src="/web-components/images/cup-moss.svg" alt="" />
+    Moss cup
+    <span slot="description">400 ml, 8 in stock</span>
+    <span slot="suffix-icon">€20.00</span>
+    <c2-feather-check slot="suffix-icon"></c2-feather-check>
+  </c2-list-item>
+  <c2-list-item value="plum">
+    <img slot="prefix-icon" src="/web-components/images/cup-plum.svg" alt="" />
+    Plum cup
+    <span slot="description">400 ml, 5 in stock</span>
+    <span slot="suffix-icon">€20.00</span>
+    <c2-feather-check slot="suffix-icon"></c2-feather-check>
+  </c2-list-item>
+  <c2-list-item value="chalk" disabled>
+    <img slot="prefix-icon" src="/web-components/images/cup-chalk.svg" alt="" />
+    Chalk cup
+    <span slot="description">Sold out until Friday</span>
+    <span slot="suffix-icon">€18.00</span>
+    <c2-feather-check slot="suffix-icon"></c2-feather-check>
+  </c2-list-item>
+</c2-list>
+```
+
+```html tag=MdxCodeBlock,label=Choose several,bare=true
+<style>
+  .list-lines {
+    --c2-list--padding-top: 0px;
+    --c2-list--padding-right: 0px;
+    --c2-list--padding-bottom: 0px;
+    --c2-list--padding-left: 0px;
+    --c2-list-item--gap: 12px;
+    --c2-list-item--padding-right: 16px;
+    --c2-list-item--padding-left: 16px;
+    --c2-list-item--border-top-left-radius: 0px;
+    --c2-list-item--border-top-right-radius: 0px;
+    --c2-list-item--border-bottom-left-radius: 0px;
+    --c2-list-item--border-bottom-right-radius: 0px;
+    --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-list-item__selected--background: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 7%, transparent);
+    --c2-list-item__selected__hover--background: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 10%, transparent);
+  }
+  .list-lines > :not(:first-child) {
+    --c2-list-item--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .list-people {
+    --c2-list-item--min-height: 64px;
+    --c2-avatar--size: 36px;
+  }
+  .list-people__box {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid var(--c2-theme--color-outline, #d4d4d8);
+    border-radius: 50%;
+    --c2-feather-icon--size: 12px;
+    --c2-feather-icon--stroke-width: 3;
+  }
+  .list-people__box c2-feather-check {
+    visibility: hidden;
+  }
+  [selected] .list-people__box {
+    border-color: var(--c2-theme--color-primary, #0265dc);
+    background: var(--c2-theme--color-primary, #0265dc);
+    color: var(--c2-theme--color-on-primary, #ffffff);
+  }
+  [selected] .list-people__box c2-feather-check {
+    visibility: visible;
+  }
+</style>
+<c2-list class="list-lines list-people" value="maya;jordan;priya" multiple aria-label="People">
+  <c2-list-item value="maya">
+    <c2-avatar slot="prefix-icon" name="Maya Lind" src="/web-components/media/avatars/maya.jpg" aria-hidden="true"></c2-avatar>
+    Maya Lind
+    <span slot="description">Product designer</span>
+    <span slot="suffix-icon" class="list-people__box"><c2-feather-check></c2-feather-check></span>
+  </c2-list-item>
+  <c2-list-item value="jordan">
+    <c2-avatar slot="prefix-icon" name="Jordan Reyes" src="/web-components/media/avatars/jordan.jpg" aria-hidden="true"></c2-avatar>
+    Jordan Reyes
+    <span slot="description">Workshop</span>
+    <span slot="suffix-icon" class="list-people__box"><c2-feather-check></c2-feather-check></span>
+  </c2-list-item>
+  <c2-list-item value="lin">
+    <c2-avatar slot="prefix-icon" name="Lin Aoki" src="/web-components/media/avatars/lin.jpg" aria-hidden="true"></c2-avatar>
+    Lin Aoki
+    <span slot="description">Photographer</span>
+    <span slot="suffix-icon" class="list-people__box"><c2-feather-check></c2-feather-check></span>
+  </c2-list-item>
+  <c2-list-item value="tom">
+    <c2-avatar slot="prefix-icon" name="Tom Becker" aria-hidden="true"></c2-avatar>
+    Tom Becker
+    <span slot="description">Shipping</span>
+    <span slot="suffix-icon" class="list-people__box"><c2-feather-check></c2-feather-check></span>
+  </c2-list-item>
+  <c2-list-item value="priya">
+    <c2-avatar slot="prefix-icon" name="Priya Nair" aria-hidden="true"></c2-avatar>
+    Priya Nair
+    <span slot="description">Customer service</span>
+    <span slot="suffix-icon" class="list-people__box"><c2-feather-check></c2-feather-check></span>
+  </c2-list-item>
 </c2-list>
 ```
 
