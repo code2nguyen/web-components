@@ -1,240 +1,159 @@
+---
+title: 'Masonry gallery'
+description: 'Tiles of different heights without gaps: a photo wall, notes that can be pinned to the front, and the same wall while it loads.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import MasonryExamplesRuntime from '../../components/MasonryExamplesRuntime.astro'
 
+import { IconButton } from '@c2n/components/icon-button'
 import { Masonry } from '@c2n/components/masonry'
-import { Button } from '@c2n/components/button'
-
-## Gallery
-
-Dashboard-sized examples show the packing, not just isolated tiles. They keep the masonry elements at their defaults and style only application-owned card content. Narrow either example to see the same cards stack in order. Tiles that people move and resize are on the [editable masonry](../../editable-masonry/gallery/).
+import { Skeleton } from '@c2n/components/skeleton'
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-masonry client:only="lit" style="padding: 8px">
+  <c2-masonry-item item-id="harbour" label="The harbour at sunset" rows="20" cols="3" cols-sm="2" cols-lg="4">
+    <img src="/web-components/images/image-harbour-boats.svg" alt="The harbour at sunset" style="display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 8px" />
+  </c2-masonry-item>
+  <c2-masonry-item item-id="sofa" label="The living room, with a coral sofa" rows="14" cols="3" cols-sm="2" cols-lg="4">
+    <img src="/web-components/images/compare-after.svg" alt="The living room, with a coral sofa" style="display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 8px" />
+  </c2-masonry-item>
+  <c2-masonry-item item-id="hills" label="The hills in the evening" rows="17" cols="3" cols-sm="2" cols-lg="4">
+    <img src="/web-components/images/image-mountains.svg" alt="The hills in the evening" style="display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 8px" />
+  </c2-masonry-item>
+  <c2-masonry-item item-id="desk" label="The desk, with a plant" rows="20" cols="3" cols-sm="2" cols-lg="4">
+    <img src="/web-components/images/image-workspace.svg" alt="The desk, with a plant" style="display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 8px" />
+  </c2-masonry-item>
+  <c2-masonry-item item-id="table" label="The dining table under two lamps" rows="17" cols="3" cols-sm="2" cols-lg="4">
+    <img src="/web-components/images/image-office-room.svg" alt="The dining table under two lamps" style="display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 8px" />
+  </c2-masonry-item>
+  <c2-masonry-item item-id="receipt" label="Coffee and the receipt from Harbor Cafe" rows="14" cols="3" cols-sm="2" cols-lg="4">
+    <img src="/web-components/images/image-receipt-table.svg" alt="Coffee and the receipt from Harbor Cafe" style="display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 8px" />
+  </c2-masonry-item>
+</c2-masonry>
+```
+
+```html tag=MdxCodeBlock,label=Pinned notes,tinted=true
 <style>
-  .masonry-default {
-    display: block;
+  .masonry-notes {
     width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
+    --c2-masonry--gap: 12px;
+    --c2-masonry--row-height: 4px;
+    --c2-masonry-item--background: var(--c2-theme--color-surface, #ffffff);
+    --c2-masonry-item--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-masonry-item--border-radius: 10px;
+    --c2-masonry-item__content--padding: 12px 16px;
+    --c2-masonry-item__controls--gap: 6px;
+    --c2-masonry-item__actions--opacity: 1;
   }
-
-  .masonry-default-tile {
-    box-sizing: border-box;
-    height: 100%;
-    padding: 16px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 10px;
-    background: var(--c2-theme--color-surface, #ffffff);
+  .masonry-notes h3 {
+    margin: 0 0 4px;
     color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
   }
-
-  .masonry-default-tile h3 {
+  .masonry-notes p {
     margin: 0;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 12px;
-    font-weight: 600;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 14px;
+    line-height: 20px;
   }
-
-  .masonry-default-tile strong {
-    display: block;
-    margin-top: 8px;
-    font-size: 25px;
-    line-height: 1.1;
-    letter-spacing: -0.04em;
+  .masonry-notes c2-icon-button {
+    --c2-icon-button__state-layer--size: 32px;
+    --c2-icon-button__icon--width: 16px;
+    --c2-icon-button__icon--height: 16px;
+    --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-icon-button__selected--background-color: transparent;
+    --c2-icon-button__icon__selected--color: var(--c2-theme--color-primary, #0265dc);
   }
-
-  .masonry-default-tile p {
-    margin: 6px 0 0;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-
-  .masonry-default-tile .positive {
-    color: color-mix(in srgb, #15803d 75%, var(--c2-theme--color-on-surface, #18181b));
-    font-weight: 600;
-  }
-
-  .masonry-default-tile .sparkline {
-    display: block;
-    width: 100%;
-    height: 48px;
-    margin-top: 14px;
-  }
-
-  .masonry-default-tile .sparkline path {
+  .masonry-notes svg {
     fill: none;
-    stroke: #2563eb;
-    stroke-width: 3;
+    stroke: currentColor;
+    stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-
-  .masonry-default-tile .progress-track {
-    height: 7px;
-    margin-top: 15px;
-    border-radius: 999px;
-    background: var(--c2-theme--color-outline-variant, #e4e4e7);
-  }
-
-  .masonry-default-tile .progress-track span {
-    display: block;
-    width: 99.9%;
-    height: 100%;
-    border-radius: inherit;
-    background: #22c55e;
-  }
-
-  .masonry-default-tile .mini-list {
-    display: grid;
-    gap: 7px;
-    margin: 12px 0 0;
-    padding: 0;
-    list-style: none;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 74%, var(--c2-theme--color-surface, #ffffff));
-  }
-
-  .masonry-default-tile .mini-list li {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .masonry-default-tile .mini-list li span {
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 74%, var(--c2-theme--color-surface, #ffffff));
+  .masonry-notes [selected] svg {
+    fill: currentColor;
   }
 </style>
-<c2-masonry client:only="lit" class="masonry-default">
-  <c2-masonry-item item-id="throughput" label="Throughput" rows="12" cols="3" cols-sm="4" cols-md="5" cols-lg="6">
-    <div class="masonry-default-tile"><h3>Orders processed</h3><strong>18,642</strong><p><span class="positive">↑ 8.2%</span> from last week</p><svg class="sparkline" viewBox="0 0 240 50" preserveAspectRatio="none" aria-hidden="true"><path d="M2 42 27 35 53 39 79 27 104 31 130 18 156 23 183 12 208 16 238 5" /></svg></div>
+<c2-masonry client:only="lit" class="masonry-notes" data-masonry-example="notes">
+  <c2-masonry-item item-id="wifi" label="Guest Wi-Fi" rows="7" cols="3" cols-sm="2" cols-lg="4" pinned>
+    <h3>Guest Wi-Fi</h3>
+    <p>Quay House<br />boats-and-bread</p>
+    <c2-icon-button slot="actions" toggle selected aria-label="Pin Guest Wi-Fi"><svg viewBox="0 0 24 24"><path d="M8 3h8M9 3v7l-3 4v1h12v-1l-3-4V3M12 15v6" /></svg></c2-icon-button>
   </c2-masonry-item>
-  <c2-masonry-item item-id="queue" label="Queue" rows="12" cols="2" cols-sm="2" cols-md="2" cols-lg="3">
-    <div class="masonry-default-tile"><h3>Open queue</h3><strong>142</strong><p>Across 7 regions</p><ul class="mini-list"><li><span>Priority</span><b>18</b></li><li><span>On track</span><b>124</b></li></ul></div>
+  <c2-masonry-item item-id="packing" label="Packing list" rows="12" cols="3" cols-sm="2" cols-lg="4">
+    <h3>Packing list</h3>
+    <p>Raincoats<br />Swimsuits<br />Chargers<br />Picnic blanket<br />Sun cream<br />Board games</p>
+    <c2-icon-button slot="actions" toggle aria-label="Pin Packing list"><svg viewBox="0 0 24 24"><path d="M8 3h8M9 3v7l-3 4v1h12v-1l-3-4V3M12 15v6" /></svg></c2-icon-button>
   </c2-masonry-item>
-  <c2-masonry-item item-id="health" label="Health" rows="10" cols="2" cols-sm="3" cols-md="3" cols-lg="3">
-    <div class="masonry-default-tile"><h3>Service availability</h3><strong>99.9%</strong><p>30-day rolling window</p><div class="progress-track" aria-label="Availability is 99.9 percent"><span></span></div></div>
+  <c2-masonry-item item-id="groceries" label="Groceries" rows="9" cols="3" cols-sm="2" cols-lg="4">
+    <h3>Groceries</h3>
+    <p>Oat milk<br />Lemons<br />Rye bread<br />Six eggs</p>
+    <c2-icon-button slot="actions" toggle aria-label="Pin Groceries"><svg viewBox="0 0 24 24"><path d="M8 3h8M9 3v7l-3 4v1h12v-1l-3-4V3M12 15v6" /></svg></c2-icon-button>
   </c2-masonry-item>
-  <c2-masonry-item item-id="deploys" label="Deploys" rows="10" cols="2" cols-sm="3" cols-md="3" cols-lg="3">
-    <div class="masonry-default-tile"><h3>Deployments today</h3><strong>3</strong><p>All checks passing</p><ul class="mini-list"><li><span>North region</span><span>09:42</span></li><li><span>West region</span><span>08:18</span></li></ul></div>
+  <c2-masonry-item item-id="train" label="Train home" rows="6" cols="3" cols-sm="2" cols-lg="4">
+    <h3>Train home</h3>
+    <p>Sunday, 16:42</p>
+    <c2-icon-button slot="actions" toggle aria-label="Pin Train home"><svg viewBox="0 0 24 24"><path d="M8 3h8M9 3v7l-3 4v1h12v-1l-3-4V3M12 15v6" /></svg></c2-icon-button>
   </c2-masonry-item>
+  <c2-masonry-item item-id="see" label="Things to see" rows="12" cols="3" cols-sm="2" cols-lg="4">
+    <h3>Things to see</h3>
+    <p>The lighthouse<br />Fish market<br />Harbour baths<br />Old rope factory<br />Flea market<br />Castle ruins</p>
+    <c2-icon-button slot="actions" toggle aria-label="Pin Things to see"><svg viewBox="0 0 24 24"><path d="M8 3h8M9 3v7l-3 4v1h12v-1l-3-4V3M12 15v6" /></svg></c2-icon-button>
+  </c2-masonry-item>
+  <c2-masonry-item item-id="dinner" label="Dinner on Friday" rows="9" cols="3" cols-sm="2" cols-lg="4">
+    <h3>Dinner on Friday</h3>
+    <p>Tomato soup<br />Fish pie<br />Green salad<br />Plum cake</p>
+    <c2-icon-button slot="actions" toggle aria-label="Pin Dinner on Friday"><svg viewBox="0 0 24 24"><path d="M8 3h8M9 3v7l-3 4v1h12v-1l-3-4V3M12 15v6" /></svg></c2-icon-button>
+  </c2-masonry-item>
+  <c2-masonry-item item-id="keys" label="Keys" rows="8" cols="3" cols-sm="2" cols-lg="4">
+    <h3>Keys</h3>
+    <p>Front door, brass<br />Shed, blue tag<br />Bikes, the small one</p>
+    <c2-icon-button slot="actions" toggle aria-label="Pin Keys"><svg viewBox="0 0 24 24"><path d="M8 3h8M9 3v7l-3 4v1h12v-1l-3-4V3M12 15v6" /></svg></c2-icon-button>
+  </c2-masonry-item>
+</c2-masonry>
+```
+
+```html tag=MdxCodeBlock,label=Loading,bare=true
+<style>
+  .masonry-loading {
+    --c2-masonry--padding: 8px;
+    --c2-skeleton--height: 100cqh;
+    --c2-skeleton--border-radius: 8px;
+  }
+  /* Each skeleton is as tall as its tile. */
+  .masonry-loading c2-masonry-item {
+    container-type: size;
+  }
+</style>
+<c2-masonry client:only="lit" class="masonry-loading" aria-busy="true">
+  <c2-masonry-item item-id="harbour" label="Photo 1" rows="6" cols="3" cols-sm="2" cols-lg="4"><c2-skeleton label="Loading the photos"></c2-skeleton></c2-masonry-item>
+  <c2-masonry-item item-id="sofa" label="Photo 2" rows="4" cols="3" cols-sm="2" cols-lg="4"><c2-skeleton></c2-skeleton></c2-masonry-item>
+  <c2-masonry-item item-id="hills" label="Photo 3" rows="5" cols="3" cols-sm="2" cols-lg="4"><c2-skeleton></c2-skeleton></c2-masonry-item>
+  <c2-masonry-item item-id="desk" label="Photo 4" rows="6" cols="3" cols-sm="2" cols-lg="4"><c2-skeleton></c2-skeleton></c2-masonry-item>
+  <c2-masonry-item item-id="table" label="Photo 5" rows="5" cols="3" cols-sm="2" cols-lg="4"><c2-skeleton></c2-skeleton></c2-masonry-item>
+  <c2-masonry-item item-id="receipt" label="Photo 6" rows="4" cols="3" cols-sm="2" cols-lg="4"><c2-skeleton></c2-skeleton></c2-masonry-item>
 </c2-masonry>
 ```
 
 </GalleryGrid>
 
-## Slots
+Code for "Pinned notes". The masonry moves a pinned tile to the front by itself.
 
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Slotted actions
-<style>
-  .masonry-default {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-  }
-
-  .masonry-default-tile {
-    box-sizing: border-box;
-    height: 100%;
-    padding: 16px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 10px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 12px;
-  }
-
-  .masonry-default-tile h3 {
-    margin: 0;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 12px;
-    font-weight: 600;
-  }
-
-  .masonry-default-tile strong {
-    display: block;
-    margin-top: 8px;
-    font-size: 25px;
-    line-height: 1.1;
-    letter-spacing: -0.04em;
-  }
-
-  .masonry-default-tile p {
-    margin: 6px 0 0;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-
-  .masonry-default-tile .positive {
-    color: color-mix(in srgb, #15803d 75%, var(--c2-theme--color-on-surface, #18181b));
-    font-weight: 600;
-  }
-
-  .masonry-default-tile .sparkline {
-    display: block;
-    width: 100%;
-    height: 48px;
-    margin-top: 14px;
-  }
-
-  .masonry-default-tile .sparkline path {
-    fill: none;
-    stroke: #2563eb;
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .masonry-default-tile .progress-track {
-    height: 7px;
-    margin-top: 15px;
-    border-radius: 999px;
-    background: var(--c2-theme--color-outline-variant, #e4e4e7);
-  }
-
-  .masonry-default-tile .progress-track span {
-    display: block;
-    width: 99.9%;
-    height: 100%;
-    border-radius: inherit;
-    background: #22c55e;
-  }
-
-  .masonry-default-tile .mini-list {
-    display: grid;
-    gap: 7px;
-    margin: 12px 0 0;
-    padding: 0;
-    list-style: none;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 74%, var(--c2-theme--color-surface, #ffffff));
-  }
-
-  .masonry-default-tile .mini-list li {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .masonry-default-tile .mini-list li span {
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 74%, var(--c2-theme--color-surface, #ffffff));
-  }
-</style>
-<c2-masonry client:only="lit" class="masonry-default">
-  <c2-masonry-item item-id="throughput" label="Throughput" rows="12" cols="3" cols-sm="4" cols-md="5" cols-lg="6">
-    <div class="masonry-default-tile"><h3>Orders processed</h3><strong>18,642</strong><p><span class="positive">↑ 8.2%</span> from last week</p><svg class="sparkline" viewBox="0 0 240 50" preserveAspectRatio="none" aria-hidden="true"><path d="M2 42 27 35 53 39 79 27 104 31 130 18 156 23 183 12 208 16 238 5" /></svg></div>
-    <c2-button slot="actions">Pin</c2-button>
-  </c2-masonry-item>
-  <c2-masonry-item item-id="queue" label="Queue" rows="12" cols="2" cols-sm="2" cols-md="2" cols-lg="3">
-    <div class="masonry-default-tile"><h3>Open queue</h3><strong>142</strong><p>Across 7 regions</p><ul class="mini-list"><li><span>Priority</span><b>18</b></li><li><span>On track</span><b>124</b></li></ul></div>
-  </c2-masonry-item>
-  <c2-masonry-item item-id="health" label="Health" rows="10" cols="2" cols-sm="3" cols-md="3" cols-lg="3">
-    <div class="masonry-default-tile"><h3>Service availability</h3><strong>99.9%</strong><p>30-day rolling window</p><div class="progress-track" aria-label="Availability is 99.9 percent"><span></span></div></div>
-  </c2-masonry-item>
-  <c2-masonry-item item-id="deploys" label="Deploys" rows="10" cols="2" cols-sm="3" cols-md="3" cols-lg="3">
-    <div class="masonry-default-tile"><h3>Deployments today</h3><strong>3</strong><p>All checks passing</p><ul class="mini-list"><li><span>North region</span><span>09:42</span></li><li><span>West region</span><span>08:18</span></li></ul></div>
-  </c2-masonry-item>
-</c2-masonry>
+```ts tag=CodeBlock
+masonry.addEventListener('click', (event) => {
+  const button = event.target.closest('c2-icon-button')
+  if (button) button.selected = button.closest('c2-masonry-item').pinned = !button.selected
+})
 ```
 
-</GalleryGrid>
+<ExampleModules />
+<MasonryExamplesRuntime />

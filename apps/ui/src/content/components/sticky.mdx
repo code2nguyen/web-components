@@ -32,93 +32,102 @@ Scroll inside each box.
 ```html tag=UsageBlock,package=@c2n/sticky
 <style>
   .sticky-scroller {
-    width: min(520px, 100%);
-    height: 240px;
+    width: 100%;
+    height: 220px;
     overflow: auto;
     border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     border-radius: 8px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 14px;
+    line-height: 20px;
   }
   .sticky-scroller p {
     margin: 0;
     padding: 10px 16px;
-    font-size: 14px;
-    line-height: 1.5;
   }
-  .sticky-toolbar {
+  .sticky-scroller c2-sticky {
     --c2-sticky__stuck--background: var(--c2-theme--color-surface, #ffffff);
+    --c2-sticky__stuck--box-shadow: none;
   }
-  .sticky-toolbar .bar {
+  .bar {
     display: flex;
     align-items: center;
     gap: 8px;
     padding: 8px 16px;
     border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
   }
-  .sticky-toolbar .bar strong {
-    margin-inline-end: auto;
-    font-size: 14px;
+  [edge='bottom'] .bar {
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-bottom: 0;
+  }
+  .bar strong {
+    flex: 1;
+  }
+  .sticky-scroller c2-button {
+    --c2-button__container--height: 32px;
+  }
+  .outlined {
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
 <div data-label="Toolbar that gains a surface once stuck">
-  <div class="sticky-scroller">
-    <p>Quarterly report. Scroll down: the toolbar below sits flat on the page until content runs beneath it.</p>
-    <c2-sticky class="sticky-toolbar">
-      <div class="bar"><strong>Q3 report</strong><c2-button>Share</c2-button><c2-button>Export</c2-button></div>
+  <div class="sticky-scroller" tabindex="0" role="region" aria-label="Report">
+    <p>The third quarter at acme, in seven lines.</p>
+    <c2-sticky>
+      <div class="bar"><strong>Q3 report</strong><c2-button class="outlined">Export</c2-button><c2-button>Share</c2-button></div>
     </c2-sticky>
-    <p>Revenue grew 14% quarter over quarter, led by the enterprise segment.</p>
-    <p>Operating costs held flat as the new region came online ahead of plan.</p>
-    <p>Churn fell to 2.1%, the lowest since the product launched.</p>
-    <p>Hiring slowed in the second half of the quarter, by design.</p>
-    <p>The board approved the expansion budget for the next two quarters.</p>
-    <p>Cash on hand covers 30 months of runway at the current burn.</p>
-    <p>Next quarter focuses on onboarding and self-serve upgrades.</p>
+    <p>1,284 orders, 12% more than in the second quarter.</p>
+    <p>The clay cup is still the one most people buy.</p>
+    <p>Returns went down to 2% of the orders.</p>
+    <p>The second kiln has run since August, without a stop.</p>
+    <p>Two new shops sell our cups, both by the sea.</p>
+    <p>Parcels leave a day earlier than in spring.</p>
+    <p>Next: gift boxes, and a cup for children.</p>
   </div>
 </div>
 <div data-label="Hides while scrolling down">
-  <div class="sticky-scroller">
-    <c2-sticky class="sticky-toolbar" hide-on-scroll>
-      <div class="bar"><strong>Inbox</strong><c2-button>Compose</c2-button></div>
+  <div class="sticky-scroller" tabindex="0" role="region" aria-label="Inbox">
+    <c2-sticky hide-on-scroll>
+      <div class="bar"><strong>Inbox</strong><c2-button>New message</c2-button></div>
     </c2-sticky>
-    <p>Scroll down and the bar slides away; scroll back up a little and it returns.</p>
-    <p>Design review moved to Thursday at 10:00.</p>
-    <p>Your invoice for September is ready.</p>
-    <p>Three new comments on the roadmap document.</p>
-    <p>Deploy to production finished in 4 minutes.</p>
-    <p>Reminder: quarterly planning starts next week.</p>
-    <p>New sign-in from a browser on Linux.</p>
-    <p>The team lunch is booked for Friday.</p>
-    <p>Weekly metrics digest: all dashboards green.</p>
+    <p>Mira Olsen: the design review moves to Thursday.</p>
+    <p>Pavel Novak: forty plum cups for the hotel?</p>
+    <p>Hugo Brandt: the van is back from the garage.</p>
+    <p>Elif Demir: three questions about delivery.</p>
+    <p>Lin Aoki: the new photos are in the folder.</p>
+    <p>Sofia Rossi: the invoice for September is ready.</p>
+    <p>Theo Marsh: the glaze is a little too green.</p>
+    <p>Ines Duarte: can we open late on Friday?</p>
   </div>
 </div>
 <div data-label="Call to action while the main button is off screen">
-  <div class="sticky-scroller">
-    <p><strong>Trail runner 2</strong> · €129. Light, grippy and made for long days on rough ground.</p>
-    <p><c2-button id="sticky-usage-buy">Add to cart</c2-button></p>
-    <p>Scroll down: once the Add to cart button leaves the box, a bar with the same action slides in.</p>
-    <p>Upper: recycled mesh with a reinforced toe cap.</p>
-    <p>Midsole: responsive foam, 6 mm drop.</p>
-    <p>Outsole: 4 mm lugs in a sticky rubber compound.</p>
-    <p>Weight: 280 g for a size 42.</p>
-    <p>Free returns within 30 days.</p>
-    <c2-sticky class="sticky-toolbar" edge="bottom" show-when-hidden="sticky-usage-buy">
-      <div class="bar"><strong>Trail runner 2 · €129</strong><c2-button>Add to cart</c2-button></div>
+  <div class="sticky-scroller" tabindex="0" role="region" aria-label="Clay cup">
+    <p><strong>Clay cup</strong>, €18.00. Stoneware, thrown by hand and fired twice.</p>
+    <p><c2-button id="sticky-usage-buy">Add to basket</c2-button></p>
+    <p>300 ml, 9 cm high, 340 g.</p>
+    <p>Dishwasher and microwave are fine.</p>
+    <p>Two to four working days for delivery.</p>
+    <p>Thirty days to send it back.</p>
+    <p>Free delivery from €50.</p>
+    <c2-sticky edge="bottom" show-when-hidden="sticky-usage-buy">
+      <div class="bar"><strong>Clay cup, €18.00</strong><c2-button>Add to basket</c2-button></div>
     </c2-sticky>
   </div>
 </div>
 <div data-label="Pinned to the bottom edge">
-  <div class="sticky-scroller">
-    <p>Terms of service, section 1. The actions stay in reach until the end of the text.</p>
-    <p>Section 2. Accounts and access.</p>
-    <p>Section 3. Payment and billing.</p>
-    <p>Section 4. Acceptable use.</p>
-    <p>Section 5. Data and privacy.</p>
-    <p>Section 6. Termination.</p>
-    <p>Section 7. Liability.</p>
-    <p>Section 8. Changes to these terms.</p>
-    <c2-sticky class="sticky-toolbar" edge="bottom">
-      <div class="bar"><strong>Accept the terms?</strong><c2-button>Decline</c2-button><c2-button>Accept</c2-button></div>
+  <div class="sticky-scroller" tabindex="0" role="region" aria-label="Terms">
+    <p>1. Your account is yours alone. Keep the password to yourself.</p>
+    <p>2. You pay when you order. We send the invoice by email.</p>
+    <p>3. A parcel is ours until it is in your hands.</p>
+    <p>4. You have thirty days to change your mind.</p>
+    <p>5. We keep your address for the delivery, and for nothing else.</p>
+    <p>6. You can close the account on any day.</p>
+    <p>7. If these terms change, we write to you first.</p>
+    <c2-sticky edge="bottom">
+      <div class="bar"><strong>Terms of sale</strong><c2-button class="outlined">Decline</c2-button><c2-button>Accept</c2-button></div>
     </c2-sticky>
   </div>
 </div>
@@ -128,14 +137,21 @@ Scroll inside each box.
 
 `show-when-hidden` names, by id, the element the sticky content stands in for, usually the page's main action. While that element is on screen the content is slid out of view and hidden (`:state(concealed)`), so it is neither focusable nor read twice; once the element is scrolled out of view, in either direction, the content slides back in. One `IntersectionObserver` watches the element, and nothing runs while the attribute is absent. The bar is an action zone: put your own button in it and give it the same handler as the button it mirrors.
 
-The id is looked up in the element's own document or shadow root. For an element in another shadow root, or one rendered after the sticky element, assign it to `showWhenHiddenElement` instead, which wins over the attribute. An id that matches nothing leaves the content in view, so the action stays reachable. While focus is inside the content it stays in view even if the watched element scrolls back in, and it slides away once focus leaves. The concealed content keeps its place in the flow; to keep a top bar from leaving a gap, let it overlap what follows with a negative `margin-block-end` (the gallery's "Buy bar at the top" card).
+The id is looked up in the element's own document or shadow root. For an element in another shadow root, or one rendered after the sticky element, assign it to `showWhenHiddenElement` instead, which wins over the attribute. An id that matches nothing leaves the content in view, so the action stays reachable. While focus is inside the content it stays in view even if the watched element scrolls back in, and it slides away once focus leaves. The concealed content keeps its place in the flow; to keep a top bar from leaving a gap, let it overlap what follows with a negative `margin-block-end` as large as the bar.
 
 ```html tag=CodeBlock
-<c2-button id="buy">Add to cart</c2-button>
+<c2-button id="buy">Add to basket</c2-button>
 …
 <c2-sticky edge="bottom" show-when-hidden="buy">
-  <div class="buy-bar"><strong>Trail runner 2 · €129</strong><c2-button>Add to cart</c2-button></div>
+  <div class="buy-bar"><strong>Clay cup, €18.00</strong><c2-button>Add to basket</c2-button></div>
 </c2-sticky>
+```
+
+The same with a reference, for a button in another shadow root or one rendered later:
+
+```ts tag=CodeBlock
+const bar = document.querySelector('c2-sticky')!
+bar.showWhenHiddenElement = document.querySelector('#buy')
 ```
 
 ## Reacting to the stuck state

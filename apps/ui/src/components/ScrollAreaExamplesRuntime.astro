@@ -1,32 +1,135 @@
 ---
 /**
- * Plays the application's part in the scroll area gallery: the French of the card under `lang="fr"`, and the header
- * buttons of the "Buttons in a header" card (`data-scroll-page="start|end"`), which call `scrollPage()` on the area
- * marked `data-scroll-area-example="header"` in the same `.area-header` block.
+ * Plays the application's part in the scroll area gallery: the buttons in the header of the shelf, which are off once
+ * their edge is reached, and the topics, of which one is chosen at a time. Goes at the end of the page.
  */
 ---
 
 <script>
+  import type { Chip } from '@c2n/components/chip'
+  import type { IconButton } from '@c2n/components/icon-button'
   import type { ScrollArea, ScrollEdge } from '@c2n/components/scroll-area'
-  import { addTranslations } from '@c2n/core/localize.js'
 
-  // The French of the "In French" card: the library ships its text in English only.
-  addTranslations({
-    fr: {
-      'scroll-area': {
-        label: 'Contenu défilant',
-        top: 'Défiler vers le haut',
-        bottom: 'Défiler vers le bas',
-        start: 'Défiler vers l’arrière',
-        end: 'Défiler vers l’avant',
-      },
-    },
-  })
+  /** Shelf: each button scrolls most of a page towards its edge. */
+  function setUpShelf(area: ScrollArea) {
+    const viewport = area.viewport!
+    const buttons = [...area.closest('.example__canvas')!.querySelectorAll<IconButton>('[data-scroll-page]')]
+    const [back, forward] = buttons
+    const turnOff = (button: IconButton, off: boolean) => {
+      if (button.disabled === off) return
+      // A button that goes off would lose the focus of the person who pressed it.
+      if (off && button.matches(':focus')) viewport.focus({ preventScroll: true })
+      button.disabled = off
+    }
+    const update = () => {
+      const { scrollLeft, scrollWidth, clientWidth } = viewport
+      turnOff(back, scrollLeft < 1)
+      turnOff(forward, scrollLeft + clientWidth > scrollWidth - 1)
+    }
+    for (const button of buttons) button.addEventListener('click', () => area.scrollPage(button.dataset.scrollPage as ScrollEdge))
+    viewport.addEventListener('scroll', update)
+    new ResizeObserver(update).observe(viewport)
+  }
 
-  document.addEventListener('click', (event) => {
-    const button = (event.target as Element | null)?.closest<HTMLElement>('[data-scroll-page]')
-    const area = button?.closest('.area-header')?.querySelector<ScrollArea>('c2-scroll-area[data-scroll-area-example="header"]')
-    if (!button || !area) return
-    area.scrollPage(button.dataset.scrollPage as ScrollEdge)
-  })
+  /** What there is to read about each topic, with the minutes it takes. */
+  const GUIDES: Record<string, [string, number][]> = {
+    Food: [
+      ['Bread two doors down', 4],
+      ['Fish soup, five ways', 6],
+      ['Where the fishermen eat', 5],
+    ],
+    Walks: [
+      ['The harbour at low tide', 5],
+      ['Up to the castle ruins', 7],
+      ['An hour along the dunes', 4],
+    ],
+    Beaches: [
+      ['The sheltered cove', 3],
+      ['Soft sand for small feet', 4],
+      ['Where to swim in May', 5],
+    ],
+    Museums: [
+      ['The old rope factory', 6],
+      ['Ships in bottles', 3],
+      ['Plans for a rainy afternoon', 5],
+    ],
+    Markets: [
+      ['The flea market on Sunday', 4],
+      ['Fish, before eight', 3],
+      ['Flowers by the bridge', 2],
+    ],
+    Boats: [
+      ['The last ferry home', 3],
+      ['Rent a sail for a day', 6],
+      ['Seals, from a distance', 5],
+    ],
+    Music: [
+      ['Songs in the chapel', 4],
+      ['The brass band on the quay', 3],
+      ['Open air in August', 5],
+    ],
+    Gardens: [
+      ['Roses behind the wall', 4],
+      ['The vicar’s apple trees', 3],
+      ['A bench with a view', 2],
+    ],
+    Cycling: [
+      ['Round the bay in a day', 8],
+      ['Flat roads only', 4],
+      ['Where to mend a tyre', 2],
+    ],
+    Viewpoints: [
+      ['The lighthouse steps', 3],
+      ['Sunset from the mole', 2],
+      ['Above the roofs', 4],
+    ],
+    Cafes: [
+      ['Coffee before the ferry', 3],
+      ['Plum cake, tested', 5],
+      ['A table by the window', 3],
+    ],
+    Children: [
+      ['Crabs and a bucket', 3],
+      ['The small train', 4],
+      ['When it rains', 5],
+    ],
+  }
+
+  /** Topics: one is chosen, and the list under them follows. */
+  function setUpTopics(area: ScrollArea) {
+    const list = area.closest('.example__canvas')!.querySelector('ul')!
+    area.addEventListener('change', (event) => {
+      const chosen = (event.target as Element).closest<Chip>('c2-chip')
+      if (!chosen) return
+      for (const chip of area.querySelectorAll<Chip>('c2-chip')) chip.selected = chip === chosen
+      // Out from under the arrows.
+      chosen.scrollIntoView({ inline: 'center', block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+      const guides = GUIDES[chosen.textContent!.trim()]
+      list.replaceChildren(
+        ...guides.map(([title, minutes]) => {
+          const [item, name] = [document.createElement('li'), document.createElement('strong')]
+          name.textContent = title
+          item.append(name, `${minutes} minutes`)
+          return item
+        }),
+      )
+    })
+  }
+
+  const SETUP: Record<string, (area: ScrollArea) => void> = { shelf: setUpShelf, topics: setUpTopics }
+  const wired = new WeakSet<Element>()
+
+  function setup() {
+    void customElements.whenDefined('c2-scroll-area').then(() => {
+      for (const area of document.querySelectorAll<ScrollArea>('[data-scroll-area-example]')) {
+        if (wired.has(area)) continue
+        wired.add(area)
+        // Once its island has hydrated, so its viewport is there.
+        void area.updateComplete.then(() => SETUP[area.dataset.scrollAreaExample ?? '']?.(area))
+      }
+    })
+  }
+
+  setup()
+  document.addEventListener('astro:page-load', setup)
 </script>

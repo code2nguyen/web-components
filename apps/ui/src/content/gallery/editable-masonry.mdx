@@ -1,219 +1,281 @@
 ---
-description: 'Looks for c2-editable-masonry: a board of tiles people move and resize, with the built-in handle, an icon of your own, or a button in the card header. Open any card in the studio to start from it.'
+title: 'Editable masonry gallery'
+description: 'Boards of tiles people move and resize: a dashboard, one that is edited only after a press on Edit layout, and tiles with their handle and a menu in the header.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import MasonryExamplesRuntime from '../../components/MasonryExamplesRuntime.astro'
 
-import { EditableMasonry } from '@c2n/components/masonry/editable-masonry'
 import { Button } from '@c2n/components/button'
+import { Card } from '@c2n/components/card'
+import { BarChart } from '@c2n/components/chart/bar-chart'
+import { ChartSeries } from '@c2n/components/chart/chart-series'
+import { LineChart } from '@c2n/components/chart/line-chart'
+import { Sparkline } from '@c2n/components/chart/sparkline'
 import { IconButton } from '@c2n/components/icon-button'
-
-## Presets
-
-Hover a tile or move the focus into it: its move handle shows in the corner, and its right and bottom borders resize it. The page remembers where you leave the tiles. The grid and the tiles take the same variables as on the [masonry](../../masonry/gallery/); the handle is `--c2-masonry-item__handle--*` and the preview of the drop `--c2-masonry__placeholder--*`.
+import { EditableMasonry } from '@c2n/components/masonry/editable-masonry'
+import { Menu, MenuItem } from '@c2n/components/menu'
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-editable-masonry client:only="lit" id="sales-board" style="padding: 16px; font-size: 14px" data-masonry-example="board">
+  <c2-masonry-item item-id="revenue" label="Revenue" rows="15" cols="6" cols-md="5" cols-lg="7">
+    <c2-card style="height: 100%">
+      <strong slot="header">Revenue, €</strong>
+      <c2-line-chart style="height: 100%; padding: 0" aria-label="Revenue by month" legend="none" curve="smooth" points="none" label-field="month" data='[{"month":"Jan","revenue":4180},{"month":"Feb","revenue":4560},{"month":"Mar","revenue":5020},{"month":"Apr","revenue":4790},{"month":"May","revenue":5560},{"month":"Jun","revenue":6090}]'>
+        <c2-chart-series field="revenue" label="Revenue, €"></c2-chart-series>
+      </c2-line-chart>
+    </c2-card>
+  </c2-masonry-item>
+  <c2-masonry-item item-id="orders" label="Orders" rows="15" cols="6" cols-md="4" cols-lg="5">
+    <c2-card style="height: 100%">
+      <strong slot="header">Orders</strong>
+      <c2-bar-chart style="height: 100%; padding: 0" aria-label="Orders by month" legend="none" label-field="month" data='[{"month":"Jan","orders":128},{"month":"Feb","orders":141},{"month":"Mar","orders":156},{"month":"Apr","orders":149},{"month":"May","orders":172},{"month":"Jun","orders":188}]'>
+        <c2-chart-series field="orders" label="Orders"></c2-chart-series>
+      </c2-bar-chart>
+    </c2-card>
+  </c2-masonry-item>
+  <c2-masonry-item item-id="queue" label="Orders to pack" rows="8" cols="3" cols-lg="4">
+    <c2-card style="height: 100%">
+      <strong slot="header">Orders to pack</strong>
+      <strong style="font-size: 24px; line-height: 32px">8</strong><br />
+      3 go out today
+    </c2-card>
+  </c2-masonry-item>
+  <c2-masonry-item item-id="returns" label="Returns" rows="8" cols="3" cols-lg="4">
+    <c2-card style="height: 100%">
+      <strong slot="header">Returns in June</strong>
+      <strong style="font-size: 24px; line-height: 32px">4</strong><br />
+      2% of the orders
+    </c2-card>
+  </c2-masonry-item>
+  <c2-masonry-item item-id="stock" label="In stock" rows="8" cols="6" cols-md="3" cols-lg="4">
+    <c2-card style="height: 100%">
+      <strong slot="header">In stock</strong>
+      <strong style="font-size: 24px; line-height: 32px">94%</strong><br />
+      17 of 18 cups
+    </c2-card>
+  </c2-masonry-item>
+</c2-editable-masonry>
+<output>Drag a tile by its handle, or pull its lower right corner.</output>
+```
+
+```html tag=MdxCodeBlock,label=Edit mode,bare=true
 <style>
-  .masonry-board {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
+  .masonry-edit-bar strong {
+    flex: 1;
+    padding-left: 4px;
+    font-size: 14px;
+    font-weight: 600;
   }
-
-  .masonry-board-tile {
-    box-sizing: border-box;
-    height: 100%;
-    padding: 16px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 10px;
-    background: var(--c2-theme--color-surface, #ffffff);
+  .masonry-edit-bar c2-button {
+    --c2-button__container--height: 32px;
+  }
+  .masonry-edit-bar .outlined {
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  .masonry-edit {
+    --c2-masonry--padding: 16px;
+    --c2-masonry-item--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-masonry-item--border-radius: 10px;
+    --c2-masonry-item--background: var(--c2-theme--color-surface, #ffffff);
+    --c2-masonry__placeholder--border-radius: 10px;
+    --c2-masonry-item__content--padding: 14px 16px;
+    --c2-masonry-item__controls--gap: 6px;
+  }
+  /* The handles stay in view while the layout is edited. */
+  .masonry-edit:not([readonly]) {
+    --c2-masonry-item__actions--opacity: 1;
+  }
+  .masonry-edit h3 {
+    margin: 0 0 8px;
     color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
   }
-
-  .masonry-board-tile h3 {
+  .masonry-edit p {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
     margin: 0;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 12px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 14px;
+    line-height: 28px;
+    white-space: nowrap;
+  }
+  .masonry-edit p > :first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .masonry-edit .figure {
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 24px;
     font-weight: 600;
+    line-height: 32px;
   }
-
-  .masonry-board-tile strong {
-    display: block;
-    margin-top: 8px;
-    font-size: 25px;
-    line-height: 1.1;
-    letter-spacing: -0.04em;
-  }
-
-  .masonry-board-tile p {
-    margin: 6px 0 0;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-
-  .masonry-board-tile .positive {
-    color: color-mix(in srgb, #15803d 75%, var(--c2-theme--color-on-surface, #18181b));
-    font-weight: 600;
+  .masonry-edit c2-sparkline {
+    height: 48px;
+    --c2-chart--width: 100%;
   }
 </style>
-<c2-editable-masonry client:only="lit" id="board-default" class="masonry-board">
-  <c2-masonry-item item-id="throughput" label="Throughput" rows="8" cols="3" cols-sm="4" cols-md="5" cols-lg="6">
-    <div class="masonry-board-tile"><h3>Orders processed</h3><strong>18,642</strong><p><span class="positive">↑ 8.2%</span> from last week</p></div>
+<div class="masonry-edit-bar" role="toolbar" aria-label="Board">
+  <strong>Today at Acme</strong>
+  <c2-button class="outlined" data-masonry-board="edit">Edit layout</c2-button>
+  <c2-button class="outlined" data-masonry-board="reset" hidden>Reset</c2-button>
+  <c2-button data-masonry-board="done" hidden>Done</c2-button>
+</div>
+<c2-editable-masonry client:only="lit" class="masonry-edit" readonly storage-key="acme-today" data-masonry-example="edit">
+  <c2-masonry-item item-id="sales" label="Sales" rows="10" cols="3" cols-md="5" cols-lg="7">
+    <h3>Sales</h3>
+    <p class="figure">€684.00</p>
+    <c2-sparkline aria-label="Sales by hour" data="[36,54,40,72,58,90,76,112,146]"></c2-sparkline>
   </c2-masonry-item>
-  <c2-masonry-item item-id="queue" label="Queue" rows="8" cols="2" cols-sm="2" cols-md="2" cols-lg="3">
-    <div class="masonry-board-tile"><h3>Open queue</h3><strong>142</strong><p>Across 7 regions</p></div>
+  <c2-masonry-item item-id="pack" label="To pack" rows="10" cols="3" cols-md="4" cols-lg="5">
+    <h3>To pack</h3>
+    <p><span>Mira Olsen</span> <span>3 cups</span></p>
+    <p><span>Jonas Reyes</span> <span>1 cup</span></p>
+    <p><span>Noor Haddad</span> <span>2 cups</span></p>
   </c2-masonry-item>
-  <c2-masonry-item item-id="health" label="Health" rows="8" cols="2" cols-sm="6" cols-md="2" cols-lg="3">
-    <div class="masonry-board-tile"><h3>Availability</h3><strong>99.9%</strong><p>30-day rolling window</p></div>
+  <c2-masonry-item item-id="low" label="Running low" rows="10" cols="3" cols-md="4" cols-lg="5">
+    <h3>Running low</h3>
+    <p><span>Plum cup</span> <span>4 left</span></p>
+    <p><span>Corn cup</span> <span>6 left</span></p>
+    <p><span>Moss cup</span> <span>7 left</span></p>
+  </c2-masonry-item>
+  <c2-masonry-item item-id="messages" label="Messages" rows="10" cols="3" cols-md="5" cols-lg="7">
+    <h3>Messages</h3>
+    <p><span>When will the plum cup be back?</span> <span>10:42</span></p>
+    <p><span>Can you wrap it as a gift?</span> <span>09:58</span></p>
+    <p><span>The box arrived, thank you!</span> <span>09:15</span></p>
   </c2-masonry-item>
 </c2-editable-masonry>
 ```
 
-</GalleryGrid>
-
-## Handles
-
-Hover a tile or move the focus into it to see its handle.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Custom move icon
+```html tag=MdxCodeBlock,label=Handle in the header,bare=true
 <style>
-  .masonry-board {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
+  .masonry-header {
+    --c2-masonry--padding: 16px;
+    --c2-masonry-item--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-masonry-item--border-radius: 10px;
+    --c2-masonry-item--background: var(--c2-theme--color-surface, #ffffff);
+    --c2-masonry__placeholder--border-radius: 10px;
+    --c2-masonry-item__content--padding: 8px;
   }
-
-  .masonry-board-tile {
-    box-sizing: border-box;
-    height: 100%;
-    padding: 16px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 10px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 12px;
-  }
-
-  .masonry-board-tile h3 {
-    margin: 0;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 12px;
-    font-weight: 600;
-  }
-
-  .masonry-board-tile strong {
-    display: block;
-    margin-top: 8px;
-    font-size: 25px;
-    line-height: 1.1;
-    letter-spacing: -0.04em;
-  }
-
-  .masonry-board-tile p {
-    margin: 6px 0 0;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-
-  .masonry-board-tile .positive {
-    color: color-mix(in srgb, #15803d 75%, var(--c2-theme--color-on-surface, #18181b));
-    font-weight: 600;
-  }
-</style>
-<c2-editable-masonry client:only="lit" id="board-icon" class="masonry-board">
-  <c2-masonry-item item-id="throughput" label="Throughput" rows="8" cols="3" cols-sm="4" cols-md="5" cols-lg="6">
-    <div class="masonry-board-tile"><h3>Orders processed</h3><strong>18,642</strong><p><span class="positive">↑ 8.2%</span> from last week</p></div>
-    <svg slot="move-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
-    <c2-button slot="actions">Pin</c2-button>
-  </c2-masonry-item>
-  <c2-masonry-item item-id="queue" label="Queue" rows="8" cols="2" cols-sm="2" cols-md="2" cols-lg="3">
-    <div class="masonry-board-tile"><h3>Open queue</h3><strong>142</strong><p>Across 7 regions</p></div>
-    <svg slot="move-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
-  </c2-masonry-item>
-  <c2-masonry-item item-id="health" label="Health" rows="8" cols="2" cols-sm="6" cols-md="2" cols-lg="3">
-    <div class="masonry-board-tile"><h3>Availability</h3><strong>99.9%</strong><p>30-day rolling window</p></div>
-    <svg slot="move-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
-  </c2-masonry-item>
-</c2-editable-masonry>
-```
-
-```html tag=MdxCodeBlock,label=Handle in the card header
-<style>
-  .masonry-board {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-  }
-
-  .masonry-board-tile {
-    box-sizing: border-box;
-    height: 100%;
-    padding: 16px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 10px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 12px;
-  }
-
-  .masonry-board-tile h3 {
-    margin: 0;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 12px;
-    font-weight: 600;
-  }
-
-  .masonry-board-tile strong {
-    display: block;
-    margin-top: 8px;
-    font-size: 25px;
-    line-height: 1.1;
-    letter-spacing: -0.04em;
-  }
-
-  .masonry-board-tile p {
-    margin: 6px 0 0;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-
-  .masonry-board-tile .positive {
-    color: color-mix(in srgb, #15803d 75%, var(--c2-theme--color-on-surface, #18181b));
-    font-weight: 600;
-  }
-
-  .masonry-board-tile header {
+  .masonry-header header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 4px;
   }
-
-  .masonry-board-tile header c2-icon-button {
+  .masonry-header h3 {
+    flex: 1;
+    margin: 0;
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+  }
+  .masonry-header c2-icon-button {
+    --c2-icon-button__state-layer--size: 28px;
+    --c2-icon-button--border-radius: 6px;
     --c2-icon-button__icon--width: 16px;
     --c2-icon-button__icon--height: 16px;
-    --c2-icon-button__state-layer--size: 24px;
-    touch-action: none;
+    --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .masonry-header [id^='move-'] {
     cursor: move;
+    touch-action: none;
+  }
+  .masonry-header p {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    padding: 0 8px 0 32px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 14px;
+    line-height: 24px;
+  }
+  .masonry-header .figure {
+    padding-top: 4px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 36px;
+  }
+  /* Undo stands in the line of text, so nothing moves when it comes. */
+  output c2-button {
+    margin-left: 8px;
+    --c2-button__container--height: 20px;
+    --c2-button__container--padding-left: 4px;
+    --c2-button__container--padding-right: 4px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-primary, #0265dc);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<c2-editable-masonry client:only="lit" id="board-header" class="masonry-board">
-  <c2-masonry-item item-id="throughput" label="Throughput" move-handle="move-throughput" rows="8" cols="3" cols-sm="4" cols-md="5" cols-lg="6">
-    <div class="masonry-board-tile"><header><h3>Orders processed</h3><c2-icon-button id="move-throughput" aria-label="Move Throughput"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 3h1M10 3h1M5 8h1M10 8h1M5 13h1M10 13h1" /></svg></c2-icon-button></header><strong>18,642</strong><p><span class="positive">↑ 8.2%</span> from last week</p></div>
+<c2-editable-masonry client:only="lit" class="masonry-header" save-layout="false" data-masonry-example="board remove">
+  <c2-masonry-item item-id="visitors" label="Visitors" move-handle="move-visitors" rows="8" cols="2" cols-md="3" cols-lg="4">
+    <header>
+      <c2-icon-button id="move-visitors" aria-label="Move Visitors"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 3h1M10 3h1M5 8h1M10 8h1M5 13h1M10 13h1" /></svg></c2-icon-button>
+      <h3>Visitors</h3>
+      <c2-menu placement="bottom-end" aria-label="Visitors">
+        <c2-icon-button slot="trigger" aria-label="Visitors, menu"><c2-feather-more-horizontal></c2-feather-more-horizontal></c2-icon-button>
+        <c2-menu-item value="remove">Remove</c2-menu-item>
+      </c2-menu>
+    </header>
+    <p class="figure">1,284</p>
+    <p>12% more than last week</p>
   </c2-masonry-item>
-  <c2-masonry-item item-id="queue" label="Queue" move-handle="move-queue" rows="8" cols="2" cols-sm="2" cols-md="2" cols-lg="3">
-    <div class="masonry-board-tile"><header><h3>Open queue</h3><c2-icon-button id="move-queue" aria-label="Move Queue"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 3h1M10 3h1M5 8h1M10 8h1M5 13h1M10 13h1" /></svg></c2-icon-button></header><strong>142</strong><p>Across 7 regions</p></div>
+  <c2-masonry-item item-id="sellers" label="Best sellers" move-handle="move-sellers" rows="8" cols="2" cols-md="3" cols-lg="4">
+    <header>
+      <c2-icon-button id="move-sellers" aria-label="Move Best sellers"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 3h1M10 3h1M5 8h1M10 8h1M5 13h1M10 13h1" /></svg></c2-icon-button>
+      <h3>Best sellers</h3>
+      <c2-menu placement="bottom-end" aria-label="Best sellers">
+        <c2-icon-button slot="trigger" aria-label="Best sellers, menu"><c2-feather-more-horizontal></c2-feather-more-horizontal></c2-icon-button>
+        <c2-menu-item value="remove">Remove</c2-menu-item>
+      </c2-menu>
+    </header>
+    <p>Clay cup <span>64</span></p>
+    <p>Sea cup <span>41</span></p>
+    <p>Plum cup <span>28</span></p>
   </c2-masonry-item>
-  <c2-masonry-item item-id="health" label="Health" move-handle="move-health" rows="8" cols="2" cols-sm="6" cols-md="2" cols-lg="3">
-    <div class="masonry-board-tile"><header><h3>Availability</h3><c2-icon-button id="move-health" aria-label="Move Health"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 3h1M10 3h1M5 8h1M10 8h1M5 13h1M10 13h1" /></svg></c2-icon-button></header><strong>99.9%</strong><p>30-day rolling window</p></div>
+  <c2-masonry-item item-id="reviews" label="Reviews" move-handle="move-reviews" rows="8" cols="2" cols-md="3" cols-lg="4">
+    <header>
+      <c2-icon-button id="move-reviews" aria-label="Move Reviews"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 3h1M10 3h1M5 8h1M10 8h1M5 13h1M10 13h1" /></svg></c2-icon-button>
+      <h3>Reviews</h3>
+      <c2-menu placement="bottom-end" aria-label="Reviews">
+        <c2-icon-button slot="trigger" aria-label="Reviews, menu"><c2-feather-more-horizontal></c2-feather-more-horizontal></c2-icon-button>
+        <c2-menu-item value="remove">Remove</c2-menu-item>
+      </c2-menu>
+    </header>
+    <p class="figure">4.8 of 5</p>
+    <p>96 reviews</p>
   </c2-masonry-item>
 </c2-editable-masonry>
+<output>Drag a tile by its dots, or remove it with its menu.</output>
 ```
 
 </GalleryGrid>
+
+Code for "Edit mode". The masonry keeps what a person changes under its `storage-key`, so Reset forgets that and gives the first arrangement again.
+
+```ts tag=CodeBlock
+edit.addEventListener('click', () => (masonry.readOnly = false))
+done.addEventListener('click', () => (masonry.readOnly = true))
+reset.addEventListener('click', () => {
+  localStorage.removeItem('acme-today')
+  masonry.layout = structuredClone(firstLayout)
+})
+```
+
+<ExampleModules />
+<MasonryExamplesRuntime />

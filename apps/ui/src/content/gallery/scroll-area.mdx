@@ -1,316 +1,261 @@
+---
+title: 'Scroll area gallery'
+description: 'Regions that scroll: a team, house rules that fade at the edges, a shelf with buttons in its header, topics to choose from and a floor plan to drag around.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 import ScrollAreaExamplesRuntime from '../../components/ScrollAreaExamplesRuntime.astro'
 
+import { Avatar } from '@c2n/components/avatar'
+import { Chip } from '@c2n/components/chip'
+import { IconButton } from '@c2n/components/icon-button'
+import { List } from '@c2n/components/list'
+import { ListItem } from '@c2n/components/list-item'
 import { ScrollArea } from '@c2n/components/scroll-area'
-import { Button } from '@c2n/components/button'
-
-<ScrollAreaExamplesRuntime />
-
-## Presets
-
-Looks for `c2-scroll-area`. The scrollbar, the shadows and the fade set the style; `controls` and `mouse-drag` make it a row scroller.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .area-box {
-    display: flex;
-    flex-direction: column;
-    width: 220px;
-    height: 180px;
-  }
-  .area-box .row {
-    margin: 0;
-    padding: 8px 4px;
-  }
-</style>
-<div class="area-box">
-<c2-scroll-area label="Members"><p class="row">Member 1</p><p class="row">Member 2</p><p class="row">Member 3</p><p class="row">Member 4</p><p class="row">Member 5</p><p class="row">Member 6</p><p class="row">Member 7</p><p class="row">Member 8</p><p class="row">Member 9</p><p class="row">Member 10</p><p class="row">Member 11</p><p class="row">Member 12</p><p class="row">Member 13</p><p class="row">Member 14</p><p class="row">Member 15</p><p class="row">Member 16</p><p class="row">Member 17</p><p class="row">Member 18</p><p class="row">Member 19</p><p class="row">Member 20</p></c2-scroll-area>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Hover scrollbar
-<style>
-  .area-hover {
-    --c2-scroll-area--max-height: 180px;
-    --c2-scroll-area__thumb--color: transparent;
-    --c2-scroll-area__thumb__hover--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 35%, transparent);
-    width: 220px;
-  }
-  .area-hover .row {
-    margin: 0;
-    padding: 8px 4px;
-  }
-</style>
-<c2-scroll-area class="area-hover" label="Members"><p class="row">Member 1</p><p class="row">Member 2</p><p class="row">Member 3</p><p class="row">Member 4</p><p class="row">Member 5</p><p class="row">Member 6</p><p class="row">Member 7</p><p class="row">Member 8</p><p class="row">Member 9</p><p class="row">Member 10</p><p class="row">Member 11</p><p class="row">Member 12</p><p class="row">Member 13</p><p class="row">Member 14</p><p class="row">Member 15</p><p class="row">Member 16</p><p class="row">Member 17</p><p class="row">Member 18</p><p class="row">Member 19</p><p class="row">Member 20</p></c2-scroll-area>
-```
-
-```html tag=MdxCodeBlock,label=Fade
-<style>
-  .area-fade {
-    --c2-scroll-area--max-height: 180px;
-    --c2-scroll-area__shadow--color: transparent;
-    --c2-scroll-area__fade--size: 48px;
-    --c2-scroll-area__scrollbar--width: none;
-    width: 220px;
-  }
-  .area-fade .row {
-    margin: 0;
-    padding: 8px 4px;
-  }
-</style>
-<c2-scroll-area class="area-fade" label="Members"><p class="row">Member 1</p><p class="row">Member 2</p><p class="row">Member 3</p><p class="row">Member 4</p><p class="row">Member 5</p><p class="row">Member 6</p><p class="row">Member 7</p><p class="row">Member 8</p><p class="row">Member 9</p><p class="row">Member 10</p><p class="row">Member 11</p><p class="row">Member 12</p><p class="row">Member 13</p><p class="row">Member 14</p><p class="row">Member 15</p><p class="row">Member 16</p><p class="row">Member 17</p><p class="row">Member 18</p><p class="row">Member 19</p><p class="row">Member 20</p></c2-scroll-area>
-```
-
-```html tag=MdxCodeBlock,label=Row scroller
-<style>
-  .area-row {
-    --c2-scroll-area__scrollbar--width: none;
-    --c2-scroll-area__shadow--color: transparent;
-    --c2-scroll-area__fade--size: 32px;
-    width: min(280px, 100%);
-  }
-  .area-row .shelf {
-    display: flex;
-    gap: 8px;
-    width: max-content;
-  }
-  .area-row .tile {
-    display: grid;
-    place-items: center;
-    width: 96px;
-    height: 120px;
-    border-radius: 8px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-    background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff));
-  }
-</style>
-<c2-scroll-area class="area-row" orientation="horizontal" controls mouse-drag label="Trending"><div class="shelf"><span class="tile">Title 1</span><span class="tile">Title 2</span><span class="tile">Title 3</span><span class="tile">Title 4</span><span class="tile">Title 5</span><span class="tile">Title 6</span><span class="tile">Title 7</span><span class="tile">Title 8</span></div></c2-scroll-area>
-```
-
-```html tag=MdxCodeBlock,label=Controls on hover
-<style>
-  .area-hover-controls {
-    --c2-scroll-area__scrollbar--width: none;
-    --c2-scroll-area__control--opacity: 0;
-    --c2-scroll-area__control--size: 100%;
-    --c2-scroll-area__control--inset: 0px;
-    --c2-scroll-area__control--border: none;
-    --c2-scroll-area__control--border-radius: 0;
-    --c2-scroll-area__control--box-shadow: none;
-    --c2-scroll-area__control--background-color: color-mix(in srgb, var(--c2-theme--color-surface, #ffffff) 80%, transparent);
-    --c2-scroll-area__control__hover--background-color: var(--c2-theme--color-surface, #ffffff);
-    --c2-scroll-area__control__icon--size: 20px;
-    width: min(280px, 100%);
-  }
-  .area-hover-controls::part(control) {
-    width: 36px;
-  }
-  .area-hover-controls .shelf {
-    display: flex;
-    gap: 6px;
-    width: max-content;
-  }
-  .area-hover-controls .chip {
-    padding: 6px 12px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 999px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-    white-space: nowrap;
-  }
-</style>
-<c2-scroll-area class="area-hover-controls" orientation="horizontal" controls label="Topics"><div class="shelf"><span class="chip">Design</span><span class="chip">Engineering</span><span class="chip">Marketing</span><span class="chip">Sales</span><span class="chip">Support</span><span class="chip">Finance</span><span class="chip">Legal</span><span class="chip">People</span></div></c2-scroll-area>
-```
-
-```html tag=MdxCodeBlock,label=Snap and drag
-<style>
-  .area-snap {
-    --c2-scroll-area__scrollbar--width: none;
-    --c2-scroll-area__control--size: 28px;
-    width: min(280px, 100%);
-  }
-  .area-snap::part(viewport) {
-    scroll-snap-type: x mandatory;
-  }
-  .area-snap .shelf {
-    display: flex;
-    gap: 8px;
-    width: max-content;
-  }
-  .area-snap .slide {
-    display: grid;
-    place-items: center;
-    width: 150px;
-    height: 110px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-    scroll-snap-align: start;
-  }
-</style>
-<c2-scroll-area class="area-snap" orientation="horizontal" controls mouse-drag label="Plans"><div class="shelf"><span class="slide">Starter</span><span class="slide">Team</span><span class="slide">Business</span><span class="slide">Enterprise</span></div></c2-scroll-area>
-```
-
-```html tag=MdxCodeBlock,label=Custom icons
-<style>
-  .area-icons {
-    --c2-scroll-area__scrollbar--width: none;
-    --c2-scroll-area__control--size: 28px;
-    --c2-scroll-area__control--border-radius: 6px;
-    --c2-scroll-area__control--color: var(--c2-theme--color-on-primary, #ffffff);
-    --c2-scroll-area__control--background-color: var(--c2-theme--color-primary, rgb(2, 101, 220));
-    --c2-scroll-area__control__hover--background-color: var(--c2-theme--color-primary, rgb(2, 101, 220));
-    --c2-scroll-area__control--border: none;
-    --c2-scroll-area__control__icon--size: 14px;
-    width: min(280px, 100%);
-  }
-  .area-icons .shelf {
-    display: flex;
-    gap: 8px;
-    width: max-content;
-  }
-  .area-icons .tile {
-    display: grid;
-    place-items: center;
-    width: 72px;
-    height: 72px;
-    border-radius: 999px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-    background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff));
-  }
-</style>
-<c2-scroll-area class="area-icons" orientation="horizontal" controls label="Friends">
-  <svg slot="start-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
-  <svg slot="end-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
-  <div class="shelf"><span class="tile">Ana</span><span class="tile">Ben</span><span class="tile">Chloé</span><span class="tile">Dev</span><span class="tile">Eli</span><span class="tile">Femi</span><span class="tile">Gus</span></div>
-</c2-scroll-area>
-```
-
-```html tag=MdxCodeBlock,label=Vertical controls
-<style>
-  .area-vertical {
-    --c2-scroll-area--max-height: 180px;
-    --c2-scroll-area__control--size: 28px;
-    width: 220px;
-  }
-  .area-vertical .row {
-    margin: 0;
-    padding: 8px 4px;
-  }
-</style>
-<c2-scroll-area class="area-vertical" controls label="Members"><p class="row">Member 1</p><p class="row">Member 2</p><p class="row">Member 3</p><p class="row">Member 4</p><p class="row">Member 5</p><p class="row">Member 6</p><p class="row">Member 7</p><p class="row">Member 8</p><p class="row">Member 9</p><p class="row">Member 10</p><p class="row">Member 11</p><p class="row">Member 12</p></c2-scroll-area>
-```
-
-```html tag=MdxCodeBlock,label=Buttons in a header
-<style>
-  .area-header {
-    display: grid;
-    gap: 8px;
-    width: min(280px, 100%);
-  }
-  .area-header .bar {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-weight: 600;
-  }
-  .area-header .bar span {
-    flex: 1;
-  }
-  .area-header c2-scroll-area {
-    --c2-scroll-area__scrollbar--width: none;
-  }
-  .area-header .shelf {
-    display: flex;
-    gap: 8px;
-    width: max-content;
-  }
-  .area-header .tile {
-    display: grid;
-    place-items: center;
-    width: 120px;
-    height: 72px;
-    border-radius: 8px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-    background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff));
-  }
-</style>
-<div class="area-header">
-  <div class="bar"><span>Up next</span><c2-button data-scroll-page="start" aria-label="Scroll back">‹</c2-button><c2-button data-scroll-page="end" aria-label="Scroll forward">›</c2-button></div>
-  <c2-scroll-area data-scroll-area-example="header" orientation="horizontal" mouse-drag label="Up next"><div class="shelf"><span class="tile">Episode 1</span><span class="tile">Episode 2</span><span class="tile">Episode 3</span><span class="tile">Episode 4</span><span class="tile">Episode 5</span><span class="tile">Episode 6</span></div></c2-scroll-area>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=In French
-<style>
-  .area-french {
-    --c2-scroll-area__scrollbar--width: none;
-    width: 190px;
-  }
-  .area-french .shelf {
-    display: flex;
-    gap: 6px;
-    width: max-content;
-  }
-  .area-french .chip {
-    padding: 6px 12px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 999px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-    white-space: nowrap;
-  }
-</style>
-<div lang="fr">
-  <c2-scroll-area class="area-french" orientation="horizontal" controls label="Rubriques"><div class="shelf"><span class="chip">Actualités</span><span class="chip">Économie</span><span class="chip">Culture</span><span class="chip">Sport</span><span class="chip">Sciences</span><span class="chip">Voyages</span><span class="chip">Cuisine</span></div></c2-scroll-area>
-</div>
-```
-
-</GalleryGrid>
-
-"Buttons in a header" puts the app's own buttons in its header and calls `scrollPage()`, which is what the built-in controls do:
-
-```ts tag=CodeBlock
-header.querySelectorAll('[data-scroll-page]').forEach((button) => button.addEventListener('click', () => area.scrollPage(button.dataset.scrollPage)))
-```
-
-"In French" sits under `lang="fr"`: the buttons' names come from the translation the page registered.
-
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({
-  fr: { 'scroll-area': { label: 'Contenu défilant', top: 'Défiler vers le haut', bottom: 'Défiler vers le bas', start: 'Défiler vers l’arrière', end: 'Défiler vers l’avant' } },
-})
-```
-
-## Slots
+import { FeatherChevronLeftIcon as FeatherChevronLeft } from '@c2n/feather-icons/icons/chevron-left.js'
+import { FeatherChevronRightIcon as FeatherChevronRight } from '@c2n/feather-icons/icons/chevron-right.js'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Scroll control icons
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-scroll-area label="Team" style="height: 320px">
+  <c2-list aria-label="Team">
+    <c2-list-item value="mira"><c2-avatar slot="prefix-icon" auto-color initial-count="2" name="Mira Olsen"></c2-avatar>Mira Olsen<span slot="description">Head of the studio</span></c2-list-item>
+    <c2-list-item value="theo"><c2-avatar slot="prefix-icon" auto-color initial-count="2" name="Theo Marsh"></c2-avatar>Theo Marsh<span slot="description">Potter</span></c2-list-item>
+    <c2-list-item value="noor"><c2-avatar slot="prefix-icon" auto-color initial-count="2" name="Noor Haddad"></c2-avatar>Noor Haddad<span slot="description">Glazing</span></c2-list-item>
+    <c2-list-item value="jonas"><c2-avatar slot="prefix-icon" auto-color initial-count="2" name="Jonas Weber"></c2-avatar>Jonas Weber<span slot="description">Kiln</span></c2-list-item>
+    <c2-list-item value="amara"><c2-avatar slot="prefix-icon" auto-color initial-count="2" name="Amara Cole"></c2-avatar>Amara Cole<span slot="description">Packing</span></c2-list-item>
+    <c2-list-item value="elif"><c2-avatar slot="prefix-icon" auto-color initial-count="2" name="Elif Demir"></c2-avatar>Elif Demir<span slot="description">Customer care</span></c2-list-item>
+    <c2-list-item value="lin"><c2-avatar slot="prefix-icon" auto-color initial-count="2" name="Lin Aoki"></c2-avatar>Lin Aoki<span slot="description">Photographer</span></c2-list-item>
+    <c2-list-item value="hugo"><c2-avatar slot="prefix-icon" auto-color initial-count="2" name="Hugo Brandt"></c2-avatar>Hugo Brandt<span slot="description">Deliveries</span></c2-list-item>
+    <c2-list-item value="ines"><c2-avatar slot="prefix-icon" auto-color initial-count="2" name="Ines Duarte"></c2-avatar>Ines Duarte<span slot="description">Shop on Quay Street</span></c2-list-item>
+    <c2-list-item value="pavel"><c2-avatar slot="prefix-icon" auto-color initial-count="2" name="Pavel Novak"></c2-avatar>Pavel Novak<span slot="description">Wholesale</span></c2-list-item>
+    <c2-list-item value="sofia"><c2-avatar slot="prefix-icon" auto-color initial-count="2" name="Sofia Rossi"></c2-avatar>Sofia Rossi<span slot="description">Accounts</span></c2-list-item>
+    <c2-list-item value="owen"><c2-avatar slot="prefix-icon" auto-color initial-count="2" name="Owen Price"></c2-avatar>Owen Price<span slot="description">Repairs</span></c2-list-item>
+    <c2-list-item value="leila"><c2-avatar slot="prefix-icon" auto-color initial-count="2" name="Leila Karimi"></c2-avatar>Leila Karimi<span slot="description">Website</span></c2-list-item>
+    <c2-list-item value="tomas"><c2-avatar slot="prefix-icon" auto-color initial-count="2" name="Tomas Berg"></c2-avatar>Tomas Berg<span slot="description">Apprentice</span></c2-list-item>
+  </c2-list>
+</c2-scroll-area>
+```
+
+```html tag=MdxCodeBlock,label=Fading edges,bare=true
 <style>
-  .area-box {
-    display: flex;
-    flex-direction: column;
-    width: 220px;
-    height: 180px;
+  .area-rules {
+    height: 320px;
+    --c2-scroll-area--padding: 20px 24px;
+    --c2-scroll-area__shadow--color: transparent;
+    --c2-scroll-area__fade--size: 40px;
   }
-  .area-box .row {
-    margin: 0;
-    padding: 8px 4px;
+  .area-rules p {
+    margin: 0 0 12px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 14px;
+    line-height: 22px;
+  }
+  .area-rules strong {
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 15px;
+    font-weight: 600;
   }
 </style>
-<div class="area-box">
-<c2-scroll-area label="Members" controls>
-  <p class="row">Member 1</p><p class="row">Member 2</p><p class="row">Member 3</p><p class="row">Member 4</p><p class="row">Member 5</p><p class="row">Member 6</p><p class="row">Member 7</p><p class="row">Member 8</p><p class="row">Member 9</p><p class="row">Member 10</p><p class="row">Member 11</p><p class="row">Member 12</p><p class="row">Member 13</p><p class="row">Member 14</p><p class="row">Member 15</p><p class="row">Member 16</p><p class="row">Member 17</p><p class="row">Member 18</p><p class="row">Member 19</p><p class="row">Member 20</p>
-  <svg slot="top-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-  <svg slot="bottom-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+<c2-scroll-area class="area-rules" label="House rules">
+  <p><strong>House rules of Quay House</strong></p>
+  <p>Arrive any time after 15:00. The key is in the blue box by the door.</p>
+  <p>Leave by 11:00 on the last day, so the next guests find the house ready.</p>
+  <p>The name and the password of the Wi-Fi are on the fridge.</p>
+  <p>Shoes stay in the hall: the floors are old and soft.</p>
+  <p>No smoking indoors. There is an ashtray on the balcony.</p>
+  <p>Quiet after 22:00, please. The neighbours go fishing at five.</p>
+  <p>Dogs are welcome on the ground floor.</p>
+  <p>Turn the heating down before you open the windows.</p>
+  <p>Glass, paper and the rest go in the three bins behind the house.</p>
+  <p>The bikes are yours to use. Lock them when you leave them on the quay.</p>
+  <p>If something breaks, tell us. We will not be cross.</p>
+  <p>Questions? Knock at number 14, or call Ines.</p>
 </c2-scroll-area>
+```
+
+```html tag=MdxCodeBlock,label=Buttons in the header,wide=true
+<style>
+  .area-shelf {
+    width: 100%;
+  }
+  .area-shelf header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .area-shelf h3 {
+    flex: 1;
+    margin: 0;
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+  .area-shelf c2-icon-button {
+    --c2-icon-button__state-layer--size: 32px;
+    --c2-icon-button__icon--width: 16px;
+    --c2-icon-button__icon--height: 16px;
+    --c2-icon-button--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .area-shelf c2-scroll-area {
+    --c2-scroll-area__scrollbar--width: none;
+    --c2-scroll-area__shadow--color: transparent;
+    --c2-scroll-area__fade--size: 32px;
+  }
+  .area-shelf ul {
+    display: flex;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .area-shelf li {
+    flex: none;
+    width: 200px;
+    margin: 0;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .area-shelf img {
+    display: block;
+    width: 100%;
+    height: 140px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    object-fit: cover;
+  }
+  .area-shelf strong {
+    display: block;
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 14px;
+    font-weight: 600;
+  }
+</style>
+<div class="area-shelf">
+  <header>
+    <h3>Recently viewed</h3>
+    <c2-icon-button data-scroll-page="start" disabled aria-label="Scroll back"><c2-feather-chevron-left></c2-feather-chevron-left></c2-icon-button>
+    <c2-icon-button data-scroll-page="end" aria-label="Scroll forward"><c2-feather-chevron-right></c2-feather-chevron-right></c2-icon-button>
+  </header>
+  <c2-scroll-area orientation="horizontal" mouse-drag label="Recently viewed" data-scroll-area-example="shelf">
+    <ul>
+      <li><img src="/web-components/images/image-harbour-boats.svg" alt="" /><strong>Boat landing</strong>€120 a night</li>
+      <li><img src="/web-components/images/compare-after.svg" alt="" /><strong>Quay House</strong>€140 a night</li>
+      <li><img src="/web-components/images/image-mountains.svg" alt="" /><strong>Hill cabin</strong>€95 a night</li>
+      <li><img src="/web-components/images/image-office-room.svg" alt="" /><strong>The long table</strong>€160 a night</li>
+      <li><img src="/web-components/images/image-harbour.svg" alt="" /><strong>Harbour view</strong>€150 a night</li>
+      <li><img src="/web-components/images/image-workspace.svg" alt="" /><strong>The desk room</strong>€85 a night</li>
+      <li><img src="/web-components/images/image-receipt-table.svg" alt="" /><strong>Above the cafe</strong>€110 a night</li>
+      <li><img src="/web-components/images/compare-before.svg" alt="" /><strong>The quiet flat</strong>€70 a night</li>
+    </ul>
+  </c2-scroll-area>
 </div>
 ```
 
+```html tag=MdxCodeBlock,label=Topics
+<style>
+  .area-topics {
+    align-self: start;
+    width: 100%;
+  }
+  .area-topics c2-scroll-area {
+    --c2-scroll-area__scrollbar--width: none;
+    --c2-scroll-area__shadow--color: transparent;
+    --c2-scroll-area__fade--size: 56px;
+    --c2-scroll-area__control--size: 28px;
+    --c2-scroll-area__control--inset: 0px;
+    --c2-scroll-area__control--box-shadow: none;
+  }
+  .area-topics nav {
+    display: flex;
+    gap: 8px;
+    width: max-content;
+    padding: 2px 0;
+  }
+  .area-topics ul {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .area-topics li {
+    margin: 0;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .area-topics li:last-child {
+    border: 0;
+  }
+  .area-topics strong {
+    display: block;
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 14px;
+    font-weight: 600;
+  }
+</style>
+<div class="area-topics">
+  <c2-scroll-area orientation="horizontal" controls label="Topics" data-scroll-area-example="topics">
+    <nav aria-label="Topics">
+      <c2-chip selectable selected>Food</c2-chip>
+      <c2-chip selectable>Walks</c2-chip>
+      <c2-chip selectable>Beaches</c2-chip>
+      <c2-chip selectable>Museums</c2-chip>
+      <c2-chip selectable>Markets</c2-chip>
+      <c2-chip selectable>Boats</c2-chip>
+      <c2-chip selectable>Music</c2-chip>
+      <c2-chip selectable>Gardens</c2-chip>
+      <c2-chip selectable>Cycling</c2-chip>
+      <c2-chip selectable>Viewpoints</c2-chip>
+      <c2-chip selectable>Cafes</c2-chip>
+      <c2-chip selectable>Children</c2-chip>
+    </nav>
+  </c2-scroll-area>
+  <ul aria-live="polite">
+    <li><strong>Bread two doors down</strong>4 minutes</li>
+    <li><strong>Fish soup, five ways</strong>6 minutes</li>
+    <li><strong>Where the fishermen eat</strong>5 minutes</li>
+  </ul>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Both directions,bare=true
+<style>
+  .area-plan {
+    height: 320px;
+  }
+  .area-plan img {
+    display: block;
+    width: 1100px;
+    max-width: none;
+  }
+</style>
+<c2-scroll-area class="area-plan" orientation="both" mouse-drag label="Floor plan">
+  <img src="/web-components/images/floor-plan.svg" alt="Floor plan: open office, two meeting rooms, kitchen, lounge and reception" />
+</c2-scroll-area>
+```
+
 </GalleryGrid>
+
+Code for "Buttons in the header". `scrollPage()` is what the built-in controls call, and a button is off once its edge is reached.
+
+```ts tag=CodeBlock
+back.addEventListener('click', () => area.scrollPage('start'))
+forward.addEventListener('click', () => area.scrollPage('end'))
+
+const update = () => {
+  const { scrollLeft, scrollWidth, clientWidth } = area.viewport
+  back.disabled = scrollLeft < 1
+  forward.disabled = scrollLeft + clientWidth > scrollWidth - 1
+}
+area.viewport.addEventListener('scroll', update)
+```
+
+<ScrollAreaExamplesRuntime />
