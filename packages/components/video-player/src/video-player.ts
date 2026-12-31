@@ -48,6 +48,11 @@ interface ThumbnailCue {
   thumbnail: VideoThumbnail
 }
 
+/** The height of a line of captions, as a share of the shorter side of the video: browsers write them at about 5% of it. */
+const CAPTION_LINE = 0.06
+
+/** How many letters wide a text is: a Chinese, Japanese or Korean sign takes the room of two. */
+const widthOf = (text: string): number => text.length + (text.match(/[\u1100-\u115f\u2e80-\uffef]/g)?.length ?? 0)
 const HIDE_DELAY = 2500
 const MEDIA_EVENTS = [
   'play',
@@ -260,6 +265,8 @@ export class VideoPlayer extends LitElement {
     video.removeEventListener('load', this.onTrackLoad, true)
     video.removeEventListener('error', this.onSourceError, true)
     clearTimeout(this.sourceErrorTimer)
+    for (const cue of this.liftedCues) cue.line = 'auto'
+    this.liftedCues.clear()
     this.video = null
     // Nothing of that video stays on screen: the controls start over for the next one.
     this.stopPlaying()
@@ -481,6 +488,42 @@ export class VideoPlayer extends LitElement {
     if (!this.video) return
     this.video.playbackRate = rate
     this.say(this.msg.t('speedChanged', this.rateLabel(rate)))
+  }
+
+  /** The cues moved up, to put back where they were. */
+  private readonly liftedCues = new Set<VTTCue>()
+
+  /**
+   * Keeps the captions above the controls while these show. The browser draws the captions in the video, where no CSS of
+   * the player reaches them: a cue without a place of its own is given a line, counted from the bottom, and gets its
+   * place back when the controls go.
+   */
+  private placeCaptions(): void {
+    const track = this.captionTracks[this.activeCaption]?.track
+    const chrome = this.renderRoot.querySelector<HTMLElement>('.chrome')
+    if (this.idle || !track?.cues || !chrome?.offsetHeight || !this.video?.clientHeight) {
+      for (const cue of this.liftedCues) cue.line = 'auto'
+      this.liftedCues.clear()
+      return
+    }
+    const controls = chrome.offsetHeight - (parseFloat(getComputedStyle(chrome).paddingTop) || 0)
+    const { clientWidth, clientHeight } = this.video
+    const height = Math.min(clientWidth, clientHeight) * CAPTION_LINE
+    const line = -1 - Math.ceil(controls / height)
+    // A letter is about half as wide as a line is high: a longer line takes more than one row.
+    const letters = Math.max(1, Math.floor(clientWidth / (height / 2)))
+    // The cues of the next moments too, so none is drawn low first.
+    for (const cue of track.cues) {
+      if (cue.startTime > this.time + 10) break
+      // The line of an upright text is a column.
+      if (cue.endTime < this.time || !(cue instanceof VTTCue) || cue.vertical) continue
+      if (cue.line !== 'auto' && !this.liftedCues.has(cue)) continue
+      // A line places the first row of a cue; the others follow below it.
+      const rows = (cue.getCueAsHTML().textContent ?? '').split('\n').reduce((sum, text) => sum + Math.max(1, Math.ceil(widthOf(text) / letters)), 0)
+      const first = line - (rows - 1)
+      if (cue.line !== first) cue.line = first
+      this.liftedCues.add(cue)
+    }
   }
 
   private setCaption(index: number): void {
@@ -735,6 +778,7 @@ export class VideoPlayer extends LitElement {
       toggle('fullscreen', this.fullscreen)
       toggle('idle', this.idle)
     }
+    this.placeCaptions()
   }
 
   // ------------------------------------------------------------------------------------------------- rendering
