@@ -135,6 +135,7 @@
   align-items: center;
   justify-content: space-between;
   appearance: none;
+  -webkit-user-select: none;
   user-select: none;
   cursor: pointer;
   text-transform: none;
@@ -296,6 +297,7 @@
   padding-right: var(--c2-list__heading--padding-right, 10px);
   padding-bottom: var(--c2-list__heading--padding-bottom, 4px);
   padding-left: var(--c2-list__heading--padding-left, 10px);
+  -webkit-user-select: none;
   user-select: none;
 }
 

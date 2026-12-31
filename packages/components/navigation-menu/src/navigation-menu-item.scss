@@ -105,6 +105,7 @@
   margin: 0;
   appearance: none;
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
   text-decoration: none;
   text-transform: none;
@@ -271,6 +272,7 @@
   letter-spacing: css.cssVar(mobile-heading--letter-spacing);
   text-transform: css.cssVar(mobile-heading--text-transform);
   line-height: 1.4;
+  -webkit-user-select: none;
   user-select: none;
 
   padding-top: css.cssVar(mobile-heading--padding-top);

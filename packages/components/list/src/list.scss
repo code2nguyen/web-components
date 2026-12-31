@@ -109,6 +109,7 @@
   padding-right: css.cssVar(heading--padding-right);
   padding-bottom: css.cssVar(heading--padding-bottom);
   padding-left: css.cssVar(heading--padding-left);
+  -webkit-user-select: none;
   user-select: none;
 }
 

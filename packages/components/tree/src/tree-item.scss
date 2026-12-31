@@ -86,6 +86,7 @@
   border-radius: css.cssVar(row--border-radius);
   background: css.cssVar(background);
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
   transition: animation.standard(background-color), animation.standard(color);
 

@@ -102,6 +102,7 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
 
   &:hover:not(.slot--unavailable, .slot--selected, [aria-disabled='true']) {

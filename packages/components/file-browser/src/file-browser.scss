@@ -248,6 +248,7 @@ svg {
   border-bottom: css.cssVar(divider--border);
   font-size: 13px;
   cursor: default;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -492,6 +493,7 @@ svg {
   border-radius: css.cssVar(tile--border-radius);
   font-size: 12px;
   cursor: default;
+  -webkit-user-select: none;
   user-select: none;
 }
 

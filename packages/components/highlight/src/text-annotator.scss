@@ -43,6 +43,7 @@
   font-size: css.cssVar(tag--font-size);
   font-weight: css.cssVar(tag--font-weight);
   line-height: 1.4;
+  -webkit-user-select: none;
   user-select: none;
 }
 

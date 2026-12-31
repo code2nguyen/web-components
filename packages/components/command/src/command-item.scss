@@ -45,6 +45,7 @@
 :host {
   display: block;
   flex: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 

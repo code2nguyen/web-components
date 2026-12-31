@@ -222,6 +222,7 @@
 
 .viewport.dragging {
   cursor: grabbing;
+  -webkit-user-select: none;
   user-select: none;
   // Beats a snap type set through ::part(viewport); the snap applies again on release.
   scroll-snap-type: none !important;

@@ -90,6 +90,7 @@
   background: css.cssVar(divider--background);
   cursor: col-resize;
   touch-action: none;
+  -webkit-user-select: none;
   user-select: none;
   outline: none;
   opacity: css.cssVar(divider--opacity);
@@ -181,5 +182,6 @@
 }
 
 .container.dragging {
+  -webkit-user-select: none;
   user-select: none;
 }

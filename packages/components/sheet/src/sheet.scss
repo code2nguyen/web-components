@@ -181,10 +181,12 @@
 .c2-sheet__panel.is-swipeable > .c2-sheet__header,
 .c2-sheet__handle {
   touch-action: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 
 .c2-sheet.is-dragging .c2-sheet__panel {
+  -webkit-user-select: none;
   user-select: none;
 }
 

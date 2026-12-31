@@ -194,3 +194,11 @@ test('a finger that slides off stops the hold, where the page takes the gesture 
   await touch('touchEnd')
   expect(await log(page)).toEqual(['hold-start', 'hold-cancel'])
 })
+
+// Safari only knows the prefixed property: without it, a long touch selects the label instead of holding the button.
+// Only WebKit can fail here: the other engines read `-webkit-user-select` as another name of `user-select`.
+test('its label cannot be selected', async ({ page, scenario }) => {
+  await scenario()
+  const button = await render(page)
+  expect(await button.evaluate((element) => getComputedStyle(element).webkitUserSelect)).toBe('none')
+})

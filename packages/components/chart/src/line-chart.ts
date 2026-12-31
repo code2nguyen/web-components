@@ -1,15 +1,28 @@
 import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
+import type uPlot from 'uplot'
 import type { Options } from 'uplot'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { UplotChartBase, type UplotSeriesStyle } from './uplot-chart-base.js'
-import { withAlpha } from './engines/uplot-paths.js'
+import { onlyX, withAlpha } from './engines/uplot-paths.js'
+import { ticks } from './engines/native/ticks.js'
+import { clockTicks, DAY, dayTicks, YEAR } from './day-ticks.js'
+import { dateTimeFormat } from './chart-format.js'
 import { lineStyle } from './line-style.js'
 import type { ChartEventMap } from './chart-base.js'
 import type { ChartBuildContext } from './chart-adapter.js'
 import type { ChartReferenceLine, ChartSeriesConfig, ChartTooltipContext } from './chart-types.js'
 import './chart-series.js'
 import type { ChartKindMessage } from './messages.js'
+
+/** The least room between two words of the axis, in pixels. */
+const GAP = 12
+/** How the axis writes times that are whole minutes (as `axisDates` does), whole seconds, or shorter. */
+const TIMES: [least: number, options: Intl.DateTimeFormatOptions & { fractionalSecondDigits?: 3 }][] = [
+  [60_000, { hour: 'numeric', minute: '2-digit' }],
+  [1000, { hour: 'numeric', minute: '2-digit', second: '2-digit' }],
+  [1, { minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 }],
+]
 
 /** The code of `reference-lines`, loaded once, the first time a chart has some. */
 let referenceLinesModule: typeof import('./reference-lines.js') | undefined
@@ -79,7 +92,105 @@ export class LineChart extends UplotChartBase {
     return series.type === 'area'
   }
 
+  /** How much time the axis shows, as of the last draw: a zoom may show an hour of a month. */
+  #shown?: number
+
+  protected override xSpan(): number {
+    return this.#shown ?? super.xSpan()
+  }
+
+  /** Ticks at the start of the days, months or years that a date axis names, or at round times, and not at round numbers of milliseconds. */
+  #dateSplits(self: uPlot, font: string, min: number, max: number, step: number, space: number): number[] {
+    const days = this.frame?.days
+    const span = max - min
+    const only = onlyX(self)
+    this.#shown = only === undefined ? span : 0
+    this.#clock = undefined
+    this.#widest = 0
+    if (only !== undefined) return [only]
+    // Rows with a name of their own have no date there.
+    if (this.labelsByX()) return ticks(min, max, step)
+    const widthOf = (format: Intl.DateTimeFormat) => this.#widthOf(self, font, format)
+    // Two days may hold one midnight alone, so the axis has times until then, and none when the data has not.
+    if (days || span >= 2 * DAY) {
+      this.#widest = widthOf(this.axisDates)
+      return dayTicks(min, max, (step / space) * (this.#widest + GAP), days, span >= YEAR)
+    }
+    this.#shown = Math.min(span, DAY - 1)
+    // A chart that extends this one may write its times in its own way: then all are written so.
+    const own = this.axisDates !== dateTimeFormat(this.intlLocale, TIMES[0][1])
+    const formats = TIMES.map(([, options]) => (own ? this.axisDates : dateTimeFormat(this.intlLocale, options)))
+    // Seconds only where there is room for them and there are few whole minutes, or maybe none, and parts of them where there are
+    // few whole seconds. Told by the time and the width of the chart, and not by the ticks: a live chart moves, and keeps its own.
+    const apart = (index: number) => ((widthOf(formats[index]) + GAP) * span) / Math.max(1, self.width - 75)
+    // What it wrote last holds a little longer: the rows of a live chart cover some milliseconds more or less each time.
+    const last = Math.abs(span - this.#span) < span / 10 ? this.#time : 0
+    let time = 0
+    for (; time < TIMES.length - 1; time += 1) {
+      const least = TIMES[time][0] * (last > time ? 1.1 : 1)
+      if (span >= least && (span >= 4 * least || apart(time + 1) > least / 2)) break
+    }
+    this.#time = time
+    this.#span = span
+    if (!own) this.#clock = formats[time]
+    const midnight = !own && new Date(max).setHours(0, 0, 0, 0) >= min
+    this.#widest = Math.max(widthOf(formats[time]), midnight ? widthOf(this.#dayFormat) : 0)
+    return clockTicks(min, max, (step / space) * (this.#widest + GAP), TIMES[time][0])
+  }
+
+  /** The width of the widest date or time of the axis: at the ends of the plot, half of one reaches past it. */
+  #widest = 0
+
+  /** Which of `TIMES` the axis had last, and for how much time. */
+  #time = 0
+  #span = 0
+
+  /** How the axis writes a time, when it has times. Midnight is the day it starts. */
+  #clock?: Intl.DateTimeFormat
+
+  protected override formatAxisX(value: number): string {
+    if (!this.#clock || this.xType !== 'time') return super.formatAxisX(value)
+    return (new Date(value).setHours(0, 0, 0, 0) === value ? this.#dayFormat : this.#clock).format(value)
+  }
+
+  get #dayFormat(): Intl.DateTimeFormat {
+    return dateTimeFormat(this.intlLocale, { month: 'short', day: 'numeric' })
+  }
+
+  readonly #widths = new WeakMap<Intl.DateTimeFormat, { font: string; width: number }>()
+
+  /** The width of a date or a time of the axis: that of the widest of twelve. */
+  #widthOf({ ctx }: uPlot, font: string, format: Intl.DateTimeFormat): number {
+    let known = this.#widths.get(format)
+    if (known?.font !== font) {
+      ctx.save()
+      ctx.font = font
+      const widths = Array.from({ length: 12 }, (_, month) => ctx.measureText(format.format(new Date(2028, month, 28, 12))).width)
+      ctx.restore()
+      known = { font, width: Math.max(...widths) }
+      // Not in the font that stands in for one on its way.
+      if (document.fonts?.status !== 'loading') this.#widths.set(format, known)
+    }
+    return known.width
+  }
+
   protected override decorateOptions(options: Options, context: ChartBuildContext): Options {
+    this.#shown = this.#clock = undefined
+    if (this.xType === 'time') {
+      const [x, ...others] = options.axes ?? []
+      // Half a word of this axis has room at the sides: in the 50 pixels or more of another axis, else in the 25 that any chart has
+      // there. A longer word has what it needs.
+      const room = (_self: uPlot, side: number, axes: boolean[]) => {
+        const half = axes[0] || axes[2] ? Math.ceil(this.#widest / 2) + 1 : 0
+        return axes[side] ? Math.max(0, half - 50) : half && Math.max(25, half)
+      }
+      options = {
+        padding: [null, room, null, room],
+        ...options,
+        // A chart that extends this one may have its own.
+        axes: [{ splits: (self, _axis, min, max, step, space) => this.#dateSplits(self, x.font ?? '', min, max, step, space), ...x }, ...others],
+      }
+    }
     if (!this.referenceLines?.length) return options
     if (referenceLinesModule)
       return referenceLinesModule.decorateReferenceLines(options, context, this, this.drawsWith, (expression, fallback) =>

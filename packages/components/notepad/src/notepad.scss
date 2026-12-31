@@ -1030,6 +1030,7 @@ $papers: (
   width: 20px;
   height: var(--_rule);
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
   svg {
     width: 18px;

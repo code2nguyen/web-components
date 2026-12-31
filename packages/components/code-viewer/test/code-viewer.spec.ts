@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect, props, watch, accessible, clipboard } from '../../../../tests/component-fixture'
+import { test, expect, props, watch, accessible, clipboard, optsOutOfTextEnlargement } from '../../../../tests/component-fixture'
 
 test('initial title and source discovery do not schedule a second Lit update', async ({ page, renderScenario }) => {
   const warnings: string[] = []
@@ -313,4 +313,17 @@ test('the interface text follows the page language', async ({ page, renderScenar
   await renderScenario(`<div lang="fr"><c2-code-viewer copyable style="width: 160px" code="${'word '.repeat(12)}"></c2-code-viewer></div>`)
   await expect(page.getByRole('button', { name: 'Copier le code' })).toBeVisible()
   await expect(page.getByRole('group', { name: 'Code source' })).toBeVisible()
+})
+
+test('opts out of the text enlargement of iOS', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-code-viewer code="const a = 1"></c2-code-viewer>')
+  await optsOutOfTextEnlargement(page.locator('.c2-code-viewer-body'))
+})
+
+test('inline code follows the text size adjustment of the sentence around it', async ({ page, renderScenario }) => {
+  await renderScenario('<p style="text-size-adjust: 150%">Call <c2-code-viewer inline code="search()"></c2-code-viewer> once</p>')
+  const sizes = await page
+    .locator('c2-code-viewer')
+    .evaluate((host) => [host, host.parentElement!].map((node) => getComputedStyle(node).getPropertyValue('text-size-adjust')))
+  expect(sizes[0]).toBe(sizes[1])
 })

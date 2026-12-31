@@ -659,7 +659,7 @@ class SvgSurface implements Surface {
     this.element.setAttribute('viewBox', `0 0 ${width} ${height}`)
     // The box around it hears the pointer: its shapes are replaced on every paint, and a press on one that is gone is no click.
     // Left to right, on any page: a text is placed by its left end.
-    this.element.style.cssText = 'display:block;user-select:none;pointer-events:none;direction:ltr'
+    this.element.style.cssText = 'display:block;-webkit-user-select:none;user-select:none;pointer-events:none;direction:ltr'
   }
 
   paint(marks: readonly Mark[], focus: Focus | null): void {

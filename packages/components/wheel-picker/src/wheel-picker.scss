@@ -110,6 +110,7 @@
   white-space: nowrap;
   cursor: pointer;
   scroll-snap-align: center;
+  -webkit-user-select: none;
   user-select: none;
 }
 

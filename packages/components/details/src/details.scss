@@ -90,6 +90,7 @@ summary {
   flex-direction: column;
   box-sizing: border-box;
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
 
   padding-top: css.cssVar(header--padding-top);

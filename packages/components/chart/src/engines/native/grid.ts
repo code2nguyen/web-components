@@ -42,42 +42,50 @@ const TIME_STEPS: [unit: 'ms' | 'hour' | 'day' | 'month' | 'year', count: number
   ...[1, 2, 5, 10, 20, 50, 100].map((years): ['year', number, number] => ['year', years, years * 365.25 * DAY]),
 ]
 
-/** Local midnights, first of months and round hours inside a range, about `count` of them. */
-function timeTicks(min: number, max: number, count: number): { values: number[]; span: number } {
-  const wanted = (max - min) / count
+/** The moment a clock and a calendar show these at, here or in UTC, and what they show at a moment: year, month, day and hour. */
+const momentOf = (utc: boolean, year: number, month: number, day = 1, hour = 0) =>
+  utc ? new Date(Date.UTC(year, month, day, hour)) : new Date(year, month, day, hour)
+const partsOf = (utc: boolean, date: Date): [year: number, month: number, day: number, hour: number] =>
+  utc
+    ? [date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), date.getUTCHours()]
+    : [date.getFullYear(), date.getMonth(), date.getDate(), date.getHours()]
+
+/** Midnights, first of months and round hours inside a range, about `count` of them: local ones, or those of UTC. */
+function timeTicks(min: number, max: number, count: number, utc: boolean): { values: number[]; span: number } {
+  // Those of UTC are of days, which have no hours.
+  const wanted = Math.max((max - min) / count, utc ? DAY : 0)
   const [unit, step, span] = TIME_STEPS.find((candidate) => candidate[2] >= wanted) ?? TIME_STEPS[TIME_STEPS.length - 1]
   const values: number[] = []
-  const start = new Date(min)
+  const [startYear, startMonth, startDay, startHour] = partsOf(utc, new Date(min))
   const push = (date: Date) => {
     if (date.getTime() >= min && date.getTime() <= max) values.push(date.getTime())
     return date.getTime() <= max && values.length < 200
   }
   if (unit === 'year') {
-    const first = Math.floor(start.getFullYear() / step) * step
-    for (let index = 0; push(new Date(first + index * step, 0, 1)); index += 1);
+    const first = Math.floor(startYear / step) * step
+    for (let index = 0; push(momentOf(utc, first + index * step, 0)); index += 1);
   } else if (unit === 'month') {
-    const first = Math.floor(start.getMonth() / step) * step
-    for (let index = 0; push(new Date(start.getFullYear(), first + index * step, 1)); index += 1);
+    const first = Math.floor(startMonth / step) * step
+    for (let index = 0; push(momentOf(utc, startYear, first + index * step)); index += 1);
   } else if (unit === 'day') {
     // Counted from the first of each month, so the same days are marked whatever the range.
-    for (let day = new Date(start.getFullYear(), start.getMonth(), start.getDate()), ok = true; ok;) {
-      const next = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)
-      const date = day.getDate()
+    for (let past = 0, ok = true; ok; past += 1) {
+      const day = momentOf(utc, startYear, startMonth, startDay + past)
+      const [, , date] = partsOf(utc, day)
       if ((date - 1) % step === 0 && (step === 1 || date <= 29)) ok = push(day)
       else ok = day.getTime() <= max
-      day = next
     }
   } else if (unit === 'hour') {
     // By the clock on the wall: six hours are 0, 6, 12 and 18 in every time zone, on both sides of a change to summer time.
-    const first = Math.floor(start.getHours() / step) * step
+    const first = Math.floor(startHour / step) * step
     for (let index = 0, before = NaN, ok = true; ok; index += 1) {
-      const hour = new Date(start.getFullYear(), start.getMonth(), start.getDate(), first + index * step)
+      const hour = momentOf(utc, startYear, startMonth, startDay, first + index * step)
       // The hour a change skips is the next one.
       if (hour.getTime() !== before) ok = push(hour)
       before = hour.getTime()
     }
   } else {
-    const midnight = new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime()
+    const midnight = momentOf(utc, startYear, startMonth, startDay).getTime()
     for (let time = midnight + Math.floor((min - midnight) / step) * step; push(new Date(time)); time += step);
   }
   return { values, span }
@@ -86,11 +94,12 @@ function timeTicks(min: number, max: number, count: number): { values: number[];
 const dateFormats = new Map<string, Intl.DateTimeFormat>()
 
 /** The part of a date that changes from one tick to the next: the time within a day, down to the millisecond, the day, the month, the year. */
-function timeLabel(value: number, span: number, locale: string | undefined): string {
+function timeLabel(value: number, span: number, locale: string | undefined, utc: boolean): string {
   const date = new Date(value)
-  const midnight = date.getHours() === 0 && date.getMinutes() === 0 && date.getSeconds() === 0 && date.getMilliseconds() === 0
+  const [year, month, day] = partsOf(utc, date)
+  const midnight = momentOf(utc, year, month, day).getTime() === value
   const options: Intl.DateTimeFormatOptions & { fractionalSecondDigits?: 1 | 2 | 3 } =
-    span >= 365 * DAY || (midnight && date.getMonth() === 0 && date.getDate() === 1)
+    span >= 365 * DAY || (midnight && month === 0 && day === 1)
       ? { year: 'numeric' }
       : span >= 28 * DAY
         ? { month: 'short' }
@@ -101,6 +110,7 @@ function timeLabel(value: number, span: number, locale: string | undefined): str
             : span >= 1000
               ? { hour: '2-digit', minute: '2-digit', second: '2-digit' }
               : { minute: '2-digit', second: '2-digit', fractionalSecondDigits: span >= 100 ? 1 : span >= 10 ? 2 : 3 }
+  if (utc) options.timeZone = 'UTC'
   const key = `${locale ?? ''}${JSON.stringify(options)}`
   let format = dateFormats.get(key)
   if (!format) dateFormats.set(key, (format = new Intl.DateTimeFormat(locale, options)))
@@ -130,6 +140,7 @@ class AxisScale implements Axis {
     extent: [number, number],
     named: readonly string[],
     readonly locale?: string,
+    readonly utc = false,
   ) {
     this.type = (option.type as AxisType) ?? 'value'
     this.#banded = option.boundaryGap !== false
@@ -178,8 +189,8 @@ class AxisScale implements Axis {
     }
     if (this.type === 'time') {
       ;[this.min, this.max] = [low, high]
-      const { values, span } = timeTicks(low, high, num(option.splitNumber, 6))
-      this.#ticks = labelled(values, (value) => timeLabel(value, span, this.locale))
+      const { values, span } = timeTicks(low, high, num(option.splitNumber, 6), this.utc)
+      this.#ticks = labelled(values, (value) => timeLabel(value, span, this.locale, this.utc))
       return
     }
     const step = num(option.interval, niceStep(high - low, num(option.splitNumber, 5)))
@@ -334,8 +345,8 @@ class GridBuilder {
       height: Math.max(1, option.height === undefined ? height - top - side('bottom', height) : side('height', height)),
     }
     const [across, up] = [measure(series, 'x', x, y), measure(series, 'y', y, x)]
-    this.x = new AxisScale(true, x, across.extent, across.names, stage.locale)
-    this.y = new AxisScale(false, y, up.extent, up.names, stage.locale)
+    this.x = new AxisScale(true, x, across.extent, across.names, stage.locale, Boolean(stage.options.useUTC))
+    this.y = new AxisScale(false, y, up.extent, up.names, stage.locale, Boolean(stage.options.useUTC))
     this.#place()
     this.#contain()
   }

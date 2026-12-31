@@ -408,3 +408,26 @@ test('shows the error state for an unknown map', async ({ page }) => {
   await open(page, 'unknown')
   await expect(page.locator('c2-map-chart [part="state"]')).toContainText('Unknown map "mars"')
 })
+
+test('new rows of a map do not send its options again', async ({ page }) => {
+  await open(page)
+  const chart = page.locator('c2-map-chart')
+  await expect(chart).toHaveState(engineState('echarts'))
+  const calls = await chart.evaluate(async (element) => {
+    const map = element as unknown as { data: unknown[]; adapter: Record<'setOptions' | 'setData', (...given: unknown[]) => void> }
+    const calls: string[] = []
+    // The names of the calls the engine gets, down to those `setData` makes itself.
+    for (const name of ['setOptions', 'setData'] as const) {
+      const call = map.adapter[name]
+      map.adapter[name] = (...given) => {
+        calls.push(name)
+        call(...given)
+      }
+    }
+    map.data = [...map.data]
+    while (!calls.includes('setData')) await new Promise(requestAnimationFrame)
+    return calls
+  })
+  // The regions' colours are options, sent once. What comes with the rows is the data alone.
+  expect(calls.slice(calls.indexOf('setData'))).toEqual(['setData'])
+})

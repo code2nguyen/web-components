@@ -315,3 +315,15 @@ export async function axInvalid(page: Page, role: string, name: string): Promise
   const invalid = node.properties?.find((property) => property.name === 'invalid')
   return invalid ? String(invalid.value.value) : undefined
 }
+
+/**
+ * Safari on an iPhone enlarges the text of a block wider than the screen, unless `text-size-adjust` says not to
+ * (`@c2n/sass/text-size`). No desktop engine does it, so this checks the property, where the engine has it at all;
+ * `scripts/text-size-mixin.test.mjs` checks the prefixed name, the one iOS reads.
+ */
+export async function optsOutOfTextEnlargement(host: Locator) {
+  const value = await host.evaluate((element) =>
+    CSS.supports('text-size-adjust', '100%') ? getComputedStyle(element).getPropertyValue('text-size-adjust') : 'unsupported',
+  )
+  expect(['100%', 'unsupported']).toContain(value)
+}

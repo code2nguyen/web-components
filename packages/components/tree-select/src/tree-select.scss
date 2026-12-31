@@ -115,6 +115,7 @@
   gap: css.cssVar(button--gap);
   padding: css.cssVar(button--padding);
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
 
   font-size: css.cssVar(button--font-size);

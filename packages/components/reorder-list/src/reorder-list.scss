@@ -125,6 +125,7 @@
   touch-action: none;
   -webkit-user-drag: none;
   -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
   user-select: none;
 
   &:active {
@@ -319,6 +320,7 @@
 
 .swipe-content--dragging {
   transition: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 

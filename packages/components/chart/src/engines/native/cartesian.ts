@@ -452,8 +452,10 @@ export class CartesianPlot {
         if (room !== axis.room) settled = false
         axis.room = room
       })
-      if (settled) break
+      // The room at the sides may depend on the words.
+      const { left, width } = this.#plot
       this.#box()
+      if (settled && left === this.#plot.left && width === this.#plot.width) break
     }
     this.#stale.paths = true
     this.#placeElements()
