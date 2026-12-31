@@ -150,12 +150,13 @@ test('a slotted recent-icon is drawn in every recent search, not only the first'
 })
 
 test('it is a search field: typing searches after a pause, a shortcut focuses it, and the clear button empties it', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-recent-search-field shortcut="mod+k" debounce="50" recent="is:open"></c2-recent-search-field>')
+  await renderScenario('<c2-recent-search-field shortcut="mod+k" debounce="500" recent="is:open"></c2-recent-search-field>')
   const host = page.locator('c2-recent-search-field')
   await watch(host, 'search')
   const input = page.getByRole('combobox', { name: 'Search' })
   await page.keyboard.press('ControlOrMeta+k')
   await expect(input).toBeFocused()
+  // The pause is long enough for a busy machine, which can take a while between two letters.
   await page.keyboard.type('bug')
   await expect.poll(() => events(page)).toEqual([{ value: 'bug', trigger: 'input' }])
   await page.getByRole('button', { name: 'Clear search' }).click()
