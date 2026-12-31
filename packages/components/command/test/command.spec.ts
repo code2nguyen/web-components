@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect, watch, accessible } from '../../../../tests/component-fixture'
+import { test, expect, watch, accessible, wheelOver } from '../../../../tests/component-fixture'
 
 // Rows state their role and aria-* through ElementInternals, which getByRole cannot see, so they are found by value.
 const row = (page: Page, value: string) => page.locator(`c2-command-item[value="${value}"]`)
@@ -322,4 +322,9 @@ test('ranked results track new, edited and removed rows', async ({ page, renderS
   await row(page, 'set').evaluate((item) => item.remove())
   await expect.poll(() => displayedValues(page)).toEqual(['other', 'reset'])
   await expect.poll(() => verticalValues(page)).toEqual(['other', 'reset'])
+})
+
+test('the wheel over it moves the page while it has nothing to scroll', async ({ page, renderScenario }) => {
+  await renderScenario(palette)
+  expect(await wheelOver(page, page.locator('c2-command .list'))).toBeGreaterThan(0)
 })

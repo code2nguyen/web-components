@@ -58,7 +58,7 @@ Requirements where `search_components` did not rank an expected component first.
 
 ## Held-out requirements
 
-Requirements written by an agent that never saw the components or the search (`readiness/heldout.json`), searched the same way: **74.7/100** (hit@1 64%, hit@3 82% over 97 requirements). Not part of the headline, and its misses are deliberately not listed: it measures whether a change to the search, the keywords or the intents generalizes, which it stops doing once anyone tunes against it. A gain on the discovery benchmark above with none here is overfitting.
+Requirements written by an agent that never saw the components or the search (`readiness/heldout.json`), searched the same way: **74.2/100** (hit@1 63%, hit@3 82% over 97 requirements). Not part of the headline, and its misses are deliberately not listed: it measures whether a change to the search, the keywords or the intents generalizes, which it stops doing once anyone tunes against it. A gain on the discovery benchmark above with none here is overfitting.
 
 ## Lab requirements
 

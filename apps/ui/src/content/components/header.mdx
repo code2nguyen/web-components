@@ -11,14 +11,13 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+
 import { Header } from '@c2n/components/header'
-import { NavigationMenu } from '@c2n/components/navigation-menu'
 import { LinkButton } from '@c2n/components/link-button'
-import { Button } from '@c2n/components/button'
-import { IconButton } from '@c2n/components/icon-button'
-import { FeatherHexagonIcon as FeatherHexagon } from '@c2n/feather-icons/icons/hexagon.js'
+import { NavigationMenu } from '@c2n/components/navigation-menu'
 import { FeatherSearchIcon as FeatherSearch } from '@c2n/feather-icons/icons/search.js'
-import { FeatherGithubIcon as FeatherGithub } from '@c2n/feather-icons/icons/github.js'
+import { FeatherShoppingBagIcon as FeatherShoppingBag } from '@c2n/feather-icons/icons/shopping-bag.js'
 
 `c2-header` owns site-shell layout without owning navigation state. Put a `c2-navigation-menu` in the default slot, use a real `c2-link-button` for navigation actions, and add as many end controls as needed to the `actions` slot. The action area handles spacing and alignment; `sticky` pins the shell and `blurred` adds its translucent backdrop treatment.
 
@@ -34,114 +33,77 @@ The examples use icons from the separate `@c2n/feather-icons` package: `npm inst
 
 ## Usage
 
-The navigation menu owns desktop panels and its responsive trigger, while the header remains responsible for brand, layout and page-level actions.
+The navigation menu owns its panels and, below its `mobile-breakpoint`, its menu button. The header owns the brand, the layout and the actions: on a phone, keep one of them.
 
 ```html tag=UsageBlock,package=@c2n/header
 <style>
-  .header-demo {
-    width: min(920px, 100%);
-  }
-  .brand-link {
-    --c2-link-button__container--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-link-button__container--font-weight: 700;
-    --c2-link-button__container__hover--text-decoration: none;
-  }
-  .brand-link c2-feather-hexagon {
-    color: var(--c2-theme--color-primary, #0265dc);
-  }
-  .header-search {
-    --c2-icon-button__state-layer--size: 36px;
-    --c2-icon-button__icon--width: 18px;
-    --c2-icon-button__icon--height: 18px;
-  }
-  .header-sign-in {
-    --c2-button__container--height: 36px;
-  }
-  .menu-panel {
-    display: grid;
-    gap: 2px;
-    width: 240px;
-  }
-  .header-scroller {
-    width: min(920px, 100%);
-    height: 260px;
-    overflow: auto;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-  }
-  .header-scroller p {
-    margin: 0;
-    padding: 10px 24px;
-    font-size: 14px;
-    line-height: 1.5;
-  }
-  .stuck-header {
-    --c2-header--border-bottom: 1px solid transparent;
-    --c2-header__stuck--box-shadow: var(--c2-theme--shadow-md, 0 8px 24px rgba(24, 24, 27, 0.08));
-  }
-  .glass-header {
-    --c2-header--background: rgba(255, 255, 255, 0.72);
-    --c2-header__blurred--background: rgba(255, 255, 255, 0.72);
-    --c2-header--border-bottom: 1px solid rgba(2, 101, 220, 0.16);
-    --c2-header--box-shadow: 0 14px 40px rgba(24, 24, 27, 0.08);
+  .header-demo { width: 100%; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; overflow: clip; --c2-header--border-bottom: none; }
+  .header-demo__brand { --c2-link-button__container--font-size: 16px; --c2-link-button__container--font-weight: 600; --c2-link-button__icon--size: 20px; --c2-link-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b); --c2-link-button__container__hover--text-decoration: none; }
+  .header-demo__icon { --c2-link-button__container--padding-top: 7px; --c2-link-button__container--padding-right: 7px; --c2-link-button__container--padding-bottom: 7px; --c2-link-button__container--padding-left: 7px; --c2-link-button__container--color: var(--c2-theme--color-on-surface-variant, #52525b); --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-feather-icon--size: 18px; }
+  .header-demo__sign-in { --c2-link-button__container--padding-top: 7px; --c2-link-button__container--padding-right: 12px; --c2-link-button__container--padding-bottom: 7px; --c2-link-button__container--padding-left: 12px; --c2-link-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-link-button__container--border-radius: 6px; --c2-link-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b); --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-link-button__container__hover--text-decoration: none; }
+  .header-demo__rooms { display: grid; gap: 4px; }
+  .header-demo__scroller { height: 320px; overflow: auto; --c2-header--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); }
+  .header-demo__article { max-width: 60ch; margin: 0 auto; padding: 24px; font-size: 15px; line-height: 24px; }
+  .header-demo__article h2 { margin: 0 0 16px; font-size: 22px; line-height: 28px; }
+  @media (max-width: 640px) {
+    .header-demo__icon { display: none; }
   }
 </style>
 <div data-label="Navigation and actions">
-  <c2-header class="header-demo">
-    <c2-link-button class="brand-link" slot="brand" href="#home">
-      <c2-feather-hexagon slot="prefix-icon"></c2-feather-hexagon>
-      Northstar
-    </c2-link-button>
-
-    <c2-navigation-menu client:only="lit" aria-label="Primary" mobile-breakpoint="760">
-      <c2-navigation-menu-item value="products">
-        Products
-        <div class="menu-panel" slot="panel">
-          <c2-navigation-menu-link href="#analytics">Analytics<span slot="description">Realtime market dashboards</span></c2-navigation-menu-link>
-          <c2-navigation-menu-link href="#research">Research<span slot="description">Signals, models and commentary</span></c2-navigation-menu-link>
-        </div>
-      </c2-navigation-menu-item>
-      <c2-navigation-menu-item value="markets" href="#markets" current>Markets</c2-navigation-menu-item>
-      <c2-navigation-menu-item value="company" href="#company">Company</c2-navigation-menu-item>
-    </c2-navigation-menu>
-
-    <c2-link-button slot="actions" href="#docs">Docs</c2-link-button>
-    <c2-icon-button class="header-search" slot="actions" tooltip="Search" aria-label="Search">
-      <c2-feather-search></c2-feather-search>
-    </c2-icon-button>
-    <c2-button class="header-sign-in" slot="actions">Sign in</c2-button>
-  </c2-header>
-</div>
-<div data-label="Lifts once stuck, hides while scrolling down">
-  <div class="header-scroller">
-    <c2-header class="header-demo stuck-header" sticky hide-on-scroll>
-      <c2-link-button class="brand-link" slot="brand" href="#home">Northstar</c2-link-button>
-      <c2-link-button href="#markets">Markets</c2-link-button>
-      <c2-button class="header-sign-in" slot="actions">Sign in</c2-button>
+  <div class="header-demo">
+    <c2-header>
+      <c2-link-button class="header-demo__brand" slot="brand" href="#home"><svg slot="prefix-icon" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="6" fill="#2563eb"></rect></svg>Acme</c2-link-button>
+      <c2-navigation-menu client:only="lit" aria-label="Main" mobile-breakpoint="760">
+        <c2-navigation-menu-item value="shop">
+          Shop
+          <div class="header-demo__rooms" slot="panel">
+            <c2-navigation-menu-link href="#living-room">Living room<span slot="description">Sofas, side tables and lamps</span></c2-navigation-menu-link>
+            <c2-navigation-menu-link href="#kitchen">Kitchen<span slot="description">Cups, bowls and boards</span></c2-navigation-menu-link>
+            <c2-navigation-menu-link href="#bedroom">Bedroom<span slot="description">Linen, throws and pillows</span></c2-navigation-menu-link>
+            <c2-navigation-menu-link href="#garden">Garden<span slot="description">Benches, planters and lanterns</span></c2-navigation-menu-link>
+          </div>
+        </c2-navigation-menu-item>
+        <c2-navigation-menu-item value="journal" href="#journal">Journal</c2-navigation-menu-item>
+        <c2-navigation-menu-item value="stores" href="#stores">Stores</c2-navigation-menu-item>
+      </c2-navigation-menu>
+      <c2-link-button class="header-demo__icon" slot="actions" href="#search" aria-label="Search"><c2-feather-search></c2-feather-search></c2-link-button>
+      <c2-link-button class="header-demo__icon" slot="actions" href="#bag" aria-label="Bag"><c2-feather-shopping-bag></c2-feather-shopping-bag></c2-link-button>
+      <c2-link-button class="header-demo__sign-in" slot="actions" href="#sign-in">Sign in</c2-link-button>
     </c2-header>
-    <p>Scroll inside this box: the header gains a shadow once the article runs beneath it, slides away while you read on, and returns as soon as you scroll back up.</p>
-    <p>Markets opened higher on Tuesday as technology shares extended their rally.</p>
-    <p>Bond yields eased after the central bank signalled a pause in rate rises.</p>
-    <p>Oil prices slipped as inventories rose for a third straight week.</p>
-    <p>The dollar weakened against most major currencies.</p>
-    <p>Analysts expect earnings season to show resilient consumer demand.</p>
-    <p>Small caps lagged the broader market for the second session in a row.</p>
-    <p>Gold held steady near its record high.</p>
   </div>
 </div>
-<div data-label="Sticky glass with several actions">
-  <c2-header class="header-demo glass-header" sticky blurred>
-    <c2-link-button class="brand-link" slot="brand" href="#home">C2N</c2-link-button>
-    <c2-navigation-menu client:only="lit" aria-label="Documentation">
-      <c2-navigation-menu-item value="components" href="#components" current>Components</c2-navigation-menu-item>
-      <c2-navigation-menu-item value="guides" href="#guides">Guides</c2-navigation-menu-item>
-    </c2-navigation-menu>
-    <c2-link-button slot="actions" href="#changelog">Changelog</c2-link-button>
-    <c2-icon-button class="header-search" slot="actions" tooltip="GitHub" aria-label="GitHub">
-      <c2-feather-github></c2-feather-github>
-    </c2-icon-button>
-    <c2-button class="header-sign-in" slot="actions">Get started</c2-button>
-  </c2-header>
+<div data-label="Hides while scrolling">
+  <div class="header-demo header-demo__scroller" tabindex="0" role="region" aria-label="Article">
+    <c2-header sticky hide-on-scroll>
+      <c2-link-button class="header-demo__brand" slot="brand" href="#home"><svg slot="prefix-icon" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="6" fill="#2563eb"></rect></svg>Acme</c2-link-button>
+      <c2-navigation-menu client:only="lit" aria-label="Main" mobile-breakpoint="760">
+        <c2-navigation-menu-item value="shop" href="#shop">Shop</c2-navigation-menu-item>
+        <c2-navigation-menu-item value="journal" href="#journal" current>Journal</c2-navigation-menu-item>
+        <c2-navigation-menu-item value="about" href="#about">About</c2-navigation-menu-item>
+      </c2-navigation-menu>
+      <c2-link-button class="header-demo__sign-in" slot="actions" href="#sign-in">Sign in</c2-link-button>
+    </c2-header>
+    <article class="header-demo__article">
+      <h2>How we oil an oak table</h2>
+      <p>An oak table that is used every day needs oil about once a year. The oil keeps the wood from drying out, and a glass of water left overnight no longer leaves a ring.</p>
+      <p>Start with a dry table. Wipe off the crumbs, wash the top with a damp cloth and a drop of soap, and give it a full day to dry.</p>
+      <p>Sand lightly with fine paper, always along the grain. Two or three strokes in each place are enough: the surface should feel smooth, not new. Take the dust off with a soft brush.</p>
+      <p>Pour a spoonful of oil on a cotton cloth, not on the wood. Rub it in from one end to the other, and do not forget the edges. The colour turns darker at once, and most of that stays.</p>
+      <p>After twenty minutes, take a clean cloth and wipe away everything the wood has not taken in. This is the step people skip, and the reason some tables stay sticky for weeks.</p>
+      <p>Wait a day before you put anything on it. Dry the cloths flat outside before you throw them away: oily cloths in a heap can catch fire by themselves.</p>
+    </article>
+  </div>
 </div>
 ```
+
+## Translation
+
+The name of the navigation landmark ("Primary") is a message: translate it once with `addTranslations`, and each header speaks the language of its nearest `lang`. `navigation-label` names it for one header.
+
+```ts tag=CodeBlock
+import { addTranslations } from '@c2n/core/localize.js'
+
+addTranslations({ fr: { header: { navigation: 'Principale' } } })
+```
+
+<ExampleModules />

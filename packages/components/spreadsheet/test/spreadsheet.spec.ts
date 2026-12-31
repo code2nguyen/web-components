@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import type { Spreadsheet } from '../src/spreadsheet'
-import { test, expect, props, watch, accessible } from '../../../../tests/component-fixture'
+import { test, expect, props, watch, accessible, wheelOver } from '../../../../tests/component-fixture'
 
 const budget = `<c2-spreadsheet label="Budget" rows="6" columns='[{"label":"Item"},{"label":"Qty","format":"number"},{"label":"Price","format":"currency"},{"label":"Total","format":"currency"}]'
   data='[["Flights",2,300,"=B1*C1"],["Hotel",3,100,"=B2*C2"],["Total","","","=SUM(D1:D2)"]]'></c2-spreadsheet>`
@@ -700,4 +700,11 @@ test('includes the visible text in the accessible name', async ({ page, renderSc
   await renderScenario(budget.replace('<c2-spreadsheet', '<c2-spreadsheet formula-bar'))
   await expect(page.locator('button.fx')).toHaveAccessibleName(/fx.*Show the functions/)
   await accessible(page)
+})
+
+test('the wheel over it moves the page while it has nothing to scroll', async ({ page, renderScenario }) => {
+  await renderScenario(budget)
+  // Wider than its frame and not taller: the wheel over it belongs to the page all the same.
+  await host(page).evaluate((element) => (element.style.width = '260px'))
+  expect(await wheelOver(page, host(page).locator('.scroller'))).toBeGreaterThan(0)
 })

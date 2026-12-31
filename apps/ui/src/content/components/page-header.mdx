@@ -1,5 +1,5 @@
 ---
-title: 'Page Header'
+title: 'Page header'
 description: 'The top of a page: breadcrumb or parent link, your heading with status badges, description, metadata, page actions that fold into a menu, tabs and a toolbar.'
 category: 'Layout'
 apiTags: ['c2-page-header']
@@ -12,18 +12,21 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import PageFrameExamplesRuntime from '../../components/PageFrameExamplesRuntime.astro'
 
 import { PageHeader } from '@c2n/components/page-header'
-import { Breadcrumb } from '@c2n/components/breadcrumb'
-import { LinkButton } from '@c2n/components/link-button'
-import { Button } from '@c2n/components/button'
 import { Badge } from '@c2n/components/badge'
+import { Breadcrumb } from '@c2n/components/breadcrumb'
+import { Button } from '@c2n/components/button'
+import { LinkButton } from '@c2n/components/link-button'
+import { NativeSelect } from '@c2n/components/select/native-select'
 import { SearchField } from '@c2n/components/search-field'
-import { FeatherLayersIcon as FeatherLayers } from '@c2n/feather-icons/icons/layers.js'
+import { TabNav } from '@c2n/components/tabs/tab-nav'
 
 `c2-page-header` is the top of a page. Write your heading in the default slot (usually an `<h1>`: the header styles it and never chooses its level), then fill what the page needs: `breadcrumb` (a `c2-breadcrumb`), a `leading` visual, `title-suffix` badges, a `description`, `meta` facts, page `actions`, `navigation` tabs and a `toolbar` for search and filters.
 
-It lays out from its **own width**. Below 600px the breadcrumb gives way to a parent link ("Back to Batches", taken from the breadcrumb's second-to-last item or from the `parent` slot), the leading visual hides and the actions take their own row. Actions that do not fit fold into a **More actions** menu: those without `overflow-priority` first, from the end of the row, then by ascending priority. The action marked `primary` never folds. A folded link stays a link and a folded submit button still submits its form; other elements, such as a `c2-split-button`, never fold.
+It lays out from its **own width**. Below 600px the breadcrumb gives way to a parent link ("Orders", taken from the breadcrumb's second-to-last item or from the `parent` slot), the leading visual hides and the actions take their own row. Actions that do not fit fold into a **More actions** menu: those without `overflow-priority` first, from the end of the row, then by ascending priority. The action marked `primary` never folds. A folded link stays a link and a folded submit button still submits its form; other elements, such as a `c2-split-button`, never fold.
 
 A page header rendered on the server cannot fold its actions, so they wrap instead.
 
@@ -35,114 +38,81 @@ It scrolls away with the page. On a long page, use the [condensing page header](
 import '@c2n/components/page-header'
 ```
 
-The examples use an icon from the separate `@c2n/feather-icons` package: `npm install @c2n/feather-icons`.
-
 ## Usage
 
-The narrow frames show the parent link and folded actions; open **More actions** to see them.
+The narrow frame shows the parent link and the actions that fold: open **More actions**, the button with the three dots, to see them.
 
 ```html tag=UsageBlock,package=@c2n/page-header
 <style>
-  .header-frame {
-    width: 100%;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 10px;
-    overflow: hidden;
-    background: var(--c2-theme--color-surface, #ffffff);
-  }
-  .header-frame.narrow {
-    max-width: 380px;
-  }
-  .header-frame.medium {
-    max-width: 640px;
-  }
-  .demo-page-header {
-    --c2-page-header--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-  }
-  /* The site styles headings globally; hand the title back to the page header's own typography. */
-  .demo-page-header h1 {
-    margin: 0;
-    font: inherit;
-    color: inherit;
-    letter-spacing: inherit;
-  }
-  .secondary {
-    --c2-button__container--background-color: var(--c2-theme--color-surface, #ffffff);
-    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-    --c2-button__container__hover--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff));
-    --c2-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b);
-  }
-  .lead {
-    color: var(--c2-theme--color-primary, #0265dc);
-  }
-  .tabs {
-    display: flex;
-    gap: 4px;
-  }
-  .tabs a {
-    padding: 8px 10px 10px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    text-decoration: none;
-    border-bottom: 2px solid transparent;
-    font-size: 14px;
-    font-weight: 500;
-  }
-  .tabs a[aria-current='page'] {
-    color: var(--c2-theme--color-on-surface, #18181b);
-    border-bottom-color: var(--c2-theme--color-primary, #0265dc);
-  }
+  .header-frame { width: 100%; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; overflow: clip; }
+  .header-frame.narrow { max-width: 380px; }
+  .demo-page-header { --c2-page-header--padding-left: 16px; --c2-page-header--padding-right: 16px; --c2-page-header__more--size: 32px; --c2-page-header__more--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); }
+  .demo-page-header c2-button { --c2-button__container--height: 32px; }
+  .demo-page-header c2-button:not([primary]) { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+  .demo-page-header c2-breadcrumb { margin-inline-start: -4px; }
+  .header-result:empty { display: none; }
+  .header-result { color: var(--c2-theme--color-on-surface-variant, #52525b); font-size: 13px; }
+  .demo-page-header c2-tab-nav { --c2-tab-nav--box-shadow: none; --c2-tab-nav--gap: 16px; --c2-tab-nav__tab--padding-left: 0px; --c2-tab-nav__tab--padding-right: 0px; --c2-tab-nav__tab--font-size: 14px; --c2-tab-nav__tab__current--color: var(--c2-theme--color-on-surface, #18181b); --c2-tab-nav__indicator--color: var(--c2-theme--color-on-surface, #18181b); }
+  .demo-page-header__tools { display: flex; flex-wrap: wrap; gap: 8px; }
+  .demo-page-header__tools c2-search-field { flex: 1 1 240px; max-width: 360px; }
 </style>
 <div data-label="Record with tabs">
   <div class="header-frame">
-    <c2-page-header class="demo-page-header">
-      <c2-breadcrumb client:only="lit" slot="breadcrumb">
-        <c2-link-button href="#usage">Payouts</c2-link-button>
-        <c2-link-button href="#usage">Batches</c2-link-button>
-        <c2-link-button>B-0412</c2-link-button>
+    <c2-page-header client:only="lit" class="demo-page-header" data-page-frame-example="actions">
+      <c2-breadcrumb slot="breadcrumb">
+        <c2-link-button href="#usage">Orders</c2-link-button>
+        <c2-link-button>A-1042</c2-link-button>
       </c2-breadcrumb>
-      <c2-feather-layers slot="leading" class="lead"></c2-feather-layers>
-      <h1>October supplier run</h1>
-      <c2-badge slot="title-suffix" tone="warning">Awaiting approval</c2-badge>
-      <p slot="description">Batch B-0412 · 12 payouts to EU suppliers, due before the 15:30 CET SEPA cut-off.</p>
-      <span slot="meta">Total €1,284,300.00 · 1 of 2 approvals · Created by V. Nguyen</span>
-      <c2-button slot="actions" class="secondary" overflow-priority="1">Export</c2-button>
-      <c2-button slot="actions" class="secondary" overflow-priority="2">Reject</c2-button>
-      <c2-button slot="actions">Approve batch</c2-button>
-      <nav slot="navigation" class="tabs" aria-label="Batch">
-        <a href="#usage" aria-current="page">Payouts</a>
-        <a href="#usage">Approvals</a>
-        <a href="#usage">Activity</a>
-      </nav>
+      <h1>Order A-1042</h1>
+      <c2-badge slot="title-suffix" tone="info">Paid</c2-badge>
+      <span slot="description">Mira Olsen, today at 09:12.</span>
+      <c2-button slot="actions" overflow-priority="1" data-result="Packing slip sent to the printer.">Print</c2-button>
+      <c2-button slot="actions" data-result="Refunded €184.50 to Mira Olsen.">Refund</c2-button>
+      <c2-button slot="actions" primary data-result="Order packed.">Pack order</c2-button>
+      <c2-tab-nav slot="navigation" aria-label="Order">
+        <c2-tab href="#items" current>Items</c2-tab>
+        <c2-tab href="#payment">Payment</c2-tab>
+        <c2-tab href="#history">History</c2-tab>
+      </c2-tab-nav>
     </c2-page-header>
   </div>
+  <output class="header-result"></output>
 </div>
 <div data-label="List page with toolbar">
   <div class="header-frame">
-    <c2-page-header class="demo-page-header">
-      <h1>Beneficiaries</h1>
-      <p slot="description">People and companies Acme EU pays. Verified accounts can receive SEPA Instant.</p>
-      <c2-button slot="actions" class="secondary">Import CSV</c2-button>
-      <c2-button slot="actions">Add beneficiary</c2-button>
-      <c2-search-field slot="toolbar" aria-label="Search beneficiaries" placeholder="Search name or IBAN"></c2-search-field>
+    <c2-page-header client:only="lit" class="demo-page-header" data-page-frame-example="actions">
+      <h1>Products</h1>
+      <span slot="description">Everything Acme sells, in the shop and online.</span>
+      <c2-button slot="actions" data-result="Choose a file with your products.">Import</c2-button>
+      <c2-button slot="actions" primary data-result="New product, still without a name.">Add product</c2-button>
+      <div slot="toolbar" class="demo-page-header__tools">
+        <c2-search-field aria-label="Search products" placeholder="Search products" debounce="0"></c2-search-field>
+        <c2-native-select data-filter="status" aria-label="Status" options='[{"value":"","label":"Any status"},{"value":"In stock","label":"In stock"},{"value":"Sold out","label":"Sold out"}]'></c2-native-select>
+        <c2-native-select data-filter="category" aria-label="Category" options='[{"value":"","label":"All categories"},{"value":"Furniture","label":"Furniture"},{"value":"Textiles","label":"Textiles"},{"value":"Cups","label":"Cups"}]'></c2-native-select>
+      </div>
     </c2-page-header>
   </div>
+  <output class="header-result"></output>
 </div>
-<div data-label="Narrow · parent link and More actions">
+<div data-label="Narrow">
   <div class="header-frame narrow">
-    <c2-page-header client:only="lit" class="demo-page-header">
+    <c2-page-header client:only="lit" class="demo-page-header" data-page-frame-example="actions">
       <c2-breadcrumb slot="breadcrumb">
-        <c2-link-button href="#usage">Payouts</c2-link-button>
-        <c2-link-button href="#usage">Batches</c2-link-button>
-        <c2-link-button>B-0412</c2-link-button>
+        <c2-link-button href="#usage">Orders</c2-link-button>
+        <c2-link-button>A-1042</c2-link-button>
       </c2-breadcrumb>
-      <h1>October supplier run</h1>
-      <c2-badge slot="title-suffix" tone="warning">Awaiting approval</c2-badge>
-      <c2-button slot="actions" class="secondary">Duplicate</c2-button>
-      <c2-button slot="actions" class="secondary" overflow-priority="1">Export</c2-button>
-      <c2-button slot="actions" class="secondary" overflow-priority="2">Reject</c2-button>
-      <c2-button slot="actions">Approve batch</c2-button>
+      <h1>Order A-1042</h1>
+      <c2-badge slot="title-suffix" tone="info">Paid</c2-badge>
+      <c2-button slot="actions" overflow-priority="1" data-result="Packing slip sent to the printer.">Print</c2-button>
+      <c2-button slot="actions" data-result="Copied to a new draft, A-1043.">Duplicate</c2-button>
+      <c2-button slot="actions" data-result="Refunded €184.50 to Mira Olsen.">Refund</c2-button>
+      <c2-button slot="actions" data-result="Order cancelled.">Cancel order</c2-button>
+      <c2-button slot="actions" primary data-result="Order packed.">Pack order</c2-button>
     </c2-page-header>
   </div>
+  <output class="header-result"></output>
 </div>
 ```
+
+<ExampleModules />
+<PageFrameExamplesRuntime />

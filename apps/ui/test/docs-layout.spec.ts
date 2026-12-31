@@ -166,13 +166,17 @@ test('cards with a row of their own leave no hole among the others', async ({ pa
 })
 
 test('a component with a layer of its own stays under the line of links, and out of sight behind its code', async ({ page }) => {
-  await page.goto('./components/header/gallery/')
+  await page.goto('./components/navigation-menu/gallery/')
   const nav = page.getByRole('navigation', { name: 'On this page' })
   const covered = await page
-    .locator('.example c2-header[sticky]')
+    .locator('.example__canvas')
     .first()
-    .evaluate((header) => {
+    .evaluate((canvas) => {
       const line = document.querySelector('.section-nav')!
+      // As a sticky header in an example does.
+      const header = document.createElement('div')
+      header.style.cssText = 'position: relative; z-index: 10; width: 100%; height: 64px; background: red'
+      canvas.prepend(header)
       window.scrollBy(0, header.getBoundingClientRect().top - 60)
       const { left, top, height } = line.getBoundingClientRect()
       const box = header.getBoundingClientRect()

@@ -1,5 +1,5 @@
 ---
-title: 'Overflow List'
+title: 'Overflow list'
 description: 'One row of actions or links that shows what fits and folds the rest into a "More" menu, refitting as its width changes.'
 category: 'Layout'
 intents:
@@ -10,15 +10,21 @@ intents:
 ---
 
 import UsageBlock from '../../components/UsageBlock.astro'
+import OverflowListExamplesRuntime from '../../components/OverflowListExamplesRuntime.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 
 import { OverflowList } from '@c2n/components/overflow-list'
 import { Button } from '@c2n/components/button'
 import { IconButton } from '@c2n/components/icon-button'
 import { MenuItem } from '@c2n/components/menu'
+import { SplitPanel } from '@c2n/components/split-panel'
 import { FeatherArchiveIcon as FeatherArchive } from '@c2n/feather-icons/icons/archive.js'
 import { FeatherClockIcon as FeatherClock } from '@c2n/feather-icons/icons/clock.js'
 import { FeatherCornerUpLeftIcon as FeatherCornerUpLeft } from '@c2n/feather-icons/icons/corner-up-left.js'
+import { FeatherCornerUpRightIcon as FeatherCornerUpRight } from '@c2n/feather-icons/icons/corner-up-right.js'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
+import { FeatherPrinterIcon as FeatherPrinter } from '@c2n/feather-icons/icons/printer.js'
+import { FeatherVolumeXIcon as FeatherVolumeX } from '@c2n/feather-icons/icons/volume-x.js'
 import { FeatherFolderIcon as FeatherFolder } from '@c2n/feather-icons/icons/folder.js'
 import { FeatherMailIcon as FeatherMail } from '@c2n/feather-icons/icons/mail.js'
 import { FeatherStarIcon as FeatherStar } from '@c2n/feather-icons/icons/star.js'
@@ -50,85 +56,118 @@ Importing `@c2n/components/overflow-list` also registers `c2-menu` and `c2-menu-
 
 ## Usage
 
-Drag the corner of each frame to resize it.
+Pull the line beside each row to make it narrower or wider.
 
 ```html tag=UsageBlock,package=@c2n/overflow-list
 <style>
   .frame {
-    width: 420px;
-    max-width: 100%;
-    min-width: 140px;
-    padding: 4px;
-    resize: horizontal;
-    overflow: hidden;
-    border: 1px dashed var(--c2-theme--color-outline, #d4d4d8);
-    border-radius: 8px;
+    width: 100%;
+    overflow: clip;
+    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    border-radius: 10px;
+    --c2-split-panel__divider--opacity: 1;
+    --c2-split-panel__end--background: var(--c2-theme--color-surface-container-low, #fafafa);
   }
-  .ghost {
-    --c2-button__container--background-color: transparent;
-    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  [slot='start'] {
+    padding: 12px;
+  }
+  [slot='end'] {
+    padding: 18px 16px;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+  .outlined {
+    --c2-overflow-list__more--height: 32px;
+    --c2-overflow-list__more--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container--height: 32px;
     --c2-button__container--padding-left: 12px;
     --c2-button__container--padding-right: 12px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  .outlined hr {
+    margin: 4px 0;
+    border: 0;
+    border-inline-start: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
   }
   .icons {
     --c2-overflow-list--gap: 2px;
+    --c2-overflow-list__more--height: 32px;
+    --c2-overflow-list__more--min-width: 32px;
     --c2-overflow-list__more--border: 1px solid transparent;
-    --c2-overflow-list__more--border-radius: 999px;
-    --c2-icon-button__state-layer--size: 36px;
-    --c2-icon-button__icon--width: 18px;
-    --c2-icon-button__icon--height: 18px;
+    --c2-overflow-list__more__hover--border: 1px solid transparent;
+    --c2-overflow-list__more__current--border: 1px solid transparent;
+    --c2-icon-button__state-layer--size: 32px;
+    --c2-icon-button__icon--width: 16px;
+    --c2-icon-button__icon--height: 16px;
+    --c2-icon-button--border-radius: 6px;
   }
 </style>
 <div data-label="Actions">
   <div class="frame">
-    <c2-overflow-list aria-label="Issue actions">
-      <c2-button class="ghost" data-overflow="pinned"><svg slot="prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path></svg>Edit</c2-button>
-      <c2-button class="ghost">Assign</c2-button>
-      <c2-button class="ghost">Label</c2-button>
-      <hr />
-      <c2-button class="ghost">Duplicate</c2-button>
-      <c2-button class="ghost">Move</c2-button>
-      <c2-button class="ghost"><svg slot="prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg>Archive</c2-button>
-      <c2-button class="ghost" disabled>Delete</c2-button>
-      <c2-menu-item slot="menu" value="copy-link">Copy link</c2-menu-item>
-    </c2-overflow-list>
+    <c2-split-panel position="48" min="16" max="92" label="Width of the actions">
+      <div slot="start">
+        <c2-overflow-list class="outlined" aria-label="Issue actions">
+          <c2-button data-overflow="pinned">Edit</c2-button>
+          <c2-button>Assign</c2-button>
+          <c2-button>Add label</c2-button>
+          <hr />
+          <c2-button>Duplicate</c2-button>
+          <c2-button>Move</c2-button>
+          <c2-button>Archive</c2-button>
+          <c2-button disabled>Delete</c2-button>
+          <c2-menu-item slot="menu" value="copy-link">Copy link</c2-menu-item>
+        </c2-overflow-list>
+      </div>
+      <div slot="end" data-choice></div>
+    </c2-split-panel>
   </div>
 </div>
 <div data-label="Icon toolbar">
-  <div class="frame" style="width: 220px">
-    <c2-overflow-list class="icons" aria-label="Message actions">
-      <c2-icon-button aria-label="Reply"><c2-feather-corner-up-left></c2-feather-corner-up-left></c2-icon-button>
-      <c2-icon-button aria-label="Archive"><c2-feather-archive></c2-feather-archive></c2-icon-button>
-      <c2-icon-button aria-label="Delete"><c2-feather-trash-2></c2-feather-trash-2></c2-icon-button>
-      <c2-icon-button aria-label="Mark as unread"><c2-feather-mail></c2-feather-mail></c2-icon-button>
-      <c2-icon-button aria-label="Snooze"><c2-feather-clock></c2-feather-clock></c2-icon-button>
-      <c2-icon-button aria-label="Move to"><c2-feather-folder></c2-feather-folder></c2-icon-button>
-      <c2-icon-button aria-label="Labels"><c2-feather-tag></c2-feather-tag></c2-icon-button>
-      <c2-icon-button aria-label="Star" toggle selected><c2-feather-star></c2-feather-star></c2-icon-button>
-    </c2-overflow-list>
+  <div class="frame">
+    <c2-split-panel position="38" min="16" max="92" label="Width of the toolbar">
+      <div slot="start">
+        <c2-overflow-list class="icons" aria-label="Message actions">
+          <c2-icon-button aria-label="Reply"><c2-feather-corner-up-left></c2-feather-corner-up-left></c2-icon-button>
+          <c2-icon-button aria-label="Archive"><c2-feather-archive></c2-feather-archive></c2-icon-button>
+          <c2-icon-button aria-label="Delete"><c2-feather-trash-2></c2-feather-trash-2></c2-icon-button>
+          <c2-icon-button toggle aria-label="Mark as unread"><c2-feather-mail></c2-feather-mail></c2-icon-button>
+          <c2-icon-button aria-label="Snooze"><c2-feather-clock></c2-feather-clock></c2-icon-button>
+          <c2-icon-button aria-label="Move"><c2-feather-folder></c2-feather-folder></c2-icon-button>
+          <c2-icon-button aria-label="Label"><c2-feather-tag></c2-feather-tag></c2-icon-button>
+          <c2-icon-button toggle aria-label="Star"><c2-feather-star></c2-feather-star></c2-icon-button>
+          <c2-icon-button aria-label="Forward"><c2-feather-corner-up-right></c2-feather-corner-up-right></c2-icon-button>
+          <c2-icon-button aria-label="Print"><c2-feather-printer></c2-feather-printer></c2-icon-button>
+          <c2-icon-button aria-label="Download"><c2-feather-download></c2-feather-download></c2-icon-button>
+          <c2-icon-button toggle aria-label="Mute"><c2-feather-volume-x></c2-feather-volume-x></c2-icon-button>
+        </c2-overflow-list>
+      </div>
+      <div slot="end" data-choice></div>
+    </c2-split-panel>
   </div>
 </div>
 <div data-label="From the start">
-  <div class="frame" style="width: 300px">
-    <c2-overflow-list collapse-from="start" aria-label="Path">
-      <c2-button class="ghost">web-components</c2-button>
-      <c2-button class="ghost">packages</c2-button>
-      <c2-button class="ghost">components</c2-button>
-      <c2-button class="ghost">overflow-list</c2-button>
-      <c2-button class="ghost" data-overflow="pinned">src</c2-button>
-    </c2-overflow-list>
-  </div>
-</div>
-<div data-label="Compact toolbar">
-  <div class="frame" style="width: 350px">
-    <c2-overflow-list min-visible="1" max-visible="2" placement="bottom-start" aria-label="Document actions">
-      <c2-button class="ghost">Save</c2-button>
-      <c2-button class="ghost">Share</c2-button>
-      <c2-button class="ghost">Export</c2-button>
-      <c2-button class="ghost">Archive</c2-button>
-    </c2-overflow-list>
+  <div class="frame">
+    <c2-split-panel position="60" min="16" max="92" label="Width of the path">
+      <div slot="start">
+        <c2-overflow-list class="outlined" collapse-from="start" aria-label="Folder">
+          <c2-button>Company files</c2-button>
+          <c2-button>Marketing</c2-button>
+          <c2-button>Campaigns</c2-button>
+          <c2-button>Autumn collection</c2-button>
+          <c2-button>Photo shoot in Quay House</c2-button>
+          <c2-button data-overflow="pinned">Clay cup</c2-button>
+        </c2-overflow-list>
+      </div>
+      <div slot="end" data-choice></div>
+    </c2-split-panel>
   </div>
 </div>
 ```
+
+<OverflowListExamplesRuntime />

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect } from './fixture'
+import { wheelOver } from '../../../../tests/component-fixture'
 
 test('draws a multi-day event as a bar on every week it covers', async ({ page, scenario }) => {
   await scenario()
@@ -350,4 +351,9 @@ test('removes the resize grip with --c2-month-planner__handle-grip--display', as
   await expect.poll(gripDisplay).toBe('none')
   // The edge itself still resizes: only its grip is gone.
   expect((await handle.boundingBox())!.width).toBeCloseTo(edge, 1)
+})
+
+test('the wheel over it moves the page while it has nothing to scroll', async ({ page, scenario }) => {
+  await scenario('agenda')
+  expect(await wheelOver(page, page.locator('c2-month-planner .agenda-view'))).toBeGreaterThan(0)
 })

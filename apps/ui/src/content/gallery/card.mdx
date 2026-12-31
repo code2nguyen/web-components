@@ -1,361 +1,337 @@
+---
+title: 'Card gallery'
+description: 'Cards for a place, a product, a person, a key figure, an invoice and an article, and three plans side by side.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import EffectsExamplesRuntime from '../../components/EffectsExamplesRuntime.astro'
 
-import { Card } from '@c2n/components/card'
-import { Button } from '@c2n/components/button'
 import { Avatar } from '@c2n/components/avatar'
+import { Badge } from '@c2n/components/badge'
+import { Card } from '@c2n/components/card'
+import { LinkButton } from '@c2n/components/link-button'
 
-## Presets
+<GalleryGrid columns="3">
 
-Curated looks for `c2-card`. Open any card in the studio to start from it. The surface is `--c2-card--*` (padding, radius, borders, background, color, shadow), the sections are `--c2-card__header--*`, `--c2-card__footer--*` and `--c2-card__media--*`, and `--c2-card__hover--*` / `--c2-card__focus--*` / `--c2-card__disabled--*` cover the states.
-
-Use a class for content you assign to a slot. When a preset needs to alter the card-owned layout around that content, target the documented `media`, `header`, `body`, or `footer` part—for example, `.compact::part(body) { padding: 12px; }`.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .default-card {
-    width: 240px;
-  }
-  .default-card .title {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .default-card .text {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-  }
-</style>
-<c2-card class="default-card">
-  <h3 slot="header" class="title">Card title</h3>
-  <p class="text">Supporting text that describes what this card is about.</p>
+```html tag=MdxCodeBlock,label=Default,tinted=true
+<c2-card style="width: min(320px, 100%); font-size: 14px">
+  <img slot="media" src="/web-components/images/compare-after.svg" alt="Living room with a coral sofa" style="height: 160px" />
+  <strong slot="header">Quay House</strong>
+  Two rooms on the harbour, sleeps four.
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Elevated
+```html tag=MdxCodeBlock,label=Product,tinted=true
 <style>
-  .g .title {
-    margin: 0;
+  .card-product {
+    width: min(320px, 100%);
+    --c2-card__header--padding-top: 12px;
+    --c2-card--padding-top: 4px;
+    --c2-card__media--height: 160px;
+    --c2-card__footer--justify-content: space-between;
     font-size: 14px;
+    line-height: 20px;
+  }
+  .card-product h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 22px;
+  }
+  .card-product p {
+    margin: 0;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .card-product span {
+    font-size: 16px;
     font-weight: 600;
   }
-  .g .text {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .elevated {
-    --c2-card--border-top: none;
-    --c2-card--border-right: none;
-    --c2-card--border-bottom: none;
-    --c2-card--border-left: none;
-    --c2-card--box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.08);
-    --c2-card__hover--box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1), 0 16px 40px rgba(0, 0, 0, 0.12);
-    --c2-card__hover--transform: translateY(-2px);
-    --c2-card--border-top-left-radius: 14px;
-    --c2-card--border-top-right-radius: 14px;
-    --c2-card--border-bottom-left-radius: 14px;
-    --c2-card--border-bottom-right-radius: 14px;
+  .card-product c2-link-button {
+    --c2-link-button__container--padding-top: 8px;
+    --c2-link-button__container--padding-right: 12px;
+    --c2-link-button__container--padding-bottom: 7px;
+    --c2-link-button__container--padding-left: 12px;
+    --c2-link-button__container--border-radius: 6px;
+    --c2-link-button__container--background-color: var(--c2-theme--color-primary, #0265dc);
+    --c2-link-button__container--color: var(--c2-theme--color-on-primary, #ffffff);
+    --c2-link-button__container__hover--background-color: var(--c2-theme--color-primary-hover, #0154b8);
+    --c2-link-button__container__hover--color: var(--c2-theme--color-on-primary, #ffffff);
+    --c2-link-button__container__hover--text-decoration: none;
   }
 </style>
-<c2-card style="width: 240px" class="g elevated">
-  <h3 slot="header" class="title">Card title</h3>
-  <p class="text">Supporting text that describes what this card is about.</p>
+<c2-card class="card-product">
+  <img slot="media" src="/web-components/images/cup-clay.svg" alt="Clay cup with coffee" />
+  <h3 slot="header">Clay cup</h3>
+  <p>Stoneware, 300 ml</p>
+  <span slot="footer">€18.00</span>
+  <c2-link-button slot="footer" data-pressed-label="Added">Add to basket</c2-link-button>
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Tinted
+```html tag=MdxCodeBlock,label=Person,tinted=true
 <style>
-  .g .title {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .g .text {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .tinted {
-    --c2-card--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 4%, var(--c2-theme--color-surface, #ffffff));
-    --c2-card--border: 1px solid light-dark(#bfdbfe, #11325e);
-    --c2-card--border-top-left-radius: 10px;
-    --c2-card--border-top-right-radius: 10px;
-    --c2-card--border-bottom-left-radius: 10px;
-    --c2-card--border-bottom-right-radius: 10px;
-  }
-  .tinted .title {
-    color: color-mix(in srgb, #2563eb 80%, var(--c2-theme--color-on-surface, #18181b));
-  }
-  .tinted .text {
-    color: color-mix(in srgb, #2563eb 65%, var(--c2-theme--color-on-surface, #18181b));
-  }
-</style>
-<c2-card style="width: 240px" class="g tinted">
-  <h3 slot="header" class="title">Heads up</h3>
-  <p class="text">Your trial ends in 3 days. Add a payment method to keep your workspace.</p>
-</c2-card>
-```
-
-```html tag=MdxCodeBlock,label=Sunset
-<style>
-  .g .title {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .g .text {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .sunset {
-    --c2-card--background: linear-gradient(135deg, #f97316 0%, #ec4899 55%, #8b5cf6 100%);
-    --c2-card--color: var(--c2-theme--color-on-fill, #ffffff);
-    --c2-card--border-top: none;
-    --c2-card--border-right: none;
-    --c2-card--border-bottom: none;
-    --c2-card--border-left: none;
-    --c2-card--box-shadow: 0 10px 30px rgba(236, 72, 153, 0.35);
-    --c2-card__hover--box-shadow: 0 14px 40px rgba(236, 72, 153, 0.45);
-    --c2-card__hover--transform: translateY(-2px);
-    --c2-card--padding-top: 20px;
-    --c2-card--padding-bottom: 20px;
-    --c2-card--border-top-left-radius: 16px;
-    --c2-card--border-top-right-radius: 16px;
-    --c2-card--border-bottom-left-radius: 16px;
-    --c2-card--border-bottom-right-radius: 16px;
-  }
-</style>
-<c2-card style="width: 240px" class="g sunset">
-  <p class="text" style="color: rgba(255, 255, 255, 0.8); text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px">Pro plan</p>
-  <div style="font-size: 28px; font-weight: 700; line-height: 1.1; margin-top: 4px">$12<span style="font-size: 13px; font-weight: 500; opacity: 0.8">/mo</span></div>
-</c2-card>
-```
-
-```html tag=MdxCodeBlock,label=Dropzone
-<style>
-  .g .title {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .g .text {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .dropzone {
-    --c2-card--background: var(--c2-theme--color-surface-container-low, #fafafa);
-    --c2-card--border: 2px dashed var(--c2-theme--color-outline, #d4d4d8);
-    --c2-card__hover--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-card__hover--border: 2px dashed var(--c2-theme--color-outline-strong, #a1a1aa);
+  .card-person {
+    width: min(320px, 100%);
     --c2-card--padding-top: 24px;
     --c2-card--padding-bottom: 24px;
-    --c2-card--border-top-left-radius: 12px;
-    --c2-card--border-top-right-radius: 12px;
-    --c2-card--border-bottom-left-radius: 12px;
-    --c2-card--border-bottom-right-radius: 12px;
+    --c2-card__footer--justify-content: center;
+    font-size: 14px;
+    line-height: 20px;
+    text-align: center;
   }
-  .dropzone strong {
-    color: var(--c2-theme--color-on-surface, #18181b);
+  .card-person c2-avatar {
+    --c2-avatar--size: 72px;
+    margin-bottom: 12px;
+  }
+  .card-person h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 22px;
+  }
+  .card-person p {
+    margin: 0;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .card-person c2-link-button {
+    --c2-link-button__container--padding-top: 7px;
+    --c2-link-button__container--padding-right: 12px;
+    --c2-link-button__container--padding-bottom: 6px;
+    --c2-link-button__container--padding-left: 12px;
+    --c2-link-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-link-button__container--border-radius: 6px;
+    --c2-link-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-link-button__container__hover--text-decoration: none;
   }
 </style>
-<c2-card style="width: 240px" class="g dropzone" interactive>
-  <p class="text" style="text-align: center"><strong>Drop files here</strong><br />or click to browse</p>
+<c2-card class="card-person">
+  <c2-avatar src="/web-components/media/avatars/maya.jpg" name="Maya Lind"></c2-avatar>
+  <h3>Maya Lind</h3>
+  <p>Product designer</p>
+  <c2-link-button slot="footer" href="mailto:maya@example.com">Message</c2-link-button>
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Divided
+```html tag=MdxCodeBlock,label=Key figure,tinted=true
 <style>
-  .g .title {
+  .card-figure {
+    width: min(320px, 100%);
+    --c2-card--padding-top: 16px;
+    --c2-card--padding-bottom: 16px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .card-figure p {
     margin: 0;
-    font-size: 14px;
+  }
+  .card-figure strong {
+    display: block;
+    margin: 4px 0;
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 40px;
+    letter-spacing: -0.02em;
+  }
+  .card-figure b {
+    color: light-dark(#15803d, #4ade80);
     font-weight: 600;
   }
-  .g .text {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
+  .card-figure svg {
+    display: block;
+    width: 100%;
+    height: 48px;
+    margin-top: 16px;
+    color: var(--c2-theme--color-outline-strong, #a1a1aa);
   }
-  .g .ghost {
-    --c2-button__container--background-color: transparent;
-    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
-  }
-  .g .danger {
-    --c2-button__container--background-color: #dc2626;
-    --c2-button__container--color: var(--c2-theme--color-on-fill, #ffffff);
-    --c2-button__container__hover--background-color: #b91c1c;
-  }
-  .divided {
+</style>
+<c2-card class="card-figure">
+  <p>Orders this week</p>
+  <strong>1,284</strong>
+  <p><b>+12%</b> on last week (1,146)</p>
+  <svg viewBox="0 0 280 48" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M0 40 40 34 80 37 120 25 160 29 200 16 240 19 280 6"></path></svg>
+</c2-card>
+```
+
+```html tag=MdxCodeBlock,label=Header and footer,tinted=true
+<style>
+  .card-invoice {
+    width: min(320px, 100%);
     --c2-card__header--padding-bottom: 12px;
     --c2-card__header--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-card__footer--padding-top: 12px;
     --c2-card__footer--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-card__footer--justify-content: flex-end;
-    --c2-card--border-top-left-radius: 10px;
-    --c2-card--border-top-right-radius: 10px;
-    --c2-card--border-bottom-left-radius: 10px;
-    --c2-card--border-bottom-right-radius: 10px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .card-invoice h3 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 22px;
+  }
+  .card-invoice p {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 8px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .card-invoice p:last-of-type {
+    margin: 0;
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-weight: 600;
+  }
+  .card-invoice c2-link-button {
+    --c2-link-button__container--padding-top: 7px;
+    --c2-link-button__container--padding-right: 12px;
+    --c2-link-button__container--padding-bottom: 6px;
+    --c2-link-button__container--padding-left: 12px;
+    --c2-link-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-link-button__container--border-radius: 6px;
+    --c2-link-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-link-button__container__hover--text-decoration: none;
   }
 </style>
-<c2-card style="width: 240px" class="g divided" client:load>
-  <h3 slot="header" class="title">Delete workspace</h3>
-  <p class="text">This removes all projects and members. This action cannot be undone.</p>
-  <c2-button slot="footer" class="ghost">Cancel</c2-button>
-  <c2-button slot="footer" class="danger">Delete</c2-button>
+<c2-card class="card-invoice">
+  <h3 slot="header">Invoice A-1042 <c2-badge tone="success">Paid</c2-badge></h3>
+  <p><span>2 cups</span> <span>€36.00</span></p>
+  <p><span>Delivery</span> <span>€4.00</span></p>
+  <p><span>Total</span> <span>€40.00</span></p>
+  <c2-link-button slot="footer" href="#order-a-1042">View order</c2-link-button>
 </c2-card>
 ```
 
-```html tag=MdxCodeBlock,label=Product
+```html tag=MdxCodeBlock,label=A card that is a link,tinted=true
 <style>
-  .g .title {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .g .text {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .product {
-    --c2-card--padding-top: 12px;
-    --c2-card--padding-bottom: 12px;
-    --c2-card__media--height: 120px;
-    --c2-card__footer--justify-content: space-between;
-    --c2-card--box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-    --c2-card__hover--box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    --c2-card__hover--transform: translateY(-2px);
-    --c2-card--border-top-left-radius: 12px;
-    --c2-card--border-top-right-radius: 12px;
-    --c2-card--border-bottom-left-radius: 12px;
-    --c2-card--border-bottom-right-radius: 12px;
-  }
-</style>
-<c2-card style="width: 240px" class="g product" client:load>
-  <div slot="media" style="background: linear-gradient(135deg, #0ea5e9, #6366f1)"></div>
-  <h3 slot="header" class="title">Aurora headphones</h3>
-  <p class="text">Wireless, 40h battery, noise cancelling.</p>
-  <span slot="footer" style="font-weight: 600; font-size: 15px">$149</span>
-  <c2-button slot="footer">Add to cart</c2-button>
-</c2-card>
-```
-
-```html tag=MdxCodeBlock,label=Profile
-<style>
-  .g .title {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .g .text {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .g .ghost {
-    --c2-button__container--background-color: transparent;
-    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
-  }
-  .profile {
-    --c2-card--padding-top: 20px;
-    --c2-card__footer--justify-content: center;
-    --c2-card__footer--gap: 8px;
-    --c2-card--border-top-left-radius: 14px;
-    --c2-card--border-top-right-radius: 14px;
-    --c2-card--border-bottom-left-radius: 14px;
-    --c2-card--border-bottom-right-radius: 14px;
-  }
-</style>
-<c2-card style="width: 240px" class="g profile" client:load>
-  <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
-    <c2-avatar name="Elisa Jasmin" initial-count="2" style="--c2-avatar--size: 48px"></c2-avatar>
-    <div>
-      <div class="title">Elisa Jasmin</div>
-      <p class="text">Product designer · Lyon</p>
-    </div>
-  </div>
-  <c2-button slot="footer" class="ghost">Message</c2-button>
-  <c2-button slot="footer">Follow</c2-button>
-</c2-card>
-```
-
-```html tag=MdxCodeBlock,label=Stat
-<style>
-  .g .title {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .g .text {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .stat {
-    --c2-card--padding-top: 16px;
-    --c2-card--padding-bottom: 16px;
-    --c2-card--border-top-left-radius: 12px;
-    --c2-card--border-top-right-radius: 12px;
-    --c2-card--border-bottom-left-radius: 12px;
-    --c2-card--border-bottom-right-radius: 12px;
-  }
-</style>
-<c2-card style="width: 240px" class="g stat">
-  <p class="text" slot="header" style="font-weight: 500">Monthly revenue</p>
-  <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 4px">
-    <span style="font-size: 26px; font-weight: 700; letter-spacing: -0.02em">$48.2k</span>
-    <span style="font-size: 12px; font-weight: 600; color: #15803d; background: #dcfce7; border-radius: 999px; padding: 2px 8px">+12.4%</span>
-  </div>
-  <p class="text" style="margin-top: 4px">vs. $42.9k last month</p>
-</c2-card>
-```
-
-```html tag=MdxCodeBlock,label=Link card
-<style>
-  .g .title {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .g .text {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .link {
-    --c2-card--box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  .card-link {
+    width: min(320px, 100%);
+    --c2-card__header--padding-top: 12px;
+    --c2-card--padding-top: 4px;
+    --c2-card__media--height: 160px;
     --c2-card__hover--border: 1px solid var(--c2-theme--color-outline-strong, #a1a1aa);
-    --c2-card__hover--box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
     --c2-card__hover--transform: translateY(-2px);
-    --c2-card__focus--outline: 2px solid var(--c2-theme--color-inverse-surface, #18181b);
-    --c2-card--border-top-left-radius: 12px;
-    --c2-card--border-top-right-radius: 12px;
-    --c2-card--border-bottom-left-radius: 12px;
-    --c2-card--border-bottom-right-radius: 12px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .card-link h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 22px;
+  }
+  .card-link p {
+    margin: 0;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
 </style>
-<c2-card style="width: 240px" class="g link" href="https://github.com/code2nguyen/web-components" target="_blank" rel="noopener noreferrer">
-  <h3 slot="header" class="title">Read the docs ↗</h3>
-  <p class="text">The whole card is an anchor: hover lifts it, keyboard focus draws a ring.</p>
+<c2-card class="card-link" href="/web-components/components/carousel/gallery/">
+  <img slot="media" src="/web-components/images/image-office-room.svg" alt="" />
+  <h3 slot="header">Rooms with good light</h3>
+  <p>Four places to work from</p>
 </c2-card>
 ```
 
 </GalleryGrid>
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Plans,tinted=true
+<style>
+  .card-plans {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 24px;
+    width: 100%;
+    font-size: 14px;
+    line-height: 20px;
+    --c2-card--padding-top: 20px;
+    --c2-card--padding-right: 24px;
+    --c2-card--padding-bottom: 24px;
+    --c2-card--padding-left: 24px;
+  }
+  .card-plans__popular {
+    --c2-card--border: 1px solid var(--c2-theme--color-primary, #0265dc);
+  }
+  .card-plans h3 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 22px;
+  }
+  .card-plans p {
+    margin: 0 0 16px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .card-plans strong {
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 40px;
+    letter-spacing: -0.02em;
+  }
+  .card-plans ul {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0 0 0 12px;
+    list-style: '✓';
+  }
+  .card-plans li {
+    margin: 0;
+    padding-left: 8px;
+  }
+  .card-plans c2-link-button {
+    --c2-link-button__container--padding-top: 7px;
+    --c2-link-button__container--padding-right: 12px;
+    --c2-link-button__container--padding-bottom: 6px;
+    --c2-link-button__container--padding-left: 12px;
+    --c2-link-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-link-button__container--border-radius: 6px;
+    --c2-link-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-link-button__container__hover--text-decoration: none;
+  }
+  .card-plans__popular c2-link-button {
+    --c2-link-button__container--border: 1px solid transparent;
+    --c2-link-button__container--background-color: var(--c2-theme--color-primary, #0265dc);
+    --c2-link-button__container--color: var(--c2-theme--color-on-primary, #ffffff);
+    --c2-link-button__container__hover--background-color: var(--c2-theme--color-primary-hover, #0154b8);
+    --c2-link-button__container__hover--color: var(--c2-theme--color-on-primary, #ffffff);
+  }
+</style>
+<div class="card-plans">
+  <c2-card>
+    <h3 slot="header">Studio</h3>
+    <p><strong>€0</strong> a month</p>
+    <ul><li>1 person</li><li>3 projects</li><li>1 GB of files</li></ul>
+    <c2-link-button slot="footer" data-pressed-group="plan" data-pressed-label="Studio chosen">Start with Studio</c2-link-button>
+  </c2-card>
+  <c2-card class="card-plans__popular">
+    <h3 slot="header">Team <c2-badge tone="primary">Most popular</c2-badge></h3>
+    <p><strong>€12</strong> a month</p>
+    <ul><li>Up to 10 people</li><li>Unlimited projects</li><li>100 GB of files</li></ul>
+    <c2-link-button slot="footer" data-pressed-group="plan" data-pressed-label="Team chosen">Choose Team</c2-link-button>
+  </c2-card>
+  <c2-card>
+    <h3 slot="header">Company</h3>
+    <p><strong>€29</strong> a month</p>
+    <ul><li>Up to 50 people</li><li>Single sign-on</li><li>1 TB of files</li></ul>
+    <c2-link-button slot="footer" data-pressed-group="plan" data-pressed-label="Company chosen">Choose Company</c2-link-button>
+  </c2-card>
+</div>
+```
+
+</GalleryGrid>
+
+<EffectsExamplesRuntime />

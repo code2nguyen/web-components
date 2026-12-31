@@ -2,6 +2,7 @@ import { LitElement, html, nothing, unsafeCSS, type PropertyValues } from 'lit'
 import { state } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
+import { containOverscroll } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { scrollAreaMessages } from './messages'
@@ -279,6 +280,8 @@ export class ScrollArea extends LitElement {
         tabindex="0"
         role=${this.label ? 'region' : 'group'}
         aria-label=${this.label || this.msg.t('label')}
+        @pointerenter=${containOverscroll}
+        @focusin=${containOverscroll}
         @scroll=${this.handleScroll}
       >
         <div class="content"><slot @slotchange=${() => this.measure()}></slot></div>

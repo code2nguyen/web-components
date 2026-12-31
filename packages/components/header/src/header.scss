@@ -94,3 +94,12 @@
   display: flex;
   align-items: center;
 }
+[hidden] {
+  display: none;
+}
+// Without actions the empty box still takes the free space, so that what comes before and after it stands where it would
+// with them; only its gap is given back.
+.actions[hidden] {
+  display: flex;
+  margin-inline-end: calc(-1 * #{css.cssVar(gap)});
+}

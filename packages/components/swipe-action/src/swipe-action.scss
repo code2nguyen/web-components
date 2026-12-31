@@ -46,6 +46,13 @@
   transition: width css.cssVar(content--transition-duration) css.cssVar(content--transition-timing-function);
 }
 
+// A wide swipe uncovers the place of the other side too. Its actions keep their place in the tab order, and show when
+// focus opens them.
+.actions.other {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .start {
   inset-inline-start: 0;
 }

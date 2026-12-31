@@ -1,253 +1,215 @@
 ---
-description: 'Condensing page headers: a bar that keeps the title and the main action in view, a mobile navigation bar with a large title, and its look.'
+description: 'What stays in view while a page scrolls: the title and the main action, a large title that moves into its bar, a way back, and the same bar inside an app shell.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import ExampleModules from '../../components/ExampleModules.astro'
+import PageFrameExamplesRuntime from '../../components/PageFrameExamplesRuntime.astro'
 
 import { CondensingPageHeader } from '@c2n/components/page-header/condensing-page-header'
-import { Breadcrumb } from '@c2n/components/breadcrumb'
-import { LinkButton } from '@c2n/components/link-button'
-import { Button } from '@c2n/components/button'
+import { AppShell, AppShellToggle } from '@c2n/components/app-shell'
+import { Avatar } from '@c2n/components/avatar'
 import { Badge } from '@c2n/components/badge'
-
-<ExampleModules />
-
-`c2-condensing-page-header` takes its look from the `--c2-page-header__*` variables; `--c2-page-header__condensed--*` styles the bar. Scroll each card to see it. Every card resets the site's global heading styles on its `h1` (`font: inherit`).
-
-## Looks
+import { Breadcrumb } from '@c2n/components/breadcrumb'
+import { Button } from '@c2n/components/button'
+import { FormField } from '@c2n/components/form-field'
+import { Header } from '@c2n/components/header'
+import { LinkButton } from '@c2n/components/link-button'
+import { List } from '@c2n/components/list'
+import { ListItem } from '@c2n/components/list-item'
+import { Switch } from '@c2n/components/switch'
+import { Table } from '@c2n/components/table'
+import { TextField } from '@c2n/components/text-field'
+import { FeatherBarChart2Icon as FeatherBarChart_2 } from '@c2n/feather-icons/icons/bar-chart-2.js'
+import { FeatherHomeIcon as FeatherHome } from '@c2n/feather-icons/icons/home.js'
+import { FeatherPackageIcon as FeatherPackage } from '@c2n/feather-icons/icons/package.js'
+import { FeatherSearchIcon as FeatherSearch } from '@c2n/feather-icons/icons/search.js'
+import { FeatherSettingsIcon as FeatherSettings } from '@c2n/feather-icons/icons/settings.js'
+import { FeatherShoppingBagIcon as FeatherShoppingBag } from '@c2n/feather-icons/icons/shopping-bag.js'
+import { FeatherUsersIcon as FeatherUsers } from '@c2n/feather-icons/icons/users.js'
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .condensing-pane {
-    box-sizing: border-box;
-    width: 100%;
-    height: 280px;
-    overflow: auto;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 14px;
-    clip-path: inset(-0.5px round 14.5px);
-    background: var(--c2-theme--color-surface, #ffffff);
-  }
-  .condensing-pane h1 {
-    margin: 0;
-    font: inherit;
-    color: inherit;
-    letter-spacing: inherit;
-  }
-  .condensing-rows {
-    margin: 0;
-    padding: 0 24px 16px;
-    list-style: none;
-  }
-  .condensing-rows li {
-    padding: 14px 0;
-    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 14px;
-  }
-</style>
-<div class="condensing-pane">
-  <c2-condensing-page-header client:only="lit">
-    <h1>October supplier run</h1>
-    <c2-badge slot="title-suffix" tone="warning">Awaiting approval</c2-badge>
-    <p slot="description">12 payouts to EU suppliers.</p>
-    <c2-button slot="actions" primary>Approve batch</c2-button>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<div style="height: 360px; overflow: auto">
+  <c2-condensing-page-header client:only="lit" data-page-frame-example="actions">
+    <h1>Order A-1034</h1>
+    <c2-badge slot="title-suffix" tone="info">Paid</c2-badge>
+    <span slot="description">Harbour Cafe, 12 products to pack.</span>
+    <c2-button slot="actions" primary data-result="Order packed.">Pack order</c2-button>
   </c2-condensing-page-header>
-  <ul class="condensing-rows">
-    <li>Payout approved</li>
-    <li>Payout rejected</li>
-    <li>Batch awaiting approval</li>
-    <li>New beneficiary added</li>
-    <li>Card spend over limit</li>
-    <li>Statement ready</li>
-    <li>Weekly cash summary</li>
-  </ul>
+  <c2-table client:only="lit" row-key="name" aria-label="Packing list" rows='[
+    {"name":"Clay cup","shelf":"B4","pieces":6},
+    {"name":"Sea cup","shelf":"B4","pieces":6},
+    {"name":"Espresso cup","shelf":"B5","pieces":12},
+    {"name":"Milk jug","shelf":"B5","pieces":2},
+    {"name":"Sugar bowl","shelf":"B6","pieces":4},
+    {"name":"Serving tray","shelf":"C1","pieces":3},
+    {"name":"Linen napkin","shelf":"D2","pieces":24},
+    {"name":"Tablecloth","shelf":"D3","pieces":4},
+    {"name":"Candle, fig","shelf":"E1","pieces":8},
+    {"name":"Candle holder","shelf":"E1","pieces":8},
+    {"name":"Water carafe","shelf":"C2","pieces":4},
+    {"name":"Bread board","shelf":"C4","pieces":3}
+  ]'>
+    <c2-table-column field="name" header="Product" width="minmax(140px, 1fr)"></c2-table-column>
+    <c2-table-column field="shelf" header="Shelf" width="80px"></c2-table-column>
+    <c2-table-column field="pieces" header="Pieces" width="88px" align="end" format="number"></c2-table-column>
+  </c2-table>
 </div>
-```
-
-```html tag=MdxCodeBlock,label=Navigation bar with a large title
-<style>
-  .nav-pane {
-    box-sizing: border-box;
-    width: min(100%, 420px);
-    height: 320px;
-    overflow: auto;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 14px;
-    clip-path: inset(-0.5px round 14.5px);
-    background: var(--c2-theme--color-surface, #ffffff);
-  }
-  .nav-bar {
-    --c2-page-header--padding-top: 12px;
-    --c2-page-header--padding-right: 16px;
-    --c2-page-header--padding-left: 16px;
-    --c2-page-header--background-color: var(--c2-theme--color-surface, #ffffff);
-  }
-  .nav-bar h1 {
-    margin: 0;
-    font: inherit;
-    color: inherit;
-    letter-spacing: inherit;
-  }
-  .nav-rows {
-    margin: 0;
-    padding: 0 16px 16px;
-    list-style: none;
-  }
-  .nav-rows li {
-    padding: 14px 0;
-    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 14px;
-  }
-</style>
-<div class="nav-pane">
-  <c2-condensing-page-header client:only="lit" class="nav-bar" large-title>
-    <c2-breadcrumb slot="breadcrumb">
-      <c2-link-button href="#">Settings</c2-link-button>
-      <c2-link-button>Alerts</c2-link-button>
-    </c2-breadcrumb>
-    <h1>Alerts</h1>
-    <c2-button slot="actions" primary>Done</c2-button>
-  </c2-condensing-page-header>
-  <ul class="nav-rows">
-    <li>Payout approved</li>
-    <li>Payout rejected</li>
-    <li>Batch awaiting approval</li>
-    <li>New beneficiary added</li>
-    <li>Card spend over limit</li>
-    <li>Statement ready</li>
-    <li>Weekly cash summary</li>
-    <li>Sign-in from a new device</li>
-  </ul>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=No back link in the bar
-<style>
-  .plain-back-pane {
-    box-sizing: border-box;
-    width: min(100%, 420px);
-    height: 280px;
-    overflow: auto;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 14px;
-    clip-path: inset(-0.5px round 14.5px);
-    background: var(--c2-theme--color-surface, #ffffff);
-  }
-  .plain-back {
-    --c2-page-header--padding-top: 12px;
-    --c2-page-header--padding-right: 16px;
-    --c2-page-header--padding-left: 16px;
-    --c2-page-header--background-color: var(--c2-theme--color-surface, #ffffff);
-  }
-  .plain-back::part(parent-icon),
-  .plain-back::part(condensed-parent-link) {
-    display: none;
-  }
-  .plain-back h1 {
-    margin: 0;
-    font: inherit;
-    color: inherit;
-    letter-spacing: inherit;
-  }
-  .plain-back-rows {
-    margin: 0;
-    padding: 0 16px 16px;
-    list-style: none;
-  }
-  .plain-back-rows li {
-    padding: 14px 0;
-    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 14px;
-  }
-</style>
-<div class="plain-back-pane">
-  <c2-condensing-page-header client:only="lit" class="plain-back">
-    <c2-breadcrumb slot="breadcrumb">
-      <c2-link-button href="#">Settings</c2-link-button>
-      <c2-link-button>Alerts</c2-link-button>
-    </c2-breadcrumb>
-    <h1>Alerts</h1>
-    <c2-button slot="actions" primary>Done</c2-button>
-  </c2-condensing-page-header>
-  <ul class="plain-back-rows">
-    <li>Payout approved</li>
-    <li>Payout rejected</li>
-    <li>Batch awaiting approval</li>
-    <li>New beneficiary added</li>
-    <li>Card spend over limit</li>
-    <li>Statement ready</li>
-    <li>Weekly cash summary</li>
-  </ul>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Tinted bar
-<style>
-  .tinted-pane {
-    box-sizing: border-box;
-    width: 100%;
-    height: 280px;
-    overflow: auto;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 14px;
-    clip-path: inset(-0.5px round 14.5px);
-    background: var(--c2-theme--color-surface, #ffffff);
-  }
-  .tinted-bar {
-    --c2-page-header--background-color: light-dark(#f3e8ff, #26153c);
-    --c2-page-header__title--color: light-dark(#581c87, #d8b4fe);
-    --c2-page-header__description--color: light-dark(#7e22ce, #a76cdc);
-    --c2-page-header__condensed--height: 56px;
-    --c2-page-header__condensed--background-color: light-dark(rgba(243, 232, 255, 0.92), rgba(38, 21, 60, 0.92));
-    --c2-page-header__condensed--border-bottom: 1px solid light-dark(#d8b4fe, #581c87);
-    --c2-page-header__condensed__title--font-size: 16px;
-  }
-  .tinted-bar h1 {
-    margin: 0;
-    font: inherit;
-    color: inherit;
-    letter-spacing: inherit;
-  }
-  .tinted-bar p {
-    margin: 0;
-    font: inherit;
-    color: inherit;
-  }
-  .tinted-rows {
-    margin: 0;
-    padding: 0 24px 16px;
-    list-style: none;
-  }
-  .tinted-rows li {
-    padding: 14px 0;
-    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 14px;
-  }
-</style>
-<div class="tinted-pane">
-  <c2-condensing-page-header client:only="lit" class="tinted-bar">
-    <h1>Payout rules</h1>
-    <p slot="description">Limits and approvals that apply to every batch.</p>
-    <c2-button slot="actions" primary>Add rule</c2-button>
-  </c2-condensing-page-header>
-  <ul class="tinted-rows">
-    <li>Payout approved</li>
-    <li>Payout rejected</li>
-    <li>Batch awaiting approval</li>
-    <li>New beneficiary added</li>
-    <li>Card spend over limit</li>
-    <li>Statement ready</li>
-    <li>Weekly cash summary</li>
-  </ul>
-</div>
+<output>Scroll: the title and Pack order stay.</output>
 ```
 
 </GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Large title,bare=true
+<style>
+  .condensing-large { height: 360px; overflow: auto; }
+  .condensing-large c2-condensing-page-header { --c2-page-header--padding-top: 16px; --c2-page-header--padding-left: 16px; --c2-page-header--padding-right: 16px; --c2-page-header--background-color: var(--c2-theme--color-surface, #ffffff); }
+  .condensing-large__rows {
+    /* The page scrolls, not the list. */
+    --c2-list--padding-top: 0px;
+    --c2-list--padding-right: 0px;
+    --c2-list--padding-left: 0px;
+    --c2-list-item--min-height: 56px;
+    --c2-list-item--padding-left: 16px;
+    --c2-list-item--padding-right: 16px;
+    --c2-list-item--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-list-item--border-top-left-radius: 0px;
+    --c2-list-item--border-top-right-radius: 0px;
+    --c2-list-item--border-bottom-left-radius: 0px;
+    --c2-list-item--border-bottom-right-radius: 0px;
+  }
+</style>
+<div class="condensing-large">
+  <c2-condensing-page-header client:only="lit" large-title>
+    <c2-breadcrumb slot="breadcrumb">
+      <c2-link-button href="#settings">Settings</c2-link-button>
+      <c2-link-button>Notifications</c2-link-button>
+    </c2-breadcrumb>
+    <h1>Notifications</h1>
+  </c2-condensing-page-header>
+  <c2-list class="condensing-large__rows" aria-label="Notifications">
+    <c2-list-item>New orders<span slot="description">As soon as they are paid</span><c2-switch slot="control" aria-label="New orders" checked></c2-switch></c2-list-item>
+    <c2-list-item>Order cancelled<span slot="description">By you or by the customer</span><c2-switch slot="control" aria-label="Order cancelled" checked></c2-switch></c2-list-item>
+    <c2-list-item>Returns<span slot="description">When a parcel comes back</span><c2-switch slot="control" aria-label="Returns" checked></c2-switch></c2-list-item>
+    <c2-list-item>Low stock<span slot="description">Under 5 pieces</span><c2-switch slot="control" aria-label="Low stock" checked></c2-switch></c2-list-item>
+    <c2-list-item>Reviews<span slot="description">Once a day</span><c2-switch slot="control" aria-label="Reviews"></c2-switch></c2-list-item>
+    <c2-list-item>Messages<span slot="description">From customers</span><c2-switch slot="control" aria-label="Messages" checked></c2-switch></c2-list-item>
+    <c2-list-item>Weekly report<span slot="description">Monday morning</span><c2-switch slot="control" aria-label="Weekly report"></c2-switch></c2-list-item>
+    <c2-list-item>Tips and news<span slot="description">Once a month at most</span><c2-switch slot="control" aria-label="Tips and news"></c2-switch></c2-list-item>
+  </c2-list>
+</div>
+<output>Scroll: the large title moves into the bar.</output>
+```
+
+```html tag=MdxCodeBlock,label=Back link,bare=true
+<style>
+  .condensing-back { height: 360px; overflow: auto; }
+  .condensing-back c2-condensing-page-header { --c2-page-header--padding-top: 16px; --c2-page-header--padding-left: 16px; --c2-page-header--padding-right: 16px; --c2-page-header--background-color: var(--c2-theme--color-surface, #ffffff); }
+  .condensing-back c2-button { --c2-button__container--height: 32px; }
+  .condensing-back c2-button:not([primary]) { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+  .condensing-back__fields { display: grid; gap: 16px; padding: 8px 16px 24px; --c2-text-field--width: 100%; }
+</style>
+<div class="condensing-back">
+  <c2-condensing-page-header client:only="lit" data-page-frame-example="actions">
+    <c2-breadcrumb slot="breadcrumb">
+      <c2-link-button href="#products">Products</c2-link-button>
+      <c2-link-button>Oak side table</c2-link-button>
+    </c2-breadcrumb>
+    <h1>Oak side table</h1>
+    <c2-button slot="actions" primary data-result="Saved.">Save</c2-button>
+  </c2-condensing-page-header>
+  <div class="condensing-back__fields">
+    <c2-form-field client:only="lit" label="Name"><c2-text-field value="Oak side table"></c2-text-field></c2-form-field>
+    <c2-form-field client:only="lit" label="Price in euros"><c2-text-field value="129.00"></c2-text-field></c2-form-field>
+    <c2-form-field client:only="lit" label="In stock"><c2-text-field value="14"></c2-text-field></c2-form-field>
+    <c2-form-field client:only="lit" label="Width in cm"><c2-text-field value="50"></c2-text-field></c2-form-field>
+    <c2-form-field client:only="lit" label="Height in cm"><c2-text-field value="55"></c2-text-field></c2-form-field>
+    <c2-form-field client:only="lit" label="Delivery"><c2-text-field value="3 to 5 days"></c2-text-field></c2-form-field>
+  </div>
+</div>
+<output>Scroll: the way back, the title and Save stay.</output>
+```
+
+</GalleryGrid>
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=In an app shell,bare=true
+<style>
+  .condensing-shell {
+    --c2-app-shell--height: 420px;
+    --c2-app-shell__over--position: absolute;
+  }
+  .condensing-shell c2-header { --c2-header--min-height: 56px; --c2-header--padding: 0 16px 0 12px; }
+  .condensing-shell c2-app-shell-toggle { --c2-app-shell-toggle--size: 32px; --c2-app-shell-toggle__icon--size: 18px; --c2-app-shell-toggle--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .condensing-shell c2-link-button { --c2-link-button__container--padding-top: 7px; --c2-link-button__container--padding-right: 7px; --c2-link-button__container--padding-bottom: 7px; --c2-link-button__container--padding-left: 7px; --c2-link-button__container--color: var(--c2-theme--color-on-surface-variant, #52525b); --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-feather-icon--size: 18px; }
+  .condensing-shell c2-condensing-page-header { --c2-page-header--padding-top: 16px; --c2-page-header--padding-left: 16px; --c2-page-header--padding-right: 16px; --c2-page-header--background-color: var(--c2-theme--color-surface, #ffffff); }
+  .condensing-shell c2-button { --c2-button__container--height: 32px; }
+  .condensing-shell c2-button:not([primary]) { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+  .condensing-shell c2-table { --c2-table--border-right: none; --c2-table--border-left: none; --c2-table--border-top-left-radius: 0px; --c2-table--border-top-right-radius: 0px; --c2-table__cell--padding: 0 16px; --c2-table__header-cell--padding: 0 16px; }
+  .condensing-shell__nav {
+    --c2-list--background: transparent;
+    --c2-list--padding-left: 0px;
+    --c2-list--padding-right: 0px;
+    --c2-list-item--padding-left: 14px;
+    --c2-list-item__current--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent);
+    --c2-list-item__current--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-list-item__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 5%, transparent);
+  }
+</style>
+<c2-app-shell class="condensing-shell" data-page-frame-example="orders" scrolling="main" tablet-mode="side" close-on-navigate>
+  <c2-header slot="header">
+    <c2-app-shell-toggle slot="brand"></c2-app-shell-toggle>
+    <svg slot="brand" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="6" fill="#2563eb"></rect></svg>
+    <strong slot="brand">Acme</strong>
+    <c2-link-button slot="actions" href="#search" aria-label="Search"><c2-feather-search></c2-feather-search></c2-link-button>
+    <c2-avatar slot="actions" name="Lea Fontaine"></c2-avatar>
+  </c2-header>
+  <c2-list slot="navigation" class="condensing-shell__nav" aria-label="Sections">
+    <c2-list-item href="#home"><c2-feather-home slot="prefix-icon"></c2-feather-home>Home</c2-list-item>
+    <c2-list-item href="#orders" current><c2-feather-shopping-bag slot="prefix-icon"></c2-feather-shopping-bag>Orders<small slot="suffix-icon">8</small></c2-list-item>
+    <c2-list-item href="#products"><c2-feather-package slot="prefix-icon"></c2-feather-package>Products</c2-list-item>
+    <c2-list-item href="#customers"><c2-feather-users slot="prefix-icon"></c2-feather-users>Customers</c2-list-item>
+    <c2-list-item href="#reports"><c2-feather-bar-chart-2 slot="prefix-icon"></c2-feather-bar-chart-2>Reports</c2-list-item>
+  </c2-list>
+  <c2-list slot="navigation-footer" class="condensing-shell__nav" aria-label="Settings">
+    <c2-list-item href="#settings"><c2-feather-settings slot="prefix-icon"></c2-feather-settings>Settings</c2-list-item>
+  </c2-list>
+  <c2-condensing-page-header client:only="lit">
+    <h1>Orders</h1>
+    <span slot="description">31 this month, 8 to pack.</span>
+    <c2-button slot="actions" primary data-page-frame-action="new">New order</c2-button>
+  </c2-condensing-page-header>
+  <c2-table client:only="lit" row-key="id" aria-label="Orders" rows='[
+    {"id":"A-1042","customer":"Mira Olsen","placed":"Today, 09:12","status":"paid","total":184.5},
+    {"id":"A-1041","customer":"Jonas Reyes","placed":"Today, 08:40","status":"packed","total":42},
+    {"id":"A-1040","customer":"Amara Lind","placed":"Yesterday","status":"sent","total":310.2},
+    {"id":"A-1039","customer":"Noor Haddad","placed":"Yesterday","status":"sent","total":96},
+    {"id":"A-1038","customer":"Elif Demir","placed":"Mon","status":"refunded","total":58.9},
+    {"id":"A-1037","customer":"Tomas Berg","placed":"Mon","status":"sent","total":221.75},
+    {"id":"A-1036","customer":"Lea Fontaine","placed":"Sun","status":"sent","total":74.4},
+    {"id":"A-1035","customer":"Ravi Nair","placed":"Sun","status":"sent","total":129},
+    {"id":"A-1034","customer":"Harbour Cafe","placed":"Sun","status":"paid","total":612.4},
+    {"id":"A-1033","customer":"Ines Costa","placed":"Sat","status":"sent","total":38},
+    {"id":"A-1032","customer":"Oskar Lind","placed":"Sat","status":"sent","total":163.5},
+    {"id":"A-1031","customer":"Juniper Books","placed":"Fri","status":"sent","total":240},
+    {"id":"A-1030","customer":"Hana Sato","placed":"Fri","status":"refunded","total":42}
+  ]'>
+    <c2-table-column field="id" header="Order" width="92px"></c2-table-column>
+    <c2-table-column field="customer" header="Customer" width="minmax(136px, 1fr)"></c2-table-column>
+    <c2-table-column field="placed" header="Placed" width="140px"></c2-table-column>
+    <c2-table-column field="status" header="Status" width="120px" format="status" options='[{"value":"paid","label":"Paid","color":"#2563eb"},{"value":"packed","label":"Packed","color":"#d97706"},{"value":"sent","label":"Sent","color":"#16a34a"},{"value":"refunded","label":"Refunded","color":"#a1a1aa"},{"value":"draft","label":"Draft","color":"#a1a1aa"}]'></c2-table-column>
+    <c2-table-column field="total" header="Total" width="104px" align="end" format="currency" currency="EUR"></c2-table-column>
+  </c2-table>
+</c2-app-shell>
+```
+
+</GalleryGrid>
+
+<ExampleModules />
+<PageFrameExamplesRuntime />

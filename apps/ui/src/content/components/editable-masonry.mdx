@@ -1,5 +1,5 @@
 ---
-title: 'Editable Masonry'
+title: 'Editable masonry'
 description: 'A masonry whose tiles people move and resize, by pointer or keyboard, and which remembers their arrangement.'
 category: 'Layout'
 package: '@c2n/masonry'
@@ -29,89 +29,47 @@ import '@c2n/components/masonry/editable-masonry'
 
 ```html tag=UsageBlock,package=@c2n/masonry
 <style>
-  .editable-masonry-row.editable-masonry-row {
-    padding: 30px 0 12px;
-  }
-
-  .editable-masonry-row.editable-masonry-row::before {
-    top: 4px;
-    transform: none;
-    width: auto;
-  }
-
-  .editable-grid {
-    display: block;
-    flex: 1 1 100%;
+  c2-editable-masonry {
     width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-    --c2-masonry--gap: 8px;
-    --c2-masonry--row-height: 9px;
-    --c2-masonry--padding: 8px;
-    --c2-masonry--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-masonry--border-radius: 12px;
-    --c2-masonry-item--background: var(--c2-theme--color-surface, #ffffff);
     --c2-masonry-item--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-masonry-item--border-radius: 8px;
-    --c2-masonry-item__content--padding: 14px;
-    --c2-masonry-item__handle--background: transparent;
-    --c2-masonry-item__handle__hover--background: transparent;
-  }
-
-  .editable-grid h3 {
-    margin: 0;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 74%, var(--c2-theme--color-surface, #ffffff));
-    font-size: 12px;
-    font-weight: 600;
-  }
-
-  .editable-grid strong {
-    display: block;
-    margin-top: 9px;
-    font-size: 27px;
-    line-height: 1.1;
-    letter-spacing: -0.04em;
-  }
-
-  .editable-grid p {
-    margin: 6px 0 0;
-    font-size: 12px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-
-  .editable-grid .card-accent {
-    color: #16a34a;
-    font-weight: 600;
-  }
-
-  .editable-grid .custom-handle-icon {
-    width: 17px;
-    height: 17px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    --c2-masonry-item--background: var(--c2-theme--color-surface, #ffffff);
+    --c2-masonry-item__content--padding: 12px 16px;
+    --c2-masonry__placeholder--border-radius: 8px;
+    font-size: 14px;
+    line-height: 20px;
   }
 </style>
-<div data-label="Move or resize with handles" class="editable-masonry-row">
-  <c2-editable-masonry client:only="lit" id="operations-editable" class="editable-grid">
-    <c2-masonry-item item-id="conversion" label="Conversion" rows="9" cols="2" cols-sm="3" cols-md="4" cols-lg="5">
-      <svg slot="move-icon" class="custom-handle-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16M2 10h16m-8-8L7 5m3-3 3 3m-3 13-3-3m3 3 3-3M2 10l3-3m-3 3 3 3m13-3-3-3m3 3-3 3" /></svg>
-      <h3>Conversion</h3><strong>4.8%</strong><p><span class="card-accent">↑ 0.6 points</span> this week</p>
+<div data-label="Move and resize">
+  <c2-editable-masonry client:only="lit" id="shop-board">
+    <c2-masonry-item item-id="orders" label="Orders" rows="5" cols="2" cols-md="3" cols-lg="4">
+      <strong>Orders</strong><br />12 today
     </c2-masonry-item>
-    <c2-masonry-item item-id="incidents" label="Incidents" rows="9" cols="2" cols-sm="3" cols-md="4" cols-lg="4">
-      <h3>Active incidents</h3><strong>2</strong><p>Both assigned · next review 10:30</p>
+    <c2-masonry-item item-id="returns" label="Returns" rows="5" cols="2" cols-md="3" cols-lg="4">
+      <strong>Returns</strong><br />1 today
+    </c2-masonry-item>
+    <c2-masonry-item item-id="messages" label="Messages" rows="5" cols="2" cols-md="3" cols-lg="4">
+      <strong>Messages</strong><br />3 to answer
     </c2-masonry-item>
   </c2-editable-masonry>
 </div>
-<div data-label="Resize stops at a minimum size" class="editable-masonry-row">
-  <c2-editable-masonry client:only="lit" class="editable-grid" save-layout="false">
-    <c2-masonry-item item-id="calendar" label="Calendar" rows="12" cols="3" cols-sm="4" cols-md="5" cols-lg="6" min-rows="10" min-cols="3">
-      <h3>Calendar</h3><strong>3 events</strong><p>Shrinks no further than 3 columns by 10 rows</p>
+<div data-label="Smallest size">
+  <c2-editable-masonry client:only="lit" save-layout="false">
+    <c2-masonry-item item-id="calendar" label="Calendar" rows="12" cols="3" cols-md="5" cols-lg="6" min-rows="10" min-cols="3">
+      <strong>Calendar, stops at 3 columns by 10 rows</strong><br />09:00 Open the kiln<br />11:30 Photos of the new cups<br />14:00 Market stall, call<br />16:00 Last parcels
     </c2-masonry-item>
-    <c2-masonry-item item-id="notes" label="Notes" rows="12" cols="2" cols-sm="2" cols-md="4" cols-lg="6">
-      <h3>Notes</h3><p>No minimum: resizes down to one cell. This layout is not saved.</p>
+    <c2-masonry-item item-id="notes" label="Notes" rows="12" cols="3" cols-md="4" cols-lg="6">
+      <strong>Notes, as small as one cell</strong><br />Order more clay<br />Thank the printer<br />New labels for the shelf
+    </c2-masonry-item>
+  </c2-editable-masonry>
+</div>
+<div data-label="Read-only">
+  <c2-editable-masonry client:only="lit" readonly>
+    <c2-masonry-item item-id="week" label="This week" rows="5" cols="3" cols-md="5" cols-lg="6">
+      <strong>This week</strong><br />64 orders
+    </c2-masonry-item>
+    <c2-masonry-item item-id="next" label="Next week" rows="5" cols="3" cols-md="4" cols-lg="6">
+      <strong>Next week</strong><br />Fair on Saturday
     </c2-masonry-item>
   </c2-editable-masonry>
 </div>
@@ -127,7 +85,14 @@ Set `readonly` to show the arrangement without its controls, for a dashboard wit
 <c2-editable-masonry id="overview" readonly>…</c2-editable-masonry>
 ```
 
-The Conversion tile above replaces the built-in move artwork with an SVG in its `move-icon` slot; Incidents uses the default grip. Place the slot on a direct child of `c2-masonry-item`.
+To replace the dots of the move button, put an icon in the `move-icon` slot of the tile, as a direct child of `c2-masonry-item`.
+
+```html tag=CodeBlock
+<c2-masonry-item item-id="conversion" label="Conversion">
+  <svg slot="move-icon" viewBox="0 0 20 20" aria-hidden="true">…</svg>
+  …
+</c2-masonry-item>
+```
 
 To put the move control inside the tile's own content instead, such as a button in a card's header next to its other actions, give the item `move-handle` with that element's `id`. The built-in move button is then not drawn, and pressing the element (or Enter or Space on it) starts a move as the built-in one does; the resize borders stay. The element is yours: give it an accessible name, `touch-action: none` so a touch drag moves the tile rather than scrolling, and hide it while the masonry is `readonly` if it should not show there. The example uses `c2-icon-button`, so it also imports `@c2n/components/icon-button`; a native `<button>` works as well. {/* c2n-ignore: prose naming a native element in inline code, not markup */}
 

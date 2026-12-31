@@ -1,418 +1,203 @@
+---
+title: 'Details gallery'
+description: 'One panel that opens: an order summary, a payment with an action in its header, a text to read further, filters behind a button and settings behind a switch.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-
-import CodeBlock from '../../components/CodeBlock.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
 import DetailsExamplesRuntime from '../../components/DetailsExamplesRuntime.astro'
 
-import { Details } from '@c2n/components/details'
-import { Switch } from '@c2n/components/switch'
+import { Badge } from '@c2n/components/badge'
 import { Button } from '@c2n/components/button'
-
-<DetailsExamplesRuntime />
-
-## Presets
-
-Curated looks for `c2-details`. Open any card in the studio to start from it. The frame is `--c2-details--*`, the header is `--c2-details__header--*` with `__icon`, `__content` (the second header row), `__hover`, `__open`, `__focus` and `__disabled` states, and the body is `--c2-details__content--*`. Panels that share a `name` form an exclusive accordion.
+import { Details } from '@c2n/components/details'
+import { FormField } from '@c2n/components/form-field'
+import { LinkButton } from '@c2n/components/link-button'
+import { NumberInput } from '@c2n/components/number-input'
+import { Select } from '@c2n/components/select'
+import { Switch } from '@c2n/components/switch'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .default-details {
-    width: 240px;
-  }
-  .default-details p {
-    margin: 0;
-  }
-</style>
-<c2-details class="default-details" expanded>
-  <span slot="title">Shipping</span>
-  <p>Delivered in 3–5 business days. Free over $50.</p>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-details label="Delivery and returns" expanded>
+  Your order arrives in two to four working days, and delivery is free from €50. Send anything back within 30 days, and we pay for the parcel.
 </c2-details>
 ```
 
-```html tag=MdxCodeBlock,label=Card
+```html tag=MdxCodeBlock,label=Total in the header,bare=true
 <style>
-  .g p {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
+  .details-order {
+    --c2-details__content--color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 14px;
+    line-height: 20px;
   }
-  .card {
-    --c2-details--border-top-left-radius: 12px;
-    --c2-details--border-top-right-radius: 12px;
-    --c2-details--border-bottom-left-radius: 12px;
-    --c2-details--border-bottom-right-radius: 12px;
-    --c2-details--box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-    --c2-details__header--background: var(--c2-theme--color-surface-container-low, #fafafa);
-    --c2-details__header__hover--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-details__content--border-top: 1px solid var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-details__content--padding-top: 12px;
+  .details-order [slot='title'],
+  .details-order p {
+    flex: 1;
+    display: flex;
+    justify-content: space-between;
   }
-</style>
-<c2-details style="width: 240px" class="g card" expanded>
-  <span slot="title">Shipping</span>
-  <p>Delivered in 3–5 business days. Free over $50.</p>
-</c2-details>
-```
-
-```html tag=MdxCodeBlock,label=Borderless
-<style>
-  .g p {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
+  .details-order p {
+    margin: 0 0 8px;
   }
-  .borderless {
-    --c2-details--border-top: none;
-    --c2-details--border-right: none;
-    --c2-details--border-left: none;
-    --c2-details--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-details--background: transparent;
-    --c2-details--border-top-left-radius: 0px;
-    --c2-details--border-top-right-radius: 0px;
-    --c2-details--border-bottom-left-radius: 0px;
-    --c2-details--border-bottom-right-radius: 0px;
-    --c2-details__header--padding-left: 0px;
-    --c2-details__header--padding-right: 0px;
-    --c2-details__header__hover--background: transparent;
-    --c2-details__header__hover--color: #2563eb;
-    --c2-details__header__icon--color: var(--c2-theme--color-outline-strong, #a1a1aa);
-  }
-</style>
-<c2-details style="width: 240px" class="g borderless" expanded>
-  <span slot="title">Shipping</span>
-  <p>Delivered in 3–5 business days. Free over $50.</p>
-</c2-details>
-```
-
-```html tag=MdxCodeBlock,label=Icon first
-<style>
-  .g p {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-  }
-  .icon-first {
-    --c2-details__header--flex-direction: row-reverse;
-    --c2-details__header--gap: 8px;
-    --c2-details__header__icon--width: 16px;
-    --c2-details__header__icon--height: 16px;
-    --c2-details__header__icon--rotate: 90deg;
-    --c2-details__header--padding-top: 10px;
-    --c2-details__header--padding-bottom: 10px;
-    --c2-details__content--padding-left: 40px;
-  }
-</style>
-<c2-details style="width: 240px" class="g icon-first" expanded>
-  <span slot="title">Shipping</span>
-  <svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-  <p>Delivered in 3–5 business days. Free over $50.</p>
-</c2-details>
-```
-
-```html tag=MdxCodeBlock,label=Filled header
-<style>
-  .g p {
-    margin: 0;
-    color: inherit;
-    font-size: 12px;
-    line-height: 1.5;
-  }
-  .filled {
-    --c2-details--border-top: none;
-    --c2-details--border-right: none;
-    --c2-details--border-bottom: none;
-    --c2-details--border-left: none;
-    --c2-details--border-top-left-radius: 10px;
-    --c2-details--border-top-right-radius: 10px;
-    --c2-details--border-bottom-left-radius: 10px;
-    --c2-details--border-bottom-right-radius: 10px;
-    --c2-details--background: #eff6ff;
-    --c2-details__header--background: #2563eb;
-    --c2-details__header--color: var(--c2-theme--color-on-fill, #ffffff);
-    --c2-details__header__hover--background: #1d4ed8;
-    --c2-details__header__icon--color: rgba(255, 255, 255, 0.8);
-    --c2-details__content--color: #1e3a8a;
-    --c2-details__content--padding-top: 12px;
-  }
-</style>
-<c2-details style="width: 240px" class="g filled" expanded>
-  <span slot="title">Shipping</span>
-  <p>Delivered in 3–5 business days. Free over $50.</p>
-</c2-details>
-```
-
-```html tag=MdxCodeBlock,label=Description row
-<style>
-  .g p {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-  }
-  .described {
-    --c2-details--border-top-left-radius: 10px;
-    --c2-details--border-top-right-radius: 10px;
-    --c2-details--border-bottom-left-radius: 10px;
-    --c2-details--border-bottom-right-radius: 10px;
-    --c2-details__header__content--color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-details__content--border-top: 1px solid var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-details__content--padding-top: 12px;
-  }
-</style>
-<c2-details style="width: 240px" class="g described">
-  <span slot="title">Notifications</span>
-  <span slot="header-content">Email, push and weekly digest</span>
-  <p>Choose how you want to be notified about mentions and replies.</p>
-</c2-details>
-```
-
-```html tag=MdxCodeBlock,label=Plus / minus
-<style>
-  .g p {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-  }
-  .plus-minus {
-    --c2-details--border-top: none;
-    --c2-details--border-right: none;
-    --c2-details--border-left: none;
-    --c2-details--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-details--background: transparent;
-    --c2-details--border-top-left-radius: 0px;
-    --c2-details--border-top-right-radius: 0px;
-    --c2-details--border-bottom-left-radius: 0px;
-    --c2-details--border-bottom-right-radius: 0px;
-    --c2-details__header--padding-left: 0px;
-    --c2-details__header--padding-right: 0px;
-    --c2-details__header--font-weight: 600;
-    --c2-details__header__hover--background: transparent;
-    --c2-details__header__icon--width: 16px;
-    --c2-details__header__icon--height: 16px;
-    --c2-details__header__icon--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-details__content--padding-left: 0px;
-    --c2-details__content--padding-right: 0px;
-  }
-</style>
-<c2-details style="width: 240px" class="g plus-minus" expanded>
-  <span slot="title">Is there a free trial?</span>
-  <svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
-  <svg slot="expanded-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"></path></svg>
-  <p>Yes, 14 days with every feature unlocked. No credit card required.</p>
-</c2-details>
-```
-
-```html tag=MdxCodeBlock,label=Open state
-<style>
-  .g p {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-  }
-  .open-state {
-    --c2-details--border-top-left-radius: 10px;
-    --c2-details--border-top-right-radius: 10px;
-    --c2-details--border-bottom-left-radius: 10px;
-    --c2-details--border-bottom-right-radius: 10px;
-    --c2-details__header__open--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 4%, var(--c2-theme--color-surface, #ffffff));
-    --c2-details__header__open--color: color-mix(in srgb, #16a34a 60%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-details__header__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 4%, var(--c2-theme--color-surface, #ffffff));
-    --c2-details__header__icon--color: light-dark(#16a34a, #59bb7d);
-    --c2-details__content--border-top: 1px solid light-dark(#dcfce7, #134627);
-    --c2-details__content--padding-top: 12px;
-  }
-</style>
-<c2-details style="width: 240px" class="g open-state" expanded>
-  <span slot="title">Shipping</span>
-  <p>Delivered in 3–5 business days. Free over $50.</p>
-</c2-details>
-```
-
-```html tag=MdxCodeBlock,label=Accordion
-<style>
-  .g p {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-  }
-  .accordion {
-    display: grid;
-    gap: 6px;
-    width: 240px;
-  }
-  .accordion c2-details {
-    --c2-details--border-top-left-radius: 8px;
-    --c2-details--border-top-right-radius: 8px;
-    --c2-details--border-bottom-left-radius: 8px;
-    --c2-details--border-bottom-right-radius: 8px;
-    --c2-details__header--padding-top: 10px;
-    --c2-details__header--padding-bottom: 10px;
-    --c2-details__header--font-size: 13px;
-  }
-</style>
-<div class="g accordion">
-  <c2-details name="plan" label="Starter" expanded><p>For side projects. 1 user, 3 projects.</p></c2-details>
-  <c2-details name="plan" label="Team"><p>Up to 10 users, unlimited projects.</p></c2-details>
-  <c2-details name="plan" label="Enterprise"><p>SSO, audit log, dedicated support.</p></c2-details>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Collapse
-<style>
-  .collapse-filters {
-    width: 240px;
-  }
-  .collapse-filters .trigger {
-    --c2-button__container--height: 30px;
-    --c2-button__container--padding-left: 8px;
-    --c2-button__container--padding-right: 8px;
-    --c2-button__container--font-size: 13px;
-    --c2-button__container--background-color: transparent;
-    --c2-button__container--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-button__container__hover--background-color: var(--c2-theme--color-primary-container, #edf1fe);
-    --c2-button__container__hover--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-button__container__active--background-color: var(--c2-theme--color-primary-container, #edf1fe);
-    margin-left: -8px;
-  }
-  .collapse-filters .panel {
-    display: grid;
-    gap: 4px;
-    margin-top: 8px;
-    padding: 12px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .collapse-filters .panel strong {
+  .details-order p:last-of-type {
+    margin: 12px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     color: var(--c2-theme--color-on-surface, #18181b);
+    font-weight: 600;
   }
 </style>
-<div class="collapse-filters">
-  <c2-button class="trigger" commandfor="gallery-filters" command="--toggle" aria-controls="gallery-filters" aria-expanded="true">Filters</c2-button>
-  <c2-details id="gallery-filters" headless expanded>
-    <div class="panel">
-      <span><strong>Status</strong> Open, In review</span>
-      <span><strong>Owner</strong> Anyone</span>
-      <span><strong>Due</strong> This week</span>
-    </div>
-  </c2-details>
-</div>
+<c2-details class="details-order" expanded>
+  <span slot="title"><span>Order summary</span> <span>€60.00</span></span>
+  <p><span>2 × Clay cup</span> <span>€36.00</span></p>
+  <p><span>1 × Moss cup</span> <span>€20.00</span></p>
+  <p><span>Delivery</span> <span>€4.00</span></p>
+  <p><span>Total</span> <span>€60.00</span></p>
+</c2-details>
 ```
 
-```html tag=MdxCodeBlock,label=Toggle from code
+```html tag=MdxCodeBlock,label=Description and action,bare=true
 <style>
-  .collapse-switch {
-    display: grid;
-    gap: 8px;
-    width: 240px;
+  .details-payment {
+    --c2-details__content--padding-top: 12px;
+    --c2-details__content--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-details__content--color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 14px;
+    line-height: 20px;
   }
-  .collapse-switch .settings {
-    --c2-details--transition-duration: 350ms;
+  .details-payment [slot='header-content'] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
-  .collapse-switch .panel {
-    display: grid;
-    gap: 4px;
-    margin-top: 0;
-    padding: 12px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
+  .details-payment p {
+    margin: 0;
   }
-  .collapse-switch .panel strong {
+  .details-payment strong {
     color: var(--c2-theme--color-on-surface, #18181b);
+    font-weight: 500;
+  }
+  .details-payment c2-link-button {
+    --c2-link-button__container--padding-right: 10px;
+    --c2-link-button__container--padding-left: 10px;
+    --c2-link-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-link-button__container--border-radius: 6px;
+    --c2-link-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-link-button__container--font-size: 13px;
+    --c2-link-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-link-button__container__hover--text-decoration: none;
   }
 </style>
-<div class="collapse-switch" data-details-example="switch">
-  <c2-switch checked label="Advanced settings"></c2-switch>
-  <c2-details class="settings" headless expanded>
-    <div class="panel">
-      <span><strong>Retries</strong> 3, with backoff</span>
-      <span><strong>Timeout</strong> 30 seconds</span>
-    </div>
-  </c2-details>
-</div>
+<c2-details class="details-payment" label="Payment" expanded>
+  <div slot="header-content">Card ending in 4242 <c2-link-button href="#payment" aria-label="Change the card">Change</c2-link-button></div>
+  <p><strong>Billing address</strong></p>
+  <p>Maya Lind<br />14 Harbour Street<br />Port Ellery 2041</p>
+</c2-details>
 ```
 
 ```html tag=MdxCodeBlock,label=Read more
 <style>
-  .collapse-more {
-    width: 240px;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--c2-theme--color-on-surface, #18181b);
+  .details-more {
+    align-self: start;
+    width: 100%;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 14px;
+    line-height: 22px;
   }
-  .collapse-more p {
+  .details-more p {
     margin: 0;
   }
-  .collapse-more .more {
-    --c2-details--transition-duration: 450ms;
-    --c2-details__content--padding-top: 6px;
+  .details-more c2-details {
+    --c2-details__content--padding-top: 12px;
   }
-  .collapse-more .trigger {
-    --c2-button__container--height: 30px;
-    --c2-button__container--padding-left: 8px;
-    --c2-button__container--padding-right: 8px;
-    --c2-button__container--font-size: 13px;
+  .details-more c2-button {
+    margin-top: 16px;
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
     --c2-button__container--background-color: transparent;
-    --c2-button__container--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-button__container__hover--background-color: var(--c2-theme--color-primary-container, #edf1fe);
-    --c2-button__container__hover--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-button__container__active--background-color: var(--c2-theme--color-primary-container, #edf1fe);
-    margin-left: -8px;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<div class="collapse-more">
-  <p>Orders placed before 2 pm ship the same day.</p>
-  <c2-details id="gallery-more" class="more" headless>
-    <p>Weekend orders ship on Monday. Find-in-page still finds this text and opens the panel.</p>
+<div class="details-more" data-details-example="more">
+  <p>Quay House stands on the old harbour, a few steps from the market. It has two bedrooms, a kitchen with everything you need, and a balcony where you can watch the boats come in every morning.</p>
+  <c2-details id="house-more" headless>
+    <p>The ferry to the islands leaves from the end of the quay. In winter, the wood stove warms both floors.</p>
   </c2-details>
-  <c2-button class="trigger" commandfor="gallery-more" command="--toggle" aria-controls="gallery-more" aria-expanded="false">Read more</c2-button>
+  <c2-button commandfor="house-more" command="--toggle" aria-controls="house-more" aria-expanded="false">Read more</c2-button>
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=French
+```html tag=MdxCodeBlock,label=Opened by a button
 <style>
-  .collapse-fr {
-    width: 240px;
+  .details-filters {
+    align-self: start;
+    width: 100%;
   }
-  .collapse-fr .trigger {
-    --c2-button__container--height: 30px;
-    --c2-button__container--padding-left: 8px;
-    --c2-button__container--padding-right: 8px;
-    --c2-button__container--font-size: 13px;
+  .details-filters c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
     --c2-button__container--background-color: transparent;
-    --c2-button__container--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-button__container__hover--background-color: var(--c2-theme--color-primary-container, #edf1fe);
-    --c2-button__container__hover--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-button__container__active--background-color: var(--c2-theme--color-primary-container, #edf1fe);
-    margin-left: -8px;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
-  .collapse-fr .panel {
+  .details-filters__fields {
     display: grid;
-    gap: 4px;
-    margin-top: 8px;
-    padding: 12px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .collapse-fr .panel strong {
-    color: var(--c2-theme--color-on-surface, #18181b);
+    grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+    gap: 12px;
+    padding-top: 16px;
   }
 </style>
-<div class="collapse-fr" lang="fr">
-  <c2-button class="trigger" commandfor="gallery-fr" command="--toggle" aria-controls="gallery-fr" aria-expanded="true">Filtres</c2-button>
-  <c2-details id="gallery-fr" headless expanded>
-    <div class="panel">
-      <span><strong>Statut</strong> Ouvert, En revue</span>
-      <span><strong>Échéance</strong> Cette semaine</span>
+<div class="details-filters" data-details-example="filters">
+  <c2-button commandfor="task-filters" command="--toggle" aria-controls="task-filters" aria-expanded="true">
+    Filters
+    <c2-badge slot="suffix-icon" tone="primary" count="2" show-zero></c2-badge>
+  </c2-button>
+  <c2-details client:only="lit" id="task-filters" headless expanded>
+    <div class="details-filters__fields">
+      <c2-form-field label="Status">
+        <c2-select value="review"><c2-list-item value="any">Any status</c2-list-item><c2-list-item value="open">Open</c2-list-item><c2-list-item value="review">In review</c2-list-item><c2-list-item value="done">Done</c2-list-item></c2-select>
+      </c2-form-field>
+      <c2-form-field label="Owner">
+        <c2-select value="maya"><c2-list-item value="any">Anyone</c2-list-item><c2-list-item value="maya">Maya Lind</c2-list-item><c2-list-item value="jordan">Jordan Reyes</c2-list-item><c2-list-item value="lin">Lin Aoki</c2-list-item></c2-select>
+      </c2-form-field>
+      <c2-form-field label="Due">
+        <c2-select value="any"><c2-list-item value="any">Any time</c2-list-item><c2-list-item value="today">Today</c2-list-item><c2-list-item value="week">This week</c2-list-item><c2-list-item value="late">Overdue</c2-list-item></c2-select>
+      </c2-form-field>
+    </div>
+  </c2-details>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Opened by a switch
+<style>
+  .details-advanced {
+    align-self: start;
+    width: 100%;
+    font-size: 14px;
+  }
+  .details-advanced__fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+    gap: 12px;
+    padding-top: 16px;
+  }
+</style>
+<div class="details-advanced" data-details-example="switch">
+  <c2-switch client:only="lit" checked label="Advanced settings"></c2-switch>
+  <c2-details client:only="lit" headless expanded>
+    <div class="details-advanced__fields">
+      <c2-form-field label="Retries"><c2-number-input value="3" min="0" max="10"></c2-number-input></c2-form-field>
+      <c2-form-field label="Timeout"><c2-number-input value="30" min="5" max="120" step="5"><span slot="suffix">seconds</span></c2-number-input></c2-form-field>
     </div>
   </c2-details>
 </div>
@@ -420,19 +205,5 @@ Curated looks for `c2-details`. Open any card in the studio to start from it. Th
 
 </GalleryGrid>
 
-Classes style assigned content directly; `summary`, `title`, `icon`, `header-content`, and `body` parts style the disclosure-owned regions and fallbacks.
-
-## Collapse
-
-`headless` draws the content alone, with no summary row and no frame, so the panel becomes a collapse that a control elsewhere on the page opens. A `c2-button` (or a native button) needs no script: `commandfor` names the panel and `command` is `--toggle`, `--open` or `--close`; the panel keeps that button's `aria-expanded` in step, and `c2-button` hands it to its inner button. The browser's own invoker commands run them, in Chrome 135, Firefox 144 and Safari 26.2 or later. Any other control drives `expanded` or `toggle()` and listens for `toggle`, as the switch card does:
-
-```ts tag=CodeBlock
-import type { Details } from '@c2n/components/details'
-import type { Switch } from '@c2n/components/switch'
-
-const toggle = document.querySelector<Switch>('c2-switch')!
-const panel = document.querySelector<Details>('c2-details[headless]')!
-toggle.addEventListener('change', () => (panel.expanded = toggle.checked))
-// Find-in-page can open the panel: keep the switch in step.
-panel.addEventListener('toggle', (event) => (toggle.checked = event.newState === 'open'))
-```
+<ExampleModules />
+<DetailsExamplesRuntime />

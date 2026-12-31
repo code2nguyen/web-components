@@ -5,7 +5,7 @@ import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { ifDefined } from 'lit/directives/if-defined.js'
 import styles from './list-item.scss?inline'
-import { LIST_ITEM_FOCUS_REQUEST_EVENT, selectedItemValueContext } from './list-item-context'
+import { LIST_ITEM_BLANK_CHANGE_EVENT, LIST_ITEM_FOCUS_REQUEST_EVENT, selectedItemValueContext } from './list-item-context'
 import { ContextConsumer } from '@c2n/core/controllers/context-consumer.js'
 import { redispatchEvent, SlotPresenceController, unwrapContents } from '@c2n/core/dom-helper.js'
 import { FIELD_CONNECT_EVENT } from '@c2n/core/contexts/field.js'
@@ -168,9 +168,30 @@ export class ListItem extends LitElement {
     context: selectedItemValueContext,
     subscribe: true,
     callback: (value) => {
-      this.selected = value ? value.includes(this.value) : false
+      this.listValue = value ?? []
+      this.selected = this.isInListValue
     },
   })
+
+  /** What the list has selected, once there is a list. */
+  private listValue?: string[]
+  private isAlike = false
+
+  /** Set by the list on a row without a `value` that it cannot tell from another: it is never drawn as selected. @internal */
+  get alike(): boolean {
+    return this.isAlike
+  }
+
+  /** @internal */
+  set alike(alike: boolean) {
+    if (alike === this.isAlike) return
+    this.isAlike = alike
+    if (this.listValue) this.selected = this.isInListValue
+  }
+
+  private get isInListValue(): boolean {
+    return !!this.listValue?.includes(this.value) && !(this.isAlike && this.value === '')
+  }
 
   /** Whether the row is selected. Toggled by a click on a standalone row; controlled by the list otherwise. */
   @property({ type: Boolean, reflect: true }) selected = false
@@ -341,6 +362,12 @@ export class ListItem extends LitElement {
   }
 
   protected override updated(changedProperties: PropertyValueMap<this>): void {
+    const oldValue = changedProperties.get('value') ?? this.value
+    const oldDisabled = changedProperties.get('disabled') ?? this.disabled
+    const switched = oldValue !== this.value || oldDisabled !== this.disabled
+    if (this.applyContext && switched && (this.value === '' || oldValue === '')) {
+      this.dispatchEvent(new Event(LIST_ITEM_BLANK_CHANGE_EVENT, { bubbles: true }))
+    }
     // Only report real changes, not the initial render.
     if (changedProperties.has('selected') && changedProperties.get('selected') !== undefined) {
       this.dispatchEvent(

@@ -1,5 +1,5 @@
 ---
-title: 'Swipe Action'
+title: 'Swipe action'
 description: 'A list row that slides sideways to reveal actions behind it, as in a mail or task list on a phone.'
 category: 'Layout'
 intents:
@@ -11,14 +11,10 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import SwipeActionExamplesRuntime from '../../components/SwipeActionExamplesRuntime.astro'
 
 import { SwipeAction } from '@c2n/components/swipe-action'
 import { Button } from '@c2n/components/button'
-import { List } from '@c2n/components/list'
-import { ListItem } from '@c2n/components/list-item'
-import { FeatherArchiveIcon as FeatherArchive } from '@c2n/feather-icons/icons/archive.js'
-import { FeatherFlagIcon as FeatherFlag } from '@c2n/feather-icons/icons/flag.js'
-import { FeatherTrash2Icon as FeatherTrash_2 } from '@c2n/feather-icons/icons/trash-2.js'
 
 `c2-swipe-action` wraps one row of a list. Drag the row toward the end edge to reveal the `start` actions, toward the
 start edge to reveal the `end` actions; release past halfway (or flick) and the row stays open, short of it and it
@@ -51,125 +47,50 @@ row.addEventListener('full-swipe', (event) => {
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/swipe-action
+```html tag=UsageBlock,package=@c2n/swipe-action,columns=2
 <style>
-  .swipe-list {
-    width: 380px;
-    max-width: 100%;
-    border: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 12%, var(--c2-theme--color-surface, #ffffff));
-    border-radius: 8px;
-    overflow: hidden;
-  }
-  /* The row dividers are the list's colour showing through a 1px gap: the rows are opaque. */
-  .swipe-rows {
-    display: grid;
-    gap: 1px;
-    background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 12%, var(--c2-theme--color-surface, #ffffff));
-  }
-  .swipe-row-title {
-    display: block;
-    font-weight: 600;
-  }
-  .swipe-row-meta {
-    display: block;
-    font-size: 12px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .swipe-blocks {
-    --c2-swipe-action__actions--padding: 0;
-    --c2-swipe-action__actions--gap: 0px;
-    --c2-swipe-action__actions--align-items: stretch;
-    --c2-button__container--height: 100%;
-    --c2-button__container--border-radius: 0px;
-    --c2-button__container__focus--outline: 2px solid #ffffff;
-    --c2-button__container__focus--outline-offset: -4px;
-  }
-  .swipe-inbox {
-    --c2-list__divider--margin: 0;
-    --c2-list__divider--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 12%, var(--c2-theme--color-surface, #ffffff));
-    --c2-swipe-action__content--padding: 0;
-  }
-  .swipe-archive {
-    --c2-button__container--background-color: #15803d;
-    --c2-button__container--color: #ffffff;
-    --c2-button__container__hover--background-color: #166534;
-  }
-  .swipe-flag {
-    --c2-button__container--background-color: #d97706;
-    --c2-button__container--color: #ffffff;
-    --c2-button__container__hover--background-color: #b45309;
-  }
-  .swipe-delete {
-    --c2-button__container--background-color: #dc2626;
-    --c2-button__container--color: #ffffff;
-    --c2-button__container__hover--background-color: #b91c1c;
-  }
+  .swipe-action-usage { flex: 1 1 calc(50% - 20px); }
+  .swipe-action-usage-rows { --c2-swipe-action__actions--padding: 0; --c2-swipe-action__actions--gap: 0px; --c2-swipe-action__actions--align-items: stretch; --c2-button__container--height: 100%; --c2-button__container--border-radius: 0px; --c2-button__container--color: #ffffff; --c2-button__container__focus--outline: 2px solid #ffffff; --c2-button__container__focus--outline-offset: -4px; display: grid; gap: 1px; width: 100%; border-block: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); background: var(--c2-theme--color-outline-variant, #e4e4e7); font-size: 13px; line-height: 20px; }
+  .swipe-action-usage strong { display: block; font-size: 14px; font-weight: 600; }
+  .swipe-action-usage-rows span { color: var(--c2-theme--color-on-surface-variant, #71717a); }
+  .swipe-action-usage output { flex: 1 0 100%; font-size: 13px; line-height: 20px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
+  .swipe-action-usage-archive { --c2-button__container--background-color: #52525b; --c2-button__container__hover--background-color: #3f3f46; --c2-button__container__active--background-color: #27272a; }
+  .swipe-action-usage-delete { --c2-button__container--background-color: #dc2626; --c2-button__container__hover--background-color: #b91c1c; --c2-button__container__active--background-color: #991b1b; }
 </style>
-<div data-label="Buttons">
-  <div class="swipe-list swipe-rows">
-    <c2-swipe-action open="end">
-      <span class="swipe-row-title">Design review</span>
-      <span class="swipe-row-meta">Opened: swipe left on any row</span>
-      <c2-button slot="end">Edit</c2-button>
-      <c2-button slot="end">Delete</c2-button>
+<div class="swipe-action-usage" data-label="Actions on both sides">
+  <div class="swipe-action-usage-rows">
+    <c2-swipe-action open="start">
+      <strong>Mira Olsen</strong><span>The photos are ready</span>
+      <c2-button slot="start" class="swipe-action-usage-archive" data-swipe-action-does="Archived"><c2-feather-archive slot="prefix-icon"></c2-feather-archive>Archive</c2-button>
+      <c2-button slot="end" class="swipe-action-usage-delete" data-swipe-action-does="Deleted"><c2-feather-trash-2 slot="prefix-icon"></c2-feather-trash-2>Delete</c2-button>
     </c2-swipe-action>
     <c2-swipe-action>
-      <span class="swipe-row-title">Quarterly report</span>
-      <span class="swipe-row-meta">Swipe right to archive, left to edit or delete</span>
-      <c2-button slot="start">Archive</c2-button>
-      <c2-button slot="end">Edit</c2-button>
-      <c2-button slot="end">Delete</c2-button>
+      <strong>Tom Becker</strong><span>Lunch on Thursday?</span>
+      <c2-button slot="start" class="swipe-action-usage-archive" data-swipe-action-does="Archived"><c2-feather-archive slot="prefix-icon"></c2-feather-archive>Archive</c2-button>
+      <c2-button slot="end" class="swipe-action-usage-delete" data-swipe-action-does="Deleted"><c2-feather-trash-2 slot="prefix-icon"></c2-feather-trash-2>Delete</c2-button>
     </c2-swipe-action>
   </div>
+  <output>Swipe a row to the right or to the left.</output>
 </div>
-<div data-label="Full-bleed">
-  <div class="swipe-list swipe-rows">
-    <c2-swipe-action class="swipe-blocks" open="start">
-      <span class="swipe-row-title">Lunch with Ada</span>
-      <span class="swipe-row-meta">Archive on the start side</span>
-      <c2-button slot="start" class="swipe-archive"><c2-feather-archive slot="prefix-icon"></c2-feather-archive>Archive</c2-button>
-      <c2-button slot="end" class="swipe-flag"><c2-feather-flag slot="prefix-icon"></c2-feather-flag>Flag</c2-button>
-      <c2-button slot="end" class="swipe-delete"><c2-feather-trash-2 slot="prefix-icon"></c2-feather-trash-2>Delete</c2-button>
+<div class="swipe-action-usage" data-label="Swipe to delete">
+  <div class="swipe-action-usage-rows">
+    <c2-swipe-action full-swipe>
+      <strong>Newsletter</strong><span>Every Friday</span>
+      <c2-button slot="end" class="swipe-action-usage-delete" data-swipe-action-does="Deleted"><c2-feather-trash-2 slot="prefix-icon"></c2-feather-trash-2>Delete</c2-button>
     </c2-swipe-action>
-    <c2-swipe-action class="swipe-blocks" open="end">
-      <span class="swipe-row-title">Invoice #4821</span>
-      <span class="swipe-row-meta">Flag and delete on the end side</span>
-      <c2-button slot="start" class="swipe-archive"><c2-feather-archive slot="prefix-icon"></c2-feather-archive>Archive</c2-button>
-      <c2-button slot="end" class="swipe-flag"><c2-feather-flag slot="prefix-icon"></c2-feather-flag>Flag</c2-button>
-      <c2-button slot="end" class="swipe-delete"><c2-feather-trash-2 slot="prefix-icon"></c2-feather-trash-2>Delete</c2-button>
+    <c2-swipe-action full-swipe>
+      <strong>Events near you</strong><span>Once a month</span>
+      <c2-button slot="end" class="swipe-action-usage-delete" data-swipe-action-does="Deleted"><c2-feather-trash-2 slot="prefix-icon"></c2-feather-trash-2>Delete</c2-button>
     </c2-swipe-action>
   </div>
-</div>
-<div data-label="In a list">
-  <div class="swipe-list">
-    <c2-list client:only="lit" swipeable aria-label="Inbox" class="swipe-inbox">
-      <c2-swipe-action class="swipe-blocks">
-        <c2-list-item value="ada">Ada Lovelace<span slot="description">Delete key deletes, A archives</span></c2-list-item>
-        <c2-button slot="start" class="swipe-archive" aria-keyshortcuts="A">Archive</c2-button>
-        <c2-button slot="end" class="swipe-delete" aria-keyshortcuts="Delete Backspace">Delete</c2-button>
-      </c2-swipe-action>
-      <hr />
-      <c2-swipe-action class="swipe-blocks">
-        <c2-list-item value="grace">Grace Hopper<span slot="description">Delete key deletes, A archives</span></c2-list-item>
-        <c2-button slot="start" class="swipe-archive" aria-keyshortcuts="A">Archive</c2-button>
-        <c2-button slot="end" class="swipe-delete" aria-keyshortcuts="Delete Backspace">Delete</c2-button>
-      </c2-swipe-action>
-      <hr />
-      <c2-swipe-action class="swipe-blocks">
-        <c2-list-item value="alan">Alan Turing<span slot="description">Delete key deletes, A archives</span></c2-list-item>
-        <c2-button slot="start" class="swipe-archive" aria-keyshortcuts="A">Archive</c2-button>
-        <c2-button slot="end" class="swipe-delete" aria-keyshortcuts="Delete Backspace">Delete</c2-button>
-      </c2-swipe-action>
-    </c2-list>
-  </div>
-</div>
-<div data-label="Full swipe">
-  <div class="swipe-list">
-    <c2-swipe-action class="swipe-blocks" full-swipe>
-      <span class="swipe-row-title">Newsletter</span>
-      <span class="swipe-row-meta">Swipe all the way left to delete</span>
-      <c2-button slot="end" class="swipe-delete"><c2-feather-trash-2 slot="prefix-icon"></c2-feather-trash-2>Delete</c2-button>
-    </c2-swipe-action>
-  </div>
+  <output>Swipe a row all the way to the left.</output>
 </div>
 ```
+
+The component moves the row; what an action does to it is the application's part. Here a press takes the row away, the line under the list says so, and Undo brings it back.
+
+### Buttons or blocks
+
+By default the actions keep their own height, with room around them. The examples above fill the row instead: `--c2-swipe-action__actions--padding: 0`, `--c2-swipe-action__actions--gap: 0px` and `--c2-swipe-action__actions--align-items: stretch`, with `--c2-button__container--height: 100%` and square corners on the buttons. `--c2-swipe-action__content--*` styles the row that slides, `--c2-swipe-action__container--*` what shows behind it.
+
+<SwipeActionExamplesRuntime />

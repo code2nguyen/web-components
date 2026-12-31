@@ -1,366 +1,201 @@
 ---
-description: 'Ready-made looks for c2-floating-panel: a support chat, a layers inspector, a docked pair, a maximised editor, stacked tool panels and a call mini window.'
+title: 'Floating panel gallery'
+description: 'A note over a table of orders, a support chat that answers, tool panels over a drawing, windows docked at the bottom and a call in progress.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import LayoutExamplesRuntime from '../../components/LayoutExamplesRuntime.astro'
 
-import { FloatingPanel } from '@c2n/components/floating-panel'
+import { Avatar } from '@c2n/components/avatar'
 import { Button } from '@c2n/components/button'
+import { FloatingPanel } from '@c2n/components/floating-panel'
+import { IconButton } from '@c2n/components/icon-button'
+import { List } from '@c2n/components/list'
+import { ListItem } from '@c2n/components/list-item'
+import { Table } from '@c2n/components/table'
+import { TextField } from '@c2n/components/text-field'
+import { FeatherMessageCircleIcon as FeatherMessageCircle } from '@c2n/feather-icons/icons/message-circle.js'
+import { FeatherMicOffIcon as FeatherMicOff } from '@c2n/feather-icons/icons/mic-off.js'
+import { FeatherPhoneOffIcon as FeatherPhoneOff } from '@c2n/feather-icons/icons/phone-off.js'
+import { FeatherSendIcon as FeatherSend } from '@c2n/feather-icons/icons/send.js'
 
-## Presets
+<GalleryGrid columns="1">
 
-Curated looks for `c2-floating-panel`, each in a positioned box with `boundary="parent"` so it stays inside the card. `--c2-floating-panel--inset`, `--width` and `--height` set where a panel first appears; the box variables (`--background`, `--border`, `--border-radius`, `--box-shadow`) and the `__header`, `__title` and `__button` groups set its look; `__docked` and `__maximized` place it when minimised or maximised.
+```html tag=MdxCodeBlock,label=Default,bare=true
+<div data-layout-example="reopen" style="position: relative; height: 400px">
+  <c2-table client:only="lit" row-key="id" aria-label="Orders" rows='[
+    {"id":"A-1042","customer":"Mira Olsen","placed":"Today, 09:12","status":"paid","total":184.5},
+    {"id":"A-1041","customer":"Jonas Reyes","placed":"Today, 08:40","status":"packed","total":42},
+    {"id":"A-1040","customer":"Amara Lind","placed":"Yesterday","status":"sent","total":310.2},
+    {"id":"A-1039","customer":"Noor Haddad","placed":"Yesterday","status":"sent","total":96},
+    {"id":"A-1038","customer":"Elif Demir","placed":"Mon","status":"refunded","total":58.9},
+    {"id":"A-1037","customer":"Tomas Berg","placed":"Mon","status":"sent","total":221.75},
+    {"id":"A-1036","customer":"Lea Fontaine","placed":"Sun","status":"sent","total":74.4}
+  ]'>
+    <c2-table-column field="id" header="Order" width="92px"></c2-table-column>
+    <c2-table-column field="customer" header="Customer" width="minmax(136px, 1fr)"></c2-table-column>
+    <c2-table-column field="placed" header="Placed" width="140px"></c2-table-column>
+    <c2-table-column field="status" header="Status" width="120px" format="status" options='[{"value":"paid","label":"Paid","color":"#2563eb"},{"value":"packed","label":"Packed","color":"#d97706"},{"value":"sent","label":"Sent","color":"#16a34a"},{"value":"refunded","label":"Refunded","color":"#a1a1aa"}]'></c2-table-column>
+    <c2-table-column field="total" header="Total" width="104px" align="end" format="currency" currency="EUR"></c2-table-column>
+  </c2-table>
+  <c2-button data-open hidden style="position: absolute; right: 24px; bottom: 24px">Open note</c2-button>
+  <c2-floating-panel open boundary="parent">
+    <span slot="title">Note</span>
+    <strong>A-1042, Mira Olsen</strong><br />
+    Ring the bell on the left. The side table goes in the back, so take the long trolley.
+  </c2-floating-panel>
+</div>
+<output>Drag the title bar. Resize from an edge.</output>
+```
+
+</GalleryGrid>
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Support chat,bare=true
 <style>
-  .fpg-default {
-    position: relative;
-    width: 100%;
-    height: 300px;
-    overflow: hidden;
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface-container-low, #fafafa);
-  }
-  .fpg-default p {
-    margin: 0;
-  }
+  .floating-panel-chat { position: relative; height: 380px; font-size: 14px; line-height: 20px; }
+  .floating-panel-chat__product { display: grid; justify-items: start; gap: 8px; padding: 16px; }
+  .floating-panel-chat__product img { width: min(240px, 100%); height: 160px; border-radius: 6px; object-fit: cover; }
+  .floating-panel-chat__product h3 { margin: 8px 0 0; font-size: 16px; font-weight: 600; line-height: 24px; }
+  .floating-panel-chat__product span { color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .floating-panel-chat c2-button { --c2-button__container--height: 32px; --c2-button__container--padding-left: 12px; --c2-button__container--padding-right: 12px; --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+  .floating-panel-chat [data-open] { position: absolute; right: 16px; bottom: 16px; }
+  .floating-panel-chat c2-floating-panel { --c2-floating-panel--inset: auto 16px 16px auto; --c2-floating-panel--width: 288px; --c2-floating-panel--height: 316px; --c2-floating-panel__footer--padding: 8px; }
+  .floating-panel-chat [slot='icon'] { --c2-feather-icon--size: 16px; }
+  .floating-panel-chat__messages { display: grid; gap: 8px; }
+  .floating-panel-chat__messages p { justify-self: start; max-width: 85%; margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--c2-theme--color-surface-container, #f4f4f5); color: var(--c2-theme--color-on-surface, #18181b); }
+  .floating-panel-chat__messages .mine { justify-self: end; background: var(--c2-theme--color-primary, #0265dc); color: var(--c2-theme--color-on-primary, #ffffff); }
+  .floating-panel-chat form { display: flex; align-items: center; gap: 4px; }
+  .floating-panel-chat c2-text-field { flex: 1; }
+  .floating-panel-chat c2-icon-button { --c2-icon-button__state-layer--size: 32px; --c2-icon-button__icon--width: 18px; --c2-icon-button__icon--height: 18px; --c2-icon-button--border-radius: 6px; --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b); --c2-icon-button__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
 </style>
-<div class="fpg-default">
-  <c2-floating-panel open boundary="parent">
-    <span slot="title">Panel</span>
-    <p>Drag the title bar to move the panel, or an edge to resize it.</p>
+<div class="floating-panel-chat" data-layout-example="chat">
+  <div class="floating-panel-chat__product">
+    <img src="/web-components/images/cup-moss.svg" alt="Moss cup with coffee" />
+    <h3>Moss cup</h3>
+    <span>Stoneware, 300 ml</span>
+    <b>€18.00</b>
+  </div>
+  <c2-button data-open hidden>Open chat</c2-button>
+  <c2-floating-panel open boundary="parent" no-maximize>
+    <c2-feather-message-circle slot="icon"></c2-feather-message-circle>
+    <span slot="title">Noor from Acme</span>
+    <div class="floating-panel-chat__messages" data-messages aria-live="polite">
+      <p>Hello! What can I do for you?</p>
+      <p class="mine">Is the moss cup safe in the dishwasher?</p>
+      <p>Yes, all our cups are.</p>
+    </div>
+    <form slot="footer">
+      <c2-text-field aria-label="Message" placeholder="Write a message"></c2-text-field>
+      <c2-icon-button data-send aria-label="Send"><c2-feather-send></c2-feather-send></c2-icon-button>
+    </form>
   </c2-floating-panel>
 </div>
+<output>Write something and press Enter.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Support chat
+```html tag=MdxCodeBlock,label=Tool panels,bare=true
 <style>
-  .fpg-chat-stage {
-    position: relative;
-    width: 100%;
-    height: 340px;
-    overflow: hidden;
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface-container-low, #fafafa);
-  }
-  .fpg-chat {
-    --c2-floating-panel--inset: auto 12px 12px auto;
-    --c2-floating-panel--width: 280px;
-    --c2-floating-panel--min-width: 220px;
-    --c2-floating-panel--border-radius: 14px;
-    --c2-floating-panel__header--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-floating-panel__body--padding: 12px;
-    --c2-floating-panel__footer--padding: 8px 12px;
-    --c2-floating-panel__icon--color: var(--c2-theme--color-primary, #0265dc);
-  }
-  .fpg-chat svg {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.5;
-  }
-  .fpg-chat .from {
-    margin: 0 0 4px;
-    font-size: 12px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .fpg-chat .bubble {
-    margin: 0 0 10px;
-    padding: 8px 12px;
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff));
-  }
-  .fpg-chat .mine {
-    margin-left: 32px;
-    background: var(--c2-theme--color-primary, #0265dc);
-    color: var(--c2-theme--color-on-primary, #ffffff);
-  }
-  .fpg-chat .compose {
-    padding: 8px 12px;
-    border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-    border-radius: 8px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
+  .floating-panel-tools { position: relative; height: 380px; font-size: 13px; background: radial-gradient(color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 14%, transparent) 1px, transparent 1px) 0 0 / 16px 16px; }
+  .floating-panel-tools svg { position: absolute; inset: auto 16px 16px; width: calc(100% - 32px); height: 190px; }
+  .floating-panel-tools .chosen { outline: 2px solid var(--c2-theme--color-primary, #0265dc); outline-offset: 3px; }
+  .floating-panel-tools c2-floating-panel { --c2-floating-panel--width: 152px; --c2-floating-panel--min-width: 144px; --c2-floating-panel--min-height: 96px; --c2-floating-panel--box-shadow: var(--c2-theme--shadow-md, 0 8px 24px rgba(24, 24, 27, 0.08)); --c2-floating-panel__header--height: 34px; --c2-floating-panel__title--font-size: 13px; --c2-floating-panel__title__inactive--color: var(--c2-theme--color-on-surface-variant, #52525b); --c2-floating-panel__body--font-size: 13px; --c2-floating-panel__body--padding: 10px 12px; }
+  .floating-panel-tools .layers { --c2-floating-panel--inset: 16px auto auto 16px; --c2-floating-panel__body--padding: 0px; --c2-list-item--min-height: 28px; --c2-list-item--padding-top: 4px; --c2-list-item--padding-bottom: 4px; --c2-list-item--font-size: 13px; }
+  .floating-panel-tools .measures { --c2-floating-panel--inset: 16px 16px auto auto; }
+  .floating-panel-tools dl { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 0; }
+  .floating-panel-tools dt { margin: 0; color: var(--c2-theme--color-on-surface-variant, #52525b); font-weight: 400; }
+  .floating-panel-tools dd { margin: 0; text-align: end; }
 </style>
-<div class="fpg-chat-stage">
-  <c2-floating-panel class="fpg-chat" open boundary="parent">
-    <svg slot="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" /></svg>
-    <span slot="title">Support chat</span>
-    <p class="from">Maya · Support</p>
-    <p class="bubble">Hi! Which line of the March invoice looks wrong?</p>
-    <p class="bubble mine">The second seat. We removed it on the 4th.</p>
-    <div slot="footer" class="compose">Write a message…</div>
-  </c2-floating-panel>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Layers inspector
-<style>
-  .fpg-editor {
-    position: relative;
-    width: 100%;
-    height: 300px;
-    overflow: hidden;
-    border-radius: 8px;
-    background-color: var(--c2-theme--color-surface-container-low, #fafafa);
-    background-image: radial-gradient(color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 18%, transparent) 1px, transparent 1px);
-    background-size: 16px 16px;
-  }
-  .fpg-layers {
-    --c2-floating-panel--inset: 12px 12px auto auto;
-    --c2-floating-panel--width: 200px;
-    --c2-floating-panel--min-width: 160px;
-    --c2-floating-panel--min-height: 120px;
-    --c2-floating-panel--box-shadow: var(--c2-theme--shadow-md, 0 8px 24px rgba(24, 24, 27, 0.08));
-    --c2-floating-panel__header--height: 32px;
-    --c2-floating-panel__header--padding: 0 4px 0 10px;
-    --c2-floating-panel__title--font-size: 12px;
-    --c2-floating-panel__button--size: 24px;
-    --c2-floating-panel__button--icon-size: 14px;
-    --c2-floating-panel__body--padding: 6px;
-    --c2-floating-panel__body--font-size: 12px;
-  }
-  .fpg-layers ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .fpg-layers li {
-    padding: 6px 8px;
-    border-radius: 4px;
-  }
-  .fpg-layers li.selected {
-    background: var(--c2-theme--color-primary-container, #edf1fe);
-  }
-  .fpg-layers li::before {
-    content: '';
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    margin-right: 8px;
-    border-radius: 2px;
-    background: #a1a1aa;
-  }
-  .fpg-layers li:nth-child(1)::before {
-    background: #0265dc;
-  }
-  .fpg-layers li:nth-child(2)::before {
-    background: #ea580c;
-  }
-  .fpg-layers li:nth-child(3)::before {
-    background: #0f766e;
-  }
-</style>
-<div class="fpg-editor">
-  <c2-floating-panel class="fpg-layers" open boundary="parent" no-close>
+<div class="floating-panel-tools" data-layout-example="layers">
+  <svg viewBox="0 0 480 190" role="img" aria-label="A dining table with a lamp above it">
+    <path d="M240 0v18" stroke="#a1a1aa" stroke-width="2" />
+    <path data-layer="lamp" d="M212 18h56l22 38H190z" fill="#eab308" />
+    <rect data-layer="top" x="60" y="96" width="360" height="10" rx="3" fill="#b45309" />
+    <rect data-layer="frame" class="chosen" x="84" y="106" width="312" height="14" fill="#92400e" />
+    <g data-layer="legs" fill="#3f3f46"><rect x="92" y="120" width="12" height="66" /><rect x="376" y="120" width="12" height="66" /></g>
+  </svg>
+  <c2-floating-panel class="layers" open boundary="parent" minimize="collapse" no-maximize no-close>
     <span slot="title">Layers</span>
-    <ul>
-      <li>Hero card</li>
-      <li class="selected">Call to action</li>
-      <li>Pricing</li>
-      <li>Footer</li>
-    </ul>
+    <c2-list required value="frame" aria-label="Layers">
+      <c2-list-item value="lamp">Lamp</c2-list-item>
+      <c2-list-item value="top">Table top</c2-list-item>
+      <c2-list-item value="frame">Frame</c2-list-item>
+      <c2-list-item value="legs">Legs</c2-list-item>
+    </c2-list>
+  </c2-floating-panel>
+  <c2-floating-panel class="measures" open boundary="parent" minimize="collapse" no-maximize no-close>
+    <span slot="title">Measures</span>
+    <dl data-part="facts">
+      <dt>Width</dt><dd>1,560 mm</dd>
+      <dt>Height</dt><dd>90 mm</dd>
+      <dt>Material</dt><dd>Oak</dd>
+    </dl>
   </c2-floating-panel>
 </div>
+<output>Choose a layer, or drag a panel out of the way.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Docked
+```html tag=MdxCodeBlock,label=Docked,bare=true
 <style>
-  .fpg-dock-stage {
-    position: relative;
-    width: 100%;
-    height: 220px;
-    overflow: hidden;
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface-container-low, #fafafa);
-  }
-  .fpg-dock {
-    --c2-floating-panel__docked--inset: auto 12px 0 auto;
-    --c2-floating-panel__docked--width: 180px;
-    --c2-floating-panel__docked--gap: 6px;
-    --c2-floating-panel__header--height: 36px;
-  }
+  .floating-panel-dock { position: relative; height: 300px; overflow: hidden; }
+  .floating-panel-dock c2-list { --c2-list--padding-top: 0px; --c2-list--padding-right: 0px; --c2-list--padding-left: 0px; --c2-list-item--min-height: 52px; --c2-list-item--padding-left: 16px; --c2-list-item--padding-right: 16px; --c2-list-item--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-list-item--border-top-left-radius: 0px; --c2-list-item--border-top-right-radius: 0px; --c2-list-item--border-bottom-left-radius: 0px; --c2-list-item--border-bottom-right-radius: 0px; }
+  .floating-panel-dock c2-floating-panel { --c2-floating-panel--width: 300px; --c2-floating-panel__docked--width: 176px; --c2-floating-panel__header--height: 36px; }
 </style>
-<div class="fpg-dock-stage">
-  <c2-floating-panel class="fpg-dock" open boundary="parent" state="minimized">
-    <span slot="title">Support chat</span>
-    <p>Restore the panel from its docked title bar.</p>
+<div class="floating-panel-dock">
+  <c2-list aria-label="Products">
+    <c2-list-item href="#oak-side-table">Oak side table<span slot="description">14 in stock</span><span slot="suffix-icon">€129.00</span></c2-list-item>
+    <c2-list-item href="#oak-stool">Oak stool<span slot="description">Sold out</span><span slot="suffix-icon">€119.00</span></c2-list-item>
+    <c2-list-item href="#linen-cushion">Linen cushion<span slot="description">52 in stock</span><span slot="suffix-icon">€34.50</span></c2-list-item>
+    <c2-list-item href="#wool-throw">Wool throw<span slot="description">Sold out</span><span slot="suffix-icon">€89.00</span></c2-list-item>
+  </c2-list>
+  <c2-floating-panel open boundary="parent" state="minimized" no-close>
+    <span slot="title">To order</span>
+    Twenty oak stools and ten wool throws. Both are sold out since Monday.
   </c2-floating-panel>
-  <c2-floating-panel class="fpg-dock" open boundary="parent" state="minimized">
+  <c2-floating-panel open boundary="parent" state="minimized" no-close>
     <span slot="title">Meeting notes</span>
-    <p>Docked panels line up from the right.</p>
+    New prices from 1 March. Lea writes to the shops, Tomas changes the labels.
   </c2-floating-panel>
 </div>
+<output>Press the square to open a window again.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Maximised
+```html tag=MdxCodeBlock,label=Call,bare=true
 <style>
-  .fpg-max-stage {
-    position: relative;
-    width: 100%;
-    height: 260px;
-    overflow: hidden;
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface-container-low, #fafafa);
-  }
-  .fpg-max {
-    --c2-floating-panel__maximized--inset: 12px;
-    --c2-floating-panel--border-radius: 14px;
-    --c2-floating-panel__header--background: var(--c2-theme--color-surface, #ffffff);
-  }
-  .fpg-max p {
-    margin: 0 0 8px;
-  }
+  .floating-panel-call { position: relative; height: 300px; overflow: hidden; }
+  .floating-panel-call c2-list { --c2-list--padding-top: 0px; --c2-list--padding-right: 0px; --c2-list--padding-left: 0px; --c2-list-item--min-height: 52px; --c2-list-item--padding-left: 16px; --c2-list-item--padding-right: 16px; --c2-list-item--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-list-item--border-top-left-radius: 0px; --c2-list-item--border-top-right-radius: 0px; --c2-list-item--border-bottom-left-radius: 0px; --c2-list-item--border-bottom-right-radius: 0px; }
+  .floating-panel-call c2-button { --c2-button__container--height: 32px; --c2-button__container--padding-left: 12px; --c2-button__container--padding-right: 12px; --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+  .floating-panel-call [data-open] { position: absolute; right: 16px; bottom: 16px; --c2-button__container--background-color: var(--c2-theme--color-surface, #ffffff); }
+  .floating-panel-call c2-floating-panel { --c2-floating-panel--inset: auto 16px 16px auto; --c2-floating-panel--width: 240px; --c2-floating-panel--min-height: 112px; --c2-floating-panel--background: #18181b; --c2-floating-panel--color: #fafafa; --c2-floating-panel--border: 1px solid #3f3f46; --c2-floating-panel--border-radius: 12px; --c2-floating-panel__header--background: #18181b; --c2-floating-panel__header--border-bottom: none; --c2-floating-panel__title--color: #fafafa; --c2-floating-panel__title__inactive--color: #d4d4d8; --c2-floating-panel__button--color: #d4d4d8; --c2-floating-panel__button__hover--background: #3f3f46; --c2-floating-panel__button__hover--color: #fafafa; --c2-floating-panel__body--padding: 8px 16px 16px; }
+  .floating-panel-call__stage { display: flex; align-items: center; gap: 8px; --c2-avatar--size: 56px; }
+  .floating-panel-call__stage c2-avatar { margin-inline-end: auto; }
+  .floating-panel-call c2-icon-button { --c2-icon-button__state-layer--size: 40px; --c2-icon-button__icon--width: 18px; --c2-icon-button__icon--height: 18px; --c2-icon-button__icon--color: #fafafa; --c2-icon-button--background-color: #3f3f46; --c2-icon-button__hover--background-color: #52525b; --c2-icon-button__selected--background-color: #71717a; }
+  .floating-panel-call c2-icon-button[data-close] { --c2-icon-button--background-color: #dc2626; --c2-icon-button__hover--background-color: #b91c1c; }
 </style>
-<div class="fpg-max-stage">
-  <c2-floating-panel class="fpg-max" open boundary="parent" state="maximized">
-    <span slot="title">Release notes</span>
-    <p>A maximised panel fills its boundary, less its inset.</p>
-    <p>Restore it, or press Escape, to return to its last place.</p>
+<div class="floating-panel-call" data-layout-example="reopen">
+  <c2-list aria-label="Orders of Amara Lind">
+    <c2-list-item href="#A-1040">A-1040<span slot="description">Floor lamp, wool throw, linen curtain</span><span slot="suffix-icon">€310.20</span></c2-list-item>
+    <c2-list-item href="#A-1021">A-1021<span slot="description">Six clay cups</span><span slot="suffix-icon">€108.00</span></c2-list-item>
+    <c2-list-item href="#A-0987">A-0987<span slot="description">Bread board</span><span slot="suffix-icon">€38.00</span></c2-list-item>
+    <c2-list-item href="#A-0954">A-0954<span slot="description">Two linen cushions</span><span slot="suffix-icon">€69.00</span></c2-list-item>
+  </c2-list>
+  <c2-button data-open hidden>Call Amara Lind</c2-button>
+  <c2-floating-panel open boundary="parent" no-resize no-maximize no-close>
+    <span slot="title">Amara Lind, 04:12</span>
+    <div class="floating-panel-call__stage">
+      <c2-avatar name="Amara Lind"></c2-avatar>
+      <c2-icon-button toggle aria-label="Mute"><c2-feather-mic-off></c2-feather-mic-off></c2-icon-button>
+      <c2-icon-button data-close aria-label="Hang up"><c2-feather-phone-off></c2-feather-phone-off></c2-icon-button>
+    </div>
   </c2-floating-panel>
 </div>
-```
-
-```html tag=MdxCodeBlock,label=Stacked tools
-<style>
-  .fpg-stack-stage {
-    position: relative;
-    width: 100%;
-    height: 300px;
-    overflow: hidden;
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface-container-low, #fafafa);
-  }
-  .fpg-tool {
-    --c2-floating-panel--width: 200px;
-    --c2-floating-panel--min-width: 160px;
-    --c2-floating-panel--min-height: 120px;
-    --c2-floating-panel__header--height: 34px;
-    --c2-floating-panel__body--padding: 10px 12px;
-    --c2-floating-panel__body--font-size: 12px;
-    --c2-floating-panel__title__inactive--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 62%, var(--c2-theme--color-surface, #ffffff));
-  }
-  .fpg-tool-back {
-    --c2-floating-panel--inset: 16px auto auto 16px;
-  }
-  .fpg-tool-front {
-    --c2-floating-panel--inset: 80px auto auto 90px;
-  }
-  .fpg-tool dl {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 6px 12px;
-    margin: 0;
-  }
-  .fpg-tool dt {
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .fpg-tool dd {
-    margin: 0;
-  }
-</style>
-<div class="fpg-stack-stage">
-  <c2-floating-panel class="fpg-tool fpg-tool-back" open boundary="parent" no-maximize>
-    <span slot="title">Layers</span>
-    <dl>
-      <dt>Frame</dt>
-      <dd>Landing</dd>
-      <dt>Items</dt>
-      <dd>12</dd>
-    </dl>
-  </c2-floating-panel>
-  <c2-floating-panel class="fpg-tool fpg-tool-front" open boundary="parent" no-maximize>
-    <span slot="title">Properties</span>
-    <dl>
-      <dt>X</dt>
-      <dd>320</dd>
-      <dt>Y</dt>
-      <dd>148</dd>
-      <dt>Radius</dt>
-      <dd>16</dd>
-    </dl>
-  </c2-floating-panel>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Call mini window
-<style>
-  .fpg-call-stage {
-    position: relative;
-    width: 100%;
-    height: 260px;
-    overflow: hidden;
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface-container-low, #fafafa);
-  }
-  .fpg-call {
-    --c2-floating-panel--inset: auto 12px 12px auto;
-    --c2-floating-panel--width: 240px;
-    --c2-floating-panel--min-width: 200px;
-    --c2-floating-panel--min-height: 140px;
-    --c2-floating-panel--background: var(--c2-theme--color-dark-surface, #18181b);
-    --c2-floating-panel--color: var(--c2-theme--color-on-dark-surface, #fafafa);
-    --c2-floating-panel--border: 1px solid var(--c2-theme--color-dark-outline, #3f3f46);
-    --c2-floating-panel--border-radius: 14px;
-    --c2-floating-panel__header--background: var(--c2-theme--color-dark-surface, #18181b);
-    --c2-floating-panel__header--border-bottom: none;
-    --c2-floating-panel__title--color: var(--c2-theme--color-on-dark-surface, #fafafa);
-    --c2-floating-panel__title__inactive--color: var(--c2-theme--color-on-dark-surface-variant, #a1a1aa);
-    --c2-floating-panel__button--color: var(--c2-theme--color-on-dark-surface-variant, #a1a1aa);
-    --c2-floating-panel__button__hover--background: var(--c2-theme--color-dark-surface-container, #27272a);
-    --c2-floating-panel__button__hover--color: var(--c2-theme--color-on-dark-surface, #fafafa);
-    --c2-floating-panel__close-button__hover--background: #dc2626;
-    --c2-floating-panel__close-button__hover--color: #ffffff;
-    --c2-floating-panel__body--padding: 0 8px 8px;
-  }
-  .fpg-call .video {
-    display: grid;
-    place-items: center;
-    height: 120px;
-    border-radius: 8px;
-    background: linear-gradient(135deg, #1e3a8a, #0f766e);
-    font-size: 28px;
-    font-weight: 600;
-    color: #ffffff;
-  }
-</style>
-<div class="fpg-call-stage">
-  <c2-floating-panel class="fpg-call" open boundary="parent" no-resize no-maximize>
-    <span slot="title">Ada Lovelace · 04:12</span>
-    <div class="video">AL</div>
-  </c2-floating-panel>
-</div>
+<output>Move the call while you look at the orders.</output>
 ```
 
 </GalleryGrid>
 
-## Slots
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Slotted content
-<style>
-  .fpg-default {
-    position: relative;
-    width: 100%;
-    height: 300px;
-    overflow: hidden;
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface-container-low, #fafafa);
-  }
-  .fpg-default p {
-    margin: 0;
-  }
-</style>
-<div class="fpg-default">
-  <c2-floating-panel open boundary="parent">
-  <span slot="title">Panel</span>
-  <p>Drag the title bar to move the panel, or an edge to resize it.</p>
-  <c2-button slot="actions">Pin</c2-button>
-</c2-floating-panel>
-</div>
-```
-
-</GalleryGrid>
+<ExampleModules />
+<LayoutExamplesRuntime />

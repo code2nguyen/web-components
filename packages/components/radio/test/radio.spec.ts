@@ -163,3 +163,12 @@ test('the required message follows the nearest lang', async ({ page, renderScena
     await expect(group).toHaveJSProperty('validationMessage', message)
   }
 })
+
+test('a label forwarded from another component shows when it comes late', async ({ page, renderScenario }) => {
+  await renderScenario('<div id="around"></div>')
+  await page.locator('#around').evaluate((around) => {
+    around.attachShadow({ mode: 'open' }).innerHTML = `<c2-radio-group><slot name="outer" slot="label"></slot><c2-radio value="a">A</c2-radio></c2-radio-group>`
+  })
+  await page.locator('#around').evaluate((around) => around.insertAdjacentHTML('beforeend', '<span slot="outer">Shipping</span>'))
+  await expect(page.locator('#around > span')).toBeVisible()
+})

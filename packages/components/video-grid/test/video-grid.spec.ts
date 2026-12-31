@@ -1,4 +1,4 @@
-import { test, expect, accessible, props, watch } from '../../../../tests/component-fixture'
+import { test, expect, accessible, props, watch, wheelOver } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 
 const grid = (page: Page) => page.locator('c2-video-grid')
@@ -96,7 +96,9 @@ test('max-tiles folds the rest into a "+N more" tile that keeps pinned and speak
   await expect(more).toContainText('+6 more')
   const drawn = () => boxes(page).then((laid) => laid.filter((box) => box.width > 0).map((box) => box.id))
   await expect.poll(drawn).toEqual(['t1', 't7', 't9'])
-  await expect(grid(page).locator('[part="more"] c2-avatar')).toHaveCount(4)
+  await expect(grid(page).locator('[part="more"] c2-avatar')).toHaveCount(3)
+  // One count, that of the label.
+  await expect(grid(page).locator('[part="more"] c2-avatar-group [part="overflow"]')).toBeHidden()
 
   await more.click()
   await expect.poll(async () => (await events(page)).length).toBe(1)
@@ -183,4 +185,9 @@ test('tiles wrapped in a display: contents element (a framework island) are size
   // Three tiles in 720 × 405: two columns, two rows, so the height limits them to 352 × 198.
   await expect.poll(async () => (await box('a')).width).toBe(352)
   expect((await box('c')).height).toBe(198)
+})
+
+test('the wheel over it moves the page while it has nothing to scroll', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-video-grid layout="spotlight">${tiles(3)}</c2-video-grid>`)
+  expect(await wheelOver(page, grid(page).locator('.strip'))).toBeGreaterThan(0)
 })

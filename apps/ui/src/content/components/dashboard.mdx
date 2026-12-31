@@ -12,8 +12,14 @@ intents:
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 import DashboardMotionDemo from '../../components/DashboardMotionDemo.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import PageFrameExamplesRuntime from '../../components/PageFrameExamplesRuntime.astro'
 
 import { Dashboard } from '@c2n/components/dashboard'
+import { LineChart } from '@c2n/components/chart/line-chart'
+import { List } from '@c2n/components/list'
+import { ListItem } from '@c2n/components/list-item'
+import { Table } from '@c2n/components/table'
 
 `c2-dashboard` is a CSS grid whose tracks the user can drag. Its children are `c2-dash-card` panes, each placed by
 `col` / `row` / `col-span` / `row-span`; a pane draws a handle on every edge it shares with a neighbour, and dragging
@@ -63,85 +69,111 @@ import '@c2n/components/dashboard'
 
 ```html tag=UsageBlock,package=@c2n/dashboard
 <style>
-  .demo-grid {
-    height: 220px;
-    --c2-dashboard--gap: 10px;
-    --c2-dashboard--padding: 10px;
-    --c2-dashboard--background: var(--c2-theme--color-surface-container);
-    --c2-dashboard--border-radius: var(--c2-theme--radius-lg);
-    --c2-dash-card--background: var(--c2-theme--color-surface);
-    --c2-dash-card--border: var(--c2-theme--border);
-    --c2-dash-card--border-radius: var(--c2-theme--radius-md);
-    --c2-dash-card__expanded--background: var(--c2-theme--color-surface);
-    --c2-dash-card__header--border-bottom: var(--c2-theme--border);
+  .shop-dashboard {
+    --c2-dashboard--gap: 12px;
+    --c2-dashboard--padding: 12px;
+    --c2-dashboard--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 4%, var(--c2-theme--color-surface, #ffffff));
+    --c2-dash-card--background: var(--c2-theme--color-surface, #ffffff);
+    --c2-dash-card--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-dash-card--border-radius: 8px;
+    --c2-dash-card__header--min-height: 40px;
+    --c2-dash-card__header--font-size: 13px;
+    --c2-chart--height: 100%;
+    --c2-chart--border-top: none;
+    --c2-chart--border-right: none;
+    --c2-chart--border-bottom: none;
+    --c2-chart--border-left: none;
+    --c2-chart--padding: 0 12px 8px;
+    --c2-chart--background: transparent;
+    --c2-list--background: transparent;
+    --c2-list--padding-top: 0px;
+    --c2-list--padding-right: 2px;
+    --c2-list--padding-left: 2px;
+    --c2-list-item--min-height: 32px;
+    --c2-list-item--font-size: 13px;
+    --c2-table--border-top: none;
+    --c2-table--border-right: none;
+    --c2-table--border-bottom: none;
+    --c2-table--border-left: none;
   }
-
-  .demo-pane {
-    display: grid;
-    height: 100%;
-    place-items: center;
-    font-size: 13px;
-    color: var(--c2-theme--color-on-surface-variant);
-  }
+  .shop-dashboard { width: 100%; --c2-dashboard--border-radius: 8px; }
 </style>
-<div data-label="Three panes, drag any shared edge">
-  <c2-dashboard client:only="lit" class="demo-grid" columns="320px 1fr" rows="1fr 1fr">
-    <c2-dash-card col="1" row="1" row-span="2" min-width="200">
-      <span slot="header">Watchlist</span>
-      <div class="demo-pane">column, both rows</div>
+<div data-label="Three cards, drag the edge between two">
+  <c2-dashboard client:only="lit" class="shop-dashboard" columns="3fr 2fr" rows="268px 268px" layouts='[{"media":"(max-width: 640px)","columns":1,"rows":"260px 270px 270px","layout":{"sales":{"col":1,"row":1,"colSpan":1,"rowSpan":1},"pack":{"col":1,"row":2,"colSpan":1,"rowSpan":1},"orders":{"col":1,"row":3,"colSpan":1,"rowSpan":1}}}]'>
+    <c2-dash-card card-id="sales" col="1" row="1" min-width="280" min-height="180" expand-full>
+      <span slot="header">Sales this month</span>
+      <c2-line-chart aria-label="Sales per day" label-field="day" y-min="0" legend="none" data='[{"day":"1 Aug","sales":118},{"day":"2 Aug","sales":246},{"day":"3 Aug","sales":173},{"day":"4 Aug","sales":305},{"day":"5 Aug","sales":96},{"day":"6 Aug","sales":264},{"day":"7 Aug","sales":282},{"day":"8 Aug","sales":201.5},{"day":"9 Aug","sales":815.8},{"day":"10 Aug","sales":280.65},{"day":"11 Aug","sales":406.2},{"day":"12 Aug","sales":226.5}]'>
+        <c2-chart-series field="sales" label="Sales in euros"></c2-chart-series>
+      </c2-line-chart>
     </c2-dash-card>
-    <c2-dash-card col="2" row="1" min-height="60">
-      <span slot="header">Price</span>
-      <div class="demo-pane">top right</div>
+    <c2-dash-card card-id="pack" col="2" row="1" min-width="240" min-height="180" expand-full>
+      <span slot="header">To pack</span>
+      <c2-table row-key="id" aria-label="Orders to pack" rows='[{"id":"A-1042","customer":"Mira Olsen","items":3},{"id":"A-1034","customer":"Harbour Cafe","items":12},{"id":"A-1029","customer":"Ines Costa","items":2},{"id":"A-1027","customer":"Oskar Lind","items":1},{"id":"A-1026","customer":"Priya Shah","items":4}]'>
+        <c2-table-column field="id" header="Order" width="76px"></c2-table-column>
+        <c2-table-column field="customer" header="Customer" width="minmax(96px, 1fr)"></c2-table-column>
+        <c2-table-column field="items" header="Items" width="60px" align="end" format="number"></c2-table-column>
+      </c2-table>
     </c2-dash-card>
-    <c2-dash-card col="2" row="2">
-      <span slot="header">Orders</span>
-      <div class="demo-pane">bottom right</div>
-    </c2-dash-card>
-  </c2-dashboard>
-</div>
-<div data-label="Expand controls, and a pane that cannot be resized">
-  <c2-dashboard client:only="lit" class="demo-grid" columns="2" rows="1">
-    <c2-dash-card col="1" row="1" expand-full>
-      <span slot="header">Chart</span>
-      <div class="demo-pane">expand me over the grid</div>
-    </c2-dash-card>
-    <c2-dash-card col="2" row="1" resize="none">
-      <div class="demo-pane">resize="none", controls float</div>
-    </c2-dash-card>
-  </c2-dashboard>
-</div>
-<div data-label="Named panel sizes">
-  <c2-dashboard client:only="lit" class="demo-grid" columns="3" rows="2" sizes='{"small":{"colSpan":1},"wide":{"colSpan":2},"tall":{"rowSpan":2}}'>
-    <c2-dash-card card-id="activity" col="1" row="1" size="tall">
-      <div class="demo-pane">size="tall"</div>
-    </c2-dash-card>
-    <c2-dash-card card-id="revenue" col="2" row="1" size="wide">
-      <div class="demo-pane">size="wide"</div>
-    </c2-dash-card>
-    <c2-dash-card card-id="cpu" col="2" row="2" size="small">
-      <div class="demo-pane">size="small"</div>
-    </c2-dash-card>
-    <c2-dash-card card-id="memory" col="3" row="2" size="small">
-      <div class="demo-pane">size="small"</div>
+    <c2-dash-card card-id="orders" col="1" col-span="2" row="2" min-height="180" expand-full>
+      <span slot="header">Latest orders</span>
+      <c2-table row-key="id" aria-label="Latest orders" rows='[
+        {"id":"A-1042","customer":"Mira Olsen","placed":"Today, 09:12","status":"paid","total":184.5},
+        {"id":"A-1041","customer":"Jonas Reyes","placed":"Today, 08:40","status":"packed","total":42},
+        {"id":"A-1040","customer":"Amara Lind","placed":"Yesterday","status":"sent","total":310.2},
+        {"id":"A-1039","customer":"Noor Haddad","placed":"Yesterday","status":"sent","total":96},
+        {"id":"A-1038","customer":"Elif Demir","placed":"Mon","status":"refunded","total":58.9}
+      ]'>
+        <c2-table-column field="id" header="Order" width="92px"></c2-table-column>
+        <c2-table-column field="customer" header="Customer" width="minmax(136px, 1fr)"></c2-table-column>
+        <c2-table-column field="placed" header="Placed" width="140px"></c2-table-column>
+        <c2-table-column field="status" header="Status" width="120px" format="status" options='[{"value":"paid","label":"Paid","color":"#2563eb"},{"value":"packed","label":"Packed","color":"#d97706"},{"value":"sent","label":"Sent","color":"#16a34a"},{"value":"refunded","label":"Refunded","color":"#a1a1aa"},{"value":"draft","label":"Draft","color":"#a1a1aa"}]'></c2-table-column>
+        <c2-table-column field="total" header="Total" width="104px" align="end" format="currency" currency="EUR"></c2-table-column>
+      </c2-table>
     </c2-dash-card>
   </c2-dashboard>
 </div>
-<div data-label="Expand across the row or the column">
-  <c2-dashboard client:only="lit" class="demo-grid" columns="2" rows="2">
-    <c2-dash-card col="1" row="1" expand-width>
-      <span slot="header">Revenue</span>
-      <div class="demo-pane">expand-width: both columns</div>
+<div data-label="Expand a card">
+  <c2-dashboard client:only="lit" class="shop-dashboard" columns="2" rows="190px 190px" layouts='[{"media":"(max-width: 640px)","columns":1,"rows":"200px 200px 200px 160px","layout":{"sales":{"col":1,"row":1,"colSpan":1,"rowSpan":1},"best":{"col":1,"row":2,"colSpan":1,"rowSpan":1},"orders":{"col":1,"row":3,"colSpan":1,"rowSpan":1},"messages":{"col":1,"row":4,"colSpan":1,"rowSpan":1}}}]'>
+    <c2-dash-card card-id="sales" col="1" row="1" expand-width>
+      <span slot="header">Sales</span>
+      <c2-line-chart aria-label="Sales per day" label-field="day" y-min="0" legend="none" data='[{"day":"1 Aug","sales":118},{"day":"2 Aug","sales":246},{"day":"3 Aug","sales":173},{"day":"4 Aug","sales":305},{"day":"5 Aug","sales":96},{"day":"6 Aug","sales":264},{"day":"7 Aug","sales":282},{"day":"8 Aug","sales":201.5},{"day":"9 Aug","sales":815.8},{"day":"10 Aug","sales":280.65},{"day":"11 Aug","sales":406.2},{"day":"12 Aug","sales":226.5}]'>
+        <c2-chart-series field="sales" label="Sales in euros"></c2-chart-series>
+      </c2-line-chart>
     </c2-dash-card>
-    <c2-dash-card col="2" row="1" expand-height>
-      <span slot="header">Alerts</span>
-      <div class="demo-pane">expand-height: both rows</div>
+    <c2-dash-card card-id="best" col="2" row="1" expand-height>
+      <span slot="header">Best sellers</span>
+      <c2-list aria-label="Best sellers">
+        <c2-list-item>Clay cup<span slot="suffix-icon">24</span></c2-list-item>
+        <c2-list-item>Linen cushion<span slot="suffix-icon">18</span></c2-list-item>
+        <c2-list-item>Candle, fig<span slot="suffix-icon">15</span></c2-list-item>
+        <c2-list-item>Sea cup<span slot="suffix-icon">11</span></c2-list-item>
+        <c2-list-item>Oak stool<span slot="suffix-icon">9</span></c2-list-item>
+        <c2-list-item>Tablecloth<span slot="suffix-icon">6</span></c2-list-item>
+        <c2-list-item>Oak side table<span slot="suffix-icon">4</span></c2-list-item>
+      </c2-list>
     </c2-dash-card>
-    <c2-dash-card col="1" row="2">
-      <div class="demo-pane">Orders</div>
+    <c2-dash-card card-id="orders" col="1" row="2" expand-full>
+      <span slot="header">Latest orders</span>
+      <c2-table row-key="id" aria-label="Latest orders" rows='[
+        {"id":"A-1042","customer":"Mira Olsen","status":"paid","total":184.5},
+        {"id":"A-1041","customer":"Jonas Reyes","status":"packed","total":42},
+        {"id":"A-1040","customer":"Amara Lind","status":"sent","total":310.2},
+        {"id":"A-1039","customer":"Noor Haddad","status":"sent","total":96},
+        {"id":"A-1038","customer":"Elif Demir","status":"refunded","total":58.9},
+        {"id":"A-1037","customer":"Tomas Berg","status":"sent","total":221.75},
+        {"id":"A-1036","customer":"Lea Fontaine","status":"sent","total":74.4}
+      ]'>
+        <c2-table-column field="id" header="Order" width="76px"></c2-table-column>
+        <c2-table-column field="customer" header="Customer" width="minmax(96px, 1fr)"></c2-table-column>
+        <c2-table-column field="total" header="Total" width="88px" align="end" format="currency" currency="EUR"></c2-table-column>
+      </c2-table>
     </c2-dash-card>
-    <c2-dash-card col="2" row="2">
-      <div class="demo-pane">Tasks</div>
+    <c2-dash-card card-id="messages" col="2" row="2">
+      <span slot="header">Messages</span>
+      <c2-list aria-label="Messages">
+        <c2-list-item href="#jonas">Jonas Reyes<span slot="description">Can I change the address?</span></c2-list-item>
+        <c2-list-item href="#noor">Noor Haddad<span slot="description">The bowl is lovely, thank you</span></c2-list-item>
+      </c2-list>
     </c2-dash-card>
   </c2-dashboard>
 </div>
@@ -187,3 +219,6 @@ how: set the remaining cards' `col` / `row` / `col-span` / `row-span`, or hand t
 it looks for the first free cell before adding.
 
 <DashboardMotionDemo />
+
+<ExampleModules />
+<PageFrameExamplesRuntime />

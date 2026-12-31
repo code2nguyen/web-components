@@ -3,6 +3,7 @@ import { state } from 'lit/decorators.js'
 import { repeat } from 'lit/directives/repeat.js'
 import { assignSlot, property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
+import { containOverscroll } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import '@c2n/avatar'
@@ -308,7 +309,7 @@ export class VideoGrid extends LitElement {
         names.length
           ? html`<c2-avatar-group class="faces" max-visible="3" aria-hidden="true">
               ${repeat(
-                names.slice(0, 4),
+                names.slice(0, 3),
                 (name, index) => `${index}:${name}`,
                 (name) => html`<c2-avatar name=${name} initial-count="2" auto-color></c2-avatar>`,
               )}
@@ -335,7 +336,7 @@ export class VideoGrid extends LitElement {
         <slot name="main" ${assignSlot(main)}></slot>
         ${grid ? this.renderMore(hidden) : nothing}
       </div>
-      <div class="strip" part="strip" ?hidden=${grid}>
+      <div class="strip" part="strip" ?hidden=${grid} @pointerenter=${containOverscroll} @focusin=${containOverscroll}>
         <slot name="strip" ${assignSlot(strip)}></slot>
         ${grid ? nothing : this.renderMore(hidden)}
       </div>

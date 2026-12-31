@@ -59,7 +59,7 @@
   overflow-y: auto;
   // The component restores the reading position itself when older messages are prepended.
   overflow-anchor: none;
-  overscroll-behavior: contain;
+  overscroll-behavior: var(--_overscroll, auto);
   outline: none;
   scrollbar-width: css.cssVar(scrollbar--width);
   scrollbar-color: css.cssVar(scrollbar__thumb--color) css.cssVar(scrollbar__track--color);

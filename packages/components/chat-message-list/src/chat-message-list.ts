@@ -3,7 +3,7 @@ import { LitElement, html, nothing, unsafeCSS, type CSSResultGroup, type Propert
 import { query, state } from 'lit/decorators.js'
 import { property, SlotReplayController } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
-import { hasSlottedContent } from '@c2n/core/dom-helper.js'
+import { hasSlottedContent, containOverscroll } from '@c2n/core/dom-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { chatMessageListMessages } from './messages.js'
@@ -287,6 +287,8 @@ export class ChatMessageList extends LitElement {
     return html`
       <div
         class="c2-chat-message-list__scroller"
+        @pointerenter=${containOverscroll}
+        @focusin=${containOverscroll}
         part="scroller"
         role="log"
         aria-label=${this.label || this.msg.t('label')}

@@ -1,5 +1,5 @@
 ---
-title: 'Action Bar'
+title: 'Action bar'
 description: 'A floating bar for selected rows or cards. Set count from selected keys and handle clear to reset the selection. It also works as an open toolbar.'
 category: 'Layout'
 keywords: ['selected table rows', 'bulk actions']
@@ -13,10 +13,12 @@ intents:
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 import ActionBarDemos from '../../components/ActionBarDemos.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import LayoutExamplesRuntime from '../../components/LayoutExamplesRuntime.astro'
 
 import { ActionBar } from '@c2n/components/action-bar'
 import { Button } from '@c2n/components/button'
-import { ButtonGroup } from '@c2n/components/button-group'
+import { Table } from '@c2n/components/table'
 
 `c2-action-bar` appears once the user selects something in a table, a list or a grid of cards, and offers what can be
 done to the whole selection: "3 selected", then Archive, Delete, Export. Place it after the collection, in the same
@@ -44,62 +46,59 @@ bar.addEventListener('clear', () => table.clearSelection())
 
 ```html tag=UsageBlock,package=@c2n/action-bar
 <style>
-  .action-bar-frame {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    width: 560px;
-    max-width: 100%;
-    height: 112px;
-    border: 1px dashed color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 18%, var(--c2-theme--color-surface, #ffffff));
-    border-radius: 8px;
-  }
-  .action-bar-inline {
-    --c2-action-bar--position: relative;
-    --c2-action-bar--inset-bottom: 12px;
-  }
-  .action-bar-group {
-    --c2-button-group--gap: 8px;
-  }
-  .action-bar-secondary {
-    --c2-button__container--background-color: transparent;
-    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-  }
+  .action-bar-frame { display: grid; grid-template-rows: 1fr 0; box-sizing: border-box; width: 100%; height: 384px; overflow: auto; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; font-size: 14px; --c2-table--border-top: none; --c2-table--border-right: none; --c2-table--border-bottom: none; --c2-table--border-left: none; }
+  .action-bar-frame c2-button { --c2-button__container--height: 32px; --c2-button__container--padding-left: 12px; --c2-button__container--padding-right: 12px; --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+  .action-bar-frame.text { height: 240px; }
+  @media (max-width: 640px) { .action-bar-frame { height: 432px; } .action-bar-frame.text { height: 300px; } }
+  .action-bar-frame article { max-width: 600px; padding: 16px 16px 80px; line-height: 22px; }
+  .action-bar-frame h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+  .action-bar-frame p { margin: 0 0 12px; }
+  .action-bar-result { flex: 0 0 100%; color: var(--c2-theme--color-on-surface-variant, #52525b); font-size: 13px; }
 </style>
 <div data-label="Selection">
-  <div class="action-bar-frame">
-    <c2-action-bar class="action-bar-inline" count="3">
-      <c2-button class="action-bar-secondary">Archive</c2-button>
-      <c2-button>Delete</c2-button>
+  <div class="action-bar-frame" data-layout-example="selection" data-noun="order">
+    <c2-table client:only="lit" row-key="id" aria-label="Orders" selection="multiple" checkbox-selection value="A-1042;A-1041;A-1040" rows='[
+      {"id":"A-1042","customer":"Mira Olsen","placed":"Today, 09:12","status":"paid","total":184.5},
+      {"id":"A-1041","customer":"Jonas Reyes","placed":"Today, 08:40","status":"paid","total":42},
+      {"id":"A-1040","customer":"Amara Lind","placed":"Yesterday","status":"paid","total":310.2},
+      {"id":"A-1039","customer":"Noor Haddad","placed":"Yesterday","status":"sent","total":96},
+      {"id":"A-1038","customer":"Elif Demir","placed":"Mon","status":"refunded","total":58.9},
+      {"id":"A-1037","customer":"Tomas Berg","placed":"Mon","status":"sent","total":221.75},
+      {"id":"A-1036","customer":"Lea Fontaine","placed":"Sun","status":"sent","total":74.4}
+    ]'>
+      <c2-table-column field="id" header="Order" width="92px"></c2-table-column>
+      <c2-table-column field="customer" header="Customer" width="minmax(136px, 1fr)"></c2-table-column>
+      <c2-table-column field="placed" header="Placed" width="140px"></c2-table-column>
+      <c2-table-column field="status" header="Status" width="120px" format="status" options='[{"value":"paid","label":"Paid","color":"#2563eb"},{"value":"packed","label":"Packed","color":"#d97706"},{"value":"sent","label":"Sent","color":"#16a34a"},{"value":"refunded","label":"Refunded","color":"#a1a1aa"}]'></c2-table-column>
+      <c2-table-column field="total" header="Total" width="104px" align="end" format="currency" currency="EUR"></c2-table-column>
+    </c2-table>
+    <c2-action-bar count="3">
+      <span slot="label">3 orders selected</span>
+      <c2-button data-action="pack">Mark as packed</c2-button>
+      <c2-button data-done="printed">Print</c2-button>
     </c2-action-bar>
   </div>
+  <output class="action-bar-result">Tick an order to add it.</output>
 </div>
-<div data-label="Named label and a toolbar">
-  <div class="action-bar-frame">
-    <c2-action-bar class="action-bar-inline" count="12">
-      <span slot="label">12 orders selected</span>
-      <c2-button-group class="action-bar-group" toolbar aria-label="Order actions">
-        <c2-button class="action-bar-secondary">Mark paid</c2-button>
-        <c2-button class="action-bar-secondary">Export CSV</c2-button>
-        <c2-button>Refund</c2-button>
-      </c2-button-group>
+<div data-label="Toolbar, nothing selected">
+  <div class="action-bar-frame text" data-layout-example="actions">
+    <article>
+      <h3>Returns</h3>
+      <p>You have 30 days to send something back, for any reason. <span data-highlight>We pay the postage inside the country.</span></p>
+      <p>Pack it as it came, put the slip in the box and leave it at any post office. The money is back on your card three days after it reaches us.</p>
+    </article>
+    <c2-action-bar open aria-label="Page">
+      <c2-button data-result="Comment added for the whole team.">Comment</c2-button>
+      <c2-button data-action="highlight">Highlight</c2-button>
+      <c2-button data-result="Link to this page copied.">Share</c2-button>
     </c2-action-bar>
   </div>
-</div>
-<div data-label="Floating toolbar, nothing selected">
-  <div class="action-bar-frame">
-    <c2-action-bar class="action-bar-inline" open aria-label="Page">
-      <c2-button class="action-bar-secondary">Comment</c2-button>
-      <c2-button>Share</c2-button>
-    </c2-action-bar>
-  </div>
+  <output class="action-bar-result">Press Highlight.</output>
 </div>
 ```
 
-The examples set `--c2-action-bar--position: relative` so the bar sits inside its frame; leave it at the default
-`sticky` in an app, or use `fixed` to pin it to the viewport. Leave some bottom padding on the collection so the bar
-never covers its last row.
+The bar is `sticky`: it stands at the bottom of the box that scrolls. Set `--c2-action-bar--position: fixed` to pin it
+to the viewport instead. Leave some bottom padding on the collection so the bar never covers its last row.
 
 The actions always stay on one line. On a phone (the bar 480px wide or less) the count and the clear button share the
 top row and the actions get a full-width row below; actions that still do not fit scroll sideways, with a fade on the
@@ -167,3 +166,6 @@ The wiring of the orders table, trimmed to the delete action:
   })
 </script>
 ```
+
+<ExampleModules />
+<LayoutExamplesRuntime />

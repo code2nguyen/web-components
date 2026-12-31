@@ -1,5 +1,5 @@
 ---
-title: 'Scroll Area'
+title: 'Scroll area'
 description: 'A scroll container with themed scrollbars and shadows on the edges with more content beyond them.'
 category: 'Layout'
 intents:
@@ -26,48 +26,87 @@ import '@c2n/components/scroll-area'
 
 ```html tag=UsageBlock,package=@c2n/scroll-area
 <style>
-  .scroll-demo {
-    --c2-scroll-area--max-height: 220px;
+  c2-scroll-area {
+    width: 100%;
+    font-size: 14px;
+  }
+  .framed {
+    --c2-scroll-area--max-height: 200px;
     --c2-scroll-area--border-radius: 8px;
-    width: 260px;
     border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     border-radius: 8px;
   }
-  .scroll-demo .row {
+  .framed p {
+    display: flex;
+    justify-content: space-between;
     margin: 0;
-    padding: 8px 12px;
-    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    padding: 10px 16px;
   }
-  .scroll-fade {
+  .framed p + p {
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .framed.fade {
+    --c2-scroll-area--padding: 6px 0;
     --c2-scroll-area__shadow--color: transparent;
     --c2-scroll-area__fade--size: 40px;
   }
-  .scroll-row {
+  .framed.fade p {
+    border: 0;
+  }
+  .shelf {
     --c2-scroll-area__scrollbar--width: none;
-    width: 300px;
   }
-  .scroll-row .shelf {
+  .shelf div {
     display: flex;
-    gap: 8px;
-    width: max-content;
+    gap: 12px;
   }
-  .scroll-row .tile {
-    display: grid;
-    place-items: center;
-    width: 96px;
-    height: 72px;
+  .shelf img {
+    flex: none;
+    width: 200px;
+    height: 136px;
     border-radius: 8px;
-    background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff));
+    object-fit: cover;
   }
 </style>
 <div data-label="Shadows">
-  <c2-scroll-area class="scroll-demo" label="Members"><p class="row">Member 1</p><p class="row">Member 2</p><p class="row">Member 3</p><p class="row">Member 4</p><p class="row">Member 5</p><p class="row">Member 6</p><p class="row">Member 7</p><p class="row">Member 8</p><p class="row">Member 9</p><p class="row">Member 10</p><p class="row">Member 11</p><p class="row">Member 12</p><p class="row">Member 13</p><p class="row">Member 14</p><p class="row">Member 15</p><p class="row">Member 16</p><p class="row">Member 17</p><p class="row">Member 18</p><p class="row">Member 19</p><p class="row">Member 20</p></c2-scroll-area>
+  <c2-scroll-area class="framed" label="Team">
+    <p>Mira Olsen <span>Head of the studio</span></p>
+    <p>Theo Marsh <span>Potter</span></p>
+    <p>Noor Haddad <span>Glazing</span></p>
+    <p>Jonas Weber <span>Kiln</span></p>
+    <p>Amara Cole <span>Packing</span></p>
+    <p>Elif Demir <span>Customer care</span></p>
+    <p>Lin Aoki <span>Photographer</span></p>
+    <p>Hugo Brandt <span>Deliveries</span></p>
+    <p>Ines Duarte <span>Shop on Quay Street</span></p>
+  </c2-scroll-area>
 </div>
 <div data-label="Fade">
-  <c2-scroll-area class="scroll-demo scroll-fade" label="Members"><p class="row">Member 1</p><p class="row">Member 2</p><p class="row">Member 3</p><p class="row">Member 4</p><p class="row">Member 5</p><p class="row">Member 6</p><p class="row">Member 7</p><p class="row">Member 8</p><p class="row">Member 9</p><p class="row">Member 10</p><p class="row">Member 11</p><p class="row">Member 12</p><p class="row">Member 13</p><p class="row">Member 14</p><p class="row">Member 15</p><p class="row">Member 16</p><p class="row">Member 17</p><p class="row">Member 18</p><p class="row">Member 19</p><p class="row">Member 20</p></c2-scroll-area>
+  <c2-scroll-area class="framed fade" label="House rules">
+    <p>Arrive any time after 15:00. The key is in the blue box by the door.</p>
+    <p>Leave by 11:00 on the last day, so the next guests find the house ready.</p>
+    <p>The name and the password of the Wi-Fi are on the fridge.</p>
+    <p>Shoes stay in the hall: the floors are old and soft.</p>
+    <p>No smoking indoors. There is an ashtray on the balcony.</p>
+    <p>Quiet after 22:00, please. The neighbours go fishing at five.</p>
+    <p>Dogs are welcome on the ground floor.</p>
+    <p>Turn the heating down before you open the windows.</p>
+    <p>Glass, paper and the rest go in the three bins behind the house.</p>
+  </c2-scroll-area>
 </div>
-<div data-label="Row scroller">
-  <c2-scroll-area class="scroll-row" orientation="horizontal" controls mouse-drag label="Recently viewed"><div class="shelf"><span class="tile">Item 1</span><span class="tile">Item 2</span><span class="tile">Item 3</span><span class="tile">Item 4</span><span class="tile">Item 5</span><span class="tile">Item 6</span><span class="tile">Item 7</span><span class="tile">Item 8</span></div></c2-scroll-area>
+<div data-label="Row with arrows">
+  <c2-scroll-area class="shelf" orientation="horizontal" controls mouse-drag label="Recently viewed">
+    <div>
+      <img src="/web-components/images/image-harbour-boats.svg" alt="Boat landing" />
+      <img src="/web-components/images/compare-after.svg" alt="Quay House" />
+      <img src="/web-components/images/image-mountains.svg" alt="Hill cabin" />
+      <img src="/web-components/images/image-office-room.svg" alt="The long table" />
+      <img src="/web-components/images/image-harbour.svg" alt="Harbour view" />
+      <img src="/web-components/images/image-workspace.svg" alt="The desk room" />
+      <img src="/web-components/images/image-receipt-table.svg" alt="Above the cafe" />
+      <img src="/web-components/images/compare-before.svg" alt="The quiet flat" />
+    </div>
+  </c2-scroll-area>
 </div>
 ```
 

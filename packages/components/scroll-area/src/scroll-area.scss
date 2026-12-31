@@ -65,7 +65,7 @@
   overflow: hidden auto;
   border-radius: inherit;
   outline: none;
-  overscroll-behavior: contain;
+  overscroll-behavior: var(--_overscroll, auto);
   scrollbar-color: var(--_thumb) css.cssVar(track--color);
   scrollbar-width: css.cssVar(scrollbar--width);
 

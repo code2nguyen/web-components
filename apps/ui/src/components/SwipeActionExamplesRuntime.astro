@@ -1,12 +1,121 @@
 ---
 /**
- * Registers the icons the swipe-action gallery slots into its actions. `c2-swipe-action` keeps its buttons as plain
- * tags (an island wrapper would break its flex layout), so their slotted icons are plain too and need a module here.
+ * Plays the application's part in the examples of swipe action: an action takes its row away (or marks it unread), the
+ * line under the list says so, and Undo brings it back. `c2-swipe-action` keeps its buttons as plain tags (an island
+ * wrapper would break its flex layout), so their icons are plain too and are registered here. Goes at the end of the page.
  */
 ---
 
 <script>
+  import type { Button } from '@c2n/components/button'
+  import type { SwipeAction } from '@c2n/components/swipe-action'
+  import '@c2n/components/button'
+  import '@c2n/components/swipe-action'
   import '@c2n/feather-icons/icons/archive.js'
+  import '@c2n/feather-icons/icons/check.js'
   import '@c2n/feather-icons/icons/mail.js'
   import '@c2n/feather-icons/icons/trash-2.js'
+
+  /** What was done in each example, last at the end, so that every row finds its place again. */
+  const DONE = new WeakMap<Element, { hint: string; steps: (() => SwipeAction)[] }>()
+
+  /** Says what happened, with a button that takes it back. */
+  function say(output: Element, text: string, label: string, run: (byKeyboard: boolean) => void) {
+    const button = document.createElement('c2-button') as Button
+    button.className = 'swipe-action-undo'
+    button.textContent = label
+    button.addEventListener('click', (event) => run(event.detail === 0))
+    output.replaceChildren(text, ' ', button)
+    return button
+  }
+
+  async function leave(row: SwipeAction) {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const frames = [
+        { height: `${row.offsetHeight}px`, overflow: 'clip' },
+        { height: '0px', overflow: 'clip' },
+      ]
+      try {
+        await row.animate(frames, { duration: 180, easing: 'ease-in-out' }).finished
+      } catch {
+        return // Undo came first.
+      }
+    }
+    row.remove()
+  }
+
+  function act(button: HTMLElement) {
+    const row = button.closest<SwipeAction>('c2-swipe-action')!
+    const example = row.closest('.example__canvas, [data-label]')!
+    const output = example.querySelector('output')!
+    const rows = [...example.querySelectorAll<SwipeAction>('c2-swipe-action:not([inert])')]
+    const { hint, steps } = DONE.get(example) ?? { hint: output.textContent!.trim(), steps: [] }
+    DONE.set(example, { hint, steps })
+
+    const name = row.querySelector('strong')!.textContent!.trim()
+    const back = (count: number) => (byKeyboard: boolean) => {
+      let last: SwipeAction | undefined
+      for (let index = 0; index < count; index++) last = steps.pop()?.()
+      output.textContent = hint
+      if (byKeyboard) last?.querySelector<HTMLElement>('c2-list-item, c2-button')?.focus()
+    }
+
+    if (button.dataset.swipeActionDoes === 'Unread') {
+      const label = button.querySelector('span')!
+      const mark = () => {
+        label.textContent = row.toggleAttribute('data-unread') ? 'Read' : 'Unread'
+        return row
+      }
+      mark()
+      steps.push(mark)
+      say(output, `${row.hasAttribute('data-unread') ? 'Marked as unread' : 'Marked as read'}: ${name}.`, 'Undo', back(1))
+      return
+    }
+
+    const { parentElement: parent, nextSibling: after } = row
+    const focused = row.contains(document.activeElement)
+    steps.push(() => {
+      for (const animation of row.getAnimations()) animation.cancel()
+      row.inert = false
+      if (!row.isConnected) parent!.insertBefore(row, after)
+      return row
+    })
+    const last = rows.length === 1
+    const undo = say(
+      output,
+      `${button.dataset.swipeActionDoes} ${name}.${last ? ' Nothing is left.' : ''}`,
+      last ? 'Start again' : 'Undo',
+      back(last ? steps.length : 1),
+    )
+    if (focused) {
+      const index = rows.indexOf(row)
+      const next = (rows[index + 1] ?? rows[index - 1])?.querySelector<HTMLElement>('c2-list-item')
+      if (next) next.focus()
+      else void undo.updateComplete.then(() => undo.focus())
+    }
+    row.inert = true
+    void leave(row)
+  }
+
+  // On the document: a list drawn in the browser only gets its rows later, and so does a page the site opens next.
+  document.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest?.<HTMLElement>('[data-swipe-action-does]')
+    if (button) act(button)
+  })
 </script>
+
+<style is:global>
+  .swipe-action-undo {
+    --c2-button__container--height: 20px;
+    --c2-button__container--padding-left: 4px;
+    --c2-button__container--padding-right: 4px;
+    --c2-button__container--border: none;
+    --c2-button__container--border-radius: 4px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-primary, #0265dc);
+    --c2-button__container--font-size: 13px;
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    vertical-align: top;
+  }
+</style>

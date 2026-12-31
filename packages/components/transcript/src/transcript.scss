@@ -61,7 +61,7 @@
   gap: css.cssVar(group--gap);
   padding: css.cssVar(padding);
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: var(--_overscroll, auto);
 
   &.compact {
     gap: 2px;

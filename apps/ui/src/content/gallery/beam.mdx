@@ -1,244 +1,119 @@
 ---
-description: 'Integration hubs, pipelines and flows drawn with animated connectors.'
+title: 'Beam gallery'
+description: 'An order on its way to the kitchen, three steps in a row, tools that meet in one place, a question and its answer, and one booking that tells three tools.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { Beam } from '@c2n/components/beam'
-
-## Presets
-
-Lay the nodes out with CSS, then connect them. The light's colours, length and duration are CSS variables; `curvature` and `reverse` shape each connection.
+import { FeatherCalendarIcon as FeatherCalendar } from '@c2n/feather-icons/icons/calendar.js'
+import { FeatherClipboardIcon as FeatherClipboard } from '@c2n/feather-icons/icons/clipboard.js'
+import { FeatherCoffeeIcon as FeatherCoffee } from '@c2n/feather-icons/icons/coffee.js'
+import { FeatherCreditCardIcon as FeatherCreditCard } from '@c2n/feather-icons/icons/credit-card.js'
+import { FeatherFileIcon as FeatherFile } from '@c2n/feather-icons/icons/file.js'
+import { FeatherMailIcon as FeatherMail } from '@c2n/feather-icons/icons/mail.js'
+import { FeatherMessageSquareIcon as FeatherMessageSquare } from '@c2n/feather-icons/icons/message-square.js'
+import { FeatherPackageIcon as FeatherPackage } from '@c2n/feather-icons/icons/package.js'
+import { FeatherShoppingBagIcon as FeatherShoppingBag } from '@c2n/feather-icons/icons/shopping-bag.js'
+import { FeatherSmartphoneIcon as FeatherSmartphone } from '@c2n/feather-icons/icons/smartphone.js'
+import { FeatherTruckIcon as FeatherTruck } from '@c2n/feather-icons/icons/truck.js'
+import { FeatherUsersIcon as FeatherUsers } from '@c2n/feather-icons/icons/users.js'
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
 <style>
-  .beam-default {
-    position: relative;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: min(100%, 300px);
-    height: 120px;
-  }
-  .beam-default div {
-    padding: 8px 12px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 14px;
-  }
+  .beam-default { position: relative; display: flex; justify-content: space-between; align-items: center; width: min(100%, 360px); }
+  .beam-default div { display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 44px; padding: 0 14px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 12px; font-size: 14px; font-weight: 500; }
 </style>
 <div class="beam-default">
-  <div id="beam-default-a">Client</div>
-  <div id="beam-default-b">Server</div>
-  <c2-beam from="beam-default-a" to="beam-default-b"></c2-beam>
+  <div id="beam-shop"><c2-feather-shopping-bag></c2-feather-shopping-bag>Shop</div>
+  <div id="beam-kitchen"><c2-feather-coffee></c2-feather-coffee>Kitchen</div>
+  <c2-beam from="beam-shop" to="beam-kitchen"></c2-beam>
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=Integration hub
+```html tag=MdxCodeBlock,label=Steps in a row
 <style>
-  .beam-hub {
-    --c2-beam__beam--color-from: #7c3aed;
-    --c2-beam__beam--color-to: #ec4899;
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-    place-items: center;
-    width: min(100%, 300px);
-    height: 220px;
-  }
-  .beam-hub > div {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 999px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 18px;
-  }
-  .beam-hub .tl {
-    grid-area: 1 / 1;
-  }
-  .beam-hub .tr {
-    grid-area: 1 / 3;
-  }
-  .beam-hub .bl {
-    grid-area: 3 / 1;
-  }
-  .beam-hub .br {
-    grid-area: 3 / 3;
-  }
-  .beam-hub .center {
-    grid-area: 2 / 2;
-    width: 60px;
-    height: 60px;
-    border-radius: 14px;
-    font-weight: 600;
-  }
+  .beam-steps { position: relative; display: flex; justify-content: space-between; width: min(100%, 400px); }
+  .beam-steps div { display: grid; justify-items: center; gap: 8px; width: 56px; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .beam-steps span { display: grid; place-items: center; box-sizing: border-box; width: 48px; height: 48px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 12px; }
+  .beam-steps-second { --c2-beam__beam--delay: -1.5s; }
+</style>
+<div class="beam-steps">
+  <div><span id="beam-order"><c2-feather-clipboard></c2-feather-clipboard></span>Order</div>
+  <div><span id="beam-pack"><c2-feather-package></c2-feather-package></span>Pack</div>
+  <div><span id="beam-deliver"><c2-feather-truck></c2-feather-truck></span>Deliver</div>
+  <c2-beam from="beam-order" to="beam-pack"></c2-beam>
+  <c2-beam class="beam-steps-second" from="beam-pack" to="beam-deliver"></c2-beam>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Tools in one place,wide=true
+<style>
+  .beam-hub { --c2-feather-icon--size: 20px; position: relative; display: flex; justify-content: space-between; align-items: center; width: min(100%, 680px); height: 236px; }
+  .beam-hub-side { display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
+  .beam-hub-side div { display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 44px; padding: 0 14px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 12px; font-size: 14px; font-weight: 500; }
+  .beam-hub-core { display: grid; place-items: center; box-sizing: border-box; height: 72px; padding: 0 24px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 18px; font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
+  .beam-hub-2 { --c2-beam__beam--delay: -0.9s; }
+  .beam-hub-3 { --c2-beam__beam--delay: -1.8s; }
+  .beam-hub-4 { --c2-beam__beam--delay: -2.7s; }
+  .beam-hub-5 { --c2-beam__beam--delay: -0.6s; }
+  .beam-hub-6 { --c2-beam__beam--delay: -1.5s; }
+  /* A phone keeps the icons; the names stay for a screen reader. */
+  @media (max-width: 600px) { .beam-hub-side div { gap: 0; width: 44px; padding: 0 11px; font-size: 0; } }
 </style>
 <div class="beam-hub">
-  <div class="tl" id="beam-hub-mail">✉</div>
-  <div class="tr" id="beam-hub-chat">💬</div>
-  <div class="bl" id="beam-hub-docs">📄</div>
-  <div class="br" id="beam-hub-cal">📅</div>
-  <div class="center" id="beam-hub-core">AI</div>
-  <c2-beam from="beam-hub-mail" to="beam-hub-core" curvature="20"></c2-beam>
-  <c2-beam from="beam-hub-chat" to="beam-hub-core" curvature="-20"></c2-beam>
-  <c2-beam from="beam-hub-docs" to="beam-hub-core" curvature="-20"></c2-beam>
-  <c2-beam from="beam-hub-cal" to="beam-hub-core" curvature="20"></c2-beam>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Pipeline
-<style>
-  .beam-pipeline {
-    --c2-beam__beam--color-from: #16a34a;
-    --c2-beam__beam--color-to: #4ade80;
-    --c2-beam__beam--duration: 2s;
-    position: relative;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: min(100%, 320px);
-    height: 100px;
-  }
-  .beam-pipeline div {
-    padding: 6px 10px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 6px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 12px;
-  }
-  .beam-pipeline .later {
-    --c2-beam__beam--delay: -1s;
-  }
-</style>
-<div class="beam-pipeline">
-  <div id="beam-pipe-build">Build</div>
-  <div id="beam-pipe-test">Test</div>
-  <div id="beam-pipe-deploy">Deploy</div>
-  <c2-beam from="beam-pipe-build" to="beam-pipe-test"></c2-beam>
-  <c2-beam class="later" from="beam-pipe-test" to="beam-pipe-deploy"></c2-beam>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Round trip
-<style>
-  .beam-trip {
-    position: relative;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: min(100%, 300px);
-    height: 140px;
-  }
-  .beam-trip div {
-    display: grid;
-    place-items: center;
-    width: 56px;
-    height: 56px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 14px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 12px;
-  }
-  .beam-trip .back {
-    --c2-beam__beam--color-from: #ea580c;
-    --c2-beam__beam--color-to: #fb923c;
-  }
-</style>
-<div class="beam-trip">
-  <div id="beam-trip-app">App</div>
-  <div id="beam-trip-api">API</div>
-  <c2-beam from="beam-trip-app" to="beam-trip-api" curvature="30"></c2-beam>
-  <c2-beam class="back" from="beam-trip-app" to="beam-trip-api" curvature="-30" reverse></c2-beam>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Bold glow
-<style>
-  .beam-glow {
-    --c2-beam__track--width: 4px;
-    --c2-beam__track--color: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-beam__beam--width: 4px;
-    --c2-beam__beam--length: 35;
-    --c2-beam__beam--color-from: #0891b2;
-    --c2-beam__beam--color-to: #7c3aed;
-    position: relative;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    width: min(100%, 300px);
-    height: 140px;
-  }
-  .beam-glow div {
-    padding: 8px 12px;
-    border-radius: 999px;
-    background: var(--c2-theme--color-surface-container, #f4f4f5);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 13px;
-    font-weight: 600;
-  }
-  .beam-glow .top {
-    align-self: flex-start;
-  }
-</style>
-<div class="beam-glow">
-  <div id="beam-glow-a">Upload</div>
-  <div class="top" id="beam-glow-b">Process</div>
-  <div id="beam-glow-c">Store</div>
-  <c2-beam from="beam-glow-a" to="beam-glow-b" curvature="-24"></c2-beam>
-  <c2-beam from="beam-glow-b" to="beam-glow-c" curvature="-24"></c2-beam>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Fan out
-<style>
-  .beam-fan {
-    --c2-beam__track--color: transparent;
-    --c2-beam__beam--length: 30;
-    position: relative;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: min(100%, 300px);
-    height: 180px;
-  }
-  .beam-fan-targets {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    height: 100%;
-  }
-  .beam-fan span {
-    display: block;
-    padding: 6px 10px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 6px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 12px;
-  }
-</style>
-<div class="beam-fan">
-  <span id="beam-fan-source">Event</span>
-  <div class="beam-fan-targets">
-    <span id="beam-fan-email">Email</span>
-    <span id="beam-fan-push">Push</span>
-    <span id="beam-fan-sms">SMS</span>
+  <div class="beam-hub-side">
+    <div id="beam-mail"><c2-feather-mail></c2-feather-mail>Mail</div>
+    <div id="beam-calendar"><c2-feather-calendar></c2-feather-calendar>Calendar</div>
+    <div id="beam-files"><c2-feather-file></c2-feather-file>Files</div>
   </div>
-  <c2-beam from="beam-fan-source" to="beam-fan-email" curvature="-20"></c2-beam>
-  <c2-beam from="beam-fan-source" to="beam-fan-push"></c2-beam>
-  <c2-beam from="beam-fan-source" to="beam-fan-sms" curvature="20"></c2-beam>
+  <div class="beam-hub-core" id="beam-acme">Acme</div>
+  <div class="beam-hub-side">
+    <div id="beam-chat"><c2-feather-message-square></c2-feather-message-square>Chat</div>
+    <div id="beam-people"><c2-feather-users></c2-feather-users>People</div>
+    <div id="beam-payments"><c2-feather-credit-card></c2-feather-credit-card>Payments</div>
+  </div>
+  <c2-beam from="beam-mail" to="beam-acme" curvature="-40"></c2-beam>
+  <c2-beam class="beam-hub-2" from="beam-calendar" to="beam-acme"></c2-beam>
+  <c2-beam class="beam-hub-3" from="beam-files" to="beam-acme" curvature="40"></c2-beam>
+  <c2-beam class="beam-hub-4" from="beam-acme" to="beam-chat" curvature="-40"></c2-beam>
+  <c2-beam class="beam-hub-5" from="beam-acme" to="beam-people"></c2-beam>
+  <c2-beam class="beam-hub-6" from="beam-acme" to="beam-payments" curvature="40"></c2-beam>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Question and answer
+<style>
+  .beam-talk { position: relative; display: flex; justify-content: space-between; align-items: center; width: min(100%, 360px); }
+  .beam-talk div { display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 56px; padding: 0 16px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 12px; font-size: 14px; font-weight: 500; }
+</style>
+<div class="beam-talk">
+  <div id="beam-app"><c2-feather-smartphone></c2-feather-smartphone>App</div>
+  <div id="beam-assistant"><c2-feather-message-square></c2-feather-message-square>Assistant</div>
+  <c2-beam from="beam-app" to="beam-assistant" curvature="-48"></c2-beam>
+  <c2-beam from="beam-app" to="beam-assistant" curvature="48" reverse></c2-beam>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=One to many
+<style>
+  .beam-many { --c2-feather-icon--size: 20px; position: relative; display: flex; justify-content: space-between; align-items: center; width: min(100%, 400px); height: 164px; }
+  .beam-many-targets { display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
+  .beam-many [id] { display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 12px; font-size: 14px; font-weight: 500; }
+</style>
+<div class="beam-many">
+  <div id="beam-booking">New booking</div>
+  <div class="beam-many-targets">
+    <div id="beam-to-email"><c2-feather-mail></c2-feather-mail>Email</div>
+    <div id="beam-to-text"><c2-feather-smartphone></c2-feather-smartphone>Text message</div>
+    <div id="beam-to-calendar"><c2-feather-calendar></c2-feather-calendar>Calendar</div>
+  </div>
+  <c2-beam from="beam-booking" to="beam-to-email" curvature="-20"></c2-beam>
+  <c2-beam from="beam-booking" to="beam-to-text"></c2-beam>
+  <c2-beam from="beam-booking" to="beam-to-calendar" curvature="20"></c2-beam>
 </div>
 ```
 

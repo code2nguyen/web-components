@@ -17,7 +17,7 @@ import '@c2n/switch'
 import '@c2n/text-field'
 import type { MenuSelectEventDetail } from '@c2n/menu'
 import type { JsonSchema, UiElement, UiOptions } from '@c2n/json-form'
-import { isComposingKey, SlotPresenceController } from '@c2n/core/dom-helper.js'
+import { isComposingKey, SlotPresenceController, containOverscroll } from '@c2n/core/dom-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { jsonPropertyConverter, property } from '@c2n/core/lit-helper.js'
@@ -996,7 +996,7 @@ export class FormBuilder extends LitElement {
   }
 
   private renderPreview() {
-    return html`<div class="canvas" part="canvas">
+    return html`<div class="canvas" part="canvas" @pointerenter=${containOverscroll} @focusin=${containOverscroll}>
       <div class="page preview" part="page">
         ${this.renderHeaderSlot()}
         ${
@@ -1350,13 +1350,21 @@ export class FormBuilder extends LitElement {
         ${
           this.narrow
             ? nothing
-            : html`<section class="palette column" part="palette" aria-labelledby="palette-title">
+            : html`<section
+                class="palette column"
+                part="palette"
+                @pointerenter=${containOverscroll}
+                @focusin=${containOverscroll}
+                aria-labelledby="palette-title"
+              >
                 <div class="title" role="heading" aria-level="3" id="palette-title">${this.msg.t('addField')}</div>
                 ${this.renderTypes()}
               </section>`
         }
         <div
           class="canvas"
+          @pointerenter=${containOverscroll}
+          @focusin=${containOverscroll}
           part="canvas"
           @click=${(event: MouseEvent) => {
             // A press beside the fields clears the selection.
@@ -1371,6 +1379,8 @@ export class FormBuilder extends LitElement {
             ? nothing
             : html`<section
                 class="settings column"
+                @pointerenter=${containOverscroll}
+                @focusin=${containOverscroll}
                 part="settings"
                 aria-label=${this.msg.t('settings')}
                 @input=${stop}

@@ -5,7 +5,7 @@ import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { firstDayOfWeek, resolveLocale, type Weekday } from '@c2n/core/locale-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
-import { SlotPresenceController } from '@c2n/core/dom-helper.js'
+import { SlotPresenceController, containOverscroll } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { monthPlannerMessages } from './messages'
 import styles from './month-planner.scss?inline'
@@ -1039,7 +1039,14 @@ export class MonthPlanner extends LitElement {
         </li>`,
       )
     }
-    return html`<ol class="agenda-view" part="agenda" role="list" aria-label=${this.msg.t('eventsByDay')}>
+    return html`<ol
+      class="agenda-view"
+      part="agenda"
+      role="list"
+      @pointerenter=${containOverscroll}
+      @focusin=${containOverscroll}
+      aria-label=${this.msg.t('eventsByDay')}
+    >
       ${days}
     </ol>`
   }

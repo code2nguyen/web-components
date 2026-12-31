@@ -6,7 +6,7 @@ import styles from './virtual-list.scss?inline'
 import { property, arrayPropertyConverter, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
 import { observeDataState, type DataStateChangeDetail, defaultCompare, getFieldValue, sortEntryConverter, type SortEntry } from '@c2n/core/data-helper.js'
 import { VirtualScrollController } from '@c2n/core/controllers/virtual-scroll.js'
-import { SlotPresenceController, deepActiveElement } from '@c2n/core/dom-helper.js'
+import { SlotPresenceController, deepActiveElement, containOverscroll } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { virtualListMessages } from './messages.js'
 import type {
@@ -663,7 +663,7 @@ export class VirtualList extends LitElement {
         ${this.searchable ? html`<slot name="search">${this.#renderSearchField()}</slot>` : nothing}
         <slot name="toolbar" @slotchange=${this.slotPresence.handleSlotChange}></slot>
       </div>
-      <div class="viewport" part="viewport" @scroll=${this.#checkEnd}>
+      <div class="viewport" part="viewport" @pointerenter=${containOverscroll} @focusin=${containOverscroll} @scroll=${this.#checkEnd}>
         <div
           class="items"
           part="items"

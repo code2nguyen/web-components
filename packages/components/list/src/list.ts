@@ -3,11 +3,11 @@ import { query, state } from 'lit/decorators.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import styles from './list.scss?inline'
-import { LIST_ITEM_FOCUS_REQUEST_EVENT, selectedItemValueContext } from '@c2n/list-item/list-item-context.js'
+import { LIST_ITEM_BLANK_CHANGE_EVENT, LIST_ITEM_FOCUS_REQUEST_EVENT, selectedItemValueContext } from '@c2n/list-item/list-item-context.js'
 import { ListItem, isFromInteractiveContent } from '@c2n/list-item'
 import { provide } from '@lit/context'
 import { property, arrayPropertyConverter, SlotReplayController } from '@c2n/core/lit-helper.js'
-import { findWrapped } from '@c2n/core/dom-helper.js'
+import { containsOverscroll, findWrapped } from '@c2n/core/dom-helper.js'
 import { SWIPE_CONTAINER_EVENT, SWIPE_REQUEST_EVENT, type SwipeContainerEventDetail, type SwipeRequestEventDetail } from '@c2n/core/contexts/swipe.js'
 
 export interface SelectionChangeEventDetail {
@@ -63,7 +63,7 @@ function rowItem(element: Element): ListItem | undefined {
  *
  * @slot default - The rows: `c2-list-item` elements, or wrappers around one (a framework island, a `c2-swipe-action` for swipe actions), plus `<hr>` dividers and heading elements.
  *
- * @event {CustomEvent<SelectionChangeEventDetail>} selection-change - Fired when the user changes the row selection or a selection method updates it. `detail.value` is the array of selected values, `detail.data` the matching `data` of each row. Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself rather than on an ancestor.
+ * @event {CustomEvent<SelectionChangeEventDetail>} selection-change - Fired when the user changes the row selection or a selection method updates it. `detail.value` is the array of selected values, `detail.data` the matching `data` of each row. Rows without a `value` share one, `''`, which each press on any of them turns on or off, and none of several is drawn as selected: give the rows a `value` to know which was pressed. Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself rather than on an ancestor.
  *
  * @cssproperty {color} [--c2-list--background=#ffffff]
  * @cssproperty {pixel} --c2-list--gap
@@ -182,6 +182,16 @@ export class List extends LitElement {
 
   constructor() {
     super()
+    // `containOverscroll` for the host, on which nothing is written.
+    const measure = () => {
+      for (const [axis, contained] of Object.entries(containsOverscroll(this))) {
+        if (contained) this.internals.states.add(`contained-${axis}`)
+        else this.internals.states.delete(`contained-${axis}`)
+      }
+    }
+    this.addEventListener('pointerenter', measure)
+    this.addEventListener('focusin', measure)
+    this.addEventListener('wheel', measure, { passive: true })
     // A server-rendered list (as inside a hydrating `c2-select`) had its rows assigned before the `slotchange` listener
     // existed, and no slotchange follows: the rows would never join the list's selection. A client render gets one.
     // Replayed once the first update completes: the sync updates the list again, and the hydrating render itself had to
@@ -199,6 +209,7 @@ export class List extends LitElement {
     this.addEventListener('pointerdown', this.activateRoving, { capture: true })
     this.addEventListener('focusin', this.handleFocusIn)
     this.addEventListener(LIST_ITEM_FOCUS_REQUEST_EVENT, this.activateRoving)
+    this.addEventListener(LIST_ITEM_BLANK_CHANGE_EVENT, this.handleBlankChange)
   }
 
   override disconnectedCallback(): void {
@@ -207,6 +218,7 @@ export class List extends LitElement {
     this.removeEventListener('pointerdown', this.activateRoving, { capture: true })
     this.removeEventListener('focusin', this.handleFocusIn)
     this.removeEventListener(LIST_ITEM_FOCUS_REQUEST_EVENT, this.activateRoving)
+    this.removeEventListener(LIST_ITEM_BLANK_CHANGE_EVENT, this.handleBlankChange)
     super.disconnectedCallback()
   }
 
@@ -248,23 +260,43 @@ export class List extends LitElement {
 
     if (!items.length) return
 
+    // Rows without a `value` all have the same empty one: a press on one of several would mark them all (a navigation of
+    // links, rows that show data). One that can be picked is told from the disabled ones: "All" beside "Loading…".
+    const blank = items.filter((item) => item.value === '')
+    const choices = blank.filter((item) => !item.disabled)
+    for (const item of items) item.alike = item.value === '' && choices.length > 0 && (choices.length > 1 || item !== choices[0])
+    const marked = (item: ListItem) => selectedKeys.has(item.value) && !item.alike
+
     items.forEach((item, index) => {
-      const selected = selectedKeys.has(item.value)
+      const selected = marked(item)
       // Properties, not attributes: this runs on the first render, and an attribute written on a row before a framework
       // hydrates is one the server never rendered. The row exposes them as `:state(joined-before)` / `:state(joined-after)`.
-      item.joinedBefore = selected && index > 0 && selectedKeys.has(items[index - 1].value)
-      item.joinedAfter = selected && index < items.length - 1 && selectedKeys.has(items[index + 1].value)
+      item.joinedBefore = selected && index > 0 && marked(items[index - 1])
+      item.joinedAfter = selected && index < items.length - 1 && marked(items[index + 1])
     })
 
     const enabled = this.enabledItems
     if (!this.focusedItem || !enabled.includes(this.focusedItem)) {
-      this.focusedItem = enabled.find((item) => selectedKeys.has(item.value)) ?? enabled[0]
+      this.focusedItem = enabled.find(marked) ?? enabled[0]
     }
     if (this.rovingActive) this.writeRovingTabindex(items)
   }
 
   private writeRovingTabindex(items = this.items) {
     for (const item of items) item.tabIndex = item === this.focusedItem && !this.disabled ? 0 : -1
+  }
+
+  private blankChanged = false
+
+  /** Once for all the rows that change together. */
+  private handleBlankChange = (event: Event): void => {
+    event.stopPropagation()
+    if (this.blankChanged) return
+    this.blankChanged = true
+    queueMicrotask(() => {
+      this.blankChanged = false
+      this.syncRows()
+    })
   }
 
   /** Writes the roving tabindex on the rows, once: the list is being used, so the page has hydrated. */

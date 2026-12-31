@@ -1,5 +1,5 @@
 ---
-title: 'Split Panel'
+title: 'Split panel'
 description: 'Two panels separated by a divider the user drags, or moves with the keyboard, to resize them.'
 category: 'Layout'
 intents:
@@ -11,7 +11,11 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import LayoutExamplesRuntime from '../../components/LayoutExamplesRuntime.astro'
 
+import { List } from '@c2n/components/list'
+import { ListItem } from '@c2n/components/list-item'
 import { SplitPanel } from '@c2n/components/split-panel'
 
 `c2-split-panel` puts two panels side by side — an editor beside its preview, a list beside the record it opens, a sidebar the reader can widen — with a divider between them. The divider and its grip stay hidden until the pointer reaches them — or while dragged or keyboard-focused, when the line takes the accent colour instead of drawing a focus ring — and are always shown on touch screens; `--c2-split-panel__divider--opacity: 1` keeps them visible. Drag the divider with a mouse, touch or pen, or focus it and use the Arrow keys (1%, Shift for 10%), Home/End and Enter, which collapses the start panel and restores it. `position` is the start panel's share in percent, bounded by `min` and `max`; `orientation="vertical"` stacks the panels; `snap` lists positions a drag sticks to; and `primary` names the panel that keeps its pixel size when the host is resized. Content goes in the `start` and `end` slots, the `reposition` event reports every move, and a second split panel in a slot makes a three-way layout.
@@ -26,62 +30,70 @@ import '@c2n/components/split-panel'
 
 ```html tag=UsageBlock,package=@c2n/split-panel
 <style>
-  .sp {
-    width: 100%;
-    max-width: 520px;
-    height: 180px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-    overflow: hidden;
-  }
-  .sp-pane {
-    padding: 12px;
-    font-size: 14px;
-  }
-  .sp-visible {
-    --c2-split-panel__divider--opacity: 1;
-  }
-  .sp-nested {
-    height: 100%;
-  }
+  .split-panel-frame { box-sizing: border-box; width: 100%; height: 200px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; overflow: hidden; font-size: 14px; line-height: 22px; --c2-split-panel__start--background: var(--c2-theme--color-surface-container-low, #fafafa); }
+  .split-panel-frame c2-list { --c2-list--background: transparent; --c2-list-item__selected--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent); --c2-list-item__selected__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent); --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b); }
+  .split-panel-frame :is(article, dl) { margin: 0; padding: 16px 20px; }
+  .split-panel-frame h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; line-height: 24px; }
+  .split-panel-frame p { margin: 0 0 12px; }
+  .split-panel-frame dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; }
+  .split-panel-frame :is(dt, dd) { margin: 0; font-weight: 400; }
+  .split-panel-frame dd { text-align: end; }
+  @media (max-width: 640px) { .split-panel-frame { height: 320px; } }
+  .split-panel-result { flex: 0 0 100%; color: var(--c2-theme--color-on-surface-variant, #52525b); font-size: 13px; }
 </style>
-<div data-label="Default">
-  <c2-split-panel class="sp">
-    <div slot="start" class="sp-pane">Start</div>
-    <div slot="end" class="sp-pane">End</div>
+<div data-label="Sidebar">
+  <c2-split-panel class="split-panel-frame" position="28" min="20" max="50" primary="start" snap="28" label="Width of the chapters" data-layout-example="split" data-says="The chapters take {start} of the width.">
+    <c2-list slot="start" required value="washing" aria-label="Chapters">
+      <c2-list-item value="washing">Washing<span slot="description">2 minutes</span></c2-list-item>
+      <c2-list-item value="drying">Drying<span slot="description">1 minute</span></c2-list-item>
+      <c2-list-item value="ironing">Ironing<span slot="description">1 minute</span></c2-list-item>
+    </c2-list>
+    <div slot="end">
+      <article data-record="washing">
+        <h3>Washing linen</h3>
+        <p>Wash it at 40 degrees, with a mild soap and half as much of it as the packet says. White and undyed linen can go to 60 when it has to.</p>
+        <p>Give it room. A drum that is half full rinses better, and the cloth comes out with fewer hard folds.</p>
+      </article>
+      <article data-record="drying" hidden>
+        <h3>Drying linen</h3>
+        <p>Hang it while it is wet and pull the edges straight. Most of the ironing is done at that moment.</p>
+      </article>
+      <article data-record="ironing" hidden>
+        <h3>Ironing linen</h3>
+        <p>Iron it damp and on the back. The front keeps its dull, dry look.</p>
+      </article>
+    </div>
   </c2-split-panel>
-</div>
-<div data-label="Always visible">
-  <c2-split-panel class="sp sp-visible">
-    <div slot="start" class="sp-pane">Start</div>
-    <div slot="end" class="sp-pane">End</div>
-  </c2-split-panel>
+  <output class="split-panel-result">Drag the edge, or focus it and use the arrow keys.</output>
 </div>
 <div data-label="Vertical">
-  <c2-split-panel class="sp" orientation="vertical" position="40">
-    <div slot="start" class="sp-pane">Top</div>
-    <div slot="end" class="sp-pane">Bottom</div>
+  <c2-split-panel class="split-panel-frame" orientation="vertical" position="50" min="25" max="75" label="Height of the message" data-layout-example="split" data-says="The message takes {start} of the height.">
+    <article slot="start">
+      <h3>A scratch on the side table</h3>
+      <p>There is one long scratch under the top, on the left. Do you have an oil that hides it?</p>
+    </article>
+    <article slot="end">
+      <h3>Your answer</h3>
+      <p>Yes: a drop of linseed oil on a soft cloth. We put a small bottle in the post today.</p>
+    </article>
   </c2-split-panel>
-</div>
-<div data-label="Sidebar">
-  <c2-split-panel class="sp" position="30" min="15" max="60" primary="start" snap="30">
-    <div slot="start" class="sp-pane">Keeps its width when the page resizes; snaps back to 30%</div>
-    <div slot="end" class="sp-pane">Content</div>
-  </c2-split-panel>
-</div>
-<div data-label="Nested">
-  <c2-split-panel class="sp" position="30">
-    <div slot="start" class="sp-pane">Files</div>
-    <c2-split-panel slot="end" class="sp-nested" orientation="vertical" position="65">
-      <div slot="start" class="sp-pane">Editor</div>
-      <div slot="end" class="sp-pane">Terminal</div>
-    </c2-split-panel>
-  </c2-split-panel>
+  <output class="split-panel-result">Drag the edge up or down.</output>
 </div>
 <div data-label="Disabled">
-  <c2-split-panel class="sp" disabled>
-    <div slot="start" class="sp-pane">Locked</div>
-    <div slot="end" class="sp-pane">Layout</div>
+  <c2-split-panel class="split-panel-frame" disabled label="Width of the order">
+    <dl slot="start">
+      <dt>Oak side table</dt><dd>€129.00</dd>
+      <dt>Linen cushion</dt><dd>€34.50</dd>
+      <dt>Candle, fig</dt><dd>€21.00</dd>
+      <dt><b>Total</b></dt><dd><b>€184.50</b></dd>
+    </dl>
+    <article slot="end">
+      <h3>Delivery</h3>
+      <p>Mira Olsen<br />14 Harbour Street</p>
+    </article>
   </c2-split-panel>
 </div>
 ```
+
+<ExampleModules />
+<LayoutExamplesRuntime />

@@ -258,34 +258,34 @@ Use this compact index only to discover a likely component when the c2n MCP serv
 ## Layout
 
 - **Accordion** — `c2-accordion` · `@c2n/components/accordion` — Connected, animated panels with shared borders and single or multiple expansion. Children: `c2-details`. Also: faq, collapsible sections, expand collapse, expansion panel.
-- **Action Bar** — `c2-action-bar` · `@c2n/components/action-bar` — A floating bar for selected rows or cards. Set count from selected keys and handle clear to reset the selection. It also works as an open toolbar. Also: selected table rows, bulk actions.
-- **App Shell** — `c2-app-shell, c2-app-shell-toggle` · `@c2n/components/app-shell` — The frame of an application: header, navigation, main, an optional details panel, banner and footer, laid out from its own width. Also: layout, app layout, header sidebar layout.
+- **Action bar** — `c2-action-bar` · `@c2n/components/action-bar` — A floating bar for selected rows or cards. Set count from selected keys and handle clear to reset the selection. It also works as an open toolbar. Also: selected table rows, bulk actions.
+- **App shell** — `c2-app-shell, c2-app-shell-toggle` · `@c2n/components/app-shell` — The frame of an application: header, navigation, main, an optional details panel, banner and footer, laid out from its own width. Also: layout, app layout, header sidebar layout.
 - **Backdrop** — `c2-backdrop` · `@c2n/components/backdrop` — A container that draws a decorative pattern behind its content: dots, a grid, stripes, flicker, aurora or meteors.
 - **Beam** — `c2-beam` · `@c2n/components/beam` — An animated line between two elements, for data-flow and integration diagrams.
-- **Border Beam** — `c2-border-beam` · `@c2n/components/border-beam` — A decorative beam that travels around the border of any positioned container.
+- **Border beam** — `c2-border-beam` · `@c2n/components/border-beam` — A decorative beam that travels around the border of any positioned container.
 - **Card** — `c2-card` · `@c2n/components/card` — Groups related content and actions on a single bordered surface. Also: panel, tile, box, container.
 - **Carousel** — `c2-carousel` · `@c2n/components/carousel` — A swipeable slideshow with previous/next controls, indicators, looping and optional autoplay. Also: slideshow, image carousel.
-- **Condensing Page Header** — `c2-condensing-page-header` · `@c2n/components/page-header/condensing-page-header` — A page header that stays in view as the page scrolls: a bar keeps the back link, the title and the main action, with an optional large title that collapses into it. Also: sticky header, collapsing header, shrinking header, large title, navigation bar, mobile top bar, app bar.
+- **Condensing page header** — `c2-condensing-page-header` · `@c2n/components/page-header/condensing-page-header` — A page header that stays in view as the page scrolls: a bar keeps the back link, the title and the main action, with an optional large title that collapses into it. Also: sticky header, collapsing header, shrinking header, large title, navigation bar, mobile top bar, app bar.
 - **Dashboard** — `c2-dashboard, c2-dash-card` · `@c2n/components/dashboard` — Grid of resizable panes, dragged by the edges they share. Children: `c2-dash-card`.
 - **Details** — `c2-details` · `@c2n/components/details` — Collapsible disclosure built on native details and summary. Also: disclosure, collapsible, show more, expand, faq.
-- **Device Frame** — `c2-device-frame` · `@c2n/components/device-frame` — A browser window, phone, tablet or laptop drawn around a screenshot or live content.
-- **Editable Masonry** — `c2-editable-masonry, c2-masonry-item` · `@c2n/components/masonry/editable-masonry` — A masonry whose tiles people move and resize, by pointer or keyboard, and which remembers their arrangement. Children: `c2-masonry-item`. Also: customizable dashboard, resizable widgets, drag and drop grid, widget board, rearrange tiles.
-- **Floating Panel** — `c2-floating-panel` · `@c2n/components/floating-panel` — A window inside the page that the user drags, resizes, minimises and maximises, without blocking the page.
+- **Device frame** — `c2-device-frame` · `@c2n/components/device-frame` — A browser window, phone, tablet or laptop drawn around a screenshot or live content.
+- **Editable masonry** — `c2-editable-masonry, c2-masonry-item` · `@c2n/components/masonry/editable-masonry` — A masonry whose tiles people move and resize, by pointer or keyboard, and which remembers their arrangement. Children: `c2-masonry-item`. Also: customizable dashboard, resizable widgets, drag and drop grid, widget board, rearrange tiles.
+- **Floating panel** — `c2-floating-panel` · `@c2n/components/floating-panel` — A window inside the page that the user drags, resizes, minimises and maximises, without blocking the page.
 - **Header** — `c2-header` · `@c2n/components/header` — Arranges brand, navigation, actions and a mobile trigger in a reusable site shell.
-- **In View** — `c2-in-view` · `@c2n/components/in-view` — Reacts when its content scrolls into view: reveal it, load more, or pause it when it leaves.
+- **In view** — `c2-in-view` · `@c2n/components/in-view` — Reacts when its content scrolls into view: reveal it, load more, or pause it when it leaves.
 - **Marquee** — `c2-marquee` · `@c2n/components/marquee` — A strip that scrolls its items in a continuous loop, for logo walls, testimonials and ticker tapes.
 - **Masonry** — `c2-masonry, c2-masonry-item` · `@c2n/components/masonry` — Automatically pack differently sized tiles into a grid without gaps, at every container width. Children: `c2-masonry-item`.
-- **Master Detail** — `c2-master-detail` · `@c2n/components/master-detail` — A list beside the record it opens, one pane at a time with a Back step when the element is narrow.
-- **Overflow List** — `c2-overflow-list` · `@c2n/components/overflow-list` — One row of actions or links that shows what fits and folds the rest into a "More" menu, refitting as its width changes. Children: `c2-menu-item`.
-- **Page Header** — `c2-page-header` · `@c2n/components/page-header` — The top of a page: breadcrumb or parent link, your heading with status badges, description, metadata, page actions that fold into a menu, tabs and a toolbar.
-- **Save Bar** — `c2-save-bar` · `@c2n/components/save-bar` — A floating bar that appears while a form has unsaved changes, with Discard and Save. Also: unsaved changes, dirty form, save discard.
-- **Scroll Area** — `c2-scroll-area` · `@c2n/components/scroll-area` — A scroll container with themed scrollbars and shadows on the edges with more content beyond them.
+- **Master detail** — `c2-master-detail` · `@c2n/components/master-detail` — A list beside the record it opens, one pane at a time with a Back step when the element is narrow.
+- **Overflow list** — `c2-overflow-list` · `@c2n/components/overflow-list` — One row of actions or links that shows what fits and folds the rest into a "More" menu, refitting as its width changes. Children: `c2-menu-item`.
+- **Page header** — `c2-page-header` · `@c2n/components/page-header` — The top of a page: breadcrumb or parent link, your heading with status badges, description, metadata, page actions that fold into a menu, tabs and a toolbar.
+- **Save bar** — `c2-save-bar` · `@c2n/components/save-bar` — A floating bar that appears while a form has unsaved changes, with Discard and Save. Also: unsaved changes, dirty form, save discard.
+- **Scroll area** — `c2-scroll-area` · `@c2n/components/scroll-area` — A scroll container with themed scrollbars and shadows on the edges with more content beyond them.
 - **Separator** — `c2-separator` · `@c2n/components/separator` — Horizontal or vertical rule with an optional label, for dividing content and toolbars. Also: divider, hr, rule.
-- **Split Panel** — `c2-split-panel` · `@c2n/components/split-panel` — Two panels separated by a divider the user drags, or moves with the keyboard, to resize them.
+- **Split panel** — `c2-split-panel` · `@c2n/components/split-panel` — Two panels separated by a divider the user drags, or moves with the keyboard, to resize them.
 - **Sticky** — `c2-sticky` · `@c2n/components/sticky` — Pins content to the top or bottom of its scroll container and tells you when it is stuck, optionally hiding it while the reader scrolls down or while a watched element is on screen.
-- **Swipe Action** — `c2-swipe-action` · `@c2n/components/swipe-action` — A list row that slides sideways to reveal actions behind it, as in a mail or task list on a phone.
-- **Video Grid** — `c2-video-grid` · `@c2n/components/video-grid` — Lays out the tiles of a call as a grid, a spotlight or a sidebar, every tile as large as the space allows.
-- **Visually Hidden** — `c2-visually-hidden` · `@c2n/components/visually-hidden` — Text for screen readers only: kept in the accessibility tree, drawn nowhere, optionally shown while it holds focus.
+- **Swipe action** — `c2-swipe-action` · `@c2n/components/swipe-action` — A list row that slides sideways to reveal actions behind it, as in a mail or task list on a phone.
+- **Video grid** — `c2-video-grid` · `@c2n/components/video-grid` — Lays out the tiles of a call as a grid, a spotlight or a sidebar, every tile as large as the space allows.
+- **Visually hidden** — `c2-visually-hidden` · `@c2n/components/visually-hidden` — Text for screen readers only: kept in the accessibility tree, drawn nowhere, optionally shown while it holds focus.
 
 ## Navigation
 

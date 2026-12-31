@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { packMasonry } from '../src/masonry-pack'
+import { packLandings, packMasonry } from '../src/masonry-pack'
 import { rangeForWidth, reconcileSnapshot, resolveColumns, validateSnapshot } from '../src/masonry-model'
 
 test('uses first available rectangle in row-major order', () => {
@@ -88,4 +88,12 @@ test('places a newly-authored tile before the next tile authored after it', () =
   expect(reconcileSnapshot(snapshot(['n1', 'n2', 'a', 'b']), snapshot(['a', 'b'])).items.map((item) => item.id)).toEqual(['n1', 'n2', 'a', 'b'])
   // Inserted in the middle of a user-arranged order: kept before its authored successor.
   expect(reconcileSnapshot(snapshot(['a', 'new', 'b']), snapshot(['b', 'a'])).items.map((item) => item.id)).toEqual(['new', 'b', 'a'])
+})
+
+test('the landings of a moving tile are where each order would pack it', () => {
+  const others = Array.from({ length: 14 }, (_, i) => ({ id: String(i), columnSpan: 1 + (i % 4), rowSpan: 1 + ((i * 3) % 5) }))
+  const moving = { id: 'moving', columnSpan: 2, rowSpan: 3 }
+  const landings = packLandings(others, moving, 6)
+  expect(landings).toHaveLength(15)
+  landings.forEach((landing, index) => expect(landing).toEqual(packMasonry([...others.slice(0, index), moving, ...others.slice(index)], 6).placements[index]))
 })

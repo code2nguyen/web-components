@@ -1,196 +1,111 @@
 ---
-description: 'Logo walls, ticker tapes, testimonial columns and tag clouds that keep moving.'
+title: 'Marquee gallery'
+description: 'The names of the customers, two rows of reviews with a pause button, reviews in a column and the announcements of a shop.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import EffectsExamplesRuntime from '../../components/EffectsExamplesRuntime.astro'
 
 import { Marquee } from '@c2n/components/marquee'
+import { Button } from '@c2n/components/button'
 
-## Presets
+<GalleryGrid columns="2">
 
-The items bring their own look; `c2-marquee` supplies the motion. `--c2-marquee--speed` (pixels per second), `--c2-marquee__item--gap` and `--c2-marquee__viewport--fade` do most of the work.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true,wide=true
 <style>
-  .marquee-default {
-    width: min(100%, 360px);
-  }
-  .marquee-default span {
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 14px;
-    white-space: nowrap;
-  }
+  .marquee-names span { display: flex; align-items: center; gap: 10px; padding: 40px 12px; font-size: 20px; line-height: 30px; font-weight: 600; letter-spacing: -0.02em; color: var(--c2-theme--color-on-surface-variant, #71717a); }
+  .marquee-names svg { width: 20px; height: 20px; fill: currentColor; }
 </style>
-<c2-marquee class="marquee-default" aria-label="Customers">
-  <span>Northwind</span>
-  <span>Contoso</span>
-  <span>Fabrikam</span>
-  <span>Tailspin</span>
-  <span>Litware</span>
-  <span>Proseware</span>
+<c2-marquee class="marquee-names" aria-label="Customers">
+  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 20H2Z"/></svg>Northlight</span>
+  <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/></svg>Halden</span>
+  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14 8 6l4 5 4-5 6 8v5H2Z"/></svg>Fjordline</span>
+  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h9v7H2Zm11 0h9v7h-9ZM2 13h20v7H2Z"/></svg>Bricklane</span>
+  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/></svg>Solveig</span>
+  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l10 5.5v11L12 23 2 17.5v-11Z"/></svg>Hexaworks</span>
+  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2a10 10 0 1 0 7 13A8 8 0 0 1 15 2Z"/></svg>Lunaria</span>
+  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h9l6 6v14H5Z"/></svg>Papermill</span>
+  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8v6h6v8h-6v6H8v-6H2V8h6Z"/></svg>Clovermed</span>
+  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 6a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/></svg>Orbita</span>
 </c2-marquee>
 ```
 
-```html tag=MdxCodeBlock,label=Logo wall
+```html tag=MdxCodeBlock,label=Reviews,bare=true,wide=true
 <style>
-  .marquee-logos {
-    --c2-marquee__viewport--fade: 56px;
-    --c2-marquee__item--gap: 40px;
-    --c2-marquee--speed: 30;
-    width: min(100%, 360px);
-  }
-  .marquee-logos span {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    white-space: nowrap;
-  }
+  .marquee-reviews-bar { font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
+  .marquee-reviews-bar span { margin-inline-end: auto; }
+  .marquee-reviews-bar c2-button { --c2-button__container--height: 32px; --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+  .marquee-reviews { --c2-marquee--speed: 20; --c2-marquee__item--gap: 16px; --c2-marquee__item--align: stretch; --c2-marquee__viewport--fade: clamp(24px, 8vw, 96px); display: grid; gap: 16px; padding: 24px 0; }
+  .marquee-reviews figure { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; box-sizing: border-box; width: 280px; height: 100%; margin: 0; padding: 16px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 12px; font-size: 14px; line-height: 22px; }
+  .marquee-reviews figcaption { font-size: 13px; line-height: 20px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
 </style>
-<c2-marquee class="marquee-logos" aria-label="Trusted by">
-  <span>◆ Northwind</span>
-  <span>● Contoso</span>
-  <span>▲ Fabrikam</span>
-  <span>■ Tailspin</span>
-  <span>✦ Litware</span>
-  <span>⬢ Adatum</span>
-</c2-marquee>
-```
-
-```html tag=MdxCodeBlock,label=Ticker tape
-<style>
-  .marquee-ticker {
-    --c2-marquee__item--gap: 28px;
-    --c2-marquee--speed: 50;
-    width: min(100%, 360px);
-    padding: 8px 0;
-    border-radius: 8px;
-    background: var(--c2-theme--color-dark-surface, #18181b);
-  }
-  .marquee-ticker span {
-    color: var(--c2-theme--color-on-dark-surface, #fafafa);
-    font-family: ui-monospace, monospace;
-    font-size: 12px;
-    white-space: nowrap;
-  }
-  .marquee-ticker .up {
-    color: #4ade80;
-  }
-  .marquee-ticker .down {
-    color: #f87171;
-  }
-</style>
-<c2-marquee class="marquee-ticker" aria-label="Market prices">
-  <span>AAPL 231.40 <b class="up">▲ 1.2%</b></span>
-  <span>MSFT 418.07 <b class="up">▲ 0.4%</b></span>
-  <span>TSLA 247.10 <b class="down">▼ 2.3%</b></span>
-  <span>NVDA 121.88 <b class="up">▲ 3.1%</b></span>
-  <span>AMZN 186.52 <b class="down">▼ 0.7%</b></span>
-  <span>GOOG 165.39 <b class="up">▲ 0.9%</b></span>
-</c2-marquee>
-```
-
-```html tag=MdxCodeBlock,label=Testimonial column
-<style>
-  .marquee-column {
-    --c2-marquee__viewport--height: 220px;
-    --c2-marquee__viewport--fade: 40px;
-    --c2-marquee__item--gap: 10px;
-    --c2-marquee--speed: 20;
-    width: min(100%, 260px);
-  }
-  .marquee-column figure {
-    margin: 0;
-    padding: 12px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 13px;
-    line-height: 1.45;
-  }
-  .marquee-column figcaption {
-    margin-top: 6px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 12px;
-  }
-</style>
-<c2-marquee class="marquee-column" orientation="vertical" aria-label="Reviews">
-  <figure>Setup took an afternoon.<figcaption>Priya, platform lead</figcaption></figure>
-  <figure>Our dashboards finally match our brand.<figcaption>Marco, design systems</figcaption></figure>
-  <figure>Forms just work in React and Angular.<figcaption>Lena, frontend</figcaption></figure>
-  <figure>Dark mode came for free.<figcaption>Sam, product</figcaption></figure>
-</c2-marquee>
-```
-
-```html tag=MdxCodeBlock,label=Opposing rows
-<style>
-  .marquee-rows {
-    display: grid;
-    gap: 10px;
-    width: min(100%, 360px);
-  }
-  .marquee-rows c2-marquee {
-    --c2-marquee__viewport--fade: 32px;
-    --c2-marquee__item--gap: 8px;
-  }
-  .marquee-rows span {
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: var(--c2-theme--color-surface-container, #f4f4f5);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 12px;
-    white-space: nowrap;
-  }
-</style>
-<div class="marquee-rows">
-  <c2-marquee aria-label="Skills">
-    <span>TypeScript</span>
-    <span>Design tokens</span>
-    <span>Accessibility</span>
-    <span>Web components</span>
-    <span>Testing</span>
+<div class="marquee-reviews-bar" role="toolbar" aria-label="Reviews">
+  <span>Guests of Quay House</span>
+  <c2-button data-pauses="c2-marquee">Pause</c2-button>
+</div>
+<div class="marquee-reviews">
+  <c2-marquee aria-label="Reviews from guests">
+    <figure>We woke up to boats and gulls. The kitchen has everything.<figcaption>Ines Marlow, May</figcaption></figure>
+    <figure>Ten steps to the water, and the bed is wonderful.<figcaption>Theo Marsh, June</figcaption></figure>
+    <figure>The key was where they said, and the stove was already warm.<figcaption>Jonas Reyes, February</figcaption></figure>
+    <figure>Our children still talk about the crab bucket.<figcaption>Amara Lind, July</figcaption></figure>
+    <figure>Quiet at night, and fresh bread two doors down.<figcaption>Mira Olsen, April</figcaption></figure>
   </c2-marquee>
-  <c2-marquee reverse aria-label="More skills">
-    <span>Theming</span>
-    <span>Animation</span>
-    <span>Server rendering</span>
-    <span>Forms</span>
-    <span>Charts</span>
+  <c2-marquee reverse aria-label="More reviews from guests">
+    <figure>Small, bright and very clean. We stayed a day longer.<figcaption>Lea Fontaine, September</figcaption></figure>
+    <figure>The best shower after a day on the coast path.<figcaption>Tom Becker, August</figcaption></figure>
+    <figure>I wrote half a book at that window.<figcaption>Sofia Iversen, November</figcaption></figure>
+    <figure>They lent us two bicycles without being asked.<figcaption>Priya Nair, June</figcaption></figure>
+    <figure>Easy to reach by train, hard to leave.<figcaption>Nils Aberg, October</figcaption></figure>
   </c2-marquee>
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=Announcement bar
+```html tag=MdxCodeBlock,label=Reviews in a column,bare=true
 <style>
-  .marquee-announce {
-    --c2-marquee__item--gap: 48px;
-    --c2-marquee--speed: 36;
-    width: min(100%, 360px);
-    padding: 6px 0;
-    background: var(--c2-theme--color-primary, #0265dc);
-  }
-  .marquee-announce span {
-    color: var(--c2-theme--color-on-primary, #ffffff);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
+  .marquee-column { --c2-marquee--speed: 20; --c2-marquee__item--gap: 12px; --c2-marquee__viewport--height: 300px; --c2-marquee__viewport--fade: 40px; }
+  .marquee-column figure { box-sizing: border-box; width: min(100% - 48px, 400px); margin: 0 auto; padding: 16px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 12px; font-size: 14px; line-height: 22px; }
+  .marquee-column figcaption { margin-top: 8px; font-size: 13px; line-height: 20px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
 </style>
-<c2-marquee class="marquee-announce" aria-label="Announcements">
-  <span>Free shipping over $50</span>
-  <span>New: dark mode</span>
-  <span>30-day returns</span>
-  <span>Version 2.0 is out</span>
+<c2-marquee class="marquee-column" orientation="vertical" aria-label="Reviews of our cups">
+  <figure>The clay cup is my favourite. It sits well in the hand.<figcaption>Mira Olsen</figcaption></figure>
+  <figure>Two sea cups arrived in one piece, wrapped in paper.<figcaption>Jonas Reyes</figcaption></figure>
+  <figure>The corn cup is brighter than in the picture, and I like it.<figcaption>Amara Lind</figcaption></figure>
+  <figure>Bought one for my sister, went back for four more.<figcaption>Ines Marlow</figcaption></figure>
+  <figure>The moss cup survived the dishwasher and my son.<figcaption>Theo Marsh</figcaption></figure>
+  <figure>A chip on arrival, and a new one two days later.<figcaption>Lea Fontaine</figcaption></figure>
 </c2-marquee>
 ```
 
+```html tag=MdxCodeBlock,label=Announcement bar,bare=true
+<style>
+  .marquee-shop { width: 100%; }
+  .marquee-shop-bar { --c2-marquee--speed: 30; --c2-marquee__item--gap: 64px; background: var(--c2-theme--color-surface-container, #f4f4f5); }
+  .marquee-shop span { display: block; padding: 8px 0; font-size: 13px; line-height: 20px; font-weight: 500; }
+  .marquee-shop > strong { display: block; padding: 20px 24px 16px; font-size: 20px; line-height: 28px; letter-spacing: -0.02em; }
+  .marquee-shop-cups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 0 24px 24px; font-size: 13px; line-height: 20px; }
+  .marquee-shop img { display: block; width: 100%; aspect-ratio: 6 / 5; margin: 0 0 8px; border-radius: 8px; object-fit: cover; }
+  .marquee-shop small { display: block; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
+</style>
+<div class="marquee-shop">
+  <div class="marquee-shop-bar">
+    <c2-marquee aria-label="Announcements">
+      <span>Free delivery over €50</span>
+      <span>30 days to return</span>
+      <span>Open on Sunday</span>
+      <span>Gift wrapping is free</span>
+    </c2-marquee>
+  </div>
+  <strong>Acme</strong>
+  <div class="marquee-shop-cups">
+    <div><img src="/web-components/images/cup-clay.svg" alt="" />Clay cup<small>€18.00</small></div>
+    <div><img src="/web-components/images/cup-sea.svg" alt="" />Sea cup<small>€18.00</small></div>
+    <div><img src="/web-components/images/cup-corn.svg" alt="" />Corn cup<small>€18.00</small></div>
+  </div>
+</div>
+```
+
 </GalleryGrid>
+
+<EffectsExamplesRuntime />

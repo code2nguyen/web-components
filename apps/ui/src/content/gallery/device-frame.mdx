@@ -1,220 +1,99 @@
 ---
-description: 'Browser windows, phones, tablets and laptops around screenshots and live previews.'
+title: 'Device frame gallery'
+description: 'A shop in a browser window, an invoice on a laptop, a day on a phone, a recipe on a tablet, and a site beside its phone version.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { DeviceFrame } from '@c2n/components/device-frame'
-import { Button } from '@c2n/components/button'
-
-## Presets
-
-The content is the screen; the variables shape the device around it. Each device has its own `--c2-device-frame__<device>--width`, and the phone, tablet and laptop also have `--…--aspect-ratio`. The bezel, bar and window dots are coloured separately.
+import { FeatherCalendarIcon as FeatherCalendar } from '@c2n/feather-icons/icons/calendar.js'
+import { FeatherInboxIcon as FeatherInbox } from '@c2n/feather-icons/icons/inbox.js'
+import { FeatherSunIcon as FeatherSun } from '@c2n/feather-icons/icons/sun.js'
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
-<style>
-  .frame-default {
-    width: min(100%, 360px);
-  }
-  .frame-default p {
-    margin: 0;
-    padding: 24px 16px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 14px;
-  }
-</style>
-<c2-device-frame class="frame-default" url="example.com">
-  <p>Your product, in a browser window.</p>
-</c2-device-frame>
-```
-
-```html tag=MdxCodeBlock,label=Window dots
-<style>
-  .frame-mac {
-    --c2-device-frame__close-dot--color: #ff5f57;
-    --c2-device-frame__minimize-dot--color: #febc2e;
-    --c2-device-frame__zoom-dot--color: #28c840;
-    --c2-device-frame__browser--border-radius: 12px;
-    --c2-device-frame__frame--box-shadow: var(--c2-theme--shadow-lg, 0 24px 60px rgba(0, 0, 0, 0.25));
-    width: min(100%, 360px);
-  }
-  .frame-mac-page {
-    display: grid;
-    gap: 8px;
-    padding: 20px 16px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-  }
-  .frame-mac-page strong {
-    font-size: 18px;
-  }
-  .frame-mac-page span {
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 13px;
-  }
-</style>
-<c2-device-frame class="frame-mac" url="acme.dev">
-  <div class="frame-mac-page">
-    <strong>Ship faster</strong>
-    <span>Everything your team needs, in one place.</span>
-  </div>
-</c2-device-frame>
-```
-
-```html tag=MdxCodeBlock,label=Phone app
-<style>
-  .frame-phone {
-    --c2-device-frame__phone--width: 210px;
-  }
-  .frame-phone-screen {
-    display: grid;
-    gap: 8px;
-    padding: 48px 14px 14px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 13px;
-  }
-  .frame-phone-screen strong {
-    font-size: 18px;
-  }
-  .frame-phone-screen span {
-    padding: 10px;
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface-container, #f4f4f5);
-  }
-</style>
-<c2-device-frame class="frame-phone" device="phone">
-  <div class="frame-phone-screen">
-    <strong>Wallet</strong>
-    <span>Balance $2,480.15</span>
-    <span>Coffee −$4.20</span>
-    <span>Salary +$3,200.00</span>
-  </div>
-</c2-device-frame>
-```
-
-```html tag=MdxCodeBlock,label=Flat phone
-<style>
-  .frame-flat {
-    --c2-device-frame__phone--width: 190px;
-    --c2-device-frame__phone--border-radius: 28px;
-    --c2-device-frame__bezel--width: 6px;
-    --c2-device-frame__bezel--color: var(--c2-theme--color-outline, #d4d4d8);
-    --c2-device-frame__island--width: 0;
-    --c2-device-frame__frame--box-shadow: none;
-  }
-  .frame-flat-screen {
-    display: grid;
-    place-content: center;
-    height: 100%;
-    gap: 6px;
-    background: var(--c2-theme--color-primary-container, #edf1fe);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    text-align: center;
-  }
-  .frame-flat-screen strong {
-    font-size: 28px;
-  }
-  .frame-flat-screen span {
-    font-size: 12px;
-  }
-</style>
-<c2-device-frame class="frame-flat" device="phone">
-  <div class="frame-flat-screen">
-    <strong>9:41</strong>
-    <span>Thursday, 6 November</span>
-  </div>
+<c2-device-frame url="shop.example.com">
+  <img src="/web-components/images/cup-shop.svg" alt="Home page of a shop for cups" />
 </c2-device-frame>
 ```
 
 ```html tag=MdxCodeBlock,label=Laptop
 <style>
-  .frame-laptop {
-    --c2-device-frame__laptop--width: 300px;
-    width: min(100%, 360px);
-  }
-  .frame-laptop-screen {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-content: start;
-    gap: 6px;
-    height: 100%;
-    box-sizing: border-box;
-    padding: 8px;
-    background: var(--c2-theme--color-surface-container-low, #fafafa);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 12px;
-  }
-  .frame-laptop-screen span {
-    padding: 6px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 6px;
-    background: var(--c2-theme--color-surface, #ffffff);
-  }
+  .device-frame-laptop { --c2-device-frame__laptop--aspect-ratio: 16 / 10.4; --c2-device-frame__bezel--width: 8px; --c2-device-frame__bezel--color: light-dark(#18181b, #3f3f46); --c2-device-frame__base--color: light-dark(#d4d4d8, #52525b); width: 100%; }
 </style>
-<c2-device-frame class="frame-laptop" device="laptop">
-  <div class="frame-laptop-screen">
-    <span>Visitors<br />12.4k</span>
-    <span>Revenue<br />$48k</span>
-  </div>
+<c2-device-frame class="device-frame-laptop" device="laptop">
+  <img src="/web-components/images/image-billing-screen.svg" alt="An invoice in a billing application" />
+</c2-device-frame>
+```
+
+```html tag=MdxCodeBlock,label=Phone
+<style>
+  .device-frame-day { --c2-device-frame__phone--width: 240px; --c2-device-frame__phone--border-radius: 36px; --c2-device-frame__bezel--width: 8px; --c2-device-frame__bezel--color: light-dark(#18181b, #3f3f46); --c2-device-frame__screen--overflow: auto; font-size: 13px; line-height: 18px; }
+  .device-frame-day small { font-size: 12px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
+  .device-frame-day header { display: grid; padding: 44px 16px 12px; }
+  .device-frame-day header strong { font-size: 22px; line-height: 28px; letter-spacing: -0.02em; }
+  .device-frame-day section { display: grid; gap: 8px; padding: 0 12px 12px; }
+  .device-frame-day section div { display: grid; padding: 10px 12px; border-radius: 10px; background: var(--c2-theme--color-surface-container, #f4f4f5); }
+  .device-frame-day section strong { font-weight: 600; }
+  .device-frame-day footer { --c2-feather-icon--size: 20px; position: sticky; bottom: 0; display: flex; justify-content: space-around; padding: 12px 12px 16px; border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); background: var(--c2-theme--color-surface, #ffffff); color: var(--c2-theme--color-on-surface-variant, #71717a); }
+  .device-frame-day-current { color: var(--c2-theme--color-primary, #0265dc); }
+</style>
+<c2-device-frame class="device-frame-day" device="phone">
+  <header><small>14 May</small><strong>Thursday</strong></header>
+  <section>
+    <div><strong>Stand-up</strong><small>09:30 to 09:45</small></div>
+    <div><strong>Photo shoot, room 2</strong><small>10:00 to 12:00</small></div>
+    <div><strong>Lunch with Amara</strong><small>12:30 to 13:30</small></div>
+    <div><strong>Send the price list</strong><small>By 15:00</small></div>
+    <div><strong>Train home</strong><small>17:42, platform 3</small></div>
+    <div><strong>Dinner at Quay House</strong><small>19:30 to 22:00</small></div>
+  </section>
+  <footer aria-hidden="true"><c2-feather-sun class="device-frame-day-current"></c2-feather-sun><c2-feather-calendar></c2-feather-calendar><c2-feather-inbox></c2-feather-inbox></footer>
 </c2-device-frame>
 ```
 
 ```html tag=MdxCodeBlock,label=Tablet
 <style>
-  .frame-tablet {
-    --c2-device-frame__tablet--width: 240px;
-    --c2-device-frame__tablet--aspect-ratio: 4 / 3;
-    --c2-device-frame__bezel--width: 10px;
-  }
-  .frame-tablet-screen {
-    display: grid;
-    grid-template-columns: 70px 1fr;
-    height: 100%;
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 12px;
-  }
-  .frame-tablet-screen nav {
-    padding: 10px;
-    background: var(--c2-theme--color-surface-container, #f4f4f5);
-  }
-  .frame-tablet-screen p {
-    margin: 0;
-    padding: 10px;
-  }
+  .device-frame-recipe { --c2-device-frame__tablet--width: 380px; --c2-device-frame__bezel--color: light-dark(#18181b, #3f3f46); --c2-device-frame__screen--overflow: auto; }
+  .device-frame-recipe div { padding: 16px 20px 20px; font-size: 14px; line-height: 21px; }
+  .device-frame-recipe img { display: block; width: 100%; margin: 0; border-radius: 0; }
+  .device-frame-recipe strong { display: block; font-size: 22px; line-height: 28px; letter-spacing: -0.02em; }
+  .device-frame-recipe small { font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
+  .device-frame-recipe ol { display: grid; gap: 8px; margin: 12px 0 0; padding-inline-start: 20px; }
 </style>
-<c2-device-frame class="frame-tablet" device="tablet">
-  <div class="frame-tablet-screen">
-    <nav>Notes</nav>
-    <p>Meeting notes, Thursday</p>
-  </div>
+<c2-device-frame class="device-frame-recipe" device="tablet">
+  <article>
+    <img src="/web-components/images/soup-tomato.svg" alt="A bowl of tomato soup with basil" />
+    <div>
+      <strong>Tomato soup</strong>
+      <small>35 minutes, for 4 people</small>
+      <ol>
+        <li>Fry two onions in oil until soft.</li>
+        <li>Add 1 kg of tomatoes and half a litre of stock.</li>
+        <li>Cook for 25 minutes, then blend.</li>
+        <li>Serve with cream, basil and fried bread.</li>
+      </ol>
+    </div>
+  </article>
 </c2-device-frame>
 ```
 
-</GalleryGrid>
-
-## Slots
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Slotted content
+```html tag=MdxCodeBlock,label=Site and phone,wide=true
 <style>
-  .frame-default {
-    width: min(100%, 360px);
-  }
-  .frame-default p {
-    margin: 0;
-    padding: 24px 16px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 14px;
-  }
+  .device-frame-pair { position: relative; width: min(100%, 720px); padding-bottom: 24px; }
+  .device-frame-pair-site { width: 90%; }
+  .device-frame-pair-phone { --c2-device-frame__phone--width: 100%; --c2-device-frame__phone--border-radius: min(24px, 4vw); --c2-device-frame__bezel--width: min(6px, 1vw); --c2-device-frame__bezel--color: light-dark(#18181b, #3f3f46); position: absolute; right: 0; bottom: 0; width: 24%; }
 </style>
-<c2-device-frame class="frame-default" url="example.com">
-  <p>Your product, in a browser window.</p>
-  <span slot="address">🔒 app.example.com/settings</span>
-  <c2-button slot="actions">Reload</c2-button>
-</c2-device-frame>
+<div class="device-frame-pair">
+  <c2-device-frame class="device-frame-pair-site" url="shop.example.com">
+    <img src="/web-components/images/cup-shop.svg" alt="Home page of a shop for cups" />
+  </c2-device-frame>
+  <c2-device-frame class="device-frame-pair-phone" device="phone">
+    <img src="/web-components/images/cup-shop-phone.svg" alt="The same shop on a phone" />
+  </c2-device-frame>
+</div>
 ```
 
 </GalleryGrid>

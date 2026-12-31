@@ -1,217 +1,351 @@
+---
+description: 'Application frames: a shop with its orders, a full-height navigation that collapses to icons, a details panel, a drawer and a bottom navigation for a phone.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import PageFrameExamplesRuntime from '../../components/PageFrameExamplesRuntime.astro'
 
 import { AppShell, AppShellToggle } from '@c2n/components/app-shell'
+import { Avatar } from '@c2n/components/avatar'
+import { BottomNav } from '@c2n/components/bottom-nav'
+import { Button } from '@c2n/components/button'
 import { Header } from '@c2n/components/header'
+import { LinkButton } from '@c2n/components/link-button'
 import { List } from '@c2n/components/list'
 import { ListItem } from '@c2n/components/list-item'
+import { PageHeader } from '@c2n/components/page-header'
+import { Table } from '@c2n/components/table'
+import { FeatherBarChart2Icon as FeatherBarChart_2 } from '@c2n/feather-icons/icons/bar-chart-2.js'
+import { FeatherBellIcon as FeatherBell } from '@c2n/feather-icons/icons/bell.js'
+import { FeatherHelpCircleIcon as FeatherHelpCircle } from '@c2n/feather-icons/icons/help-circle.js'
 import { FeatherHomeIcon as FeatherHome } from '@c2n/feather-icons/icons/home.js'
-import { FeatherLayersIcon as FeatherLayers } from '@c2n/feather-icons/icons/layers.js'
+import { FeatherPackageIcon as FeatherPackage } from '@c2n/feather-icons/icons/package.js'
+import { FeatherSearchIcon as FeatherSearch } from '@c2n/feather-icons/icons/search.js'
+import { FeatherSettingsIcon as FeatherSettings } from '@c2n/feather-icons/icons/settings.js'
+import { FeatherShoppingBagIcon as FeatherShoppingBag } from '@c2n/feather-icons/icons/shopping-bag.js'
 import { FeatherUsersIcon as FeatherUsers } from '@c2n/feather-icons/icons/users.js'
 
-## Looks
-
-The navigation surface, the dividers and the widths do most of the work: `--c2-app-shell__navigation--background-color`, `--c2-app-shell__divider--color` and `--c2-app-shell__navigation--width`. `--c2-app-shell--min-height` makes the shell of a short page fill the window. Each card is tablet-width, so it sets `tablet-mode="side"` to show the navigation beside main.
-
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .gallery-page {
-    padding: 16px;
-  }
-</style>
-<c2-app-shell tablet-mode="side">
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-app-shell tablet-mode="side" data-page-frame-example="orders">
   <c2-header slot="header">
     <c2-app-shell-toggle slot="brand"></c2-app-shell-toggle>
-    <strong slot="brand">Ledgerline</strong>
+    <svg slot="brand" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="6" fill="#2563eb"></rect></svg>
+    <strong slot="brand">Acme</strong>
+    <c2-link-button slot="actions" href="#search" aria-label="Search"><c2-feather-search slot="prefix-icon"></c2-feather-search></c2-link-button>
+    <c2-link-button slot="actions" href="#notifications" aria-label="Notifications"><c2-feather-bell slot="prefix-icon"></c2-feather-bell></c2-link-button>
+    <c2-avatar slot="actions" name="Lea Fontaine"></c2-avatar>
   </c2-header>
   <c2-list slot="navigation" aria-label="Sections">
-    <c2-list-item href="#">Overview</c2-list-item>
-    <c2-list-item href="#" selected>Batches</c2-list-item>
+    <c2-list-item href="#home"><c2-feather-home slot="prefix-icon"></c2-feather-home>Home</c2-list-item>
+    <c2-list-item href="#orders" current><c2-feather-shopping-bag slot="prefix-icon"></c2-feather-shopping-bag>Orders<small slot="suffix-icon">8</small></c2-list-item>
+    <c2-list-item href="#products"><c2-feather-package slot="prefix-icon"></c2-feather-package>Products</c2-list-item>
+    <c2-list-item href="#customers"><c2-feather-users slot="prefix-icon"></c2-feather-users>Customers</c2-list-item>
+    <c2-list-item href="#reports"><c2-feather-bar-chart-2 slot="prefix-icon"></c2-feather-bar-chart-2>Reports</c2-list-item>
   </c2-list>
-  <div class="gallery-page">Batches</div>
+  <c2-page-header>
+    <h1>Orders</h1>
+    <span slot="description">31 this month, 8 to pack.</span>
+    <c2-link-button slot="actions" href="#export" data-page-frame-action="export">Export</c2-link-button>
+    <c2-button slot="actions" primary data-page-frame-action="new">New order</c2-button>
+  </c2-page-header>
+  <c2-table client:only="lit" row-key="id" aria-label="Orders" rows='[
+    {"id":"A-1042","customer":"Mira Olsen","placed":"Today, 09:12","status":"paid","total":184.5},
+    {"id":"A-1041","customer":"Jonas Reyes","placed":"Today, 08:40","status":"packed","total":42},
+    {"id":"A-1040","customer":"Amara Lind","placed":"Yesterday","status":"sent","total":310.2},
+    {"id":"A-1039","customer":"Noor Haddad","placed":"Yesterday","status":"sent","total":96},
+    {"id":"A-1038","customer":"Elif Demir","placed":"Mon","status":"refunded","total":58.9},
+    {"id":"A-1037","customer":"Tomas Berg","placed":"Mon","status":"sent","total":221.75},
+    {"id":"A-1036","customer":"Lea Fontaine","placed":"Sun","status":"sent","total":74.4}
+  ]'>
+    <c2-table-column field="id" header="Order" width="92px"></c2-table-column>
+    <c2-table-column field="customer" header="Customer" width="minmax(136px, 1fr)"></c2-table-column>
+    <c2-table-column field="placed" header="Placed" width="140px"></c2-table-column>
+    <c2-table-column field="status" header="Status" width="120px" format="status" options='[{"value":"paid","label":"Paid","color":"#2563eb"},{"value":"packed","label":"Packed","color":"#d97706"},{"value":"sent","label":"Sent","color":"#16a34a"},{"value":"refunded","label":"Refunded","color":"#a1a1aa"},{"value":"draft","label":"Draft","color":"#a1a1aa"}]'></c2-table-column>
+    <c2-table-column field="total" header="Total" width="104px" align="end" format="currency" currency="EUR"></c2-table-column>
+  </c2-table>
 </c2-app-shell>
 ```
 
-```html tag=MdxCodeBlock,label=Dark navigation
+```html tag=MdxCodeBlock,label=Full-height navigation,bare=true
 <style>
-  .dark-shell {
-    --c2-app-shell--height: 240px;
-    --c2-app-shell__navigation--width: 188px;
-    --c2-app-shell__navigation--background-color: #18181b;
-    --c2-app-shell__navigation--color: #f4f4f5;
-    --c2-app-shell__divider--width: 0px;
+  .app-shell-full {
+    --c2-app-shell--height: 400px;
+    --c2-app-shell__over--position: absolute;
   }
-  .dark-shell .nav {
+  .app-shell-full c2-header { --c2-header--min-height: 56px; --c2-header--padding: 0 16px 0 12px; }
+  .app-shell-full c2-app-shell-toggle { --c2-app-shell-toggle--size: 32px; --c2-app-shell-toggle__icon--size: 18px; --c2-app-shell-toggle--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .app-shell-full c2-link-button { --c2-link-button__container--padding-top: 7px; --c2-link-button__container--padding-right: 7px; --c2-link-button__container--padding-bottom: 7px; --c2-link-button__container--padding-left: 7px; --c2-link-button__container--color: var(--c2-theme--color-on-surface-variant, #52525b); --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-feather-icon--size: 18px; }
+  .app-shell-full__nav {
     --c2-list--background: transparent;
-    --c2-list-item--color: #d4d4d8;
-    --c2-list-item__selected--background: #3f3f46;
-    --c2-list-item__selected--color: #ffffff;
-    --c2-list-item__hover--background: #27272a;
+    --c2-list--padding-left: 0px;
+    --c2-list--padding-right: 0px;
+    --c2-list-item--padding-left: 14px;
+    --c2-list-item__current--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent);
+    --c2-list-item__current--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-list-item__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 5%, transparent);
   }
-  .dark-shell .brand {
-    padding: 4px 8px;
-    color: #ffffff;
-    font-weight: 600;
-  }
-  .dark-shell .page {
-    padding: 16px;
+  /* Collapsed to its icons, the rail hides the labels and gives the rows its own width. */
+  .app-shell-full:state(rail):not(:state(navigation-opened)) .label { display: none; }
+  .app-shell-full:state(rail):not(:state(navigation-opened)) .app-shell-full__nav { width: 47px; }
+  .app-shell-full__figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 16px; border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); }
+  .app-shell-full__figures span { color: var(--c2-theme--color-on-surface-variant, #52525b); font-size: 13px; }
+  .app-shell-full__figures strong { display: block; color: var(--c2-theme--color-on-surface, #18181b); font-size: 22px; font-weight: 600; }
+  .app-shell-full__customers {
+    /* The page scrolls, not the list. */
+    --c2-list--padding-top: 0px;
+    --c2-list--padding-right: 0px;
+    --c2-list--padding-left: 0px;
+    --c2-list-item--min-height: 56px;
+    --c2-list-item--padding-left: 16px;
+    --c2-list-item--padding-right: 16px;
+    --c2-list-item--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-list-item--border-top-left-radius: 0px;
+    --c2-list-item--border-top-right-radius: 0px;
+    --c2-list-item--border-bottom-left-radius: 0px;
+    --c2-list-item--border-bottom-right-radius: 0px;
   }
 </style>
-<c2-app-shell class="dark-shell" layout="navigation-first" scrolling="main" tablet-mode="side">
-  <div slot="navigation-header" class="brand">Ledgerline</div>
-  <c2-list slot="navigation" class="nav" aria-label="Sections">
-    <c2-list-item href="#"><c2-feather-home slot="prefix-icon"></c2-feather-home>Overview</c2-list-item>
-    <c2-list-item href="#" selected><c2-feather-layers slot="prefix-icon"></c2-feather-layers>Batches</c2-list-item>
-    <c2-list-item href="#"><c2-feather-users slot="prefix-icon"></c2-feather-users>Beneficiaries</c2-list-item>
+<c2-app-shell class="app-shell-full" layout="navigation-first" scrolling="main" desktop-mode="rail">
+  <c2-header slot="header">
+    <c2-app-shell-toggle slot="brand"></c2-app-shell-toggle>
+    <strong slot="brand">Customers</strong>
+    <c2-link-button slot="actions" href="#search" aria-label="Search"><c2-feather-search></c2-feather-search></c2-link-button>
+    <c2-avatar slot="actions" name="Lea Fontaine"></c2-avatar>
+  </c2-header>
+  <c2-list slot="navigation" class="app-shell-full__nav" aria-label="Sections">
+    <c2-list-item href="#home"><c2-feather-home slot="prefix-icon"></c2-feather-home><span class="label">Home</span></c2-list-item>
+    <c2-list-item href="#orders"><c2-feather-shopping-bag slot="prefix-icon"></c2-feather-shopping-bag><span class="label">Orders</span><small slot="suffix-icon" class="label">8</small></c2-list-item>
+    <c2-list-item href="#products"><c2-feather-package slot="prefix-icon"></c2-feather-package><span class="label">Products</span></c2-list-item>
+    <c2-list-item href="#customers" current><c2-feather-users slot="prefix-icon"></c2-feather-users><span class="label">Customers</span></c2-list-item>
+    <c2-list-item href="#reports"><c2-feather-bar-chart-2 slot="prefix-icon"></c2-feather-bar-chart-2><span class="label">Reports</span></c2-list-item>
   </c2-list>
-  <div class="page">Batches</div>
+  <c2-list slot="navigation-footer" class="app-shell-full__nav" aria-label="Help and settings">
+    <c2-list-item href="#help"><c2-feather-help-circle slot="prefix-icon"></c2-feather-help-circle><span class="label">Help</span></c2-list-item>
+    <c2-list-item href="#settings"><c2-feather-settings slot="prefix-icon"></c2-feather-settings><span class="label">Settings</span></c2-list-item>
+  </c2-list>
+  <div class="app-shell-full__figures">
+    <span>New this week <strong>24</strong></span>
+    <span>Returning <strong>68%</strong></span>
+    <span>Average order <strong>€96.40</strong></span>
+  </div>
+  <c2-list class="app-shell-full__customers" aria-label="Customers">
+    <c2-list-item href="#mira.olsen">Mira Olsen<span slot="description">mira.olsen@example.com</span><span slot="suffix-icon">12 orders</span></c2-list-item>
+    <c2-list-item href="#jonas.reyes">Jonas Reyes<span slot="description">jonas.reyes@example.com</span><span slot="suffix-icon">3 orders</span></c2-list-item>
+    <c2-list-item href="#amara.lind">Amara Lind<span slot="description">amara.lind@example.com</span><span slot="suffix-icon">28 orders</span></c2-list-item>
+    <c2-list-item href="#noor.haddad">Noor Haddad<span slot="description">noor.haddad@example.com</span><span slot="suffix-icon">7 orders</span></c2-list-item>
+    <c2-list-item href="#elif.demir">Elif Demir<span slot="description">elif.demir@example.com</span><span slot="suffix-icon">5 orders</span></c2-list-item>
+  </c2-list>
 </c2-app-shell>
 ```
 
-```html tag=MdxCodeBlock,label=Inset panels
+```html tag=MdxCodeBlock,label=Details panel,bare=true
 <style>
-  .inset-shell {
-    --c2-app-shell--height: 240px;
-    --c2-app-shell__navigation--width: 180px;
-    --c2-app-shell__navigation--padding: 12px;
-    --c2-app-shell__navigation--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 4%, var(--c2-theme--color-surface, #ffffff));
-    --c2-app-shell__main--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 4%, var(--c2-theme--color-surface, #ffffff));
-    --c2-app-shell__main--padding: 12px 12px 12px 0;
-    --c2-app-shell__divider--width: 0px;
+  .app-shell-details {
+    --c2-app-shell--height: 400px;
+    --c2-app-shell__over--position: absolute;
   }
-  .inset-shell .card {
-    height: 100%;
-    box-sizing: border-box;
-    padding: 16px;
-    border-radius: 12px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-  }
-  .inset-shell .nav {
+  .app-shell-details c2-header { --c2-header--min-height: 56px; --c2-header--padding: 0 16px 0 12px; }
+  .app-shell-details c2-app-shell-toggle { --c2-app-shell-toggle--size: 32px; --c2-app-shell-toggle__icon--size: 18px; --c2-app-shell-toggle--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .app-shell-details c2-link-button { --c2-link-button__container--padding-top: 7px; --c2-link-button__container--padding-right: 7px; --c2-link-button__container--padding-bottom: 7px; --c2-link-button__container--padding-left: 7px; --c2-link-button__container--color: var(--c2-theme--color-on-surface-variant, #52525b); --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-feather-icon--size: 18px; }
+  .app-shell-details c2-table { --c2-table--border-top: none; --c2-table__row--height: 40px; --c2-table__cell--padding: 0 16px; --c2-table__header-cell--padding: 0 16px; --c2-table__row__selected--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent); --c2-table__row__selected__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 10%, transparent); }
+  .app-shell-details__nav {
     --c2-list--background: transparent;
+    --c2-list--padding-left: 0px;
+    --c2-list--padding-right: 0px;
+    --c2-list-item--padding-left: 14px;
+    --c2-list-item__current--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent);
+    --c2-list-item__current--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-list-item__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 5%, transparent);
   }
+  /* Collapsed to its icons, the rail hides the labels and gives the rows its own width. */
+  .app-shell-details:state(rail):not(:state(navigation-opened)) .label { display: none; }
+  .app-shell-details:state(rail):not(:state(navigation-opened)) .app-shell-details__nav { width: 47px; }
+  .app-shell-details__order { padding: 8px 16px 16px; font-size: 14px; line-height: 20px; }
+  .app-shell-details__order header { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+  .app-shell-details__order dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 8px 0 0; padding: 0 0 16px; }
+  .app-shell-details__order dl ~ dl { padding-bottom: 12px; }
+  .app-shell-details__order > strong, .app-shell-details__order dl:last-child { display: grid; margin: 0; padding-top: 12px; border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); }
+  .app-shell-details__order dt { margin: 0; color: var(--c2-theme--color-on-surface-variant, #52525b); font-weight: 400; }
+  .app-shell-details__order dd { margin: 0; text-align: end; }
+  .app-shell-details__order dl ~ dl > * { color: var(--c2-theme--color-on-surface, #18181b); }
+  .app-shell-details__order dl:last-child > * { font-weight: 600; }
 </style>
-<c2-app-shell class="inset-shell" layout="navigation-first" scrolling="main" tablet-mode="side">
-  <c2-list slot="navigation" class="nav" aria-label="Sections">
-    <c2-list-item href="#"><c2-feather-home slot="prefix-icon"></c2-feather-home>Overview</c2-list-item>
-    <c2-list-item href="#" selected><c2-feather-layers slot="prefix-icon"></c2-feather-layers>Batches</c2-list-item>
+<c2-app-shell class="app-shell-details" data-page-frame-example="details" scrolling="main" desktop-mode="rail" aside-opened aside-label="Order">
+  <c2-header slot="header">
+    <c2-app-shell-toggle slot="brand"></c2-app-shell-toggle>
+    <strong slot="brand">Orders</strong>
+    <c2-link-button slot="actions" href="#search" aria-label="Search"><c2-feather-search></c2-feather-search></c2-link-button>
+    <c2-avatar slot="actions" name="Lea Fontaine"></c2-avatar>
+  </c2-header>
+  <c2-list slot="navigation" class="app-shell-details__nav" aria-label="Sections">
+    <c2-list-item href="#home"><c2-feather-home slot="prefix-icon"></c2-feather-home><span class="label">Home</span></c2-list-item>
+    <c2-list-item href="#orders" current><c2-feather-shopping-bag slot="prefix-icon"></c2-feather-shopping-bag><span class="label">Orders</span><small slot="suffix-icon" class="label">8</small></c2-list-item>
+    <c2-list-item href="#products"><c2-feather-package slot="prefix-icon"></c2-feather-package><span class="label">Products</span></c2-list-item>
+    <c2-list-item href="#customers"><c2-feather-users slot="prefix-icon"></c2-feather-users><span class="label">Customers</span></c2-list-item>
+    <c2-list-item href="#reports"><c2-feather-bar-chart-2 slot="prefix-icon"></c2-feather-bar-chart-2><span class="label">Reports</span></c2-list-item>
   </c2-list>
-  <div class="card">Batches</div>
+  <c2-table client:only="lit" selection="single" value="A-1042" row-key="id" aria-label="Orders" rows='[
+    {"id":"A-1042","customer":"Mira Olsen","status":"paid","total":184.5},
+    {"id":"A-1041","customer":"Jonas Reyes","status":"packed","total":42},
+    {"id":"A-1040","customer":"Amara Lind","status":"sent","total":310.2},
+    {"id":"A-1039","customer":"Noor Haddad","status":"sent","total":96},
+    {"id":"A-1038","customer":"Elif Demir","status":"refunded","total":58.9},
+    {"id":"A-1037","customer":"Tomas Berg","status":"sent","total":221.75},
+    {"id":"A-1036","customer":"Lea Fontaine","status":"sent","total":74.4}
+  ]'>
+    <c2-table-column field="id" header="Order" width="92px"></c2-table-column>
+    <c2-table-column field="customer" header="Customer" width="minmax(136px, 1fr)"></c2-table-column>
+    <c2-table-column field="status" header="Status" width="120px" format="status" options='[{"value":"paid","label":"Paid","color":"#2563eb"},{"value":"packed","label":"Packed","color":"#d97706"},{"value":"sent","label":"Sent","color":"#16a34a"},{"value":"refunded","label":"Refunded","color":"#a1a1aa"},{"value":"draft","label":"Draft","color":"#a1a1aa"}]'></c2-table-column>
+    <c2-table-column field="total" header="Total" width="104px" align="end" format="currency" currency="EUR"></c2-table-column>
+  </c2-table>
+  <section slot="aside" class="app-shell-details__order">
+    <header><strong data-order="title">Order A-1042</strong><c2-app-shell-toggle for="aside"></c2-app-shell-toggle></header>
+    <dl data-order="facts">
+      <dt>Customer</dt><dd>Mira Olsen</dd>
+      <dt>Placed</dt><dd>Today, 09:12</dd>
+      <dt>Status</dt><dd>Paid</dd>
+    </dl>
+    <strong data-order="count">3 items</strong>
+    <dl data-order="items">
+      <dt>Oak side table</dt><dd>€129.00</dd>
+      <dt>Linen cushion</dt><dd>€34.50</dd>
+      <dt>Candle, fig</dt><dd>€21.00</dd>
+    </dl>
+    <dl data-order="total"><dt>Total</dt><dd>€184.50</dd></dl>
+  </section>
 </c2-app-shell>
+<output>Click an order to see its details.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Full-height navigation
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Drawer,bare=true
 <style>
-  .full-shell {
-    /* In an app, 100dvh: the height of the window. */
-    --c2-app-shell--min-height: 320px;
-    --c2-app-shell__navigation--width: 200px;
+  .app-shell-drawer {
+    --c2-app-shell--height: 400px;
+    --c2-app-shell__over--position: absolute;
   }
-  .full-shell .page {
-    padding: 16px;
+  .app-shell-drawer c2-header { --c2-header--min-height: 56px; --c2-header--padding: 0 16px 0 12px; }
+  .app-shell-drawer c2-app-shell-toggle { --c2-app-shell-toggle--size: 32px; --c2-app-shell-toggle__icon--size: 18px; --c2-app-shell-toggle--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .app-shell-drawer c2-link-button { --c2-link-button__container--padding-top: 7px; --c2-link-button__container--padding-right: 7px; --c2-link-button__container--padding-bottom: 7px; --c2-link-button__container--padding-left: 7px; --c2-link-button__container--color: var(--c2-theme--color-on-surface-variant, #52525b); --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-feather-icon--size: 18px; }
+  .app-shell-drawer c2-page-header { --c2-page-header--padding-left: 16px; --c2-page-header--padding-right: 16px; --c2-page-header--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); }
+  .app-shell-drawer__nav {
+    --c2-list--background: transparent;
+    --c2-list--padding-left: 0px;
+    --c2-list--padding-right: 0px;
+    --c2-list-item--padding-left: 14px;
+    --c2-list-item__current--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent);
+    --c2-list-item__current--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-list-item__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 5%, transparent);
+  }
+  .app-shell-drawer__orders {
+    /* The page scrolls, not the list. */
+    --c2-list--padding-top: 0px;
+    --c2-list--padding-right: 0px;
+    --c2-list--padding-left: 0px;
+    --c2-list-item--min-height: 56px;
+    --c2-list-item--padding-left: 16px;
+    --c2-list-item--padding-right: 16px;
+    --c2-list-item--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-list-item--border-top-left-radius: 0px;
+    --c2-list-item--border-top-right-radius: 0px;
+    --c2-list-item--border-bottom-left-radius: 0px;
+    --c2-list-item--border-bottom-right-radius: 0px;
   }
 </style>
-<c2-app-shell class="full-shell" tablet-mode="side">
-  <c2-header slot="header"><strong slot="brand">Ledgerline</strong></c2-header>
-  <c2-list slot="navigation" value="batches" aria-label="Sections">
-    <c2-list-item href="#"><c2-feather-home slot="prefix-icon"></c2-feather-home>Overview</c2-list-item>
-    <c2-list-item href="#" value="batches"><c2-feather-layers slot="prefix-icon"></c2-feather-layers>Batches</c2-list-item>
+<c2-app-shell class="app-shell-drawer" data-page-frame-example="drawer" scrolling="main" close-on-navigate>
+  <c2-header slot="header">
+    <c2-app-shell-toggle slot="brand"></c2-app-shell-toggle>
+    <svg slot="brand" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="6" fill="#2563eb"></rect></svg>
+    <strong slot="brand">Acme</strong>
+    <c2-avatar slot="actions" name="Lea Fontaine"></c2-avatar>
+  </c2-header>
+  <c2-list slot="navigation" class="app-shell-drawer__nav" aria-label="Sections">
+    <c2-list-item href="#home"><c2-feather-home slot="prefix-icon"></c2-feather-home>Home</c2-list-item>
+    <c2-list-item href="#orders" current><c2-feather-shopping-bag slot="prefix-icon"></c2-feather-shopping-bag>Orders<small slot="suffix-icon">8</small></c2-list-item>
+    <c2-list-item href="#products"><c2-feather-package slot="prefix-icon"></c2-feather-package>Products</c2-list-item>
+    <c2-list-item href="#customers"><c2-feather-users slot="prefix-icon"></c2-feather-users>Customers</c2-list-item>
+    <c2-list-item href="#reports"><c2-feather-bar-chart-2 slot="prefix-icon"></c2-feather-bar-chart-2>Reports</c2-list-item>
   </c2-list>
-  <c2-list slot="navigation-footer" aria-label="Account">
-    <c2-list-item href="#"><c2-feather-users slot="prefix-icon"></c2-feather-users>Team</c2-list-item>
+  <c2-list slot="navigation-footer" class="app-shell-drawer__nav" aria-label="Settings">
+    <c2-list-item href="#settings"><c2-feather-settings slot="prefix-icon"></c2-feather-settings>Settings</c2-list-item>
   </c2-list>
-  <div class="page">A page with one line still fills the window.</div>
+  <c2-page-header>
+    <h1>Orders</h1>
+    <span slot="description">8 to pack today</span>
+  </c2-page-header>
+  <c2-list class="app-shell-drawer__orders" aria-label="Orders">
+    <c2-list-item href="#a-1042">Mira Olsen<span slot="description">A-1042</span><span slot="suffix-icon">€184.50</span></c2-list-item>
+    <c2-list-item href="#a-1041">Jonas Reyes<span slot="description">A-1041</span><span slot="suffix-icon">€42.00</span></c2-list-item>
+    <c2-list-item href="#a-1040">Amara Lind<span slot="description">A-1040</span><span slot="suffix-icon">€310.20</span></c2-list-item>
+    <c2-list-item href="#a-1039">Noor Haddad<span slot="description">A-1039</span><span slot="suffix-icon">€96.00</span></c2-list-item>
+    <c2-list-item href="#a-1038">Elif Demir<span slot="description">A-1038</span><span slot="suffix-icon">€58.90</span></c2-list-item>
+    <c2-list-item href="#a-1037">Tomas Berg<span slot="description">A-1037</span><span slot="suffix-icon">€221.75</span></c2-list-item>
+  </c2-list>
+</c2-app-shell>
+<output>Press the menu button.</output>
+```
+
+```html tag=MdxCodeBlock,label=Bottom navigation,bare=true
+<style>
+  .app-shell-bottom {
+    --c2-app-shell--height: 441px;
+    --c2-app-shell__over--position: absolute;
+  }
+  .app-shell-bottom c2-header { --c2-header--min-height: 56px; --c2-header--padding: 0 16px; }
+  .app-shell-bottom c2-app-shell-toggle { --c2-app-shell-toggle--size: 32px; --c2-app-shell-toggle__icon--size: 18px; --c2-app-shell-toggle--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .app-shell-bottom c2-link-button { --c2-link-button__container--padding-top: 7px; --c2-link-button__container--padding-right: 7px; --c2-link-button__container--padding-bottom: 7px; --c2-link-button__container--padding-left: 7px; --c2-link-button__container--color: var(--c2-theme--color-on-surface-variant, #52525b); --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-feather-icon--size: 18px; }
+  .app-shell-bottom c2-page-header { --c2-page-header--padding-left: 16px; --c2-page-header--padding-right: 16px; --c2-page-header--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); }
+  .app-shell-bottom__orders {
+    /* The page scrolls, not the list. */
+    --c2-list--padding-top: 0px;
+    --c2-list--padding-right: 0px;
+    --c2-list--padding-left: 0px;
+    --c2-list-item--min-height: 56px;
+    --c2-list-item--padding-left: 16px;
+    --c2-list-item--padding-right: 16px;
+    --c2-list-item--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-list-item--border-top-left-radius: 0px;
+    --c2-list-item--border-top-right-radius: 0px;
+    --c2-list-item--border-bottom-left-radius: 0px;
+    --c2-list-item--border-bottom-right-radius: 0px;
+  }
+</style>
+<c2-app-shell class="app-shell-bottom" scrolling="main">
+  <c2-header slot="header">
+    <svg slot="brand" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="6" fill="#2563eb"></rect></svg>
+    <strong slot="brand">Acme</strong>
+    <c2-link-button slot="actions" href="#search" aria-label="Search"><c2-feather-search></c2-feather-search></c2-link-button>
+    <c2-avatar slot="actions" name="Lea Fontaine"></c2-avatar>
+  </c2-header>
+  <c2-page-header>
+    <h1>Orders</h1>
+    <span slot="description">8 to pack today</span>
+  </c2-page-header>
+  <c2-list class="app-shell-bottom__orders" aria-label="Orders">
+    <c2-list-item href="#a-1042">Mira Olsen<span slot="description">A-1042</span><span slot="suffix-icon">€184.50</span></c2-list-item>
+    <c2-list-item href="#a-1041">Jonas Reyes<span slot="description">A-1041</span><span slot="suffix-icon">€42.00</span></c2-list-item>
+    <c2-list-item href="#a-1040">Amara Lind<span slot="description">A-1040</span><span slot="suffix-icon">€310.20</span></c2-list-item>
+    <c2-list-item href="#a-1039">Noor Haddad<span slot="description">A-1039</span><span slot="suffix-icon">€96.00</span></c2-list-item>
+    <c2-list-item href="#a-1038">Elif Demir<span slot="description">A-1038</span><span slot="suffix-icon">€58.90</span></c2-list-item>
+    <c2-list-item href="#a-1037">Tomas Berg<span slot="description">A-1037</span><span slot="suffix-icon">€221.75</span></c2-list-item>
+  </c2-list>
+  <c2-bottom-nav client:only="lit" slot="footer" value="orders" aria-label="Main">
+    <c2-bottom-nav-item href="#home" value="home"><c2-feather-home slot="icon"></c2-feather-home>Home</c2-bottom-nav-item>
+    <c2-bottom-nav-item href="#orders" value="orders"><c2-feather-shopping-bag slot="icon"></c2-feather-shopping-bag>Orders</c2-bottom-nav-item>
+    <c2-bottom-nav-item href="#products" value="products"><c2-feather-package slot="icon"></c2-feather-package>Products</c2-bottom-nav-item>
+    <c2-bottom-nav-item href="#customers" value="customers"><c2-feather-users slot="icon"></c2-feather-users>Customers</c2-bottom-nav-item>
+  </c2-bottom-nav>
 </c2-app-shell>
 ```
 
 </GalleryGrid>
 
-## Slots
-
-`banner` and `footer` add a strip above and below, and the toggle's `icon` slot replaces its glyph. `skip-link` replaces the built-in "Skip to main content" link, for a link that goes somewhere else or reads differently. The slotted link gets none of the built-in's styles, so the card hides it until it has focus: press Tab from above the shell to see it.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Slotted content
-<style>
-  .gallery-page {
-    padding: 16px;
-  }
-</style>
-<c2-app-shell tablet-mode="side">
-  <c2-header slot="header">
-    <c2-app-shell-toggle slot="brand"></c2-app-shell-toggle>
-    <strong slot="brand">Ledgerline</strong>
-  </c2-header>
-  <c2-list slot="navigation" aria-label="Sections">
-    <c2-list-item href="#">Overview</c2-list-item>
-    <c2-list-item href="#" selected>Batches</c2-list-item>
-  </c2-list>
-  <div class="gallery-page">Batches</div>
-  <div slot="banner">Test mode: payments are simulated.</div>
-  <small slot="footer">All systems operational</small>
-</c2-app-shell>
-```
-
-```html tag=MdxCodeBlock,label=Custom icons
-<style>
-  .gallery-page {
-    padding: 16px;
-  }
-</style>
-<c2-app-shell tablet-mode="side">
-  <c2-header slot="header">
-    <c2-app-shell-toggle slot="brand">
-      <svg slot="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1"/></svg>
-    </c2-app-shell-toggle>
-    <strong slot="brand">Ledgerline</strong>
-  </c2-header>
-  <c2-list slot="navigation" aria-label="Sections">
-    <c2-list-item href="#">Overview</c2-list-item>
-    <c2-list-item href="#" selected>Batches</c2-list-item>
-  </c2-list>
-  <div class="gallery-page">Batches</div>
-</c2-app-shell>
-```
-
-```html tag=MdxCodeBlock,label=Own skip link
-<style>
-  .gallery-page {
-    padding: 16px;
-  }
-  .skip-to-batches {
-    position: fixed;
-    top: 8px;
-    inset-inline-start: 8px;
-    z-index: 1002;
-    padding: 8px 16px;
-    border-radius: 6px;
-    font-size: 14px;
-    font-weight: 600;
-    text-decoration: none;
-    color: var(--c2-theme--color-on-primary, #ffffff);
-    background: var(--c2-theme--color-primary, #0265dc);
-  }
-  .skip-to-batches:not(:focus) {
-    clip-path: inset(50%);
-    opacity: 0;
-    pointer-events: none;
-  }
-</style>
-<c2-app-shell tablet-mode="side">
-  <a slot="skip-link" class="skip-to-batches" href="#batch-list">Skip to the batch list</a>
-  <c2-header slot="header">
-    <c2-app-shell-toggle slot="brand"></c2-app-shell-toggle>
-    <strong slot="brand">Ledgerline</strong>
-  </c2-header>
-  <c2-list slot="navigation" aria-label="Sections">
-    <c2-list-item href="#">Overview</c2-list-item>
-    <c2-list-item href="#" selected>Batches</c2-list-item>
-  </c2-list>
-  <div class="gallery-page" id="batch-list" tabindex="-1">Batches</div>
-</c2-app-shell>
-```
-
-</GalleryGrid>
+<ExampleModules />
+<PageFrameExamplesRuntime />

@@ -3,6 +3,7 @@ import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { StickyController, type StickyEventMap } from '@c2n/core/controllers/sticky.js'
+import { SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { headerMessages } from './messages.js'
 import styles from './header.scss?inline'
@@ -36,10 +37,10 @@ export interface Header {
  * @event {CustomEvent<{ retracted: boolean }>} retract-change - Fired when `hide-on-scroll` slides the header out of view or back in.
  * @csspart header - The outer page-header landmark.
  * @csspart content - Inner layout container wrapping and aligning the assigned default slot.
- * @csspart brand - Container for the `brand` slot.
+ * @csspart brand - Container for the `brand` slot, hidden while it is empty.
  * @csspart navigation - Primary navigation landmark containing the default slot.
- * @csspart actions - Container for the trailing `actions` slot.
- * @csspart mobile-trigger - Container for the responsive `mobile-trigger` slot.
+ * @csspart actions - Container for the trailing `actions` slot, hidden while it is empty.
+ * @csspart mobile-trigger - Container for the responsive `mobile-trigger` slot, hidden while it is empty.
  *
  * @cssproperty {pixel} [--c2-header--min-height=64px]
  * @cssproperty {padding} [--c2-header--padding=8px 24px]
@@ -76,6 +77,10 @@ export class Header extends LitElement {
   private readonly internals = this.attachInternals()
   private readonly msg = new LocalizeController(this, headerMessages)
 
+  // An empty group takes no room: the gap beside it would push the others off the edge.
+  private readonly slotPresence = new SlotPresenceController(this, ['brand', 'actions', 'mobile-trigger'])
+  private readonly handleSlotChange = (event: Event) => this.slotPresence.handleSlotChange(event)
+
   // Only a sticky header observes scrolling; any other header attaches no listener.
   private readonly stickiness = new StickyController(this, {
     internals: this.internals,
@@ -103,10 +108,14 @@ export class Header extends LitElement {
     return html`
       <header class="c2-header" part="header">
         <div class="content" part="content">
-          <div class="brand" part="brand"><slot name="brand"></slot></div>
+          <div class="brand" part="brand" ?hidden=${!this.slotPresence.has('brand')}><slot name="brand" @slotchange=${this.handleSlotChange}></slot></div>
           <nav class="navigation" part="navigation" aria-label=${this.navigationLabel || this.msg.t('navigation')}><slot></slot></nav>
-          <div class="actions" part="actions"><slot name="actions"></slot></div>
-          <div class="mobile-trigger" part="mobile-trigger"><slot name="mobile-trigger"></slot></div>
+          <div class="actions" part="actions" ?hidden=${!this.slotPresence.has('actions')}>
+            <slot name="actions" @slotchange=${this.handleSlotChange}></slot>
+          </div>
+          <div class="mobile-trigger" part="mobile-trigger" ?hidden=${!this.slotPresence.has('mobile-trigger')}>
+            <slot name="mobile-trigger" @slotchange=${this.handleSlotChange}></slot>
+          </div>
         </div>
       </header>
     `

@@ -3,6 +3,7 @@ import { state } from 'lit/decorators.js'
 import { repeat } from 'lit/directives/repeat.js'
 import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
+import { containOverscroll } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import '@c2n/avatar'
@@ -333,7 +334,7 @@ export class NotificationCenter extends LitElement {
           </button>
         </div>
       </div>
-      <div class="scroller">
+      <div class="scroller" @pointerenter=${containOverscroll} @focusin=${containOverscroll}>
         ${
           shown.length
             ? repeat(

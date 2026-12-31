@@ -48,7 +48,6 @@
   padding: 0;
   gap: css.cssVar(gap);
   overflow: auto;
-  overscroll-behavior: contain;
   pointer-events: initial;
   max-height: css.cssVar(max-height);
 
@@ -69,6 +68,16 @@
   border-top-right-radius: css.cssVar(border-top-right-radius);
   border-bottom-left-radius: css.cssVar(border-bottom-left-radius);
   border-bottom-right-radius: css.cssVar(border-bottom-right-radius);
+}
+
+// Only while there is something to scroll, or in a popup: `contain` on a list that fits stops the wheel over it from
+// moving the page.
+:host(:state(contained-x)) {
+  overscroll-behavior-x: contain;
+}
+
+:host(:state(contained-y)) {
+  overscroll-behavior-y: contain;
 }
 
 :host([hidden]) {

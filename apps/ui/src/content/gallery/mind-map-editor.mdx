@@ -4,17 +4,13 @@ import MindMapExamplesRuntime from '../../components/MindMapExamplesRuntime.astr
 
 import { MindMapEditor } from '@c2n/components/mind-map/mind-map-editor'
 
-## Presets
-
-`c2-mind-map-editor` takes the variables of `c2-mind-map` for the topics, the branches and the spacing. It adds those of the round `+` (`__add--*`), the text field (`__editor--*`) and a drag (`__drop-target--background`, `__drop-line--color`, `__ghost--*`).
-
 <GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-mind-map-editor
-  label="Q3 launch plan"
+  label="Community garden"
   controls
-  data='{"id":"root","label":"Q3 launch","children":[{"id":"mkt","label":"Marketing","children":[{"id":"ads","label":"Paid ads","children":[{"id":"search","label":"Search"},{"id":"social","label":"Social"}]},{"id":"seo","label":"SEO refresh"},{"id":"event","label":"Launch event","children":[{"id":"venue","label":"Venue"},{"id":"speakers","label":"Speakers"}]}]},{"id":"eng","label":"Engineering","children":[{"id":"api","label":"Public API","children":[{"id":"rate","label":"Rate limits"},{"id":"sdks","label":"SDKs"}]},{"id":"perf","label":"Performance"},{"id":"mig","label":"Data migration"}]},{"id":"prod","label":"Product","children":[{"id":"onb","label":"Onboarding flow"},{"id":"price","label":"Pricing page"},{"id":"notes","label":"Release notes"}]},{"id":"sup","label":"Support","children":[{"id":"help","label":"Help center"},{"id":"train","label":"Agent training"}]}]}'
+  data='{"id":"root","label":"Community garden","children":[{"id":"plan","label":"Beds","children":[{"id":"veg","label":"Vegetables","children":[{"id":"tom","label":"Tomatoes"},{"id":"bean","label":"Beans"}]},{"id":"herb","label":"Herbs"},{"id":"bee","label":"Flowers for bees"}]},{"id":"water","label":"Water","children":[{"id":"rain","label":"Rain barrels","children":[{"id":"roof","label":"From the shed roof"},{"id":"pump","label":"Hand pump"}]},{"id":"rota","label":"Watering rota"}]},{"id":"people","label":"People","children":[{"id":"open","label":"Open day in May"},{"id":"school","label":"School visits"},{"id":"news","label":"Monthly letter"}]},{"id":"tools","label":"Tools","children":[{"id":"shed","label":"Shed key"},{"id":"comp","label":"Compost bins"}]}]}'
 ></c2-mind-map-editor>
 ```
 
@@ -26,10 +22,14 @@ import { MindMapEditor } from '@c2n/components/mind-map/mind-map-editor'
 <output aria-live="polite">Click a topic. Tab adds a branch, Enter a neighbour, drag to move.</output>
 ```
 
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
 ```html tag=MdxCodeBlock,label=One-sided brainstorm,bare=true
 <style>
   .mm-brainstorm {
-    --c2-mind-map--height: 400px;
+    --c2-mind-map--height: 340px;
     --c2-mind-map__grid--display: none;
     --c2-mind-map__root--border-radius: 999px;
     --c2-mind-map__root--padding: 10px 22px;
@@ -43,14 +43,14 @@ import { MindMapEditor } from '@c2n/components/mind-map/mind-map-editor'
   class="mm-brainstorm"
   label="Name ideas"
   layout="right"
-  data='{"id":"r","label":"Name the app","children":[{"id":"a","label":"Short and punchy","children":[{"id":"a1","label":"Tally"},{"id":"a2","label":"Hop"},{"id":"a3","label":"Nudge"}]},{"id":"b","label":"Descriptive","children":[{"id":"b1","label":"TaskFlow"},{"id":"b2","label":"PlanWell"}]},{"id":"c","label":"Playful","children":[{"id":"c1","label":"Doodle Do"},{"id":"c2","label":"Ticklist"}]}]}'
+  data='{"id":"r","label":"Name the boat","children":[{"id":"a","label":"Short","children":[{"id":"a1","label":"Wren"},{"id":"a2","label":"Pip"},{"id":"a3","label":"Otter"}]},{"id":"b","label":"Quiet","children":[{"id":"b1","label":"Morning tide"},{"id":"b2","label":"Slow river"}]},{"id":"c","label":"Playful","children":[{"id":"c1","label":"Knot today"},{"id":"c2","label":"Soggy socks"}]}]}'
 ></c2-mind-map-editor>
 ```
 
 ```html tag=MdxCodeBlock,label=Compact,bare=true
 <style>
   .mm-compact {
-    --c2-mind-map--height: 280px;
+    --c2-mind-map--height: 340px;
     --c2-mind-map__root--font-size: 14px;
     --c2-mind-map__root--padding: 6px 12px;
     --c2-mind-map__root--border-radius: 6px;

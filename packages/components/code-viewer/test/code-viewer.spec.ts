@@ -327,3 +327,13 @@ test('inline code follows the text size adjustment of the sentence around it', a
     .evaluate((host) => [host, host.parentElement!].map((node) => getComputedStyle(node).getPropertyValue('text-size-adjust')))
   expect(sizes[0]).toBe(sizes[1])
 })
+
+test('a title forwarded from another component shows when it comes late', async ({ page, renderScenario }) => {
+  await renderScenario('<div id="around"></div>')
+  await page.locator('#around').evaluate((around) => {
+    around.attachShadow({ mode: 'open' }).innerHTML = `<c2-code-viewer><slot name="outer" slot="title"></slot>const total = 12</c2-code-viewer>`
+  })
+  await page.locator('#around').evaluate((around) => around.insertAdjacentHTML('beforeend', '<span slot="outer">Shipping</span>'))
+  await expect(page.locator('#around > span')).toBeVisible()
+  await expect(page.locator('#around c2-code-viewer pre')).toHaveText('const total = 12')
+})

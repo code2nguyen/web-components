@@ -807,7 +807,7 @@
   box-sizing: border-box;
   max-height: css.cssVar(agenda--max-height);
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: var(--_overscroll, auto);
   // A focused item scrolled into view clears the sticky heading: its line, padding and margin, with room for a border.
   scroll-padding-top: calc(#{css.cssVar(agenda-day--font-size)} * 1.5 + 24px);
   // Room for the items' focus ring, which the scrolling box would otherwise clip.

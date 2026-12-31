@@ -110,7 +110,7 @@ $_duration: css.cssVar(transition-duration);
   height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
-  overscroll-behavior: contain;
+  overscroll-behavior: var(--_overscroll, auto);
   scrollbar-width: thin;
   scrollbar-color: css.cssVar(scrollbar--color) transparent;
 

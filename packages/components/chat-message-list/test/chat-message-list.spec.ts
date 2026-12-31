@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test'
-import { test, expect, watch, accessible } from '../../../../tests/component-fixture'
+import { test, expect, watch, accessible, wheelOver } from '../../../../tests/component-fixture'
 
 const rows = (count: number, from = 1) =>
   Array.from({ length: count }, (_, index) => `<div class="row" data-id="${from + index}">Message ${from + index}</div>`).join('')
@@ -181,4 +181,9 @@ test('maintains contrast on a pale page', async ({ page, renderScenario }) => {
   await renderScenario('<c2-chat-message-list><span slot="empty">No updates yet</span></c2-chat-message-list>')
   await page.addStyleTag({ content: 'body { background: #f3f5fa }' })
   await accessible(page)
+})
+
+test('the wheel over it moves the page while it has nothing to scroll', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-chat-message-list>${rows(1)}</c2-chat-message-list>`)
+  expect(await wheelOver(page, scroller(page.locator('c2-chat-message-list')))).toBeGreaterThan(0)
 })

@@ -1,5 +1,5 @@
 ---
-title: 'Condensing Page Header'
+title: 'Condensing page header'
 description: 'A page header that stays in view as the page scrolls: a bar keeps the back link, the title and the main action, with an optional large title that collapses into it.'
 category: 'Layout'
 package: '@c2n/page-header'
@@ -15,16 +15,19 @@ intents:
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 import ExampleModules from '../../components/ExampleModules.astro'
+import PageFrameExamplesRuntime from '../../components/PageFrameExamplesRuntime.astro'
 
 import { CondensingPageHeader } from '@c2n/components/page-header/condensing-page-header'
-import { Breadcrumb } from '@c2n/components/breadcrumb'
-import { LinkButton } from '@c2n/components/link-button'
-import { Button } from '@c2n/components/button'
 import { Badge } from '@c2n/components/badge'
+import { Breadcrumb } from '@c2n/components/breadcrumb'
+import { Button } from '@c2n/components/button'
+import { LinkButton } from '@c2n/components/link-button'
+import { List } from '@c2n/components/list'
+import { ListItem } from '@c2n/components/list-item'
+import { Switch } from '@c2n/components/switch'
+import { Table } from '@c2n/components/table'
 
-<ExampleModules />
-
-`c2-condensing-page-header` is a [`c2-page-header`](../page-header) that stays in view. Once the title has scrolled away, a condensed bar keeps the parent link, the title, its badges and the action marked `primary`. The slots, the actions that fold and the `--c2-page-header__*` variables are the same. When the page is short, use the page header.
+`c2-condensing-page-header` is a [`c2-page-header`](../page-header) that stays in view. Once the title has scrolled away, a condensed bar keeps the parent link, the title, its badges and the action marked `primary`. The slots, the actions that fold and the `--c2-page-header__*` variables are the same. When the page is short, use the page header, which also shows everything both can hold.
 
 Inside a `c2-app-shell` the bar sits right under the shell's header with no extra CSS. Elsewhere, set `--c2-page-header--sticky-top` to the height of what is above it. It follows the nearest scrolling ancestor, so it works in a scrolling pane as well as on the page.
 
@@ -42,93 +45,83 @@ Scroll each frame to see the bar. Give the header a background, or the page show
 
 ```html tag=UsageBlock,package=@c2n/page-header
 <style>
-  .nav-pane {
-    box-sizing: border-box;
-    width: 100%;
-    height: 320px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 10px;
-    overflow: auto;
-    background: var(--c2-theme--color-surface, #ffffff);
+  .nav-pane { width: 100%; height: 360px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; overflow: auto; }
+  .nav-pane.narrow { max-width: 380px; }
+  .nav-pane c2-condensing-page-header { --c2-page-header--padding-top: 16px; --c2-page-header--padding-left: 16px; --c2-page-header--padding-right: 16px; --c2-page-header--background-color: var(--c2-theme--color-surface, #ffffff); }
+  .nav-pane c2-button { --c2-button__container--height: 32px; }
+  .nav-pane c2-button:not([primary]) { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+  .nav-pane c2-breadcrumb { margin-inline-start: -4px; }
+  .nav-pane c2-table { --c2-table--border-right: none; --c2-table--border-left: none; --c2-table--border-bottom: none; --c2-table--border-top-left-radius: 0px; --c2-table--border-top-right-radius: 0px; --c2-table__cell--padding: 0 16px; --c2-table__header-cell--padding: 0 16px; }
+  .nav-pane__rows {
+    /* The page scrolls, not the list. */
+    --c2-list--padding-top: 0px;
+    --c2-list--padding-right: 0px;
+    --c2-list--padding-left: 0px;
+    --c2-list-item--min-height: 56px;
+    --c2-list-item--padding-left: 16px;
+    --c2-list-item--padding-right: 16px;
+    --c2-list-item--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-list-item--border-top-left-radius: 0px;
+    --c2-list-item--border-top-right-radius: 0px;
+    --c2-list-item--border-bottom-left-radius: 0px;
+    --c2-list-item--border-bottom-right-radius: 0px;
   }
-  .nav-pane.narrow {
-    max-width: 380px;
-  }
-  /* The site styles headings globally; hand the title back to the page header's own typography. */
-  .demo-page-header h1 {
-    margin: 0;
-    font: inherit;
-    color: inherit;
-    letter-spacing: inherit;
-  }
-  .demo-page-header {
-    --c2-page-header--padding-top: 12px;
-    --c2-page-header--background-color: var(--c2-theme--color-surface, #ffffff);
-  }
-  .nav-rows {
-    margin: 0;
-    padding: 4px 24px 16px 40px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 14px;
-    line-height: 2;
-  }
-  .secondary {
-    --c2-button__container--background-color: var(--c2-theme--color-surface, #ffffff);
-    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-    --c2-button__container__hover--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff));
-    --c2-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b);
-  }
+  .nav-pane__result { color: var(--c2-theme--color-on-surface-variant, #52525b); font-size: 13px; }
+  .nav-pane__result:empty { display: none; }
 </style>
-<div data-label="Record page (scroll it)">
+<div data-label="Record page">
   <div class="nav-pane">
-    <c2-condensing-page-header client:only="lit" class="demo-page-header">
+    <c2-condensing-page-header client:only="lit" data-page-frame-example="actions">
       <c2-breadcrumb slot="breadcrumb">
-        <c2-link-button href="#usage">Payouts</c2-link-button>
-        <c2-link-button href="#usage">Batches</c2-link-button>
-        <c2-link-button>B-0412</c2-link-button>
+        <c2-link-button href="#usage">Orders</c2-link-button>
+        <c2-link-button>A-1034</c2-link-button>
       </c2-breadcrumb>
-      <h1>October supplier run</h1>
-      <c2-badge slot="title-suffix" tone="warning">Awaiting approval</c2-badge>
-      <p slot="description">12 payouts to EU suppliers, due before the 15:30 CET SEPA cut-off.</p>
-      <c2-button slot="actions" class="secondary">Export</c2-button>
-      <c2-button slot="actions" primary>Approve batch</c2-button>
+      <h1>Order A-1034</h1>
+      <c2-badge slot="title-suffix" tone="info">Paid</c2-badge>
+      <span slot="description">Harbour Cafe, 12 products to pack.</span>
+      <c2-link-button slot="actions" href="#print">Print</c2-link-button>
+      <c2-button slot="actions" primary data-result="Order packed.">Pack order</c2-button>
     </c2-condensing-page-header>
-    <ul class="nav-rows">
-      <li>Northwind GmbH · €412,000.00</li>
-      <li>Aalto Paper Oy · €186,300.00</li>
-      <li>Bright Freight B.V. · €154,900.00</li>
-      <li>Costa Azul S.L. · €131,250.00</li>
-      <li>Delta Print SARL · €98,400.00</li>
-      <li>Eden Packaging Ltd · €87,600.00</li>
-      <li>Fjord Logistics AS · €74,150.00</li>
-      <li>Garda Tessuti S.r.l. · €61,800.00</li>
-      <li>Helio Energy AG · €45,900.00</li>
-      <li>Iris Labels Lda · €32,000.00</li>
-    </ul>
+    <c2-table client:only="lit" row-key="name" aria-label="Packing list" rows='[
+      {"name":"Clay cup","shelf":"B4","pieces":6},
+      {"name":"Sea cup","shelf":"B4","pieces":6},
+      {"name":"Espresso cup","shelf":"B5","pieces":12},
+      {"name":"Milk jug","shelf":"B5","pieces":2},
+      {"name":"Sugar bowl","shelf":"B6","pieces":4},
+      {"name":"Serving tray","shelf":"C1","pieces":3},
+      {"name":"Linen napkin","shelf":"D2","pieces":24},
+      {"name":"Tablecloth","shelf":"D3","pieces":4},
+      {"name":"Candle, fig","shelf":"E1","pieces":8},
+      {"name":"Candle holder","shelf":"E1","pieces":8},
+      {"name":"Water carafe","shelf":"C2","pieces":4},
+      {"name":"Bread board","shelf":"C4","pieces":3}
+    ]'>
+      <c2-table-column field="name" header="Product" width="minmax(140px, 1fr)"></c2-table-column>
+      <c2-table-column field="shelf" header="Shelf" width="80px"></c2-table-column>
+      <c2-table-column field="pieces" header="Pieces" width="88px" align="end" format="number"></c2-table-column>
+    </c2-table>
   </div>
+  <output class="nav-pane__result"></output>
 </div>
-<div data-label="Navigation bar with a large title (scroll it)">
+<div data-label="Large title">
   <div class="nav-pane narrow">
-    <c2-condensing-page-header client:only="lit" class="demo-page-header" large-title>
+    <c2-condensing-page-header client:only="lit" large-title>
       <c2-breadcrumb slot="breadcrumb">
-        <c2-link-button href="#usage">Payouts</c2-link-button>
-        <c2-link-button>Batches</c2-link-button>
+        <c2-link-button href="#usage">Settings</c2-link-button>
+        <c2-link-button>Notifications</c2-link-button>
       </c2-breadcrumb>
-      <h1>Batches</h1>
-      <c2-button slot="actions" primary>New batch</c2-button>
+      <h1>Notifications</h1>
     </c2-condensing-page-header>
-    <ul class="nav-rows">
-      <li>B-0412 · October supplier run</li>
-      <li>B-0411 · Contractors</li>
-      <li>B-0410 · Refunds</li>
-      <li>B-0409 · Payroll top-up</li>
-      <li>B-0408 · September supplier run</li>
-      <li>B-0407 · Contractors</li>
-      <li>B-0406 · Refunds</li>
-      <li>B-0405 · Payroll top-up</li>
-      <li>B-0404 · August supplier run</li>
-    </ul>
+    <c2-list class="nav-pane__rows" aria-label="Notifications">
+      <c2-list-item>New orders<span slot="description">As soon as they are paid</span><c2-switch slot="control" aria-label="New orders" checked></c2-switch></c2-list-item>
+      <c2-list-item>Order cancelled<span slot="description">By you or by the customer</span><c2-switch slot="control" aria-label="Order cancelled" checked></c2-switch></c2-list-item>
+      <c2-list-item>Returns<span slot="description">When a parcel comes back</span><c2-switch slot="control" aria-label="Returns" checked></c2-switch></c2-list-item>
+      <c2-list-item>Low stock<span slot="description">Under 5 pieces</span><c2-switch slot="control" aria-label="Low stock" checked></c2-switch></c2-list-item>
+      <c2-list-item>Reviews<span slot="description">Once a day</span><c2-switch slot="control" aria-label="Reviews"></c2-switch></c2-list-item>
+      <c2-list-item>Messages<span slot="description">From customers</span><c2-switch slot="control" aria-label="Messages" checked></c2-switch></c2-list-item>
+      <c2-list-item>Weekly report<span slot="description">Monday morning</span><c2-switch slot="control" aria-label="Weekly report"></c2-switch></c2-list-item>
+      <c2-list-item>Tips and news<span slot="description">Once a month at most</span><c2-switch slot="control" aria-label="Tips and news"></c2-switch></c2-list-item>
+    </c2-list>
   </div>
 </div>
 ```
@@ -143,3 +136,6 @@ header.addEventListener('condensed-change', (event) => {
   console.log(event.detail.condensed)
 })
 ```
+
+<ExampleModules />
+<PageFrameExamplesRuntime />

@@ -28,68 +28,30 @@ import '@c2n/components/beam'
 
 ```html tag=UsageBlock,package=@c2n/beam
 <style>
-  .beam-usage {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: min(100%, 460px);
-    height: 160px;
-  }
-  .beam-usage-hub {
-    height: 200px;
-  }
-  .beam-column {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    height: 100%;
-  }
-  .beam-node {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 999px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .beam-node-hub {
-    width: 64px;
-    height: 64px;
-    border-radius: 14px;
-  }
+  .beam-usage { position: relative; display: flex; justify-content: space-between; align-items: center; width: min(100%, 460px); margin: 0 auto; }
+  .beam-usage-column { display: grid; gap: 18px; }
+  .beam-usage [id] { display: grid; place-items: center; box-sizing: border-box; height: 44px; padding: 0 16px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 12px; font-size: 14px; font-weight: 500; }
+  .beam-usage-second { --c2-beam__beam--delay: -1s; }
+  .beam-usage-third { --c2-beam__beam--delay: -2s; }
 </style>
 <div data-label="Straight">
   <div class="beam-usage">
-    <div class="beam-node" id="usage-straight-a">App</div>
-    <div class="beam-node" id="usage-straight-b">API</div>
-    <c2-beam from="usage-straight-a" to="usage-straight-b"></c2-beam>
+    <div id="usage-shop">Shop</div>
+    <div id="usage-kitchen">Kitchen</div>
+    <c2-beam from="usage-shop" to="usage-kitchen"></c2-beam>
   </div>
 </div>
-<div data-label="Curved, into a hub">
-  <div class="beam-usage beam-usage-hub">
-    <div class="beam-column">
-      <div class="beam-node" id="usage-hub-web">Web</div>
-      <div class="beam-node" id="usage-hub-ios">iOS</div>
-      <div class="beam-node" id="usage-hub-cli">CLI</div>
-    </div>
-    <div class="beam-node beam-node-hub" id="usage-hub">Hub</div>
-    <div class="beam-node" id="usage-hub-db">DB</div>
-    <c2-beam from="usage-hub-web" to="usage-hub" curvature="-30"></c2-beam>
-    <c2-beam from="usage-hub-ios" to="usage-hub"></c2-beam>
-    <c2-beam from="usage-hub-cli" to="usage-hub" curvature="30"></c2-beam>
-    <c2-beam from="usage-hub" to="usage-hub-db" reverse></c2-beam>
-  </div>
-</div>
-<div data-label="Reversed">
+<div data-label="Into a hub">
   <div class="beam-usage">
-    <div class="beam-node" id="usage-straight-a">App</div>
-    <div class="beam-node" id="usage-straight-b">API</div>
-    <c2-beam reverse from="usage-straight-a" to="usage-straight-b"></c2-beam>
+    <div class="beam-usage-column">
+      <div id="usage-mail">Mail</div>
+      <div id="usage-calendar">Calendar</div>
+      <div id="usage-files">Files</div>
+    </div>
+    <div id="usage-acme">Acme</div>
+    <c2-beam from="usage-mail" to="usage-acme" curvature="-30"></c2-beam>
+    <c2-beam class="beam-usage-second" from="usage-calendar" to="usage-acme"></c2-beam>
+    <c2-beam class="beam-usage-third" from="usage-files" to="usage-acme" curvature="30"></c2-beam>
   </div>
 </div>
 ```

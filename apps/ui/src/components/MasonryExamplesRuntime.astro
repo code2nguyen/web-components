@@ -1,0 +1,106 @@
+---
+/**
+ * Plays the application's part in the examples of the masonry and of the editable masonry: the pin of a note, the line
+ * that says what a person just did, the buttons that open, reset and close the editing of a layout, and the menu that
+ * removes a tile. Goes at the end of the page.
+ */
+---
+
+<script>
+  import type { IconButton } from '@c2n/components/icon-button'
+  import type { MasonryItem } from '@c2n/components/masonry'
+  import type { EditableMasonry } from '@c2n/components/masonry/editable-masonry'
+  import '@c2n/components/button'
+  import '@c2n/components/icon-button'
+  import '@c2n/feather-icons/icons/more-horizontal.js'
+
+  const exampleOf = (element: Element) => element.closest('.example__canvas, [data-label]')!
+  const nameOf = (item: MasonryItem) => item.label ?? ''
+  const tilesOf = (masonry: Element) => [...masonry.querySelectorAll<MasonryItem>(':scope > c2-masonry-item')]
+
+  /** Notes: a pin moves its note to the front, or back among the others. */
+  function setUpNotes(masonry: HTMLElement) {
+    masonry.addEventListener('click', (event) => {
+      const button = (event.target as Element).closest<IconButton>('c2-icon-button')
+      if (button) button.selected = button.closest<MasonryItem>('c2-masonry-item')!.pinned = !button.selected
+    })
+  }
+
+  /** The line under a board says where a tile went, or that its size changed. */
+  function sayWhatChanged(masonry: EditableMasonry) {
+    const output = exampleOf(masonry).querySelector('output')
+    masonry.addEventListener('layout-change', ({ detail }) => {
+      if (!output) return
+      const { items } = detail.layout
+      const name = nameOf(tilesOf(masonry).find((item) => item.itemId === detail.itemId)!)
+      output.textContent =
+        detail.action === 'move' ? `${name} moved to ${items.findIndex(({ id }) => id === detail.itemId) + 1} of ${items.length}.` : `${name} resized.`
+    })
+  }
+
+  /** The arrangement the page was written with. */
+  const authoredLayout = (masonry: EditableMasonry): EditableMasonry['layout'] => ({
+    version: 1,
+    items: tilesOf(masonry).map((item) => ({
+      id: item.itemId!,
+      rows: item.rows,
+      columns: { xs: 1, sm: item.colsSm ?? item.cols, md: item.colsMd ?? item.cols, lg: item.colsLg ?? item.cols },
+    })),
+  })
+
+  /** Edit, then Done: the tiles can be moved only between the two, and Reset puts them back. */
+  function setUpEdit(masonry: EditableMasonry) {
+    const bar = exampleOf(masonry).querySelector<HTMLElement>('[role="toolbar"]')!
+    const button = (action: string) => bar.querySelector<HTMLElement>(`[data-masonry-board="${action}"]`)!
+    const edit = (editing: boolean) => {
+      masonry.toggleAttribute('readonly', !editing)
+      button('edit').hidden = editing
+      button('reset').hidden = button('done').hidden = !editing
+      button(editing ? 'done' : 'edit').focus()
+    }
+    button('edit').addEventListener('click', () => edit(true))
+    button('done').addEventListener('click', () => edit(false))
+    button('reset').addEventListener('click', () => {
+      if (masonry.storageKey) localStorage.removeItem(masonry.storageKey)
+      masonry.layout = authoredLayout(masonry)
+    })
+  }
+
+  /** Remove, in the menu of a tile. The line under the board gives it back. */
+  function setUpRemove(masonry: EditableMasonry) {
+    const output = exampleOf(masonry).querySelector('output')!
+    const removed: { item: MasonryItem; before: Element | null }[] = []
+    masonry.addEventListener('menu-select', (event) => {
+      const item = (event.target as Element).closest<MasonryItem>('c2-masonry-item')!
+      removed.push({ item, before: item.nextElementSibling })
+      item.remove()
+      const undo = document.createElement('c2-button')
+      undo.textContent = 'Undo'
+      undo.addEventListener('click', () => {
+        const last = removed.pop()!
+        masonry.insertBefore(last.item, last.before)
+        output.textContent = `${nameOf(last.item)} is back.`
+        if (removed.length) output.append(undo)
+      })
+      output.replaceChildren(`${nameOf(item)} removed.`, undo)
+      // It has a button to focus once it has drawn itself.
+      void undo.updateComplete.then(() => undo.focus())
+    })
+  }
+
+  const SETUP: Record<string, (masonry: EditableMasonry) => void> = { notes: setUpNotes, board: sayWhatChanged, edit: setUpEdit, remove: setUpRemove }
+  const wired = new WeakSet<Element>()
+
+  function setup() {
+    for (const masonry of document.querySelectorAll<EditableMasonry>('[data-masonry-example]')) {
+      if (wired.has(masonry)) continue
+      wired.add(masonry)
+      for (const name of masonry.dataset.masonryExample!.split(' ')) SETUP[name]?.(masonry)
+    }
+  }
+
+  // A masonry is drawn in the browser only, so it can come later than this script.
+  setup()
+  new MutationObserver(setup).observe(document.documentElement, { childList: true, subtree: true })
+  document.addEventListener('astro:page-load', setup)
+</script>

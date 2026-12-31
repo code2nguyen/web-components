@@ -3,7 +3,7 @@ import { query } from 'lit/decorators.js'
 import { live } from 'lit/directives/live.js'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
-import { isComposingKey, redispatchEvent, SlotPresenceController } from '@c2n/core/dom-helper.js'
+import { isComposingKey, redispatchEvent, SlotPresenceController, containOverscroll } from '@c2n/core/dom-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { commandMessages } from './messages.js'
@@ -442,7 +442,15 @@ export class Command extends LitElement {
         />
         <slot name="suffix"></slot>
       </div>
-      <div class="list" part="list" id="list" role="listbox" aria-label=${this.label || this.msg.t('label')}>
+      <div
+        class="list"
+        part="list"
+        id="list"
+        role="listbox"
+        @pointerenter=${containOverscroll}
+        @focusin=${containOverscroll}
+        aria-label=${this.label || this.msg.t('label')}
+      >
         <slot></slot>
       </div>
       <div class="empty" part="empty"><slot name="empty">${this.msg.t('empty')}</slot></div>

@@ -1,5 +1,5 @@
 ---
-title: 'Master Detail'
+title: 'Master detail'
 description: 'A list beside the record it opens, one pane at a time with a Back step when the element is narrow.'
 category: 'Layout'
 intents:
@@ -11,12 +11,13 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import LayoutExamplesRuntime from '../../components/LayoutExamplesRuntime.astro'
 
-import { Button } from '@c2n/components/button'
+import { LinkButton } from '@c2n/components/link-button'
 import { List } from '@c2n/components/list'
 import { ListItem } from '@c2n/components/list-item'
 import { MasterDetail } from '@c2n/components/master-detail'
-import { StatusPanel } from '@c2n/components/status-panel'
 
 `c2-master-detail` lays out a list and the record it opens: an inbox and the open message, orders and the order, files and the preview. The layout follows the element's **own width**, not the window's, so it is right inside a dialog, a split panel or a narrow column. From `breakpoint` (720px) up it is a **split**: the `master` slot in a column beside the `detail` slot, with the `placeholder` slot in the detail pane while nothing is open. Below it, `collapse="stack"` (the default) shows one pane at a time: opening slides the detail over the list and moves focus into it, and the built-in Back bar returns to the list and to the row the user came from. `collapse="overlay"` instead slides the detail over the list, which stays visible behind a backdrop; Back, Escape or a click on the backdrop closes it. The element owns no selection: listen to your list, fill the `detail` slot and set `open`. Every user close fires a cancelable `close-request` first (cancel it to keep unsaved changes), and the layout in use is the `layout` property, the `layout-change` event and the `:state(split)` / `:state(stack)` / `:state(overlay)` custom states. Any element with a `master-detail-back` attribute inside the detail works as a Back button. Give the host a height (each pane scrolls on its own) and, in a flex or other shrink-to-fit parent, a width: it sizes from its container, not from its content.
 
@@ -30,106 +31,79 @@ import '@c2n/components/master-detail'
 
 ```html tag=UsageBlock,package=@c2n/master-detail
 <style>
-  .md-frame {
-    width: 100%;
-    height: 340px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-    overflow: hidden;
-  }
-  .md-narrow {
-    max-width: 360px;
-  }
-  .md-medium {
-    max-width: 460px;
-  }
-  .md-record {
-    padding: 16px 20px;
-    font-size: 14px;
-    line-height: 1.6;
-  }
-  .md-record h3 {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 600;
-  }
-  .md-meta {
-    margin: 2px 0 12px;
-    font-size: 12px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .md-record p {
-    margin: 0 0 16px;
-  }
+  .master-detail-frame { box-sizing: border-box; width: 100%; height: 320px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; overflow: hidden; }
+  .master-detail-frame.narrow { max-width: 380px; }
+  .master-detail-frame.medium { max-width: 640px; --c2-master-detail__overlay--width: 380px; }
+  .master-detail-frame c2-list { --c2-list-item__selected--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent); --c2-list-item__selected__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent); --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b); }
+  .master-detail-result { flex: 0 0 100%; color: var(--c2-theme--color-on-surface-variant, #52525b); font-size: 13px; }
+  .master-detail-message { padding: 16px 20px 24px; font-size: 14px; line-height: 22px; }
+  .master-detail-message h3 { margin: 0; font-size: 16px; font-weight: 600; line-height: 24px; }
+  .master-detail-message small { color: var(--c2-theme--color-on-surface-variant, #52525b); font-size: 13px; }
+  .master-detail-message p { margin: 12px 0; }
+  .master-detail-message c2-link-button { --c2-link-button__container--padding-top: 7px; --c2-link-button__container--padding-right: 12px; --c2-link-button__container--padding-bottom: 6px; --c2-link-button__container--padding-left: 12px; --c2-link-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-link-button__container--border-radius: 6px; --c2-link-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b); --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-link-button__container__hover--text-decoration: none; }
 </style>
-<div data-label="Split (breakpoint 480px)">
-  <c2-master-detail class="md-frame md-inbox" breakpoint="480">
-    <c2-list slot="master" required aria-label="Inbox">
-      <c2-list-item value="ana">Ana Ruiz<span slot="description">Invoice 2041 charged twice</span></c2-list-item>
-      <c2-list-item value="kenji">Kenji Watanabe<span slot="description">SSO login loops back to sign-in</span></c2-list-item>
-      <c2-list-item value="priya">Priya Natarajan<span slot="description">Export to CSV drops a column</span></c2-list-item>
-      <c2-list-item value="lukas">Lukas Becker<span slot="description">Add a second admin seat</span></c2-list-item>
+<div data-label="Split">
+  <c2-master-detail class="master-detail-frame" open breakpoint="560" detail-label="Message" data-layout-example="records">
+    <c2-list slot="master" required value="mira" aria-label="Inbox">
+      <c2-list-item value="mira">Mira Olsen<span slot="description">A scratch on the side table</span></c2-list-item>
+      <c2-list-item value="jonas">Jonas Reyes<span slot="description">Can I change the address?</span></c2-list-item>
+      <c2-list-item value="amara">Amara Lind<span slot="description">Two lamps for the same room</span></c2-list-item>
+      <c2-list-item value="noor">Noor Haddad<span slot="description">Is the bread board oiled?</span></c2-list-item>
+      <c2-list-item value="elif">Elif Demir<span slot="description">My refund for the clock</span></c2-list-item>
     </c2-list>
-    <article slot="detail" class="md-record">
-      <h3 class="md-subject"></h3>
-      <div class="md-meta"></div>
-      <p class="md-body"></p>
-      <c2-button>Reply</c2-button>
+    <article slot="detail" class="master-detail-message">
+      <h3 data-part="title">A scratch on the side table</h3>
+      <small data-part="meta">Mira Olsen, today at 09:42</small>
+      <div data-part="text">
+        <p>The table arrived this morning, and it is lovely. There is one long scratch under the top, on the left.</p>
+        <p>Nobody sees it when the table stands, so I would rather keep it than send it back.</p>
+        <p>Do you have an oil that hides it?</p>
+      </div>
+      <c2-link-button data-part="reply" href="mailto:mira.olsen@example.com">Reply</c2-link-button>
     </article>
-    <c2-status-panel slot="placeholder" heading="Select a conversation" description="The open message shows here."></c2-status-panel>
   </c2-master-detail>
+  <output class="master-detail-result">Choose a message.</output>
 </div>
-<div data-label="Stack (narrow)">
-  <c2-master-detail class="md-frame md-narrow md-inbox">
+<div data-label="Stack, where it is narrow">
+  <c2-master-detail class="master-detail-frame narrow" data-opened="Press Inbox to go back to the list." back-label="Inbox" detail-label="Message" data-layout-example="records">
     <c2-list slot="master" required aria-label="Inbox">
-      <c2-list-item value="ana">Ana Ruiz<span slot="description">Invoice 2041 charged twice</span></c2-list-item>
-      <c2-list-item value="kenji">Kenji Watanabe<span slot="description">SSO login loops back to sign-in</span></c2-list-item>
-      <c2-list-item value="priya">Priya Natarajan<span slot="description">Export to CSV drops a column</span></c2-list-item>
-      <c2-list-item value="lukas">Lukas Becker<span slot="description">Add a second admin seat</span></c2-list-item>
+      <c2-list-item value="mira">Mira Olsen<span slot="description">A scratch on the side table</span></c2-list-item>
+      <c2-list-item value="jonas">Jonas Reyes<span slot="description">Can I change the address?</span></c2-list-item>
+      <c2-list-item value="amara">Amara Lind<span slot="description">Two lamps for the same room</span></c2-list-item>
+      <c2-list-item value="noor">Noor Haddad<span slot="description">Is the bread board oiled?</span></c2-list-item>
+      <c2-list-item value="elif">Elif Demir<span slot="description">My refund for the clock</span></c2-list-item>
     </c2-list>
-    <article slot="detail" class="md-record">
-      <h3 class="md-subject"></h3>
-      <div class="md-meta"></div>
-      <p class="md-body"></p>
-      <c2-button>Reply</c2-button>
+    <article slot="detail" class="master-detail-message">
+      <h3 data-part="title"></h3>
+      <small data-part="meta"></small>
+      <div data-part="text"></div>
+      <c2-link-button data-part="reply" href="mailto:mira.olsen@example.com">Reply</c2-link-button>
     </article>
   </c2-master-detail>
+  <output class="master-detail-result">Choose a message: it slides over the list.</output>
 </div>
 <div data-label="Overlay">
-  <c2-master-detail class="md-frame md-medium md-inbox" collapse="overlay">
-    <c2-list slot="master" required aria-label="Inbox">
-      <c2-list-item value="ana">Ana Ruiz<span slot="description">Invoice 2041 charged twice</span></c2-list-item>
-      <c2-list-item value="kenji">Kenji Watanabe<span slot="description">SSO login loops back to sign-in</span></c2-list-item>
-      <c2-list-item value="priya">Priya Natarajan<span slot="description">Export to CSV drops a column</span></c2-list-item>
-      <c2-list-item value="lukas">Lukas Becker<span slot="description">Add a second admin seat</span></c2-list-item>
+  <c2-master-detail class="master-detail-frame medium" open data-closed="Choose a message." data-opened="Press Close or Escape to go back to the list." collapse="overlay" back-label="Close" detail-label="Message" data-layout-example="records">
+    <c2-list slot="master" required value="mira" aria-label="Inbox">
+      <c2-list-item value="mira">Mira Olsen<span slot="description">A scratch on the side table</span></c2-list-item>
+      <c2-list-item value="jonas">Jonas Reyes<span slot="description">Can I change the address?</span></c2-list-item>
+      <c2-list-item value="amara">Amara Lind<span slot="description">Two lamps for the same room</span></c2-list-item>
+      <c2-list-item value="noor">Noor Haddad<span slot="description">Is the bread board oiled?</span></c2-list-item>
+      <c2-list-item value="elif">Elif Demir<span slot="description">My refund for the clock</span></c2-list-item>
     </c2-list>
-    <article slot="detail" class="md-record">
-      <h3 class="md-subject"></h3>
-      <div class="md-meta"></div>
-      <p class="md-body"></p>
-      <c2-button>Reply</c2-button>
+    <article slot="detail" class="master-detail-message">
+      <h3 data-part="title">A scratch on the side table</h3>
+      <small data-part="meta">Mira Olsen, today at 09:42</small>
+      <div data-part="text">
+        <p>The table arrived this morning, and it is lovely. There is one long scratch under the top, on the left.</p>
+        <p>Nobody sees it when the table stands, so I would rather keep it than send it back.</p>
+        <p>Do you have an oil that hides it?</p>
+      </div>
+      <c2-link-button data-part="reply" href="mailto:mira.olsen@example.com">Reply</c2-link-button>
     </article>
   </c2-master-detail>
+  <output class="master-detail-result">Press Close or Escape to go back to the list.</output>
 </div>
-
-<script type="module">
-  const records = new Map([
-    ['ana', ['Invoice 2041 charged twice', 'Ana Ruiz · 09:42', 'Our card was charged twice for the March invoice. Could you refund the duplicate charge?']],
-    ['kenji', ['SSO login loops back to sign-in', 'Kenji Watanabe · 09:10', 'After enabling Okta SSO every user lands back on the sign-in page.']],
-    ['priya', ['Export to CSV drops a column', 'Priya Natarajan · Yesterday', 'The CSV export of the orders table is missing the Region column since Tuesday.']],
-    ['lukas', ['Add a second admin seat', 'Lukas Becker · Yesterday', 'We need one more admin seat for our finance lead.']],
-  ])
-  // Fill the detail from the picked row, then open it.
-  const show = (layout, [subject, meta, body]) => (
-    (layout.querySelector('.md-subject').textContent = subject),
-    (layout.querySelector('.md-meta').textContent = meta),
-    (layout.querySelector('.md-body').textContent = body),
-    (layout.open = true)
-  )
-  document.querySelectorAll('.md-inbox').forEach((layout) =>
-    layout.querySelector('c2-list').addEventListener('selection-change', (event) => show(layout, records.get(event.detail.value[0]))),
-  )
-</script>
 ```
 
 The app decides what "open" means: fill the `detail` slot from the selected row, then set `open`. In the split layout the selection stays visible and focus stays in the list, so the arrow keys and Enter walk through records; in the other two, Back clears `open` and puts focus back on the row.
@@ -144,3 +118,6 @@ layout.addEventListener('close-request', (event) => {
   if (form.dirty && !confirm('Discard your changes?')) event.preventDefault()
 })
 ```
+
+<ExampleModules />
+<LayoutExamplesRuntime />

@@ -133,9 +133,9 @@ c2-side-nav:not(:defined) {
     margin-top: 0;
   }
 
-  // A heading among a list's or a select's options is a group heading the component styles itself (through
-  // `::slotted`, which page rules would override): the prose type stays off it.
-  $option-group: ':is(c2-list, c2-select) > *';
+  // A heading among a list's or a select's options is a group heading, and one in a page header its title: the component
+  // styles them itself (through `::slotted`, which page rules would override), so the prose type stays off them.
+  $option-group: ':is(c2-list, c2-select, c2-page-header, c2-condensing-page-header) > *';
 
   h1:not(#{$option-group}) {
     font-size: 30px;

@@ -231,7 +231,7 @@ button.fx {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: var(--_overscroll, auto);
   scroll-padding-top: calc(#{css.cssVar(cell--height)} + 2px);
   scroll-padding-left: css.cssVar(row-header--width);
 }

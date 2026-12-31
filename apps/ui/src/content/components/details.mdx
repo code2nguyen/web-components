@@ -15,6 +15,7 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { Details } from '@c2n/components/details'
 import { Button } from '@c2n/components/button'
+import { LinkButton } from '@c2n/components/link-button'
 
 `c2-details` wraps a native `<details>` / `<summary>` pair, so keyboard access, screen-reader semantics and find-in-page auto-expand come from the browser. Give panels the same `name` and they form an exclusive accordion: opening one closes the others in the same document or shadow root (the panels of a `c2-accordion` follow the accordion instead). The header is the `title` slot (or the `label` attribute) plus an optional `header-content` row that stays visible when collapsed; buttons and links placed there work without toggling the panel. `title-not-clickable` limits toggling to the chevron, `disabled` blocks it. Open and close slide the content smoothly in every browser (`--c2-details--transition-duration` controls the length, reduced motion disables it), and `expanded` mirrors the native `open` state; listen for `toggle` on the element. Content rendered only once the panel opens (in a `toggle` listener, by a framework) still slides open: the panel follows content that grows while it opens. `headless` turns the panel into a collapse: the content alone, with no summary and no frame, opened by a control elsewhere on the page. A `c2-button` (or a native button) with `commandfor` and `command="--toggle"` (or `--open`, `--close`) needs no script, and the panel keeps its `aria-expanded` in step; any other control sets `expanded` or calls `toggle()`. Closed content stays findable by find-in-page, which opens the panel. {/* c2n-ignore: prose naming a native element in inline code, not markup */}
 
@@ -29,69 +30,84 @@ import '@c2n/components/details'
 ```html tag=UsageBlock,package=@c2n/details
 <style>
   .demo {
-    width: 300px;
+    width: min(640px, 100%);
+    --c2-details__content--color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 14px;
+    line-height: 20px;
   }
   .demo p {
     margin: 0;
-    font-size: 13px;
-    line-height: 1.5;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 74%, var(--c2-theme--color-surface, #ffffff));
   }
-  .collapse-trigger {
-    --c2-button__container--height: 30px;
-    --c2-button__container--padding-left: 8px;
-    --c2-button__container--padding-right: 8px;
-    --c2-button__container--font-size: 13px;
+  .action {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .action c2-link-button {
+    --c2-link-button__container--padding-right: 10px;
+    --c2-link-button__container--padding-left: 10px;
+    --c2-link-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-link-button__container--border-radius: 6px;
+    --c2-link-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-link-button__container--font-size: 13px;
+    --c2-link-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-link-button__container__hover--text-decoration: none;
+  }
+  .demo c2-button {
+    margin-bottom: 12px;
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
     --c2-button__container--background-color: transparent;
-    --c2-button__container--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-button__container__hover--background-color: var(--c2-theme--color-primary-container, #edf1fe);
-    --c2-button__container__hover--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-button__container__active--background-color: var(--c2-theme--color-primary-container, #edf1fe);
-    margin-left: -8px;
-  }
-  .stack {
-    display: grid;
-    gap: 8px;
-    width: 300px;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
 <div data-label="Default">
-  <c2-details class="demo" label="What is included?">
-    <p>Everything in the free plan plus unlimited projects and priority support.</p>
+  <c2-details class="demo" label="Delivery and returns" expanded>
+    <p>Your order arrives in two to four working days. Send anything back within 30 days, and we pay for the parcel.</p>
   </c2-details>
 </div>
 <div data-label="Header content">
-  <c2-details class="demo" expanded client:load>
-    <span slot="title">Billing</span>
-    <span slot="header-content">Next invoice on 1 Oct</span>
-    <p>Visa ending 4242. Invoices are sent to billing@example.com.</p>
-    <c2-button slot="header-content" style="margin-left: 8px; --c2-button__container--font-size: 12px">Update card</c2-button>
+  <c2-details class="demo" label="Payment">
+    <div slot="header-content" class="action">Card ending in 4242 <c2-link-button href="#payment" aria-label="Change the card">Change</c2-link-button></div>
+    <p>Invoices go to billing@example.com on the first of each month.</p>
   </c2-details>
 </div>
-<div data-label="Accordion">
-  <div class="stack">
-    <c2-details name="faq" label="Can I cancel anytime?"><p>Yes. Your plan stays active until the end of the period.</p></c2-details>
-    <c2-details name="faq" label="Do you offer refunds?"><p>Within 14 days, no questions asked.</p></c2-details>
-    <c2-details name="faq" label="Is there a student discount?"><p>50% off with a valid student email.</p></c2-details>
-  </div>
-</div>
-<div data-label="Headless collapse">
+<div data-label="Opened by a button">
   <div class="demo">
-    <c2-button class="collapse-trigger" commandfor="usage-collapse" command="--toggle" aria-controls="usage-collapse" aria-expanded="false">Show delivery details</c2-button>
-    <c2-details id="usage-collapse" headless><p>Orders placed before 2 pm ship the same day. Weekend orders ship on Monday.</p></c2-details>
+    <c2-button commandfor="usage-delivery" command="--toggle" aria-controls="usage-delivery" aria-expanded="true">Delivery times</c2-button>
+    <c2-details id="usage-delivery" headless expanded><p>Orders placed before 14:00 leave the same day. Weekend orders leave on Monday.</p></c2-details>
   </div>
 </div>
-<div data-label="Icon only toggles">
-  <c2-details class="demo" title-not-clickable label="Only the chevron toggles"><p>Clicks on the title are ignored.</p></c2-details>
-</div>
-<div data-label="Custom icons">
-  <c2-details class="demo" label="Plus and minus">
-    <svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"></path></svg>
-    <svg slot="expanded-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"></path></svg>
-    <p>The <code>expanded-icon</code> slot replaces the rotation.</p>
+<div data-label="Only the arrow toggles">
+  <c2-details class="demo" title-not-clickable label="Size and weight">
+    <p>300 ml, 9 cm high, 340 g.</p>
   </c2-details>
 </div>
 <div data-label="Disabled">
-  <c2-details class="demo" disabled label="Archived section"><p>Never shown.</p></c2-details>
+  <c2-details class="demo" disabled label="Gift wrapping, back in stock soon">
+    <p>Paper and ribbon, €3.00.</p>
+  </c2-details>
 </div>
+```
+
+Several related panels, such as questions and answers, belong in an [accordion](/web-components/components/accordion/).
+
+### Opened from elsewhere
+
+`headless` draws the content alone, with no summary row and no frame, so the panel becomes a collapse that a control elsewhere on the page opens. A `c2-button` (or a native button) needs no script: `commandfor` names the panel and `command` is `--toggle`, `--open` or `--close`. The browser's own invoker commands run them, in Chrome 135, Firefox 144 and Safari 26.2 or later. Any other control, such as a switch, drives `expanded` or `toggle()` and listens for `toggle`:
+
+```ts tag=CodeBlock
+import type { Details } from '@c2n/components/details'
+import type { Switch } from '@c2n/components/switch'
+
+const toggle = document.querySelector<Switch>('c2-switch')!
+const panel = document.querySelector<Details>('c2-details[headless]')!
+toggle.addEventListener('change', () => (panel.expanded = toggle.checked))
+// Find-in-page can open the panel: keep the switch in step.
+panel.addEventListener('toggle', (event) => (toggle.checked = event.newState === 'open'))
 ```

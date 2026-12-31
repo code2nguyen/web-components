@@ -1,5 +1,5 @@
 ---
-title: 'Video Grid'
+title: 'Video grid'
 description: 'Lays out the tiles of a call as a grid, a spotlight or a sidebar, every tile as large as the space allows.'
 category: 'Layout'
 intents:
@@ -28,37 +28,28 @@ import '@c2n/components/video-tile'
 
 ```html tag=UsageBlock,package=@c2n/video-grid
 <style>
-  .vg-demo {
-    width: 100%;
-    --c2-video-grid--height: 320px;
-    --c2-video-grid--padding: 0px;
-  }
+  .video-grid-usage { width: 100%; }
+  .video-grid-usage c2-video-grid { --c2-video-grid--padding: 0px; width: 100%; }
+  .video-grid-usage-share { --c2-video-grid--height: 400px; --c2-video-grid__strip--size: 186px; --c2-video-grid__tile--aspect-ratio: 16 / 11; }
+  .video-grid-usage-share [kind='screen'] { --c2-video-tile--background: var(--c2-theme--color-surface-container, #f4f4f5); }
+  .video-grid-usage-share video { object-position: top; }
+  .video-grid-usage-four { --c2-video-grid--height: 360px; }
+  @media (max-width: 600px) { .video-grid-usage-four { --c2-video-grid--height: 200px; } .video-grid-usage-share { --c2-video-grid--height: 304px; --c2-video-grid__strip--size: 96px; --c2-video-grid__tile--aspect-ratio: 1 / 1; } }
 </style>
-<div data-label="Grid">
-  <c2-video-grid class="vg-demo">
-    <c2-video-tile name="Ana Ruiz" speaking level="0.6"></c2-video-tile>
-    <c2-video-tile name="Kenji Watanabe" muted></c2-video-tile>
-    <c2-video-tile name="Diego Fernández"></c2-video-tile>
-    <c2-video-tile name="Lea Müller" hand-raised></c2-video-tile>
-    <c2-video-tile name="Priya Shah" muted></c2-video-tile>
+<div class="video-grid-usage" data-label="Grid">
+  <c2-video-grid class="video-grid-usage-four">
+    <c2-video-tile name="Maya Lind" avatar-src="/web-components/media/avatars/maya.jpg" speaking level="0.6"></c2-video-tile>
+    <c2-video-tile name="Jordan Reyes" avatar-src="/web-components/media/avatars/jordan.jpg" muted></c2-video-tile>
+    <c2-video-tile name="Lin Aoki" avatar-src="/web-components/media/avatars/lin.jpg" muted></c2-video-tile>
+    <c2-video-tile name="Tom Becker" muted></c2-video-tile>
   </c2-video-grid>
 </div>
-<div data-label="Spotlight">
-  <c2-video-grid class="vg-demo" layout="spotlight">
-    <c2-video-tile name="Ana Ruiz" level="0.4"></c2-video-tile>
-    <c2-video-tile name="Kenji Watanabe" muted></c2-video-tile>
-    <c2-video-tile name="Diego Fernández" pinned></c2-video-tile>
-    <c2-video-tile name="Lea Müller" muted></c2-video-tile>
-  </c2-video-grid>
-</div>
-<div data-label="Sidebar, 4 tiles at most">
-  <c2-video-grid class="vg-demo" layout="sidebar" max-tiles="4">
-    <c2-video-tile name="Ana Ruiz" speaking level="0.5"></c2-video-tile>
-    <c2-video-tile name="Kenji Watanabe" muted></c2-video-tile>
-    <c2-video-tile name="Diego Fernández" muted></c2-video-tile>
-    <c2-video-tile name="Lea Müller" muted></c2-video-tile>
-    <c2-video-tile name="Priya Shah" muted></c2-video-tile>
-    <c2-video-tile name="Olu Adeyemi" muted></c2-video-tile>
+<div class="video-grid-usage" data-label="Screen share">
+  <c2-video-grid class="video-grid-usage-share" layout="sidebar">
+    <c2-video-tile name="Lin Aoki" kind="screen"><video poster="/web-components/images/cup-shop.svg"></video></c2-video-tile>
+    <c2-video-tile name="Lin Aoki" avatar-src="/web-components/media/avatars/lin.jpg" speaking level="0.6"></c2-video-tile>
+    <c2-video-tile name="Jordan Reyes" avatar-src="/web-components/media/avatars/jordan.jpg" muted></c2-video-tile>
+    <c2-video-tile name="Maya Lind" avatar-src="/web-components/media/avatars/maya.jpg" muted></c2-video-tile>
   </c2-video-grid>
 </div>
 ```

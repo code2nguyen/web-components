@@ -39,80 +39,69 @@ import '@c2n/components/carousel'
 
 ```html tag=UsageBlock,package=@c2n/carousel
 <style>
-  .demo {
-    width: 480px;
-    max-width: 100%;
+  c2-carousel {
+    width: 100%;
   }
-  .slide {
-    display: grid;
-    place-items: center;
-    height: 180px;
-    border-radius: 8px;
-    background: linear-gradient(135deg, #0265dc, #7c3aed);
-    color: #ffffff;
-    font-size: 20px;
-    font-weight: 600;
-  }
-  .slide:nth-child(3n + 2) {
-    background: linear-gradient(135deg, #db2777, #ea580c);
-  }
-  .slide:nth-child(3n + 3) {
-    background: linear-gradient(135deg, #0f766e, #16a34a);
+  .photos img {
+    height: 360px;
+    object-fit: cover;
+    object-position: 50% 65%;
   }
   .three-up {
     --c2-carousel__slide--width: calc((100% - 32px) / 3);
   }
-  .three-up .slide {
-    height: 120px;
+  .three-up img {
+    height: 180px;
+    border-radius: 8px;
+    object-fit: cover;
   }
   .peek {
     --c2-carousel__slide--width: 85%;
     --c2-carousel--gap: 12px;
     --c2-carousel__control--display: none;
   }
-  .hover-controls {
-    --c2-carousel__control--opacity: 0;
-    --c2-carousel__control__opposite--opacity: 0;
+  @media (max-width: 640px) {
+    .photos img {
+      height: 200px;
+    }
+    .three-up {
+      --c2-carousel__control--display: none;
+    }
+    .three-up img {
+      height: 96px;
+    }
   }
 </style>
 <div data-label="Default">
-  <c2-carousel client:only="lit" class="demo" label="Featured">
-    <div class="slide">Slide 1</div>
-    <div class="slide">Slide 2</div>
-    <div class="slide">Slide 3</div>
-    <div class="slide">Slide 4</div>
-  </c2-carousel>
-</div>
-<div data-label="Controls on hover">
-  <c2-carousel client:only="lit" class="demo hover-controls" label="Gallery" loop>
-    <div class="slide">Slide 1</div>
-    <div class="slide">Slide 2</div>
-    <div class="slide">Slide 3</div>
-  </c2-carousel>
-</div>
-<div data-label="Loop and autoplay">
-  <c2-carousel client:only="lit" class="demo" label="Highlights" loop autoplay interval="4000">
-    <div class="slide">Slide 1</div>
-    <div class="slide">Slide 2</div>
-    <div class="slide">Slide 3</div>
+  <c2-carousel client:only="lit" class="photos" label="Photos of Quay House">
+    <img src="/web-components/images/image-harbour.svg" alt="The harbour, seen from the balcony" />
+    <img src="/web-components/images/compare-after.svg" alt="The living room, with a coral sofa" />
+    <img src="/web-components/images/image-office-room.svg" alt="The dining table under two lamps" />
+    <img src="/web-components/images/image-mountains.svg" alt="The hills at sunset" />
   </c2-carousel>
 </div>
 <div data-label="Three per view">
-  <c2-carousel client:only="lit" class="demo three-up" label="Products">
-    <div class="slide">1</div>
-    <div class="slide">2</div>
-    <div class="slide">3</div>
-    <div class="slide">4</div>
-    <div class="slide">5</div>
-    <div class="slide">6</div>
+  <c2-carousel client:only="lit" class="three-up" label="Cups">
+    <img src="/web-components/images/cup-clay.svg" alt="Clay cup" />
+    <img src="/web-components/images/cup-sea.svg" alt="Sea cup" />
+    <img src="/web-components/images/cup-corn.svg" alt="Corn cup" />
+    <img src="/web-components/images/cup-moss.svg" alt="Moss cup" />
+    <img src="/web-components/images/cup-plum.svg" alt="Plum cup" />
+    <img src="/web-components/images/cup-chalk.svg" alt="Chalk cup" />
   </c2-carousel>
 </div>
 <div data-label="Peek">
-  <c2-carousel client:only="lit" class="demo peek" label="Stories">
-    <div class="slide">Slide 1</div>
-    <div class="slide">Slide 2</div>
-    <div class="slide">Slide 3</div>
-    <div class="slide">Slide 4</div>
+  <c2-carousel client:only="lit" class="photos peek" label="Rooms">
+    <img src="/web-components/images/compare-after.svg" alt="The living room, with a coral sofa" />
+    <img src="/web-components/images/image-office-room.svg" alt="The dining table under two lamps" />
+    <img src="/web-components/images/image-harbour.svg" alt="The harbour, seen from the balcony" />
+  </c2-carousel>
+</div>
+<div data-label="Loop and autoplay">
+  <c2-carousel client:only="lit" class="photos" label="Around the house" loop autoplay interval="4000">
+    <img src="/web-components/images/image-office-room.svg" alt="The dining table under two lamps" />
+    <img src="/web-components/images/image-mountains.svg" alt="The hills at sunset" />
+    <img src="/web-components/images/image-harbour.svg" alt="The houses on the quay" />
   </c2-carousel>
 </div>
 ```

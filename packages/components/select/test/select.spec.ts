@@ -482,3 +482,13 @@ test('bulk selection respects single, disabled, read-only and required controls'
     ],
   ])
 })
+
+test('an option without a value closes the dropdown and reports the choice', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-select placeholder="Choose size"><c2-list-item>Small</c2-list-item><c2-list-item>Large</c2-list-item></c2-select>')
+  const host = page.locator('c2-select')
+  await watch(host, 'selection-change')
+  await page.getByRole('button', { name: 'Choose size' }).click()
+  await option(page, 'Large').click()
+  await expect(listbox(page)).not.toBeVisible()
+  await expect(host).toHaveAttribute('data-events', '[{"value":[""],"data":[null]}]')
+})

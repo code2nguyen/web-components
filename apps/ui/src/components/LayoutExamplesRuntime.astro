@@ -1,0 +1,573 @@
+---
+/**
+ * Plays the application's part in the examples of the action bar, the save bar, the master detail, the split panel and
+ * the floating panel, by `data-layout-example`. Goes at the end of the page.
+ */
+---
+
+<script>
+  import type { ActionBar } from '@c2n/components/action-bar'
+  import type { Checkbox } from '@c2n/components/checkbox'
+  import type { CodeViewer } from '@c2n/components/code-viewer'
+  import type { FloatingPanel } from '@c2n/components/floating-panel'
+  import type { Markdown } from '@c2n/components/markdown'
+  import type { MasterDetail } from '@c2n/components/master-detail'
+  import type { SaveBar } from '@c2n/components/save-bar'
+  import type { SplitPanel } from '@c2n/components/split-panel'
+  import type { Table } from '@c2n/components/table'
+
+  const exampleOf = (element: Element) => element.closest('.example__canvas, [data-label]')!
+  const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`
+
+  /** Writes a sentence in the line under the example. */
+  function say(element: Element, text: string) {
+    const output = exampleOf(element).querySelector('output')
+    if (output) output.textContent = text
+  }
+
+  /** Runs `run` when an element of the example that matches is pressed. Heard on the root: its children can come later. */
+  function onPress(root: Element, selector: string, run: (element: HTMLElement) => void) {
+    root.addEventListener('click', (event) => {
+      const element = (event.target as Element).closest<HTMLElement>(selector)
+      if (!element) return
+      // An address of the application, which this page does not have.
+      if (element.getAttribute('href')?.startsWith('#')) event.preventDefault()
+      run(element)
+    })
+  }
+
+  /** Hears an event of a component inside the example, also one that does not bubble. */
+  function onEvent(root: Element, type: string, run: (event: Event) => void) {
+    root.addEventListener(type, run, { capture: true })
+  }
+
+  /** Hears which row of a list or a file of a tree was chosen. A `required` list says so again for the row that is chosen already. */
+  function onChoice(root: Element, run: (id: string) => void) {
+    onEvent(root, 'selection-change', (event) => {
+      const [id] = (event as CustomEvent<{ value: string[] }>).detail.value
+      if (id) run(id)
+    })
+  }
+
+  /**
+   * Selection: the bar counts the rows or the boxes that are ticked, its × unticks them, and an action does its job and
+   * says so. A button with `data-when` is only there while nothing (`none`) or something (`some`) is ticked.
+   */
+  function setUpSelection(root: HTMLElement) {
+    const noun = root.dataset.noun ?? 'item'
+    const bar = () => root.querySelector<ActionBar>('c2-action-bar')!
+    const table = () => root.querySelector<Table>('c2-table')
+    const boxes = () => [...root.querySelectorAll<Checkbox>('c2-checkbox')]
+    const count = () => table()?.value.length ?? boxes().filter((box) => box.checked).length
+
+    const sync = () => {
+      const ticked = count()
+      bar().count = ticked
+      const label = root.querySelector('[slot="label"]')
+      // The bar slides away with the last number it showed.
+      if (label && ticked) label.textContent = `${plural(ticked, noun)} selected`
+      for (const button of root.querySelectorAll<HTMLElement>('[data-when]')) button.hidden = (button.dataset.when === 'some') !== ticked > 0
+    }
+    const clear = () => {
+      table()?.clearSelection()
+      for (const box of boxes()) box.checked = false
+      sync()
+      // The bar leaves, and takes the focus with it.
+      ;(table() ?? boxes()[0])?.focus({ preventScroll: true })
+    }
+    onEvent(root, 'selection-change', sync)
+    onEvent(root, 'change', sync)
+    onEvent(root, 'clear', clear)
+
+    onPress(root, '[data-done]', (button) => {
+      const ticked = count()
+      if (button.hasAttribute('data-removes')) {
+        for (const box of boxes()) if (box.checked) (box.closest('label') ?? box).remove()
+      }
+      say(root, `${plural(ticked, noun)} ${button.dataset.done}.`)
+      clear()
+    })
+    onPress(root, '[data-action="pack"]', () => {
+      const orders = table()!
+      const packed = orders.rows.filter((row) => orders.value.includes(row.id as string) && row.status === 'paid')
+      orders.rows = orders.rows.map((row) => (packed.includes(row) ? { ...row, status: 'packed' } : row))
+      say(root, packed.length ? `${plural(packed.length, 'order')} packed.` : 'Nothing to pack: only paid orders wait for it.')
+      clear()
+    })
+    onPress(root, '[data-action="new"]', () => {
+      const box = document.createElement('c2-checkbox') as Checkbox
+      box.textContent = 'New task'
+      boxes().at(-1)?.after(box)
+      if (!box.isConnected) root.firstElementChild!.append(box)
+      root.scrollTop = root.scrollHeight
+      say(root, 'Task added at the end.')
+    })
+    onPress(root, '[data-action="sort"]', () => {
+      // Nothing is ticked while this button is there, so the names can move and the boxes stay.
+      const names = boxes().map((box) => [...box.childNodes])
+      const text = (nodes: Node[]) =>
+        nodes
+          .map((node) => node.textContent)
+          .join('')
+          .trim()
+      names.sort((a, b) => text(a).localeCompare(text(b)))
+      boxes().forEach((box, index) => box.replaceChildren(...names[index]))
+      say(root, 'Sorted from A to Z.')
+    })
+  }
+
+  /** Buttons that say what they did, in the line under the example. Highlight also marks the sentence it is about. */
+  function setUpActions(root: HTMLElement) {
+    onPress(root, '[data-result]', (button) => say(root, button.dataset.result!))
+    onPress(root, '[data-action="highlight"]', () => {
+      const text = root.querySelector<HTMLElement>('[data-highlight]')!
+      const on = !text.style.background
+      text.style.background = on ? 'light-dark(#fef08a, #713f12)' : ''
+      text.style.color = on ? 'light-dark(#18181b, #fef9c3)' : ''
+      say(root, on ? 'One sentence highlighted.' : 'Highlight removed.')
+    })
+  }
+
+  type Field = HTMLElement & { name: string; value: string; checked?: boolean }
+
+  /** Form: the bar is there while a field differs from what was saved (`data-saved`, or the value it started with). */
+  function setUpForm(root: HTMLElement) {
+    const bar = () => root.querySelector<SaveBar>('c2-save-bar')!
+    const fields = () => [...root.querySelectorAll<Field>('[name]:not([name=""])')]
+    const isSwitch = (field: Field) => field.localName === 'c2-switch'
+    const read = (field: Field) => (isSwitch(field) ? String(field.checked) : field.value)
+    // Read at the first press or focus: the fields have their values by then.
+    let saved: Map<string, string> | undefined
+    const remember = () => (saved ??= new Map(fields().map((field) => [field.getAttribute('name')!, field.dataset.saved ?? read(field)])))
+    onEvent(root, 'pointerdown', remember)
+    onEvent(root, 'focusin', remember)
+    const isChanged = (field: Field) => read(field) !== remember().get(field.getAttribute('name')!)
+
+    const sync = () => {
+      let wrong = 0
+      for (const field of fields()) {
+        if (field.getAttribute('type') !== 'email') continue
+        const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(field.value)
+        if (!ok) wrong += 1
+        ;(field.closest('c2-form-field') as (HTMLElement & { errorText: string }) | null)!.errorText = ok
+          ? ''
+          : 'Write the whole address, such as lea@example.com.'
+      }
+      bar().open = fields().some(isChanged)
+      bar().invalid = wrong > 0
+      const message = root.querySelector('[slot="message"]')
+      if (message) message.textContent = wrong ? `${plural(wrong, 'field')} to fix` : 'Unsaved changes'
+    }
+    const edited = () => {
+      sync()
+      if (!bar().invalid) say(root, bar().open ? 'Not saved yet.' : 'Nothing has changed.')
+    }
+    onEvent(root, 'input', edited)
+    onEvent(root, 'change', edited)
+
+    /** The bar leaves with the focus: it goes back to the field that had changed. */
+    /** The page as it will be in place of its fields, or the fields again. */
+    const showPreview = (on: boolean) => {
+      const page = root.querySelector<HTMLElement>('[data-preview]')
+      if (!page) return
+      page.hidden = !on
+      root.querySelector<HTMLElement>('[data-fields]')!.hidden = on
+      root.querySelector('[data-action="preview"]')!.textContent = on ? 'Edit' : 'Preview'
+    }
+    const finish = (field: Field | undefined, text: string) => {
+      showPreview(false)
+      sync()
+      field?.focus({ preventScroll: true })
+      say(root, text)
+    }
+    onEvent(root, 'save', async () => {
+      const sending = new Map(fields().map((field) => [field.getAttribute('name')!, read(field)]))
+      const changed = fields().find(isChanged)
+      bar().saving = true
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+      bar().saving = false
+      saved = sending
+      finish(changed, 'Saved.')
+    })
+    onEvent(root, 'discard', () => {
+      const changed = fields().find(isChanged)
+      for (const field of fields()) {
+        const value = remember().get(field.getAttribute('name')!)!
+        if (isSwitch(field)) field.checked = value === 'true'
+        else field.value = value
+      }
+      finish(changed, 'Changes discarded.')
+    })
+    // Enter in a field is a save too, and must not load the page again.
+    root.addEventListener('submit', (event) => {
+      event.preventDefault()
+      if (bar().open && !bar().invalid && !bar().saving) bar().dispatchEvent(new Event('save'))
+    })
+    onPress(root, '[data-action="preview"]', () => {
+      const page = root.querySelector<HTMLElement>('[data-preview]')!
+      for (const field of fields()) page.querySelector(`[data-part="${field.getAttribute('name')}"]`)!.textContent = field.value
+      showPreview(page.hidden)
+    })
+  }
+
+  type RecordParts = Record<string, string | string[] | [string, string][]>
+
+  const CONVERSATIONS: Record<string, RecordParts> = {
+    mira: {
+      title: 'A scratch on the side table',
+      meta: 'Mira Olsen, today at 09:42',
+      text: [
+        'The table arrived this morning, and it is lovely. There is one long scratch under the top, on the left.',
+        'Nobody sees it when the table stands, so I would rather keep it than send it back.',
+        'Do you have an oil that hides it?',
+      ],
+      reply: 'mailto:mira.olsen@example.com',
+    },
+    jonas: {
+      title: 'Can I change the address?',
+      meta: 'Jonas Reyes, today at 09:10',
+      text: [
+        'I move on Friday, and my vase is still packed at your place.',
+        'Could you send it to 8 Mill Lane instead? The name on the door is the same.',
+        'Thank you!',
+      ],
+      reply: 'mailto:jonas.reyes@example.com',
+    },
+    amara: {
+      title: 'Two lamps for the same room',
+      meta: 'Amara Lind, yesterday at 17:25',
+      text: [
+        'The floor lamp is here, and it gives a very warm light.',
+        'I would like a second one. Is it the same white as in spring?',
+        'If it is, please add it to my next order.',
+      ],
+      reply: 'mailto:amara.lind@example.com',
+    },
+    noor: {
+      title: 'Is the bread board oiled?',
+      meta: 'Noor Haddad, yesterday at 14:02',
+      text: ['Before I cut on it: does the board come with oil on it, or do I start with that?', 'And how often after that?'],
+      reply: 'mailto:noor.haddad@example.com',
+    },
+    elif: {
+      title: 'My refund for the clock',
+      meta: 'Elif Demir, Monday at 11:36',
+      text: ['The €58.90 for the wall clock is back on my card. That was quick.', 'The next clock will be a smaller one.'],
+      reply: 'mailto:elif.demir@example.com',
+    },
+    tomas: {
+      title: 'A tablecloth of 3 metres',
+      meta: 'Tomas Berg, Monday at 08:15',
+      text: ['We have twelve people for dinner, and a table of 2.8 metres.', 'Do you also sew the linen tablecloth in 3 metres?'],
+      reply: 'mailto:tomas.berg@example.com',
+    },
+  }
+
+  const ORDERS: Record<string, RecordParts> = {
+    'A-1042': {
+      title: 'A-1042',
+      facts: [
+        ['Customer', 'Mira Olsen'],
+        ['Placed', 'Today, 09:12'],
+        ['Oak side table', '€129.00'],
+        ['Linen cushion', '€34.50'],
+        ['Candle, fig', '€21.00'],
+        ['Total', '€184.50'],
+      ],
+    },
+    'A-1041': {
+      title: 'A-1041',
+      facts: [
+        ['Customer', 'Jonas Reyes'],
+        ['Placed', 'Today, 08:40'],
+        ['Stoneware vase', '€42.00'],
+        ['Total', '€42.00'],
+      ],
+    },
+    'A-1040': {
+      title: 'A-1040',
+      facts: [
+        ['Customer', 'Amara Lind'],
+        ['Placed', 'Yesterday'],
+        ['Floor lamp', '€149.00'],
+        ['Wool throw', '€89.00'],
+        ['Linen curtain', '€72.20'],
+        ['Total', '€310.20'],
+      ],
+    },
+    'A-1039': {
+      title: 'A-1039',
+      facts: [
+        ['Customer', 'Noor Haddad'],
+        ['Placed', 'Yesterday'],
+        ['Serving bowl', '€58.00'],
+        ['Bread board', '€38.00'],
+        ['Total', '€96.00'],
+      ],
+    },
+    'A-1038': {
+      title: 'A-1038',
+      facts: [
+        ['Customer', 'Elif Demir'],
+        ['Placed', 'Monday'],
+        ['Wall clock', '€58.90'],
+        ['Total', '€58.90'],
+      ],
+    },
+    'A-1037': {
+      title: 'A-1037',
+      facts: [
+        ['Customer', 'Tomas Berg'],
+        ['Placed', 'Monday'],
+        ['Oak stool', '€119.00'],
+        ['Tablecloth', '€60.75'],
+        ['Stoneware vase', '€42.00'],
+        ['Total', '€221.75'],
+      ],
+    },
+  }
+
+  const cup = (colour: string, title: string, text: string, stock: number): RecordParts => ({
+    title,
+    image: `cup-${colour}.svg`,
+    text: [text],
+    facts: [
+      ['Price', '€18.00'],
+      ['In stock', String(stock)],
+    ],
+  })
+  const CUPS: Record<string, RecordParts> = {
+    clay: cup('clay', 'Clay cup', 'The first one we made. Warm in the hand, and a little darker with every coffee.', 24),
+    sea: cup('sea', 'Sea cup', 'The glaze runs a little deeper at the foot, so no two are the same.', 12),
+    corn: cup('corn', 'Corn cup', 'A soft yellow for the first coffee of the day.', 31),
+    moss: cup('moss', 'Moss cup', 'A matt green that hides the traces of tea.', 8),
+    plum: cup('plum', 'Plum cup', 'Dark outside, light inside. The favourite of last winter.', 17),
+    chalk: cup('chalk', 'Chalk cup', 'White, without shine. It goes with everything on the shelf.', 40),
+  }
+
+  const RECORDS: Record<string, RecordParts> = { ...CONVERSATIONS, ...ORDERS, ...CUPS }
+
+  /** Writes the parts of a record into the elements marked with `data-part`. */
+  function fill(root: Element, record: RecordParts) {
+    for (const element of root.querySelectorAll<HTMLElement>('[data-part]')) {
+      const value = record[element.dataset.part!]
+      if (value === undefined) continue
+      if (element instanceof HTMLImageElement) element.src = element.src.replace(/[^/]+$/, value as string)
+      else if (element.localName === 'c2-link-button') element.setAttribute('href', value as string)
+      else if (typeof value === 'string') element.textContent = value
+      else {
+        const nodes = value.flatMap((entry) => {
+          const texts = typeof entry === 'string' ? [entry] : entry
+          return texts.map((text, index) => {
+            const node = document.createElement(typeof entry === 'string' ? 'p' : index ? 'dd' : 'dt')
+            node.textContent = text
+            return node
+          })
+        })
+        element.replaceChildren(...nodes)
+      }
+    }
+  }
+
+  /** Shows the section of a row, where each has its own in the page (`data-record`). */
+  function showSection(root: Element, id: string) {
+    const sections = root.querySelectorAll<HTMLElement>('[data-record]')
+    for (const section of sections) section.hidden = section.dataset.record !== id
+    return sections.length > 0
+  }
+
+  /** Records: a row opens its record, also the one that was open before Back. */
+  function setUpRecords(root: HTMLElement) {
+    const layout = root as MasterDetail
+    const start = exampleOf(root).querySelector('output')?.textContent ?? ''
+    onChoice(root, (id) => {
+      if (!showSection(root, id)) fill(root, RECORDS[id])
+      layout.open = true
+      if (root.dataset.opened) say(root, root.dataset.opened)
+    })
+    onEvent(root, 'close-request', () => say(root, root.dataset.closed ?? start))
+    onEvent(root, 'change', () => say(root, 'Saved.'))
+  }
+
+  const FILES: Record<string, string> = {
+    'use-debounced.ts': `import { useEffect, useState } from 'react'
+
+export function useDebounced<T>(value: T, delay = 300): T {
+  const [debounced, setDebounced] = useState(value)
+
+  useEffect(() => {
+    const timer = setTimeout(setDebounced, delay, value)
+    return () => clearTimeout(timer)
+  }, [value, delay])
+
+  return debounced
+}`,
+    'use-online.ts': `import { useSyncExternalStore } from 'react'
+
+function subscribe(listener: () => void) {
+  window.addEventListener('online', listener)
+  window.addEventListener('offline', listener)
+  return () => {
+    window.removeEventListener('online', listener)
+    window.removeEventListener('offline', listener)
+  }
+}
+
+export function useOnline() {
+  return useSyncExternalStore(subscribe, () => navigator.onLine)
+}`,
+    'total.ts': `import type { Line } from './cart'
+
+/** The total of a cart, rounded to the cent. */
+export function total(lines: Line[], discount = 0) {
+  const sum = lines.reduce((all, line) => {
+    return all + line.price * line.quantity
+  }, 0)
+  return Math.round(sum * (1 - discount) * 100) / 100
+}`,
+    'coupon.ts': `const COUPONS = new Map([
+  ['WELCOME', 0.1],
+  ['SPRING', 0.15],
+])
+
+/** The discount of a coupon, from 0 to 1. */
+export function discountOf(code: string) {
+  return COUPONS.get(code.trim().toUpperCase()) ?? 0
+}`,
+  }
+
+  const narrow = matchMedia('(max-width: 640px)')
+
+  /**
+   * Split: the line under it tells where the edge is (`data-says`), a file of the tree opens beside it, and the text on
+   * the left is the page on the right. On a phone two panes side by side are too narrow: they go one above the other.
+   */
+  function setUpSplit(root: HTMLElement) {
+    const split = root as SplitPanel
+    const across = split.getAttribute('orientation') !== 'vertical'
+    const wide = Number(split.getAttribute('position') ?? 50)
+    const turn = () => {
+      if (!across) return
+      split.orientation = narrow.matches ? 'vertical' : 'horizontal'
+      // A list of files that is wide enough at a quarter is too low at a quarter.
+      // The first position comes back with the room for it.
+      split.position = narrow.matches ? Math.max(wide, 40) : wide
+    }
+    // Its first render has to be the one the server drew.
+    void customElements
+      .whenDefined('c2-split-panel')
+      .then(() => split.updateComplete)
+      .then(turn)
+    narrow.addEventListener('change', turn)
+    onEvent(root, 'reposition', (event) => {
+      if (event.target !== root || !root.dataset.says) return
+      const share = Math.round(split.position)
+      say(root, root.dataset.says.replace('{start}', `${share}%`).replace('{end}', `${100 - share}%`))
+    })
+    onChoice(root, (name) => {
+      showSection(root, name)
+      if (!FILES[name]) return
+      root.querySelector<CodeViewer>('c2-code-viewer')!.code = FILES[name]
+      root.querySelector('c2-code-viewer [slot="title"]')!.textContent = name
+    })
+    onEvent(root, 'input', (event) => {
+      const page = root.querySelector<Markdown>('c2-markdown')
+      if (page) page.value = (event.target as HTMLElement & { value: string }).value
+    })
+  }
+
+  /** Reopen: the button of a closed panel stands in the page, and brings it back. */
+  function setUpReopen(root: HTMLElement) {
+    const panel = () => root.querySelector<FloatingPanel>('c2-floating-panel')!
+    const opener = () => root.querySelector<HTMLElement>('[data-open]')
+    onEvent(root, 'close', (event) => {
+      if (event.target === panel() && opener()) opener()!.hidden = false
+    })
+    onPress(root, '[data-open]', (button) => {
+      button.hidden = true
+      panel().show()
+    })
+    onPress(root, '[data-close]', () => panel().close())
+  }
+
+  /** Chat: what is typed goes up as a bubble, and the shop answers once. */
+  function setUpChat(root: HTMLElement) {
+    setUpReopen(root)
+    let answered = false
+    const add = (text: string, mine: boolean) => {
+      const bubble = document.createElement('p')
+      bubble.className = mine ? 'mine' : ''
+      bubble.textContent = text
+      root.querySelector('[data-messages]')!.append(bubble)
+      bubble.scrollIntoView({ block: 'nearest' })
+    }
+    root.addEventListener('submit', (event) => {
+      event.preventDefault()
+      const field = root.querySelector<HTMLElement & { value: string }>('c2-text-field')!
+      const text = field.value.trim()
+      if (!text) return
+      add(text, true)
+      field.value = ''
+      if (!answered) setTimeout(add, 1200, 'Thank you. I ask in the workshop and write back today.', false)
+      answered = true
+    })
+    onPress(root, '[data-send]', () => root.querySelector('form')!.requestSubmit())
+  }
+
+  const PARTS: Record<string, [string, string][]> = {
+    top: [
+      ['Width', '1,800 mm'],
+      ['Height', '30 mm'],
+      ['Material', 'Oak'],
+    ],
+    frame: [
+      ['Width', '1,560 mm'],
+      ['Height', '90 mm'],
+      ['Material', 'Oak'],
+    ],
+    legs: [
+      ['Width', '70 mm'],
+      ['Height', '720 mm'],
+      ['Material', 'Steel'],
+    ],
+    lamp: [
+      ['Width', '420 mm'],
+      ['Height', '260 mm'],
+      ['Material', 'Paper'],
+    ],
+  }
+
+  /** Layers: the chosen layer is outlined in the drawing, and the other panel shows its measures. */
+  function setUpLayers(root: HTMLElement) {
+    onChoice(root, (id) => {
+      for (const part of root.querySelectorAll('[data-layer]')) part.classList.toggle('chosen', part.getAttribute('data-layer') === id)
+      fill(root, { facts: PARTS[id] })
+    })
+  }
+
+  const SETUP: Record<string, (root: HTMLElement) => void> = {
+    selection: setUpSelection,
+    actions: setUpActions,
+    form: setUpForm,
+    records: setUpRecords,
+    split: setUpSplit,
+    reopen: setUpReopen,
+    chat: setUpChat,
+    layers: setUpLayers,
+  }
+
+  const ready = new WeakSet<Element>()
+
+  function setUp() {
+    for (const root of document.querySelectorAll<HTMLElement>('[data-layout-example]')) {
+      if (ready.has(root)) continue
+      ready.add(root)
+      SETUP[root.dataset.layoutExample ?? '']?.(root)
+    }
+  }
+
+  // An example drawn in the browser only arrives after this script has run.
+  setUp()
+  new MutationObserver(setUp).observe(document.documentElement, { childList: true, subtree: true })
+  document.addEventListener('astro:page-load', setUp)
+</script>

@@ -27,15 +27,17 @@ interface Props {
   bare?: string
   /** Gives the card a row of its own in a grid of several columns. `true` in the fence meta. */
   wide?: string
+  /** Stands the example on a quiet grey, for one that is an object by itself (a card). `true` in the fence meta. */
+  tinted?: string
   /** Render hidden on the page; the frame only appears when expanded into the studio (preset cards use this). */
   offscreen?: boolean
 }
 
-const { code, lang, uid, style, label, bare, wide, offscreen } = Astro.props
+const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.props
 ---
 
 <figure
-  class:list={['example', { 'example--offscreen': offscreen, 'example--bare': bare === 'true', 'example--wide': wide === 'true' }]}
+  class:list={['example', { 'example--offscreen': offscreen, 'example--bare': bare === 'true', 'example--wide': wide === 'true', 'example--tinted': tinted === 'true' }]}
   data-uid={uid}
   data-label={label}
 >
@@ -165,6 +167,11 @@ const { code, lang, uid, style, label, bare, wide, offscreen } = Astro.props
       }
     }
 
+    // The grey is the table the example stands on, so its own border does not read as a second frame.
+    &--tinted .example__canvas {
+      background: var(--site-color-surface-container-1);
+    }
+
     // (Once a reader customizes it in the studio, it is a card like the others: the component shows its own border again.)
     &--bare:not(.is-configuring, .is-customized) .example__canvas {
       // The card draws the frame, not the component: its border goes and its corners follow the card's, over what the
@@ -178,7 +185,7 @@ const { code, lang, uid, style, label, bare, wide, offscreen } = Astro.props
       overflow: visible;
       overflow-x: clip;
       // A line or a bar under a component touches it, and draws its own border; a table under a table keeps its distance.
-      &:not(:has(c2-table)) {
+      &:not(:has(> c2-table, > astro-island > c2-table)) {
         row-gap: 0;
       }
       // A chart starts on the line of the card's title. Set here and not on the chart, so what an example says itself wins.
@@ -202,6 +209,19 @@ const { code, lang, uid, style, label, bare, wide, offscreen } = Astro.props
         color: var(--site-color-on-surface-variant);
         font-size: 13px;
         line-height: 20px;
+      }
+      // The line stands on the lower edge of the card, also where the card beside it is taller.
+      &:has(> output:last-child) {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        > *,
+        > astro-island > * {
+          flex: none;
+        }
+        > output:last-child {
+          margin-top: auto;
+        }
       }
       > c2-card,
       > astro-island > c2-card {
@@ -231,6 +251,48 @@ const { code, lang, uid, style, label, bare, wide, offscreen } = Astro.props
       > astro-island:has(+ *) > :not(c2-card) {
         @each $name in $frameless {
           --c2-#{$name}--border-radius: 0 !important;
+        }
+      }
+      // The drawer opens in the frame of the example, not over the page around it.
+      --c2-app-shell__over--position: absolute;
+      > c2-header:last-child,
+      > astro-island:not(:has(+ *)) > c2-header {
+        --c2-header--border-bottom: none;
+      }
+      // Frames of a page have no border of their own, only corners to follow.
+      > :is(c2-app-shell, c2-header, c2-split-panel, c2-dashboard, c2-backdrop, c2-scroll-area, c2-marquee, c2-video-grid):last-child,
+      > astro-island:not(:has(+ *)) > :is(c2-app-shell, c2-header, c2-split-panel, c2-dashboard, c2-backdrop, c2-scroll-area, c2-marquee, c2-video-grid) {
+        overflow: clip;
+        border-radius: 0 0 var(--example-radius) var(--example-radius);
+      }
+      > c2-details,
+      > astro-island > c2-details {
+        --c2-details--border: none !important;
+        @include frameless(details);
+      }
+      // Its frame and the lines between its panels are one border: only the lines stay, the first on the card's own.
+      > c2-accordion,
+      > astro-island > c2-accordion {
+        margin-top: -1px;
+        --c2-accordion--border-color: var(--site-color-outline-variant);
+        --c2-accordion--border-radius: 0 !important;
+        > c2-details {
+          --c2-details--border-left: none;
+          --c2-details--border-right: none;
+        }
+        > c2-details:last-of-type {
+          --c2-details--border-bottom: none;
+          --c2-details--border-bottom-left-radius: var(--example-radius);
+          --c2-details--border-bottom-right-radius: var(--example-radius);
+        }
+      }
+      // The pictures reach the frame, and the dots keep their distance from it.
+      > c2-carousel,
+      > astro-island > c2-carousel {
+        --c2-carousel--gap: 0px;
+        --c2-carousel__track--border-radius: 0;
+        &::part(indicators) {
+          padding-bottom: 8px;
         }
       }
       // A row of controls over a component, and a player under its canvas.
@@ -302,7 +364,7 @@ const { code, lang, uid, style, label, bare, wide, offscreen } = Astro.props
         }
       }
       > :is(c2-pivot-table, c2-aging-table):last-child::part(scroll),
-      > astro-island:last-of-type > :is(c2-pivot-table, c2-aging-table)::part(scroll) {
+      > astro-island:not(:has(+ *)) > :is(c2-pivot-table, c2-aging-table)::part(scroll) {
         border-radius: 0 0 calc(var(--example-radius) - 1px) calc(var(--example-radius) - 1px);
       }
     }

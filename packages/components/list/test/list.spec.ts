@@ -1,6 +1,6 @@
 import { checkSelectionControls } from '../../../../tests/selection-controls'
 import type { Page } from '@playwright/test'
-import { test, expect, props, watch, accessible } from '../../../../tests/component-fixture'
+import { test, expect, props, watch, accessible, wheelOver } from '../../../../tests/component-fixture'
 
 // Hosts state their role through ElementInternals, which getByRole cannot see: rows are found by tag and text.
 const option = (page: Page, name: string) => page.locator('c2-list-item', { hasText: name })
@@ -251,4 +251,80 @@ test('shared selection controls commit once and value assignments stay silent', 
     `<c2-list multiple><c2-list-item value="a">A</c2-list-item><c2-list-item disabled value="b">B</c2-list-item><c2-list-item value="c">C</c2-list-item></c2-list>`,
   )
   await checkSelectionControls(page.locator('c2-list'))
+})
+
+test('the wheel over it moves the page while it has nothing to scroll, and only the content otherwise', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-list>${rows}</c2-list>`)
+  expect(await wheelOver(page, page.locator('c2-list'))).toBeGreaterThan(0)
+  await renderScenario(`<c2-list style="--c2-list--max-height: 60px">${rows}${rows}</c2-list>`)
+  // Past the end of the content: the page stays.
+  expect(await wheelOver(page, page.locator('c2-list'), 4000)).toBe(0)
+  expect(await wheelOver(page, page.locator('c2-list'))).toBe(0)
+})
+
+test('a list that gets shorter under the pointer gives the wheel back to the page', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-list style="--c2-list--max-height: 60px">${rows}${rows}</c2-list>`)
+  const list = page.locator('c2-list')
+  expect(await wheelOver(page, list)).toBe(0)
+  await list.evaluate((element) => [...element.children].slice(1).forEach((row) => row.remove()))
+  // The turn that finds out may be lost; the next ones are not.
+  await expect
+    .poll(async () => {
+      await page.mouse.wheel(0, 100)
+      return page.evaluate(() => window.scrollY)
+    })
+    .toBeGreaterThan(0)
+})
+
+test('the wheel over a short list in a popup leaves the page behind it where it is', async ({ page, renderScenario, browserName }) => {
+  await renderScenario(`<div popover id="popup"><c2-list>${rows}</c2-list></div>`)
+  await page.locator('#popup').evaluate((popup: HTMLElement) => popup.showPopover())
+  const list = page.locator('c2-list')
+  const scrolled = await wheelOver(page, list)
+  await expect(list).toHaveCSS('overscroll-behavior-y', 'contain')
+  // Firefox lets the wheel through a container with nothing to scroll whatever its style says, as it always did.
+  if (browserName !== 'firefox') expect(scrolled).toBe(0)
+})
+
+test('of rows without a value none is drawn as selected, and a press is still reported', async ({ page, renderScenario }) => {
+  const list = page.locator('c2-list')
+  const selected = page.locator('c2-list-item[selected]')
+  await renderScenario('<c2-list><c2-list-item>Home</c2-list-item><c2-list-item>Orders</c2-list-item><c2-list-item disabled>Reports</c2-list-item></c2-list>')
+  await watch(list, 'selection-change')
+  await option(page, 'Orders').click()
+  await expect(list).toHaveAttribute('data-events', JSON.stringify([{ value: [''], data: [null] }]))
+  await expect(selected).toHaveCount(0)
+  // One empty value is a value like another: "All" in a filter, beside a row that shows the list is loading.
+  await renderScenario(
+    '<c2-list><c2-list-item value="">All</c2-list-item><c2-list-item value="paid">Paid</c2-list-item><c2-list-item disabled>Loading</c2-list-item></c2-list>',
+  )
+  await option(page, 'All').click()
+  await expect(selected).toHaveCount(1)
+  await expect(option(page, 'All')).toHaveAttribute('selected', '')
+  await option(page, 'Paid').click()
+  await expect(selected).toHaveCount(1)
+  await expect(option(page, 'Paid')).toHaveAttribute('selected', '')
+  // Picked while it was the only row, it is not told from the others once there are some.
+  await renderScenario('<c2-list><c2-list-item>First</c2-list-item></c2-list>')
+  await option(page, 'First').click()
+  await expect(selected).toHaveCount(1)
+  await expect(option(page, 'First')).toHaveAttribute('selected', '')
+  await list.evaluate((element) => element.insertAdjacentHTML('beforeend', '<c2-list-item>Second</c2-list-item>'))
+  await expect(selected).toHaveCount(0)
+})
+
+test('a selected row without a value is drawn as selected once the others can be told from it', async ({ page, renderScenario }) => {
+  const selected = page.locator('c2-list-item[selected]')
+  for (const change of ['value', 'disabled'] as const) {
+    await renderScenario('<c2-list value=\'[""]\'><c2-list-item>All</c2-list-item><c2-list-item id="late">Open</c2-list-item></c2-list>')
+    await expect(page.locator('c2-list')).toHaveJSProperty('value', [''])
+    await expect(selected).toHaveCount(0)
+    const late = page.locator('#late')
+    await late.evaluate((row, name) => (name === 'value' ? row.setAttribute('value', 'open') : row.toggleAttribute('disabled', true)), change)
+    await expect(selected).toHaveCount(1)
+    await expect(option(page, 'All')).toHaveAttribute('selected', '')
+    // And back.
+    await late.evaluate((row, name) => (name === 'value' ? row.setAttribute('value', '') : row.toggleAttribute('disabled', false)), change)
+    await expect(selected).toHaveCount(0)
+  }
 })

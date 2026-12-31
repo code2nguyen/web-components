@@ -1,7 +1,7 @@
 import { checkDataRequests } from '../../../../tests/data-requests'
 import { checkDataState } from '../../../../tests/data-state'
 import { checkSelectionControls } from '../../../../tests/selection-controls'
-import { test, expect, props, watch, accessible, slotPresenceMatrix, leavesAfterPress } from '../../../../tests/component-fixture'
+import { test, expect, props, watch, accessible, slotPresenceMatrix, leavesAfterPress, wheelOver } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 import type {} from './scenario-api'
 
@@ -599,4 +599,9 @@ test('sort reads JSON or field:direction, as an attribute or assigned to the pro
 test('Tab and Shift+Tab leave a row, a component of its own, after a click on its label', async ({ page, renderScenario, tab }) => {
   await renderScenario(list())
   await leavesAfterPress(options(page).nth(1), options(page).nth(1).getByText('Grace Hopper'), tab)
+})
+
+test('the wheel over it moves the page while it has nothing to scroll', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-virtual-list aria-label="Fruit" items='[{"name":"Apple"},{"name":"Pear"}]'></c2-virtual-list>`)
+  expect(await wheelOver(page, page.locator('c2-virtual-list .viewport'))).toBeGreaterThan(0)
 })
