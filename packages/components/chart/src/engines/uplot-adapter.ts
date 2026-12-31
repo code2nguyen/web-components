@@ -9,6 +9,7 @@
  */
 import type uPlot from 'uplot'
 import type { AlignedData, Options } from 'uplot'
+import { isCovered } from '../chart-covered.js'
 import { loadUplot } from './uplot-loader.js'
 import type { ChartEngine } from '../chart-engine.js'
 import type { ChartAdapter, ChartAdapterEvents, ChartPixelBox } from '../chart-adapter.js'
@@ -50,6 +51,14 @@ export async function createUplotAdapter(
   let data: AlignedData = [[]] as unknown as AlignedData
   /** The datum under the cursor, as last reported to `hover`: what a click on the plot lands on. */
   let hovered: { index: number; seriesIndex: number } | null = null
+  /** Where the cursor of the instance just replaced was in our container, until the new one has its rows: it starts off the plot. */
+  let carried: { left: number; top: number } | null = null
+  /** The cursor is being put back: it tells of its point again. */
+  let again = false
+  /** Where the mouse is in the window, or `null` when a finger or a pen was the last on the plot. */
+  let mouse: { x: number; y: number } | null = null
+  let awaiting: AbortController | undefined
+  const replaced = new WeakSet<uPlot>()
   /** Where the press started, so the release of a drag-to-zoom is not also reported as a click. */
   let pressedAt: { x: number; y: number } | null = null
   /** The press drew a zoom. */
@@ -64,6 +73,8 @@ export async function createUplotAdapter(
       ...options.hooks,
       setCursor: [
         (self: uPlot) => {
+          // One that was replaced may still have a redraw to come.
+          if (carried || replaced.has(self)) return
           const index = self.cursor.idx
           if (index === null || index === undefined) {
             hovered = null
@@ -98,13 +109,21 @@ export async function createUplotAdapter(
           if (picked !== undefined && picked >= 0) nearestSeriesIndex = picked
           const pointer = self.cursor.event
           const bounds = container?.getBoundingClientRect()
+          const { left, top, width } = onScreen(self)
+          const px = pointer && bounds ? pointer.clientX - bounds.left : left + (self.cursor.left ?? 0)
+          // A horizontal bar chart has its rows one below the other: the pointer is at the height of its row.
+          const rowX = self.scales.x.ori === 1 ? undefined : left + (self.valToPos(data[0][index] as number, 'x') * width) / (self.over.clientWidth || 1)
           hovered = { index, seriesIndex: nearestSeriesIndex }
-          events?.hover({
-            index,
-            seriesIndex: nearestSeriesIndex,
-            px: pointer && bounds ? pointer.clientX - bounds.left : (self.cursor.left ?? 0),
-            py: pointer && bounds ? pointer.clientY - bounds.top : (self.cursor.top ?? 0),
-          })
+          events?.hover(
+            {
+              index,
+              seriesIndex: nearestSeriesIndex,
+              px,
+              py: pointer && bounds ? pointer.clientY - bounds.top : top + (self.cursor.top ?? 0),
+              rowX,
+            },
+            again,
+          )
         },
       ],
       setSelect: [
@@ -131,6 +150,10 @@ export async function createUplotAdapter(
       draw: [...(options.hooks?.draw ?? []), () => events?.draw?.()],
     },
   })
+
+  const handlePointer = (event: PointerEvent) => {
+    mouse = event.pointerType === 'mouse' ? { x: event.clientX, y: event.clientY } : null
+  }
 
   /**
    * uPlot has no click hook, so the overlay's own pointer events stand in for one. A click reports the datum the
@@ -165,11 +188,46 @@ export async function createUplotAdapter(
     if (!container) return
     instance = new UPlot(withHooks(options), next, container)
     instance.over.addEventListener('pointerdown', handlePress)
+    for (const type of ['pointerdown', 'pointermove'] as const) instance.over.addEventListener(type, handlePointer)
     instance.over.addEventListener('click', handleClick)
   }
 
   /** Where uPlot put its plotting box, in our container. */
   const origin = (self: uPlot) => ({ left: parseFloat(self.over.style.left) || 0, top: parseFloat(self.over.style.top) || 0 })
+  /** The same in pixels of the screen, which an ancestor's `transform` may scale: a pointer is measured in those, and so is the cursor. */
+  const onScreen = (self: uPlot) => {
+    const { left, top, width, height } = self.over.getBoundingClientRect()
+    const around = container?.getBoundingClientRect()
+    return { left: left - (around?.left ?? 0), top: top - (around?.top ?? 0), width, height }
+  }
+  /** The pointer is no longer on the plot: something is over it, or a mouse stayed where the plot was. */
+  const pointerLeft = (self: uPlot): boolean => {
+    const plot = self.over.getBoundingClientRect()
+    // A finger is gone after a tap: what counts is the place it touched, wherever the page has it now.
+    const [x, y] = mouse ? [mouse.x, mouse.y] : [plot.left + (self.cursor.left ?? 0), plot.top + (self.cursor.top ?? 0)]
+    if (mouse && (x < plot.left || x > plot.right || y < plot.top || y > plot.bottom)) return true
+    return isCovered(self.over, x, y)
+  }
+
+  /** The mouse never entered a plot built under it, which so tells of no leave: until it does, its moves are watched. */
+  const awaitMouse = (self: uPlot) => {
+    awaiting?.abort()
+    const watch = (awaiting = new AbortController())
+    self.over.addEventListener('pointerenter', () => watch.abort(), { signal: watch.signal })
+    window.addEventListener(
+      'pointermove',
+      (event) => {
+        if (event.pointerType !== 'mouse' || self !== instance) return watch.abort()
+        // By the place, not the path: a closed shadow root around the chart leaves the plot out of it.
+        handlePointer(event)
+        if (!pointerLeft(self)) return
+        watch.abort()
+        self.setCursor({ left: -10, top: -10 })
+      },
+      { signal: watch.signal, capture: true },
+    )
+  }
+
   /** The left axis, or the right one while no series is shown on the left. */
   const valueScale = (self: uPlot): string => {
     const shown = self.series.slice(1).filter((series) => series.show)
@@ -194,15 +252,45 @@ export async function createUplotAdapter(
       // uPlot writes the axes again only when a scale has moved. Rows with names of their own keep the same positions, so
       // the names of the old rows would stay under the new ones.
       instance?.redraw(false, true)
+      if (!instance || !carried) return
+      // The cursor finds its row by the scales, which are not set yet.
+      instance.batch(() => undefined)
+      // The axes may take more room than before, or less, and move the plotting box under the pointer.
+      const box = onScreen(instance)
+      const [left, top] = [carried.left - box.left, carried.top - box.top]
+      carried = null
+      if (left < 0 || top < 0 || left > box.width || top > box.height) {
+        hovered = null
+        events?.hover(null)
+        return
+      }
+      again = true
+      instance.setCursor({ left, top })
+      again = false
+      // What the click opened may be over the plot by now. The pointer never entered this one, so nothing would tell that it left.
+      const self = instance
+      if (mouse) awaitMouse(self)
+      requestAnimationFrame(() => {
+        if (self === instance && self.over.isConnected && (self.cursor.left ?? -1) >= 0 && pointerLeft(self)) self.setCursor({ left: -10, top: -10 })
+      })
     },
 
     xRange,
 
-    /** Destroy and rebuild: see the file header for why there is no alternative. The rows, and the reader's zoom, follow with `setData`. */
+    /** Destroy and rebuild: see the file header for why there is no alternative. The rows, the reader's zoom and the cursor follow with `setData`. */
     setOptions(options, _mode) {
       if (!instance || !container) return
+      // The pointer has not moved: a click that highlights a series leaves the tooltip of its point.
+      const { show, left = -10, top = -10 } = instance.cursor
+      const box = onScreen(instance)
+      // Without a cursor from now on, nothing follows the pointer.
+      if (show && left >= 0 && options.cursor?.show !== false) carried = { left: box.left + left, top: box.top + top }
+      replaced.add(instance)
       instance.destroy()
       build(options, data)
+      if (options.cursor?.show !== false || !hovered) return
+      hovered = null
+      events?.hover(null)
     },
 
     setSeriesVisibility(index, visible) {
@@ -308,6 +396,8 @@ export async function createUplotAdapter(
     },
 
     destroy() {
+      awaiting?.abort()
+      if (instance) replaced.add(instance)
       instance?.destroy()
       instance = undefined
       container = undefined

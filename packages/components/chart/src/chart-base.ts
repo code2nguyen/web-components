@@ -41,7 +41,7 @@ import type {
   ChartTooltipContext,
   ChartTooltipEntry,
 } from './chart-types.js'
-import { placeTooltip } from './chart-tooltip-place.js'
+import { placeTooltip, saysTheSame } from './chart-tooltip-place.js'
 import { dateTimeFormat, numberFormat } from './chart-format.js'
 import type { ChartTooltipPresenter } from './chart-link.js'
 
@@ -1353,14 +1353,19 @@ export abstract class ChartBase extends LitElement {
       }
       const context = this.buildContext()
       await adapter.create(this.plotElement, this.#engineOptions(context), this.projectData(this.frame, context), {
-        hover: (detail) => {
+        hover: (reported, again) => {
+          const detail = reported && again ? this.repeatedPoint(reported) : reported
           if (this.#areaSelect.dragging) return
           // New rows have an engine tell again of the point its cursor is still on. A press on the plot ends the wait first.
           if (this.hoverEnding && detail) return
           // The rows went, say, and its cursor would find the next ones: it lets go for good.
           if (this.#outsidePress && !detail) return this.#endHover()
+          this.#repeats = Boolean(detail && again && this.#knows(detail))
+          // The same point with something else to say: the tooltip is written again.
+          if (again && !this.#repeats) this.hoverContext = null
           this.#followPresses(detail !== null)
           this.handleEngineHover(detail)
+          this.#repeats = false
         },
         click: (detail) => this.handleEngineClick(detail),
         rangeChange: (detail) => this.handleEngineRangeChange(detail),
@@ -1599,6 +1604,32 @@ export abstract class ChartBase extends LitElement {
   /** The engine reports a zoom or pan of the view. Only the map chart has one. */
   protected handleEngineViewChange(_detail: { zoom: number }): void {}
 
+  /** The point to tell of after the chart was built anew: the one under the pointer, unless the keyboard is on one of its own. */
+  protected repeatedPoint(detail: { index: number; seriesIndex: number; px: number; py: number }): {
+    index: number
+    seriesIndex: number
+    px: number
+    py: number
+  } {
+    return detail
+  }
+
+  /** What the engine last reported as hovered, and the tooltip model made of it. */
+  #told: { index: number; seriesIndex: number } | null = null
+  #toldContext: ChartTooltipContext | null = null
+  /** The chart puts its own marks right for a point the application has heard of, and tells it nothing. */
+  #repeats = false
+
+  /**
+   * Whether a point the engine tells of again, after it was built anew, says what the application has already heard. One
+   * that sets new options for each `point-hover` would otherwise have the chart built again for ever.
+   */
+  #knows(detail: { index: number; seriesIndex: number; px: number; py: number }): boolean {
+    const before = this.#toldContext
+    if (!this.#hovered || !before || !this.frame || this.#told?.index !== detail.index || this.#told.seriesIndex !== detail.seriesIndex) return false
+    return saysTheSame(before, this.tooltipContextAt(detail))
+  }
+
   /** The engine reports a hovered datum, or `null` when the pointer leaves. A chart with its own events extends this. */
   protected handleEngineHover(
     detail: {
@@ -1621,9 +1652,15 @@ export abstract class ChartBase extends LitElement {
       return
     }
     const context = this.tooltipContextAt(detail)
+    this.#told = detail
+    this.#toldContext = context
     const tooltipContext = this.tooltip === 'none' ? null : context
     this.#tooltipContext = tooltipContext
     this.#setHover(this.hasLinkedTooltip ? null : tooltipContext)
+    if (this.#repeats) {
+      if (tooltipContext) for (const presenter of this.#tooltipPresenters) presenter.follow?.(tooltipContext)
+      return
+    }
     this.dispatchEvent(new CustomEvent<ChartTooltipContext | null>('tooltip-change', { detail: tooltipContext }))
     const point = this.pointAt(detail.index, detail.seriesIndex)
     if (point) this.dispatchEvent(new CustomEvent<ChartPointEventDetail>('point-hover', { detail: point }))
