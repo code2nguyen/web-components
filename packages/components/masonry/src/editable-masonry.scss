@@ -17,6 +17,13 @@
   border-radius: css.cssVar(placeholder--border-radius);
 }
 
+// The tile in the hand: over the others and the outline, and never behind the pointer.
+.tile.held {
+  position: relative;
+  z-index: 2;
+  transition: none;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

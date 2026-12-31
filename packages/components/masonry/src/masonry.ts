@@ -23,7 +23,8 @@ export interface Masonry {
   removeEventListener: TypedRemoveEventListener<Masonry, MasonryEventMap>
 }
 
-interface RenderedTile extends MasonryPlacement {
+/** @internal */
+export interface RenderedTile extends MasonryPlacement {
   slot: string
 }
 
@@ -285,7 +286,7 @@ export class Masonry extends LitElement {
     for (const tile of this.shadowRoot?.querySelectorAll<HTMLElement>('.tile[data-item-id]') ?? []) {
       const id = tile.dataset.itemId
       const from = id && previous.get(id)
-      if (!id || !from) continue
+      if (!id || !from || id === this.heldId) continue
       const to = tile.getBoundingClientRect()
       const dx = from.left - to.left
       const dy = from.top - to.top
@@ -308,6 +309,11 @@ export class Masonry extends LitElement {
   /** @internal */
   protected isPinned(id: string): boolean {
     return this.itemById.get(id)?.pinned ?? false
+  }
+
+  /** The tile in a person's hand, which is not animated to its place. @internal */
+  protected get heldId(): string | undefined {
+    return undefined
   }
 
   /** Drawn in the grid after the tiles. @internal */

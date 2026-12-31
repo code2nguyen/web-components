@@ -4,7 +4,8 @@ import { customElement } from '@c2n/core/element-helper.js'
 import { property } from '@c2n/core/lit-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { LocalizeController, formatMessage } from '@c2n/core/localize.js'
-import { Masonry, type MasonryEventMap } from './masonry'
+import { Masonry, type MasonryEventMap, type RenderedTile } from './masonry'
+import { packLandings } from './masonry-pack'
 import type { MasonryItem } from './masonry-item'
 import { cloneSnapshot, validateSnapshot, MASONRY_COLUMN_COUNT, type MasonryLayoutItem, type MasonryLayoutSnapshot } from './masonry-model'
 import {
@@ -38,9 +39,31 @@ interface PointerSession {
   resizeEdge?: 'right' | 'bottom' | 'corner'
   startX: number
   startY: number
+  /** Where it began in the grid, which a scroll moves under the pointer. */
+  startInGrid: { x: number; y: number }
   lastX: number
   lastY: number
-  moveTargets: { id: string; x: number; y: number }[]
+  /** Where the tile (a move) or the grid (a resize) stood from the pointer when it went down. */
+  offsetX: number
+  offsetY: number
+  /** Where the tile lands at each place in the order it may take, in pixels of the grid. Worked out once it moves. */
+  landings?: { index: number; x: number; y: number }[]
+  /** Where the tile is held, in pixels of the grid. */
+  held?: { x: number; y: number }
+}
+
+/** The grid as the browser lays it out: the pitch of its columns and rows (their gap included) and its content box. */
+interface GridGeometry {
+  column: number
+  row: number
+  gap: number
+  left: number
+  top: number
+  width: number
+  height: number
+  rtl: boolean
+  /** What a transform around the grid makes of one pixel (a zoomed canvas). Pointers and rectangles count in those. */
+  scale: number
 }
 
 /** The containers whose position on the page may name a saved layout. */
@@ -159,6 +182,8 @@ export class EditableMasonry extends Masonry {
   }
 
   protected override updated(changes: PropertyValues<this>): void {
+    // Before the others glide to their places: a tile that was let go glides from where the hand left it.
+    this.holdTile()
     super.updated(changes)
     if (changes.has('readOnly') || changes.has('saveLayout') || changes.has('storageKey')) this.scheduleSync()
     // An update with no change is one for the language or its messages: the controls the tiles draw follow it.
@@ -258,25 +283,29 @@ export class EditableMasonry extends Masonry {
 
   private startPointer(event: PointerEvent): void {
     const target = this.controlFromEvent(event)
+    // Where it is grabbed: one that still glides to its cell is put there when the session begins.
+    const grabbed = target?.item.getBoundingClientRect()
     if (
       !target ||
+      !grabbed ||
       !this.beginSession(target.item, target.action, event.pointerType === 'touch' ? 'touch' : event.pointerType === 'pen' ? 'pen' : 'mouse', 'armed')
     )
       return
     event.preventDefault()
     target.control.setPointerCapture(event.pointerId)
+    const grid = this.gridGeometry()
+    const origin = target.action === 'move' ? grabbed : grid
     this.pointer = {
       pointerId: event.pointerId,
       control: target.control,
       resizeEdge: target.action === 'resize' ? (target.control.dataset.masonryEdge as PointerSession['resizeEdge']) : undefined,
       startX: event.clientX,
       startY: event.clientY,
+      startInGrid: { x: event.clientX - grid.left, y: event.clientY - grid.top },
       lastX: event.clientX,
       lastY: event.clientY,
-      moveTargets: this.committed.items.flatMap((item) => {
-        const rect = this.itemById.get(item.id)?.getBoundingClientRect()
-        return rect ? [{ id: item.id, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }] : []
-      }),
+      offsetX: event.clientX - origin.left,
+      offsetY: event.clientY - origin.top,
     }
   }
 
@@ -296,7 +325,11 @@ export class EditableMasonry extends Masonry {
     const pointer = this.pointer
     const session = this.session
     if (!pointer || !session) return
-    if (Math.hypot(pointer.lastX - pointer.startX, pointer.lastY - pointer.startY) < 4) {
+    const grid = this.gridGeometry()
+    const { startInGrid } = pointer
+    // A press that hardly moves is no drag, and a tile brought back where it was taken lies there again.
+    if (Math.hypot(pointer.lastX - grid.left - startInGrid.x, pointer.lastY - grid.top - startInGrid.y) < 4) {
+      pointer.held = undefined
       if (session.phase === 'active') {
         session.candidate = cloneSnapshot(session.original)
         this.draw()
@@ -304,20 +337,119 @@ export class EditableMasonry extends Masonry {
       return
     }
     session.phase = 'active'
-    if (session.kind === 'move') {
-      const closest = pointer.moveTargets
-        .map((target) => ({ id: target.id, distance: Math.hypot(pointer.lastX - target.x, pointer.lastY - target.y) }))
-        .sort((a, b) => a.distance - b.distance)[0]
-      if (closest) this.moveCandidate(this.committed.items.findIndex((item) => item.id === closest.id))
-    } else {
-      const cellWidth = Math.max(1, this.clientWidth / this.columnCount)
-      const rowHeight = parseFloat(getComputedStyle(this).getPropertyValue('--c2-masonry--row-height')) || 8
-      const deltaX = Math.round((pointer.lastX - pointer.startX) / cellWidth)
-      const deltaY = Math.round((pointer.lastY - pointer.startY) / rowHeight)
+    if (session.kind === 'move') this.dragTile(pointer, session, grid)
+    else {
+      // Against the grid, not the window: scrolling while the edge is held counts too.
+      const deltaX = Math.round(((pointer.lastX - pointer.startX) * (grid.rtl ? -1 : 1)) / grid.scale / grid.column)
+      const deltaY = Math.round((pointer.lastY - grid.top - pointer.offsetY) / grid.scale / grid.row)
       const edge = pointer.resizeEdge
       this.resizeCandidate(edge === 'right' || edge === 'corner' ? deltaX : 0, edge === 'bottom' || edge === 'corner' ? deltaY : 0)
     }
-    this.updateAutoScroll(pointer.lastY)
+    // An edge pulled sideways near the end of the page does not make the tile taller by scrolling it.
+    if (session.kind === 'resize' && (pointer.resizeEdge === 'right' || Math.abs(pointer.lastY - pointer.startY) < grid.row * grid.scale))
+      cancelAnimationFrame(this.scrollFrame)
+    // Nor does one pulled up near the lower end, or down near the upper one.
+    else this.updateAutoScroll(pointer.lastY, session.kind === 'resize' ? Math.sign(pointer.lastY - pointer.startY) : 0)
+  }
+
+  private get gridElement(): HTMLElement {
+    return this.renderRoot.querySelector<HTMLElement>('.grid')!
+  }
+
+  private gridGeometry(): GridGeometry {
+    const grid = this.gridElement
+    const style = getComputedStyle(grid)
+    const rect = grid.getBoundingClientRect()
+    const scale = rect.width / grid.offsetWidth || 1
+    const pixels = (value: string) => parseFloat(value) || 0
+    const left = rect.left + (grid.clientLeft + pixels(style.paddingLeft)) * scale
+    const top = rect.top + (grid.clientTop + pixels(style.paddingTop)) * scale
+    const width = grid.clientWidth - pixels(style.paddingLeft) - pixels(style.paddingRight)
+    const height = grid.clientHeight - pixels(style.paddingTop) - pixels(style.paddingBottom)
+    const gap = pixels(style.columnGap)
+    return {
+      column: Math.max(1, (width + gap) / this.columnCount),
+      row: Math.max(1, (pixels(style.gridAutoRows) || 8) + pixels(style.rowGap)),
+      gap,
+      left,
+      top,
+      width,
+      height,
+      rtl: style.direction === 'rtl',
+      scale,
+    }
+  }
+
+  /** The start corner of a placement, in pixels of the grid. */
+  private cornerOf(placement: Pick<RenderedTile, 'columnStart' | 'rowStart' | 'columnSpan'>, grid: GridGeometry): { x: number; y: number } {
+    const x = placement.columnStart * grid.column
+    return { x: grid.rtl ? grid.width - x - placement.columnSpan * grid.column + grid.gap : x, y: placement.rowStart * grid.row }
+  }
+
+  /** The tile stays in the hand; the outline goes where the tile would land closest to it. */
+  private dragTile(pointer: PointerSession, session: MasonryEditSession, grid: GridGeometry): void {
+    pointer.landings ??= this.landingsOf(session, grid)
+    const tile = this.itemById.get(session.itemId)
+    if (!tile) return
+    // Kept over the grid, which would grow under a tile that is pulled past its edge.
+    const clamp = (value: number, room: number) => Math.max(0, Math.min(value, Math.max(0, room)))
+    const x = (pointer.lastX - pointer.offsetX - grid.left) / grid.scale
+    const y = (pointer.lastY - pointer.offsetY - grid.top) / grid.scale
+    pointer.held = { x: clamp(x, grid.width - tile.offsetWidth), y: clamp(y, grid.height - tile.offsetHeight) }
+    const indexIn = (layout: MasonryLayoutSnapshot) => layout.items.findIndex((item) => item.id === session.itemId)
+    const origin = indexIn(session.original)
+    const current = indexIn(session.candidate)
+    // Several places in the order can be one cell: the one the tile came from is no move at all.
+    let nearest: { index: number; distance: number } | undefined
+    for (const landing of [...pointer.landings].sort((a, b) => Number(b.index === origin) - Number(a.index === origin))) {
+      const distance = Math.hypot(landing.x - x, landing.y - y)
+      if (!nearest || distance < nearest.distance) nearest = { index: landing.index, distance }
+    }
+    if (nearest && nearest.index !== current) this.moveCandidate(nearest.index)
+    // The first move draws the outline where the tile stood.
+    else if (!this.gridElement.querySelector('.placeholder')) this.draw()
+    this.holdTile()
+  }
+
+  /** Every place in the order the tile may take, packed once per drag: the pointer only chooses between them. */
+  private landingsOf(session: MasonryEditSession, grid: GridGeometry): NonNullable<PointerSession['landings']> {
+    const others = session.original.items.filter((item) => item.id !== session.itemId)
+    const moving = session.original.items.find((item) => item.id === session.itemId)
+    if (!moving) return []
+    const [min, max] = moveRange(others, this.isPinned(moving.id), (id) => this.isPinned(id))
+    const span = (item: MasonryLayoutItem) => ({ id: item.id, columnSpan: item.columns[this.activeRange], rowSpan: item.rows })
+    return packLandings(others.map(span), span(moving), this.columnCount)
+      .map((placement, index) => ({ index, ...this.cornerOf(placement, grid) }))
+      .slice(min, max + 1)
+  }
+
+  /** @internal */
+  protected override get heldId(): string | undefined {
+    return this.pointer?.held && this.session?.itemId
+  }
+
+  /** Puts the held tile under the pointer, from the cell it is drawn in, and lets go of one that is not held any more. */
+  private holdTile(): void {
+    const { heldId } = this
+    for (const tile of this.gridElement.querySelectorAll<HTMLElement>('.tile.held') ?? []) {
+      if (tile.dataset.itemId === heldId) continue
+      // Let go in one step: the glide measures the tile in its cell, and a transition would still have it at the hand.
+      tile.style.transition = 'none'
+      tile.style.transform = ''
+      tile.classList.remove('held')
+      tile.getBoundingClientRect()
+      tile.style.transition = ''
+    }
+    const held = this.pointer?.held
+    if (!heldId || !held) return
+    const tile = Array.from(this.gridElement.querySelectorAll<HTMLElement>('.tile')).find((entry) => entry.dataset.itemId === heldId)
+    if (!tile) return
+    // From the cell the browser has it in: a new one is there after the next render, which calls this again.
+    const { paddingLeft, paddingTop } = getComputedStyle(this.gridElement)
+    const x = held.x - tile.offsetLeft + (parseFloat(paddingLeft) || 0)
+    const y = held.y - tile.offsetTop + (parseFloat(paddingTop) || 0)
+    tile.classList.add('held')
+    tile.style.transform = `translate(${x}px, ${y}px)`
   }
 
   private endPointer(event: PointerEvent): void {
@@ -354,6 +486,8 @@ export class EditableMasonry extends Masonry {
       return
     }
     const index = this.session.candidate.items.findIndex((item) => item.id === this.session?.itemId)
+    // From right to left the next tile, and the edge that is pulled, are on the left.
+    const [back, ahead] = getComputedStyle(this).direction === 'rtl' ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight']
     if (target.action === 'move') {
       const last = this.session.candidate.items.length - 1
       const next =
@@ -361,16 +495,16 @@ export class EditableMasonry extends Masonry {
           ? 0
           : event.key === 'End'
             ? last
-            : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+            : event.key === back || event.key === 'ArrowUp'
               ? index - 1
-              : event.key === 'ArrowRight' || event.key === 'ArrowDown'
+              : event.key === ahead || event.key === 'ArrowDown'
                 ? index + 1
                 : index
       if (next === index && !['Home', 'End', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'].includes(event.key)) return
       event.preventDefault()
       this.moveCandidate(Math.max(0, Math.min(last, next)))
     } else {
-      const columnDelta = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
+      const columnDelta = event.key === back ? -1 : event.key === ahead ? 1 : 0
       const rowDelta = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0
       if (!columnDelta && !rowDelta) return
       event.preventDefault()
@@ -432,6 +566,7 @@ export class EditableMasonry extends Masonry {
     const changed = JSON.stringify(session.original) !== JSON.stringify(session.candidate)
     this.finishSession()
     if (!changed) {
+      this.draw()
       this.statusMessage = this.msg.t('noChange')
       return
     }
@@ -477,19 +612,23 @@ export class EditableMasonry extends Masonry {
     this.scrollFrame = 0
   }
 
-  private updateAutoScroll(clientY: number): void {
+  /** Scrolls while the pointer is near an end; with `only`, in that direction. */
+  private updateAutoScroll(clientY: number, only = 0): void {
     cancelAnimationFrame(this.scrollFrame)
     let scroller: HTMLElement | null = this.parentElement
     while (scroller && scroller.scrollHeight <= scroller.clientHeight) scroller = scroller.parentElement
     scroller ??= document.scrollingElement as HTMLElement | null
     if (!scroller) return
     const rect = scroller.getBoundingClientRect()
-    const direction = clientY < rect.top + 48 ? -1 : clientY > rect.bottom - 48 ? 1 : 0
-    if (!direction) return
+    // A pulled edge gets longer with each step: that takes the very end, and goes slowly.
+    const zone = only ? 12 : 48
+    const direction = clientY < rect.top + zone ? -1 : clientY > rect.bottom - zone ? 1 : 0
+    if (!direction || (only && direction !== only)) return
     const tick = () => {
       if (!this.pointer || !this.session) return
-      scroller.scrollTop += direction * 12
-      this.scrollFrame = requestAnimationFrame(tick)
+      scroller.scrollTop += direction * (only ? 3 : 12)
+      // The page moved under a pointer that did not. This asks for the next step too.
+      this.applyPointerCandidate()
     }
     this.scrollFrame = requestAnimationFrame(tick)
   }

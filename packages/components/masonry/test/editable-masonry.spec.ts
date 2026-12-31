@@ -457,6 +457,264 @@ test('cancels a candidate if the container changes range mid-gesture', async ({ 
   await expect(page.locator('#changes')).toHaveText('0')
 })
 
+test('the lower edge stays under the pointer while it is pulled', async ({ page, scenario }) => {
+  await scenario('editing')
+  const tile = page.locator('c2-masonry-item').first()
+  const edge = (await tile.locator('[data-masonry-edge="bottom"]').boundingBox())!
+  const before = (await tile.boundingBox())!
+  await page.mouse.move(edge.x + 20, edge.y + edge.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(edge.x + 20, edge.y + edge.height / 2 + 80, { steps: 6 })
+  // Within half a row: 8px of row and 8px of gap.
+  await expect.poll(async () => Math.abs((await tile.boundingBox())!.height - before.height - 80)).toBeLessThanOrEqual(8)
+  await page.mouse.up()
+})
+
+test('a dragged tile stays in the hand, and the outline shows where it lands', async ({ page, scenario }) => {
+  await scenario('editing')
+  const tile = page.locator('c2-masonry-item').first()
+  const outline = page.locator('[part="placeholder"]')
+  const handle = (await tile.locator('[part="move-handle"]').boundingBox())!
+  const before = (await tile.boundingBox())!
+  // Whole pixels: Firefox and WebKit report the pointer in nothing smaller.
+  const start = { x: Math.round(handle.x + handle.width / 2), y: Math.round(handle.y + handle.height / 2) }
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  // A short way: the tile goes along, and would still land where it was.
+  await page.mouse.move(start.x + 20, start.y + 12, { steps: 4 })
+  await expect.poll(async () => (await tile.boundingBox())!.x - before.x).toBeCloseTo(20, 0)
+  expect((await tile.boundingBox())!.y - before.y).toBeCloseTo(12, 0)
+  expect((await outline.boundingBox())!.x).toBeCloseTo(before.x, 0)
+  // Over the next tile: the outline is there, the tile still in the hand.
+  const next = (await page.locator('c2-masonry-item').nth(1).boundingBox())!
+  const way = { x: Math.round(next.x + next.width / 2 - before.x), y: Math.round(next.y - before.y) }
+  await page.mouse.move(start.x + way.x, start.y + way.y, { steps: 8 })
+  await expect.poll(async () => (await tile.boundingBox())!.x - before.x).toBeCloseTo(way.x, 0)
+  await expect.poll(async () => (await outline.boundingBox())!.x).toBeGreaterThan(before.x + 20)
+  const landing = (await outline.boundingBox())!
+  await page.mouse.up()
+  await expect(page.locator('#changes')).toHaveText('1')
+  await expect.poll(async () => (await tile.boundingBox())!.x).toBeCloseTo(landing.x, 0)
+  await expect(page.locator('c2-editable-masonry .tile.held')).toHaveCount(0)
+})
+
+test('in a scaled container a dragged tile stays under the pointer', async ({ page, scenario }) => {
+  await scenario('editing')
+  await page.locator('main').evaluate((main) => (main.style.cssText += '; transform: scale(0.5); transform-origin: 0 0'))
+  const tile = page.locator('c2-masonry-item').first()
+  const handle = (await tile.locator('[part="move-handle"]').boundingBox())!
+  const before = (await tile.boundingBox())!
+  await page.mouse.move(handle.x + 4, handle.y + 4)
+  await page.mouse.down()
+  await page.mouse.move(handle.x + 104, handle.y + 14, { steps: 5 })
+  await expect.poll(async () => (await tile.boundingBox())!.x - before.x).toBeCloseTo(100, 0)
+  await page.mouse.up()
+})
+
+test('right to left, the edge a tile grows from is on the left', async ({ page, scenario }) => {
+  await scenario('editing')
+  await page.locator('main').evaluate((main: HTMLElement) => (main.dir = 'rtl'))
+  const tile = page.locator('c2-masonry-item').first()
+  const edge = (await tile.locator('[data-masonry-edge="right"]').boundingBox())!
+  const before = (await tile.boundingBox())!
+  expect(edge.x).toBeCloseTo(before.x, 0)
+  await page.mouse.move(edge.x + edge.width / 2, edge.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(edge.x + edge.width / 2 - 150, edge.y + 20, { steps: 5 })
+  await expect.poll(async () => before.x - (await tile.boundingBox())!.x).toBeGreaterThan(75)
+  await page.mouse.up()
+})
+
+test('a tile put back where it was taken is no change, also where it fills a gap', async ({ page, scenario }) => {
+  await scenario('editing')
+  // The third tile stands in the gap beside the first: before or after the second, its cell is the same.
+  await page.locator('#subject').evaluate((masonry) => {
+    masonry.innerHTML = [
+      ['a', 4],
+      ['b', 6],
+      ['c', 2],
+    ]
+      .map(([id, cols]) => `<c2-masonry-item item-id="${id}" label="${id}" rows="4" cols="${cols}" cols-sm="${cols}"><p>${id}</p></c2-masonry-item>`)
+      .join('')
+  })
+  const tile = page.locator('c2-masonry-item[item-id="c"]')
+  const beside = page.locator('c2-masonry-item[item-id="a"]')
+  await expect.poll(async () => (await tile.boundingBox())!.y - (await beside.boundingBox())!.y).toBeCloseTo(0, 0)
+  const handle = (await tile.locator('[part="move-handle"]').boundingBox())!
+  await page.mouse.move(handle.x + 8, handle.y + 8)
+  await page.mouse.down()
+  await page.mouse.move(handle.x - 6, handle.y + 14, { steps: 4 })
+  await expect(page.locator('[part="placeholder"]')).toBeVisible()
+  await page.mouse.up()
+  await expect(page.locator('c2-editable-masonry .tile.held')).toHaveCount(0)
+  await expect(page.locator('#changes')).toHaveText('0')
+})
+
+test('an edge pulled up near the end of a scroll container makes the tile shorter', async ({ page, scenario }) => {
+  await scenario('editing-long')
+  const scroller = page.locator('.width-control')
+  const tile = page.locator('c2-masonry-item').first()
+  const bounds = (await scroller.boundingBox())!
+  // The lower edge of the tile, 20px above the end of the container.
+  await scroller.evaluate((element) => {
+    const first = element.querySelector('c2-masonry-item')!
+    element.style.height = `${first.getBoundingClientRect().bottom - element.getBoundingClientRect().top + 20}px`
+  })
+  const edge = (await tile.locator('[data-masonry-edge="bottom"]').boundingBox())!
+  const before = (await tile.boundingBox())!.height
+  await page.mouse.move(bounds.x + 40, edge.y + edge.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(bounds.x + 40, edge.y + edge.height / 2 - 20, { steps: 4 })
+  await expect.poll(async () => (await tile.boundingBox())!.height).toBeLessThan(before)
+  expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0)
+  await page.mouse.up()
+})
+
+test('an edge held a little above the end of a scroll container does not grow by itself', async ({ page, scenario }) => {
+  await scenario('editing-long')
+  const scroller = page.locator('.width-control')
+  const tile = page.locator('c2-masonry-item').first()
+  await scroller.evaluate((element) => {
+    const first = element.querySelector('c2-masonry-item')!
+    element.style.height = `${first.getBoundingClientRect().bottom - element.getBoundingClientRect().top + 50}px`
+  })
+  const edge = (await tile.locator('[data-masonry-edge="bottom"]').boundingBox())!
+  const before = (await tile.boundingBox())!.height
+  await page.mouse.move(edge.x + 40, edge.y + edge.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(edge.x + 40, edge.y + edge.height / 2 + 18, { steps: 4 })
+  await expect.poll(async () => (await tile.boundingBox())!.height).toBe(before + 16)
+  // Held still for a while: there is no state to wait for when nothing may happen.
+  await page.waitForTimeout(400)
+  expect((await tile.boundingBox())!.height).toBe(before + 16)
+  await page.mouse.up()
+})
+
+test('a tall tile can be dragged below the others', async ({ page, scenario }) => {
+  await scenario('editing')
+  await page.locator('#subject').evaluate((masonry) => {
+    masonry.innerHTML = [
+      ['a', 12],
+      ['b', 6],
+      ['c', 6],
+    ]
+      .map(([id, rows]) => `<c2-masonry-item item-id="${id}" label="${id}" rows="${rows}" cols="3" cols-sm="3"><p>${id}</p></c2-masonry-item>`)
+      .join('')
+  })
+  const handle = (await page.locator('c2-masonry-item[item-id="a"] [part="move-handle"]').boundingBox())!
+  await page.mouse.move(handle.x + 8, handle.y + 8)
+  await page.mouse.down()
+  await page.mouse.move(handle.x + 8, handle.y + 130, { steps: 6 })
+  await page.mouse.up()
+  await expect(page.locator('#changes')).toHaveText('1')
+  expect(await page.evaluate(() => window.masonryEvents[0].layout.items.map((item) => item.id))).toEqual(['b', 'c', 'a'])
+})
+
+test('right to left, the arrow keys follow what is seen', async ({ page, scenario }) => {
+  await scenario('editing')
+  await page.locator('main').evaluate((main: HTMLElement) => (main.dir = 'rtl'))
+  const tile = page.locator('c2-masonry-item').first()
+  const before = (await tile.boundingBox())!
+  await tile.locator('[part="resize-handle"]').press('Enter')
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(async () => before.x - (await tile.boundingBox())!.x).toBeGreaterThan(75)
+  await page.keyboard.press('Escape')
+  await tile.locator('[part="move-handle"]').press('Enter')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#changes')).toHaveText('1')
+  expect(await page.evaluate(() => window.masonryEvents[0].layout.items.map((item) => item.id))).toEqual(['tile-2', 'tile-1', 'tile-3'])
+})
+
+test('a tile whose drag is cancelled over another cell glides from the hand', async ({ page, scenario }) => {
+  await scenario('editing')
+  await page.locator('#subject').evaluate((masonry: HTMLElement) => {
+    masonry.style.setProperty('--c2-masonry__motion--duration', '5s')
+    masonry.addEventListener('pointermove', (event) => (masonry.dataset.pointer = String(event.pointerId)))
+  })
+  const tile = page.locator('c2-masonry-item').first()
+  const handle = (await tile.locator('[part="move-handle"]').boundingBox())!
+  const own = (await tile.boundingBox())!
+  const last = (await page.locator('c2-masonry-item').last().boundingBox())!
+  await page.mouse.move(handle.x + 8, handle.y + 8)
+  await page.mouse.down()
+  await page.mouse.move(last.x + 30, last.y + 30, { steps: 5 })
+  await expect(page.locator('c2-editable-masonry .tile.held')).toHaveCount(1)
+  // The outline has left the tile's own cell.
+  await expect
+    .poll(async () => {
+      const outline = (await page.locator('c2-editable-masonry .placeholder').boundingBox())!
+      return Math.hypot(outline.x - own.x, outline.y - own.y)
+    })
+    .toBeGreaterThan(50)
+  const jump = await tile.evaluate(async (item) => {
+    const masonry = item.parentElement as HTMLElement & { updateComplete: Promise<unknown> }
+    const before = item.getBoundingClientRect()
+    masonry.dispatchEvent(new PointerEvent('pointercancel', { pointerId: Number(masonry.dataset.pointer), bubbles: true }))
+    await masonry.updateComplete
+    const after = item.getBoundingClientRect()
+    return Math.hypot(after.x - before.x, after.y - before.y)
+  })
+  expect(jump).toBeLessThan(5)
+  await page.mouse.up()
+})
+
+test('a drag that comes back to where it began in the window, but not in a scrolled grid, keeps its move', async ({ page, scenario }) => {
+  await scenario('editing-long')
+  const scroller = page.locator('.width-control')
+  const bounds = (await scroller.boundingBox())!
+  const middle = bounds.y + bounds.height / 2
+  // The tile whose handle is nearest the middle: at the edges the container would scroll by itself.
+  const handles = page.locator('c2-masonry-item [part="move-handle"]')
+  const tops = await handles.evaluateAll((all) => all.map((handle) => handle.getBoundingClientRect().top))
+  const index = tops.indexOf(tops.reduce((best, top) => (Math.abs(top - middle) < Math.abs(best - middle) ? top : best)))
+  const start = (await handles.nth(index).boundingBox())!
+  const point = { x: start.x + start.width / 2, y: start.y + start.height / 2 }
+  await page.mouse.move(point.x, point.y)
+  await page.mouse.down()
+  await page.mouse.move(point.x, point.y + 30, { steps: 3 })
+  await expect(page.locator('c2-editable-masonry .tile.held')).toHaveCount(1)
+  await scroller.evaluate((element) => (element.scrollTop += 250))
+  await page.mouse.move(point.x, point.y, { steps: 3 })
+  await page.mouse.up()
+  await expect(page.locator('#changes')).toHaveText('1')
+})
+
+test('a tile taken while it still glides stays under the pointer', async ({ page, scenario }) => {
+  await scenario('editing')
+  const tile = page.locator('c2-masonry-item').first()
+  const handle = tile.locator('[part="move-handle"]')
+  const last = (await page.locator('c2-masonry-item').last().boundingBox())!
+  const start = (await handle.boundingBox())!
+  await page.mouse.move(start.x + 8, start.y + 8)
+  await page.mouse.down()
+  await page.mouse.move(last.x + 30, last.y + 30, { steps: 5 })
+  await expect(page.locator('c2-editable-masonry .tile.held')).toHaveCount(1)
+  // Let go, it glides to its place, slowly. The glide is stopped on its way, at the same point on a fast and on a slow machine:
+  // past the last tile, which covers its handle at first, and still well away from its cell.
+  await page.locator('#subject').evaluate((masonry: HTMLElement) => masonry.style.setProperty('--c2-masonry__motion--duration', '60s'))
+  await page.mouse.up()
+  await expect
+    .poll(() =>
+      tile.evaluate((item) => {
+        const glides = item.assignedSlot!.closest('.tile')!.getAnimations()
+        for (const glide of glides) {
+          glide.pause()
+          glide.currentTime = 24_000
+        }
+        return glides.length
+      }),
+    )
+    .toBeGreaterThan(0)
+  const grip = (await tile.locator('[part="move-handle"]').boundingBox())!
+  await page.mouse.move(grip.x + 8, grip.y + 8)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + 28, grip.y + 8, { steps: 3 })
+  await expect(page.locator('c2-editable-masonry .tile.held')).toHaveCount(1)
+  await expect.poll(async () => Math.abs((await tile.locator('[part="move-handle"]').boundingBox())!.x - grip.x - 20)).toBeLessThan(2)
+  await page.mouse.up()
+})
+
 test('auto-scrolls an overflow container during a held edge drag', async ({ page, scenario }) => {
   await scenario('editing-long')
   const scroller = page.locator('.width-control')
