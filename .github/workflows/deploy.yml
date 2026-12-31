@@ -36,7 +36,10 @@ jobs:
           cache: pnpm
 
       # Turborepo's remote cache, served from the GitHub Actions cache.
+      # Port 0 lets the system pick a free port: the default, 41230, is sometimes taken on a runner and fails the job.
       - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
+        with:
+          server-port: 0
 
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile

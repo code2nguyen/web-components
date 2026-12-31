@@ -37,6 +37,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
+        with:
+          server-port: 0
       - run: pnpm install --frozen-lockfile
       # The example's build depends on the umbrella build, which builds every component the lab apps import.
       - name: Build the components and the example app

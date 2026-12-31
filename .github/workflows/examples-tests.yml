@@ -58,6 +58,8 @@ jobs:
           cache: pnpm
       # Turborepo caches the component builds the jobs share, through the GitHub Actions cache.
       - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
+        with:
+          server-port: 0
       - run: pnpm install --frozen-lockfile
       # Turborepo builds the app after every package it depends on (and restores the unchanged ones from the cache).
       - name: Build ${{ matrix.example }} and its component packages

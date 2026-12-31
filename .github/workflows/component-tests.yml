@@ -60,6 +60,8 @@ jobs:
       # Turborepo's remote cache, served from the GitHub Actions cache: a package whose inputs did not change since an
       # earlier run restores its build instead of rebuilding it.
       - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
+        with:
+          server-port: 0
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
       - run: pnpm run build:umbrella
@@ -86,6 +88,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
+        with:
+          server-port: 0
       - run: pnpm install --frozen-lockfile
       - name: Lint (Oxlint)
         run: pnpm run lint
