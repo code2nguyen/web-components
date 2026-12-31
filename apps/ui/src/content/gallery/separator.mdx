@@ -5,6 +5,7 @@ description: 'Lines where they divide something: two steps, two ways to sign in,
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import EffectsExamplesRuntime from '../../components/EffectsExamplesRuntime.astro'
 
 import { Button } from '@c2n/components/button'
 import { IconButton } from '@c2n/components/icon-button'
@@ -44,9 +45,9 @@ import { FeatherUnderlineIcon as FeatherUnderline } from '@c2n/feather-icons/ico
   }
 </style>
 <div class="separator-or">
-  <c2-button data-pressed-label="Check your inbox">Continue with email</c2-button>
+  <c2-button data-pressed-group="sign-in" data-pressed-label="Check your inbox">Continue with email</c2-button>
   <c2-separator>or</c2-separator>
-  <c2-button data-pressed-label="Waiting for your passkey">Continue with a passkey</c2-button>
+  <c2-button data-pressed-group="sign-in" data-pressed-label="Waiting for your passkey">Continue with a passkey</c2-button>
 </div>
 ```
 
@@ -190,3 +191,5 @@ import { FeatherUnderlineIcon as FeatherUnderline } from '@c2n/feather-icons/ico
 ```
 
 </GalleryGrid>
+
+<EffectsExamplesRuntime />

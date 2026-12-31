@@ -10,6 +10,7 @@ intents:
 ---
 
 import UsageBlock from '../../components/UsageBlock.astro'
+import EffectsExamplesRuntime from '../../components/EffectsExamplesRuntime.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 
 import { Sticky } from '@c2n/components/sticky'
@@ -75,9 +76,9 @@ Scroll inside each box.
 </style>
 <div data-label="Toolbar that gains a surface once stuck">
   <div class="sticky-scroller" tabindex="0" role="region" aria-label="Report">
-    <p>The third quarter at acme, in seven lines.</p>
+    <p>The third quarter at Acme, in seven lines.</p>
     <c2-sticky>
-      <div class="bar"><strong>Q3 report</strong><c2-button class="outlined">Export</c2-button><c2-button>Share</c2-button></div>
+      <div class="bar"><strong>Q3 report</strong><c2-button class="outlined" data-pressed-label="Exported">Export</c2-button><c2-button data-pressed-label="Shared">Share</c2-button></div>
     </c2-sticky>
     <p>1,284 orders, 12% more than in the second quarter.</p>
     <p>The clay cup is still the one most people buy.</p>
@@ -91,7 +92,7 @@ Scroll inside each box.
 <div data-label="Hides while scrolling down">
   <div class="sticky-scroller" tabindex="0" role="region" aria-label="Inbox">
     <c2-sticky hide-on-scroll>
-      <div class="bar"><strong>Inbox</strong><c2-button>New message</c2-button></div>
+      <div class="bar"><strong>Inbox</strong><c2-button data-pressed-label="Message started">New message</c2-button></div>
     </c2-sticky>
     <p>Mira Olsen: the design review moves to Thursday.</p>
     <p>Pavel Novak: forty plum cups for the hotel?</p>
@@ -106,14 +107,14 @@ Scroll inside each box.
 <div data-label="Call to action while the main button is off screen">
   <div class="sticky-scroller" tabindex="0" role="region" aria-label="Clay cup">
     <p><strong>Clay cup</strong>, €18.00. Stoneware, thrown by hand and fired twice.</p>
-    <p><c2-button id="sticky-usage-buy">Add to basket</c2-button></p>
+    <p><c2-button id="sticky-usage-buy" data-pressed-label="Added">Add to basket</c2-button></p>
     <p>300 ml, 9 cm high, 340 g.</p>
     <p>Dishwasher and microwave are fine.</p>
     <p>Two to four working days for delivery.</p>
     <p>Thirty days to send it back.</p>
     <p>Free delivery from €50.</p>
     <c2-sticky edge="bottom" show-when-hidden="sticky-usage-buy">
-      <div class="bar"><strong>Clay cup, €18.00</strong><c2-button>Add to basket</c2-button></div>
+      <div class="bar"><strong>Clay cup, €18.00</strong><c2-button data-pressed-label="Added">Add to basket</c2-button></div>
     </c2-sticky>
   </div>
 </div>
@@ -127,7 +128,7 @@ Scroll inside each box.
     <p>6. You can close the account on any day.</p>
     <p>7. If these terms change, we write to you first.</p>
     <c2-sticky edge="bottom">
-      <div class="bar"><strong>Terms of sale</strong><c2-button class="outlined">Decline</c2-button><c2-button>Accept</c2-button></div>
+      <div class="bar"><strong>Terms of sale</strong><c2-button class="outlined" data-pressed-label="Declined">Decline</c2-button><c2-button data-pressed-label="Accepted">Accept</c2-button></div>
     </c2-sticky>
   </div>
 </div>
@@ -170,3 +171,5 @@ c2-sticky:state(stuck) .title {
   font-size: 14px;
 }
 ```
+
+<EffectsExamplesRuntime />

@@ -5,6 +5,7 @@ description: 'Cards for a place, a product, a person, a key figure, an invoice a
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import EffectsExamplesRuntime from '../../components/EffectsExamplesRuntime.astro'
 
 import { Avatar } from '@c2n/components/avatar'
 import { Badge } from '@c2n/components/badge'
@@ -64,7 +65,7 @@ import { LinkButton } from '@c2n/components/link-button'
   <h3 slot="header">Clay cup</h3>
   <p>Stoneware, 300 ml</p>
   <span slot="footer">€18.00</span>
-  <c2-link-button slot="footer" href="#basket">Add to basket</c2-link-button>
+  <c2-link-button slot="footer" data-pressed-label="Added">Add to basket</c2-link-button>
 </c2-card>
 ```
 
@@ -314,21 +315,23 @@ import { LinkButton } from '@c2n/components/link-button'
     <h3 slot="header">Studio</h3>
     <p><strong>€0</strong> a month</p>
     <ul><li>1 person</li><li>3 projects</li><li>1 GB of files</li></ul>
-    <c2-link-button slot="footer" href="#studio">Start with Studio</c2-link-button>
+    <c2-link-button slot="footer" data-pressed-group="plan" data-pressed-label="Studio chosen">Start with Studio</c2-link-button>
   </c2-card>
   <c2-card class="card-plans__popular">
     <h3 slot="header">Team <c2-badge tone="primary">Most popular</c2-badge></h3>
     <p><strong>€12</strong> a month</p>
     <ul><li>Up to 10 people</li><li>Unlimited projects</li><li>100 GB of files</li></ul>
-    <c2-link-button slot="footer" href="#team">Choose Team</c2-link-button>
+    <c2-link-button slot="footer" data-pressed-group="plan" data-pressed-label="Team chosen">Choose Team</c2-link-button>
   </c2-card>
   <c2-card>
     <h3 slot="header">Company</h3>
     <p><strong>€29</strong> a month</p>
     <ul><li>Up to 50 people</li><li>Single sign-on</li><li>1 TB of files</li></ul>
-    <c2-link-button slot="footer" href="#company">Choose Company</c2-link-button>
+    <c2-link-button slot="footer" data-pressed-group="plan" data-pressed-label="Company chosen">Choose Company</c2-link-button>
   </c2-card>
 </div>
 ```
 
 </GalleryGrid>
+
+<EffectsExamplesRuntime />

@@ -256,12 +256,12 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
       // The drawer opens in the frame of the example, not over the page around it.
       --c2-app-shell__over--position: absolute;
       > c2-header:last-child,
-      > astro-island:last-of-type > c2-header {
+      > astro-island:not(:has(+ *)) > c2-header {
         --c2-header--border-bottom: none;
       }
       // Frames of a page have no border of their own, only corners to follow.
       > :is(c2-app-shell, c2-header, c2-split-panel, c2-dashboard, c2-backdrop, c2-scroll-area, c2-marquee, c2-video-grid):last-child,
-      > astro-island:last-of-type > :is(c2-app-shell, c2-header, c2-split-panel, c2-dashboard, c2-backdrop, c2-scroll-area, c2-marquee, c2-video-grid) {
+      > astro-island:not(:has(+ *)) > :is(c2-app-shell, c2-header, c2-split-panel, c2-dashboard, c2-backdrop, c2-scroll-area, c2-marquee, c2-video-grid) {
         overflow: clip;
         border-radius: 0 0 var(--example-radius) var(--example-radius);
       }
@@ -270,13 +270,16 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
         --c2-details--border: none !important;
         @include frameless(details);
       }
-      // Its frame and the lines between its panels are one border: the frame lies on the card's.
+      // Its frame and the lines between its panels are one border: only the lines stay, the first on the card's own.
       > c2-accordion,
       > astro-island > c2-accordion {
-        flex-basis: calc(100% + 2px);
-        margin: -1px -1px 0;
+        margin-top: -1px;
         --c2-accordion--border-color: var(--site-color-outline-variant);
         --c2-accordion--border-radius: 0 !important;
+        > c2-details {
+          --c2-details--border-left: none;
+          --c2-details--border-right: none;
+        }
         > c2-details:last-of-type {
           --c2-details--border-bottom: none;
           --c2-details--border-bottom-left-radius: var(--example-radius);
@@ -361,7 +364,7 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
         }
       }
       > :is(c2-pivot-table, c2-aging-table):last-child::part(scroll),
-      > astro-island:last-of-type > :is(c2-pivot-table, c2-aging-table)::part(scroll) {
+      > astro-island:not(:has(+ *)) > :is(c2-pivot-table, c2-aging-table)::part(scroll) {
         border-radius: 0 0 calc(var(--example-radius) - 1px) calc(var(--example-radius) - 1px);
       }
     }

@@ -166,10 +166,10 @@ For every page:
 - One panel is on the details page, several on the accordion page. Reading tiles are on masonry, arranging them on editable masonry. The page header shows contents at rest, the condensing one what happens on scroll.
 - A phone is drawn, not shrunk: a drawer with its button, one pane at a time, a dashboard of one column, a header with brand, menu and one action.
 
-Component defects found on the way, for the owner to decide (fixed with the pages: the drawer of an app shell kept inside its frame, the extra room at the end of a header and its squeezed menu button, the reveal that flickered, the wrong actions behind a wide swipe, dragging and resizing in the editable masonry):
+Component defects found on the way, for the owner to decide (fixed with the pages: the drawer of an app shell kept inside its frame, the extra room at the end of a header and its squeezed menu button, the reveal that flickered, the wrong actions behind a wide swipe, dragging and resizing in the editable masonry, and the mouse wheel that moved nothing over a list, a scroll area and eleven others with nothing to scroll):
 
-- Medium: app shell, rail: the mark of the current page is cut at the edge. List item: `selected` in the markup is dropped inside a list without `value`. Split panel: a pane dragged to the edge is lost, its divider invisible at rest. Dashboard on a phone: a fixed track keeps its width unless `layouts` is written. Action bar and save bar, narrow: the round shape becomes an egg. Sticky and scroll area in dark: their shadows cannot be seen. Masonry: a tile cannot be as tall as its content, and nothing fills the last columns. Accordion: the frame and the lines between panels are one variable. Marquee: no visible way to stop it. Backdrop: the pattern is strongest behind the text; meteors are empty for the first seconds and under reduced motion; flicker ignores `light-dark()`. Video tile, small: the name covers the avatar. Device frame: a 16 / 10 picture loses an edge; the body disappears in dark.
-- Low: save bar, narrow: unequal room beside the buttons. Dashboard: the hover line lies on the left card, not in the gutter. Editable masonry: blue edges on hover. Carousel: the arrow that is off stays as a smudge on a picture. Overflow list: an `hr` between groups takes the margin of the page. Video tile and video grid: corners. Border beam: 1px is hard to see in light. Marquee with a fade: the first item is half faded at rest. Button with only hidden text: the icon is off centre.
+- Medium: app shell, rail: the mark of the current page is cut at the edge. List item: `selected` in the markup is dropped inside a list without `value`. Split panel: a pane dragged to the edge is lost, its divider invisible at rest. Dashboard on a phone: a fixed track keeps its width unless `layouts` is written. Action bar and save bar, narrow: the round shape becomes an egg. Sticky and scroll area in dark: their shadows cannot be seen. Masonry: a tile cannot be as tall as its content, and nothing fills the last columns. Accordion: the frame and the lines between panels are one variable. Marquee: no visible way to stop it. Backdrop: the pattern is strongest behind the text; meteors are empty for the first seconds and under reduced motion; flicker ignores `light-dark()`. Video tile, small: the name covers the avatar. Device frame: a 16 / 10 picture loses an edge; the body disappears in dark. App shell: a list in the navigation draws its own white box on the grey. Page header: under 600px even one icon action takes a row of its own. Header: actions that are wider than a phone are cut. Details: a press on the description under the title does not open the panel.
+- Low: save bar, narrow: unequal room beside the buttons. Dashboard: the hover line lies on the left card, not in the gutter. Editable masonry: blue edges on hover. Carousel: the arrow that is off stays as a smudge on a picture. Overflow list: an `hr` between groups takes the margin of the page. Video tile and video grid: corners. Border beam: 1px is hard to see in light. Marquee with a fade: the first item is half faded at rest. Button with only hidden text: the icon is off centre. Editable masonry: the held tile lets the text under it through, its outline has corners of its own, and in dark its shadow cannot be seen. Chip: the lower part of a g is cut. Skeleton: a height of 100% gives 0. Swipe action: `hidden` has no effect. Terminal: a height of 100% needs it on the element too. Dashboard: an edge beside a column of fixed width leaves an empty strip.
 
 ## Components
 
@@ -245,35 +245,37 @@ Component defects found on the way, for the owner to decide (fixed with the page
 - [x] selection-toolbar
 - [x] terminal
 
-### Layout (27)
+### Layout (29)
 
-- [ ] accordion
-- [ ] action-bar
-- [ ] app-shell
-- [ ] backdrop
-- [ ] beam
-- [ ] border-beam
-- [ ] card
-- [ ] carousel
-- [ ] dashboard
-- [ ] details
-- [ ] device-frame
-- [ ] floating-panel
-- [ ] header
-- [ ] in-view
-- [ ] marquee
-- [ ] masonry
-- [ ] master-detail
-- [ ] overflow-list
-- [ ] page-header
-- [ ] save-bar
-- [ ] scroll-area
-- [ ] separator
-- [ ] split-panel
-- [ ] sticky
-- [ ] swipe-action
-- [ ] video-grid
-- [ ] visually-hidden
+- [x] accordion
+- [x] action-bar
+- [x] app-shell
+- [x] backdrop
+- [x] beam
+- [x] border-beam
+- [x] card
+- [x] carousel
+- [x] condensing-page-header
+- [x] dashboard
+- [x] details
+- [x] device-frame
+- [x] editable-masonry
+- [x] floating-panel
+- [x] header
+- [x] in-view
+- [x] marquee
+- [x] masonry
+- [x] master-detail
+- [x] overflow-list
+- [x] page-header
+- [x] save-bar
+- [x] scroll-area
+- [x] separator
+- [x] split-panel
+- [x] sticky
+- [x] swipe-action
+- [x] video-grid
+- [x] visually-hidden
 
 ### Data display (48)
 

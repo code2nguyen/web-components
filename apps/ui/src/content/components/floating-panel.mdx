@@ -1,5 +1,5 @@
 ---
-title: 'Floating Panel'
+title: 'Floating panel'
 description: 'A window inside the page that the user drags, resizes, minimises and maximises, without blocking the page.'
 category: 'Layout'
 intents:
@@ -11,8 +11,12 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import LayoutExamplesRuntime from '../../components/LayoutExamplesRuntime.astro'
 
+import { Button } from '@c2n/components/button'
 import { FloatingPanel } from '@c2n/components/floating-panel'
+import { Table } from '@c2n/components/table'
 
 `c2-floating-panel` is a window inside the page: a support chat, an inspector beside a canvas, a tool palette, a call's mini window. It is not modal, so the page around it stays usable. CSS sets where it first appears and how big it is (`--c2-floating-panel--inset`, `--width` and `--height`; the bottom-right corner of the window by default), and from there the user drags it by its title bar, resizes it from any edge or corner, minimises, maximises and closes it. `rect` holds the user's place and size, and `storage-key` keeps it, with the state, in `localStorage` for the next visit. `boundary="viewport"` (the default) keeps the panel inside the window; `boundary="parent"` keeps it inside its nearest positioned ancestor, as in the examples on this page. Minimised panels dock to the bottom edge and line up from the right, or with `minimize="collapse"` fold to their title bar where they are. A press or focus brings a panel to the front of the others in its boundary, and the front one matches `:state(active)`.
 
@@ -28,55 +32,66 @@ import '@c2n/components/floating-panel'
 
 ```html tag=UsageBlock,package=@c2n/floating-panel
 <style>
-  .fp-stage {
-    position: relative;
-    width: 100%;
-    height: 280px;
-    overflow: hidden;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface-container-low, #fafafa);
-  }
-  .fp-stage p {
-    margin: 0 0 8px;
-  }
-  .fp-compact {
-    --c2-floating-panel--inset: 16px auto auto 16px;
-    --c2-floating-panel--width: 260px;
-    --c2-floating-panel--min-width: 200px;
-    --c2-floating-panel--min-height: 120px;
-    --c2-floating-panel--border-radius: 14px;
-    --c2-floating-panel__header--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-floating-panel__body--padding: 12px 16px;
-  }
+  .floating-panel-frame { position: relative; box-sizing: border-box; width: 100%; height: 360px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; overflow: hidden; --c2-table--border-top: none; --c2-table--border-right: none; --c2-table--border-bottom: none; --c2-table--border-left: none; }
+  .floating-panel-frame c2-button { --c2-button__container--height: 32px; --c2-button__container--padding-left: 12px; --c2-button__container--padding-right: 12px; --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+  .floating-panel-frame [data-open] { position: absolute; right: 16px; bottom: 16px; }
+  .floating-panel-result { flex: 0 0 100%; color: var(--c2-theme--color-on-surface-variant, #52525b); font-size: 13px; }
 </style>
 <div data-label="Default">
-  <div class="fp-stage">
+  <div class="floating-panel-frame" data-layout-example="reopen">
+    <c2-table client:only="lit" row-key="id" aria-label="Orders" rows='[
+      {"id":"A-1042","customer":"Mira Olsen","placed":"Today, 09:12","status":"paid","total":184.5},
+      {"id":"A-1041","customer":"Jonas Reyes","placed":"Today, 08:40","status":"packed","total":42},
+      {"id":"A-1040","customer":"Amara Lind","placed":"Yesterday","status":"sent","total":310.2},
+      {"id":"A-1039","customer":"Noor Haddad","placed":"Yesterday","status":"sent","total":96},
+      {"id":"A-1038","customer":"Elif Demir","placed":"Mon","status":"refunded","total":58.9},
+      {"id":"A-1037","customer":"Tomas Berg","placed":"Mon","status":"sent","total":221.75},
+      {"id":"A-1036","customer":"Lea Fontaine","placed":"Sun","status":"sent","total":74.4}
+    ]'>
+      <c2-table-column field="id" header="Order" width="92px"></c2-table-column>
+      <c2-table-column field="customer" header="Customer" width="minmax(136px, 1fr)"></c2-table-column>
+      <c2-table-column field="placed" header="Placed" width="140px"></c2-table-column>
+      <c2-table-column field="status" header="Status" width="120px" format="status" options='[{"value":"paid","label":"Paid","color":"#2563eb"},{"value":"packed","label":"Packed","color":"#d97706"},{"value":"sent","label":"Sent","color":"#16a34a"},{"value":"refunded","label":"Refunded","color":"#a1a1aa"}]'></c2-table-column>
+      <c2-table-column field="total" header="Total" width="104px" align="end" format="currency" currency="EUR"></c2-table-column>
+    </c2-table>
+    <c2-button data-open hidden>Open note</c2-button>
     <c2-floating-panel open boundary="parent">
-      <span slot="title">Support chat</span>
-      <p>Drag the title bar to move the panel, or an edge to resize it.</p>
-      <p>Focus the title bar and use the Arrow keys; Home puts it back.</p>
+      <span slot="title">Note</span>
+      <strong>A-1042, Mira Olsen</strong><br />
+      Ring the bell on the left. The side table goes in the back, so take the long trolley.
     </c2-floating-panel>
   </div>
+  <output class="floating-panel-result">Drag the title bar, or focus it and use the arrow keys. Home puts it back.</output>
 </div>
 <div data-label="Minimised">
-  <div class="fp-stage">
-    <c2-floating-panel open boundary="parent" state="minimized">
-      <span slot="title">Support chat</span>
-      <p>Restore the panel from its docked title bar.</p>
+  <div class="floating-panel-frame">
+    <c2-table client:only="lit" row-key="id" aria-label="Orders" rows='[
+      {"id":"A-1042","customer":"Mira Olsen","placed":"Today, 09:12","status":"paid","total":184.5},
+      {"id":"A-1041","customer":"Jonas Reyes","placed":"Today, 08:40","status":"packed","total":42},
+      {"id":"A-1040","customer":"Amara Lind","placed":"Yesterday","status":"sent","total":310.2},
+      {"id":"A-1039","customer":"Noor Haddad","placed":"Yesterday","status":"sent","total":96},
+      {"id":"A-1038","customer":"Elif Demir","placed":"Mon","status":"refunded","total":58.9},
+      {"id":"A-1037","customer":"Tomas Berg","placed":"Mon","status":"sent","total":221.75},
+      {"id":"A-1036","customer":"Lea Fontaine","placed":"Sun","status":"sent","total":74.4}
+    ]'>
+      <c2-table-column field="id" header="Order" width="92px"></c2-table-column>
+      <c2-table-column field="customer" header="Customer" width="minmax(136px, 1fr)"></c2-table-column>
+      <c2-table-column field="placed" header="Placed" width="140px"></c2-table-column>
+      <c2-table-column field="status" header="Status" width="120px" format="status" options='[{"value":"paid","label":"Paid","color":"#2563eb"},{"value":"packed","label":"Packed","color":"#d97706"},{"value":"sent","label":"Sent","color":"#16a34a"},{"value":"refunded","label":"Refunded","color":"#a1a1aa"}]'></c2-table-column>
+      <c2-table-column field="total" header="Total" width="104px" align="end" format="currency" currency="EUR"></c2-table-column>
+    </c2-table>
+    <c2-floating-panel open boundary="parent" state="minimized" no-close>
+      <span slot="title">To pack</span>
+      A-1042 goes out today. The side table needs the large box.
     </c2-floating-panel>
-    <c2-floating-panel open boundary="parent" state="minimized">
+    <c2-floating-panel open boundary="parent" state="minimized" no-close>
       <span slot="title">Meeting notes</span>
-      <p>Docked panels line up from the right.</p>
+      New prices from 1 March. Lea writes to the shops, Tomas changes the labels.
     </c2-floating-panel>
   </div>
-</div>
-<div data-label="Customised">
-  <div class="fp-stage">
-    <c2-floating-panel class="fp-compact" open boundary="parent" minimize="collapse">
-      <span slot="title">Properties</span>
-      <p>A rounder, more compact panel that folds in place when minimised.</p>
-    </c2-floating-panel>
-  </div>
+  <output class="floating-panel-result">Press the square to open a window again.</output>
 </div>
 ```
+
+<ExampleModules />
+<LayoutExamplesRuntime />

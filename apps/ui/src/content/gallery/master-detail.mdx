@@ -1,153 +1,209 @@
+---
+title: 'Master detail gallery'
+description: 'An inbox beside the open message, an empty start, one pane at a time for a phone, a product that slides over its list, and settings by section.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import LayoutExamplesRuntime from '../../components/LayoutExamplesRuntime.astro'
 
+import { FormField } from '@c2n/components/form-field'
+import { LinkButton } from '@c2n/components/link-button'
 import { List } from '@c2n/components/list'
 import { ListItem } from '@c2n/components/list-item'
 import { MasterDetail } from '@c2n/components/master-detail'
-
-## Presets
-
-Looks for `c2-master-detail`. `--c2-master-detail__master--width` and `--c2-master-detail__divider--border` shape the split; the `__toolbar--*` and `__back--*` variables style the Back bar of the stack and overlay layouts. `breakpoint="0"` keeps a card split at any width.
+import { StatusPanel } from '@c2n/components/status-panel'
+import { Switch } from '@c2n/components/switch'
+import { TextField } from '@c2n/components/text-field'
+import { FeatherCornerUpLeftIcon as FeatherCornerUpLeft } from '@c2n/feather-icons/icons/corner-up-left.js'
+import { FeatherCreditCardIcon as FeatherCreditCard } from '@c2n/feather-icons/icons/credit-card.js'
+import { FeatherHomeIcon as FeatherHome } from '@c2n/feather-icons/icons/home.js'
+import { FeatherTruckIcon as FeatherTruck } from '@c2n/feather-icons/icons/truck.js'
+import { FeatherUsersIcon as FeatherUsers } from '@c2n/feather-icons/icons/users.js'
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .md-default {
-    width: 100%;
-    height: 220px;
-  }
-  .md-default-record {
-    padding: 16px;
-  }
-</style>
-<c2-master-detail class="md-default" open breakpoint="0">
-  <c2-list client:only="lit" slot="master" value="ana" aria-label="Inbox">
-    <c2-list-item value="ana">Ana Ruiz</c2-list-item>
-    <c2-list-item value="kenji">Kenji Watanabe</c2-list-item>
-    <c2-list-item value="priya">Priya Natarajan</c2-list-item>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-master-detail open breakpoint="560" detail-label="Message" data-layout-example="records" style="height: 360px">
+  <c2-list client:only="lit" slot="master" required value="mira" aria-label="Inbox">
+    <c2-list-item value="mira">Mira Olsen<span slot="description">A scratch on the side table</span><small slot="suffix-icon">09:42</small></c2-list-item>
+    <c2-list-item value="jonas">Jonas Reyes<span slot="description">Can I change the address?</span><small slot="suffix-icon">09:10</small></c2-list-item>
+    <c2-list-item value="amara">Amara Lind<span slot="description">Two lamps for the same room</span><small slot="suffix-icon">Yesterday</small></c2-list-item>
+    <c2-list-item value="noor">Noor Haddad<span slot="description">Is the bread board oiled?</span><small slot="suffix-icon">Yesterday</small></c2-list-item>
+    <c2-list-item value="elif">Elif Demir<span slot="description">My refund for the clock</span><small slot="suffix-icon">Mon</small></c2-list-item>
+    <c2-list-item value="tomas">Tomas Berg<span slot="description">A tablecloth of 3 metres</span><small slot="suffix-icon">Mon</small></c2-list-item>
   </c2-list>
-  <div slot="detail" class="md-default-record">Invoice 2041 charged twice</div>
+  <article slot="detail" style="padding: 20px 24px; font-size: 14px">
+    <h3 data-part="title" style="margin: 0">A scratch on the side table</h3>
+    <small data-part="meta" style="display: block; margin-bottom: 12px">Mira Olsen, today at 09:42</small>
+    <div data-part="text">
+      <p>The table arrived this morning, and it is lovely. There is one long scratch under the top, on the left.</p>
+      <p>Nobody sees it when the table stands, so I would rather keep it than send it back.</p>
+      <p>Do you have an oil that hides it?</p>
+    </div>
+    <c2-link-button data-part="reply" href="mailto:mira.olsen@example.com" style="margin-left: -4px"><c2-feather-corner-up-left slot="prefix-icon"></c2-feather-corner-up-left>Reply</c2-link-button>
+  </article>
 </c2-master-detail>
-```
-
-```html tag=MdxCodeBlock,label=Tinted master
-<style>
-  .md-tinted {
-    width: 100%;
-    height: 220px;
-    border-radius: 14px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-master-detail__master--width: 42%;
-    --c2-master-detail__master--background: light-dark(#f3e8ff, #26153c);
-    --c2-master-detail__divider--border: none;
-  }
-  .md-tinted-list {
-    --c2-list--background: transparent;
-  }
-  .md-tinted-record {
-    padding: 16px;
-    font-size: 14px;
-  }
-  .md-tinted-record strong {
-    display: block;
-    color: light-dark(#7e22ce, #a76cdc);
-  }
-</style>
-<c2-master-detail class="md-tinted" open breakpoint="0">
-  <c2-list client:only="lit" class="md-tinted-list" slot="master" value="q3" aria-label="Reports">
-    <c2-list-item value="q3">Q3 revenue</c2-list-item>
-    <c2-list-item value="q2">Q2 revenue</c2-list-item>
-    <c2-list-item value="churn">Churn</c2-list-item>
-  </c2-list>
-  <div slot="detail" class="md-tinted-record"><strong>Q3 revenue</strong>Up 12% on Q2, led by the enterprise plan.</div>
-</c2-master-detail>
-```
-
-```html tag=MdxCodeBlock,label=Stacked with a title
-<style>
-  .md-stacked {
-    width: 100%;
-    max-width: 300px;
-    height: 220px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-    --c2-master-detail__toolbar--border-bottom: none;
-    --c2-master-detail__toolbar--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 4%, var(--c2-theme--color-surface, #ffffff));
-    --c2-master-detail__back--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-master-detail__back--border-radius: 999px;
-  }
-  .md-stacked-title {
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .md-stacked-body {
-    padding: 16px;
-    font-size: 14px;
-  }
-</style>
-<c2-master-detail class="md-stacked" open>
-  <c2-list slot="master" aria-label="Orders">
-    <c2-list-item value="1042">Order #1042</c2-list-item>
-    <c2-list-item value="1041">Order #1041</c2-list-item>
-  </c2-list>
-  <span slot="toolbar" class="md-stacked-title">Order #1042</span>
-  <div slot="detail" class="md-stacked-body">2 items · Shipped Tuesday</div>
-</c2-master-detail>
-```
-
-```html tag=MdxCodeBlock,label=No back icon
-<style>
-  .md-no-icon {
-    width: 100%;
-    max-width: 300px;
-    height: 220px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-    --c2-master-detail__back--padding: 0 12px;
-  }
-  .md-no-icon::part(back-icon) {
-    display: none;
-  }
-  .md-no-icon-body {
-    padding: 16px;
-    font-size: 14px;
-  }
-</style>
-<c2-master-detail class="md-no-icon" open>
-  <c2-list slot="master" aria-label="Invoices">
-    <c2-list-item value="207">Invoice #207</c2-list-item>
-    <c2-list-item value="206">Invoice #206</c2-list-item>
-  </c2-list>
-  <div slot="detail" class="md-no-icon-body">Invoice #207 · Due Friday</div>
-</c2-master-detail>
+<output>Choose a message.</output>
 ```
 
 </GalleryGrid>
 
-## Slots
+<GalleryGrid columns="2">
 
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Custom icons
+```html tag=MdxCodeBlock,label=Nothing open,bare=true
 <style>
-  .md-default {
-    width: 100%;
-    height: 220px;
-  }
-  .md-default-record {
-    padding: 16px;
-  }
+  .master-detail-empty { height: 320px; --c2-master-detail__master--width: 232px; }
+  .master-detail-empty c2-list { --c2-list-item__selected--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent); --c2-list-item__selected__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent); --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b); }
+  .master-detail-empty [slot='detail'] { padding: 16px 20px; font-size: 14px; line-height: 22px; }
+  .master-detail-empty h3 { margin: 0; font-size: 16px; font-weight: 600; line-height: 24px; }
+  .master-detail-empty small { color: var(--c2-theme--color-on-surface-variant, #52525b); font-size: 13px; }
+  .master-detail-empty p { margin: 12px 0; }
+  .master-detail-empty c2-link-button { --c2-link-button__container--padding-top: 7px; --c2-link-button__container--padding-right: 12px; --c2-link-button__container--padding-bottom: 6px; --c2-link-button__container--padding-left: 12px; --c2-link-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-link-button__container--border-radius: 6px; --c2-link-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b); --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-link-button__container__hover--text-decoration: none; }
 </style>
-<c2-master-detail class="md-default" open breakpoint="0">
-  <c2-list client:only="lit" slot="master" value="ana" aria-label="Inbox">
-    <c2-list-item value="ana">Ana Ruiz</c2-list-item>
-    <c2-list-item value="kenji">Kenji Watanabe</c2-list-item>
-    <c2-list-item value="priya">Priya Natarajan</c2-list-item>
+<c2-master-detail class="master-detail-empty" breakpoint="480" detail-label="Message" data-layout-example="records">
+  <c2-list slot="master" required aria-label="Inbox">
+    <c2-list-item value="mira">Mira Olsen<span slot="description">A scratch on the side table</span></c2-list-item>
+    <c2-list-item value="jonas">Jonas Reyes<span slot="description">Can I change the address?</span></c2-list-item>
+    <c2-list-item value="amara">Amara Lind<span slot="description">Two lamps for the same room</span></c2-list-item>
+    <c2-list-item value="noor">Noor Haddad<span slot="description">Is the bread board oiled?</span></c2-list-item>
+    <c2-list-item value="elif">Elif Demir<span slot="description">My refund for the clock</span></c2-list-item>
+    <c2-list-item value="tomas">Tomas Berg<span slot="description">A tablecloth of 3 metres</span></c2-list-item>
   </c2-list>
-  <div slot="detail" class="md-default-record">Invoice 2041 charged twice</div>
-  <svg slot="back-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+  <article slot="detail">
+    <h3 data-part="title"></h3>
+    <small data-part="meta"></small>
+    <div data-part="text"></div>
+    <c2-link-button data-part="reply" href="mailto:hello@example.com">Reply</c2-link-button>
+  </article>
+  <c2-status-panel slot="placeholder" heading="Select a conversation" description="It opens here."></c2-status-panel>
 </c2-master-detail>
+<output>Choose a message.</output>
+```
+
+```html tag=MdxCodeBlock,label=One at a time,bare=true
+<style>
+  .master-detail-stack { height: 320px; }
+  .master-detail-stack c2-list { --c2-list-item__selected--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent); --c2-list-item__selected__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent); --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b); }
+  .master-detail-stack [slot='toolbar'] { font-size: 14px; font-weight: 600; }
+  .master-detail-stack dl { padding: 16px; font-size: 14px; line-height: 22px; }
+  .master-detail-stack dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 0; }
+  .master-detail-stack dt { margin: 0; color: var(--c2-theme--color-on-surface-variant, #52525b); font-weight: 400; }
+  .master-detail-stack dd { margin: 0; text-align: end; }
+  .master-detail-stack :is(dt, dd):nth-last-of-type(1) { margin-top: 4px; color: var(--c2-theme--color-on-surface, #18181b); font-weight: 600; }
+</style>
+<c2-master-detail class="master-detail-stack" open back-label="Orders" detail-label="Order" data-layout-example="records" data-closed="Choose an order." data-opened="Press Orders to go back to the list.">
+  <c2-list slot="master" required value="A-1042" aria-label="Orders">
+    <c2-list-item value="A-1042">A-1042<span slot="description">Mira Olsen</span><span slot="suffix-icon">€184.50</span></c2-list-item>
+    <c2-list-item value="A-1041">A-1041<span slot="description">Jonas Reyes</span><span slot="suffix-icon">€42.00</span></c2-list-item>
+    <c2-list-item value="A-1040">A-1040<span slot="description">Amara Lind</span><span slot="suffix-icon">€310.20</span></c2-list-item>
+    <c2-list-item value="A-1039">A-1039<span slot="description">Noor Haddad</span><span slot="suffix-icon">€96.00</span></c2-list-item>
+    <c2-list-item value="A-1038">A-1038<span slot="description">Elif Demir</span><span slot="suffix-icon">€58.90</span></c2-list-item>
+    <c2-list-item value="A-1037">A-1037<span slot="description">Tomas Berg</span><span slot="suffix-icon">€221.75</span></c2-list-item>
+  </c2-list>
+  <span slot="toolbar" data-part="title">A-1042</span>
+  <dl slot="detail" data-part="facts">
+    <dt>Customer</dt><dd>Mira Olsen</dd>
+    <dt>Placed</dt><dd>Today, 09:12</dd>
+    <dt>Oak side table</dt><dd>€129.00</dd>
+    <dt>Linen cushion</dt><dd>€34.50</dd>
+    <dt>Candle, fig</dt><dd>€21.00</dd>
+    <dt>Total</dt><dd>€184.50</dd>
+  </dl>
+</c2-master-detail>
+<output>Press Orders to go back to the list.</output>
 ```
 
 </GalleryGrid>
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Slide-over,bare=true
+<style>
+  .master-detail-over { height: 400px; --c2-master-detail__overlay--width: 380px; }
+  .master-detail-over c2-list { --c2-list-item__selected--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent); --c2-list-item__selected__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent); --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b); }
+  .master-detail-over c2-list { --c2-list-item--min-height: 60px; }
+  .master-detail-over c2-list img { width: 58px; height: 40px; border-radius: 6px; object-fit: cover; }
+  .master-detail-over article { padding: 16px; font-size: 14px; line-height: 22px; }
+  .master-detail-over article img { display: block; width: 100%; height: 160px; border-radius: 6px; object-fit: cover; }
+  .master-detail-over [slot='toolbar'] { font-size: 14px; font-weight: 600; }
+  .master-detail-over p { margin: 12px 0; }
+  .master-detail-over dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 0; }
+  .master-detail-over dt { margin: 0; color: var(--c2-theme--color-on-surface-variant, #52525b); font-weight: 400; }
+  .master-detail-over dd { margin: 0; text-align: end; }
+</style>
+<c2-master-detail class="master-detail-over" open breakpoint="2000" collapse="overlay" back-label="Close" detail-label="Product" data-layout-example="records" data-closed="Choose a cup." data-opened="Press Close or Escape to go back to the list.">
+  <c2-list slot="master" required value="clay" aria-label="Products">
+    <c2-list-item value="clay"><img slot="prefix-icon" src="/web-components/images/cup-clay.svg" alt="" />Clay cup<span slot="description">24 in stock</span><span slot="suffix-icon">€18.00</span></c2-list-item>
+    <c2-list-item value="sea"><img slot="prefix-icon" src="/web-components/images/cup-sea.svg" alt="" />Sea cup<span slot="description">12 in stock</span><span slot="suffix-icon">€18.00</span></c2-list-item>
+    <c2-list-item value="corn"><img slot="prefix-icon" src="/web-components/images/cup-corn.svg" alt="" />Corn cup<span slot="description">31 in stock</span><span slot="suffix-icon">€18.00</span></c2-list-item>
+    <c2-list-item value="moss"><img slot="prefix-icon" src="/web-components/images/cup-moss.svg" alt="" />Moss cup<span slot="description">8 in stock</span><span slot="suffix-icon">€18.00</span></c2-list-item>
+    <c2-list-item value="plum"><img slot="prefix-icon" src="/web-components/images/cup-plum.svg" alt="" />Plum cup<span slot="description">17 in stock</span><span slot="suffix-icon">€18.00</span></c2-list-item>
+    <c2-list-item value="chalk"><img slot="prefix-icon" src="/web-components/images/cup-chalk.svg" alt="" />Chalk cup<span slot="description">40 in stock</span><span slot="suffix-icon">€18.00</span></c2-list-item>
+  </c2-list>
+  <strong slot="toolbar" data-part="title">Clay cup</strong>
+  <article slot="detail">
+    <img data-part="image" src="/web-components/images/cup-clay.svg" alt="The cup, with coffee" />
+    <div data-part="text">
+      <p>The first one we made. Warm in the hand, and a little darker with every coffee.</p>
+    </div>
+    <dl data-part="facts">
+      <dt>Price</dt><dd>€18.00</dd>
+      <dt>In stock</dt><dd>24</dd>
+    </dl>
+  </article>
+</c2-master-detail>
+<output>Press Close or Escape to go back to the list.</output>
+```
+
+```html tag=MdxCodeBlock,label=Settings,bare=true
+<style>
+  .master-detail-settings { height: 320px; --c2-master-detail__master--width: 220px; --c2-master-detail__master--background: var(--c2-theme--color-surface-container-low, #fafafa); }
+  .master-detail-settings c2-list { --c2-list-item__selected--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent); --c2-list-item__selected__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent); --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b); }
+  .master-detail-settings c2-list { --c2-list--background: transparent; }
+  .master-detail-settings [slot='detail'] { max-width: 560px; padding: 20px 24px; font-size: 14px; }
+  .master-detail-settings section:not([hidden]) { display: grid; gap: 16px; }
+  .master-detail-settings h3 { margin: 0; font-size: 16px; font-weight: 600; line-height: 24px; }
+</style>
+<c2-master-detail class="master-detail-settings" open breakpoint="560" back-label="Settings" detail-label="Section" data-layout-example="records">
+  <c2-list slot="master" required value="general" aria-label="Settings">
+    <c2-list-item value="general"><c2-feather-home slot="prefix-icon"></c2-feather-home>General</c2-list-item>
+    <c2-list-item value="team"><c2-feather-users slot="prefix-icon"></c2-feather-users>Team</c2-list-item>
+    <c2-list-item value="shipping"><c2-feather-truck slot="prefix-icon"></c2-feather-truck>Shipping</c2-list-item>
+    <c2-list-item value="billing"><c2-feather-credit-card slot="prefix-icon"></c2-feather-credit-card>Billing</c2-list-item>
+  </c2-list>
+  <div slot="detail">
+    <section data-record="general">
+      <h3>General</h3>
+      <c2-form-field label="Shop name"><c2-text-field value="Acme"></c2-text-field></c2-form-field>
+      <c2-form-field label="Email"><c2-text-field value="hello@example.com" type="email"></c2-text-field></c2-form-field>
+      <c2-form-field label="Address"><c2-text-field value="14 Harbour Street"></c2-text-field></c2-form-field>
+    </section>
+    <section data-record="team" hidden>
+      <h3>Team</h3>
+      <c2-form-field label="Orders and packing"><c2-text-field value="Lea Fontaine"></c2-text-field></c2-form-field>
+      <c2-form-field label="Messages"><c2-text-field value="Noor Haddad"></c2-text-field></c2-form-field>
+      <c2-switch checked>New people need an invitation</c2-switch>
+    </section>
+    <section data-record="shipping" hidden>
+      <h3>Shipping</h3>
+      <c2-form-field label="Free delivery from"><c2-text-field value="€80.00"></c2-text-field></c2-form-field>
+      <c2-form-field label="Delivery time"><c2-text-field value="2 to 4 days"></c2-text-field></c2-form-field>
+      <c2-switch checked>Send a tracking link</c2-switch>
+    </section>
+    <section data-record="billing" hidden>
+      <h3>Billing</h3>
+      <c2-form-field label="Company"><c2-text-field value="Acme Ltd"></c2-text-field></c2-form-field>
+      <c2-form-field label="Send invoices to"><c2-text-field value="billing@example.com" type="email"></c2-text-field></c2-form-field>
+      <c2-switch>One invoice for the whole year</c2-switch>
+    </section>
+  </div>
+</c2-master-detail>
+<output>Changes are saved as you make them.</output>
+```
+
+</GalleryGrid>
+
+<ExampleModules />
+<LayoutExamplesRuntime />

@@ -103,10 +103,15 @@
     const root = exampleOf(field)
     const status = root.querySelector('[role="status"]')!
     const cities = [...root.querySelectorAll('li')]
+    const none = document.createElement('li')
+    none.textContent = 'No city found'
+    none.hidden = true
+    cities[0].parentElement!.append(none)
     field.addEventListener('search', ({ detail }) => {
       const query = detail.value.trim().toLowerCase()
       for (const city of cities) city.hidden = !city.textContent!.toLowerCase().includes(query)
       const count = cities.filter((city) => !city.hidden).length
+      none.hidden = count > 0
       status.textContent = count === 1 ? '1 result' : `${count} results`
     })
   }

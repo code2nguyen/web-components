@@ -1,130 +1,150 @@
+---
+title: 'Save bar gallery'
+description: 'Unsaved changes in a form: the bar comes with the first change and leaves after Save or Discard. Full width, with an error, with more actions and while it saves.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import LayoutExamplesRuntime from '../../components/LayoutExamplesRuntime.astro'
 
+import { Button } from '@c2n/components/button'
+import { FormField } from '@c2n/components/form-field'
+import { NativeSelect } from '@c2n/components/select/native-select'
 import { SaveBar } from '@c2n/components/save-bar'
-
-## Presets
-
-Curated looks for `c2-save-bar`. Open any card in the studio to start from it. The `__container--*` variables restyle
-the floating surface, `__indicator--*` the dot before the message, and `__discard--*` / `__save--*` the two buttons;
-`__container--width: 100%` with a zero radius turns the floating bar into a full-width strip. Each card sits in a frame
-standing in for the form the bar floats over.
+import { Switch } from '@c2n/components/switch'
+import { TextField } from '@c2n/components/text-field'
+import { Textarea } from '@c2n/components/textarea'
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .sb-frame {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    box-sizing: border-box;
-    width: 100%;
-    height: 112px;
-    padding-bottom: 16px;
-    border: 1px dashed color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 18%, var(--c2-theme--color-surface, #ffffff));
-    border-radius: 8px;
-  }
-</style>
-<div class="sb-frame">
+```html tag=MdxCodeBlock,label=Default,bare=true
+<form data-layout-example="form" aria-label="Shop details" style="padding: 20px 16px 16px">
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; padding-bottom: 96px">
+    <c2-form-field label="Shop name"><c2-text-field name="name" value="Acme"></c2-text-field></c2-form-field>
+    <c2-form-field label="Email"><c2-text-field name="email" value="hello@example.com" type="email"></c2-text-field></c2-form-field>
+    <c2-form-field label="Phone"><c2-text-field name="phone" value="+353 20 910 0148" type="tel" data-saved="+353 20 910 0142"></c2-text-field></c2-form-field>
+    <c2-form-field label="Currency"><c2-native-select name="currency" value="EUR" options='[{"value":"EUR","label":"Euro"},{"value":"GBP","label":"Pound sterling"},{"value":"SEK","label":"Swedish krona"}]'></c2-native-select></c2-form-field>
+  </div>
   <c2-save-bar open></c2-save-bar>
-</div>
+</form>
+<output>The phone number has changed.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Full width
+```html tag=MdxCodeBlock,label=Full width,bare=true
 <style>
-  .sb-frame-full {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    box-sizing: border-box;
-    width: 100%;
-    height: 112px;
-    overflow: hidden;
-    border: 1px dashed color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 18%, var(--c2-theme--color-surface, #ffffff));
-    border-radius: 8px;
-  }
-  .sb-full {
+  .save-bar-strip__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-content: start; gap: 16px; padding: 20px 16px 120px; }
+  .save-bar-strip c2-save-bar {
     --c2-save-bar--inset-bottom: 0px;
     --c2-save-bar__container--width: 100%;
     --c2-save-bar__container--max-width: 100%;
-    --c2-save-bar__container--border-radius: 0;
     --c2-save-bar__container--justify-content: space-between;
     --c2-save-bar__container--padding: 10px 16px;
-    --c2-save-bar__container--box-shadow: 0 -4px 16px rgba(24, 24, 27, 0.06);
+    --c2-save-bar__container--border: 0;
+    --c2-save-bar__container--border-radius: 0 0 11px 11px;
+    --c2-save-bar__container--background: var(--c2-theme--color-surface-container-low, #fafafa);
+    --c2-save-bar__container--box-shadow: 0 -1px 0 var(--c2-theme--color-outline-variant, #e4e4e7);
   }
 </style>
-<div class="sb-frame-full">
-  <c2-save-bar class="sb-full" open></c2-save-bar>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Inverse
-<style>
-  .sb-frame-inverse {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    box-sizing: border-box;
-    width: 100%;
-    height: 112px;
-    padding-bottom: 16px;
-    border: 1px dashed color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 18%, var(--c2-theme--color-surface, #ffffff));
-    border-radius: 8px;
-  }
-  .sb-inverse {
-    --c2-save-bar__container--background: var(--c2-theme--color-inverse-surface, #18181b);
-    --c2-save-bar__container--border: 1px solid var(--c2-theme--color-inverse-surface, #18181b);
-    --c2-save-bar__container--box-shadow: 0 12px 32px rgba(24, 24, 27, 0.24);
-    --c2-save-bar__message--color: var(--c2-theme--color-on-inverse-surface, #fafafa);
-    --c2-save-bar__indicator--size: 0px;
-    --c2-save-bar__indicator--box-shadow: none;
-    --c2-save-bar__discard--color: var(--c2-theme--color-on-inverse-surface, #fafafa);
-    --c2-save-bar__discard--border: 1px solid color-mix(in srgb, var(--c2-theme--color-on-inverse-surface, #fafafa) 24%, transparent);
-    --c2-save-bar__discard__hover--background-color: color-mix(in srgb, var(--c2-theme--color-on-inverse-surface, #fafafa) 12%, transparent);
-    --c2-save-bar__save--background-color: var(--c2-theme--color-on-inverse-surface, #fafafa);
-    --c2-save-bar__save--color: var(--c2-theme--color-inverse-surface, #18181b);
-    --c2-save-bar__save__hover--background-color: color-mix(in srgb, var(--c2-theme--color-on-inverse-surface, #fafafa) 86%, transparent);
-  }
-</style>
-<div class="sb-frame-inverse">
-  <c2-save-bar class="sb-inverse" open></c2-save-bar>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Pill
-<style>
-  .sb-frame-pill {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    box-sizing: border-box;
-    width: 100%;
-    height: 112px;
-    padding-bottom: 16px;
-    border: 1px dashed color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 18%, var(--c2-theme--color-surface, #ffffff));
-    border-radius: 8px;
-  }
-  .sb-pill {
-    --c2-save-bar__container--border-radius: 999px;
-    --c2-save-bar__container--padding: 5px 5px 5px 18px;
-    --c2-save-bar__container--background: light-dark(#ecfdf5, #0f2a20);
-    --c2-save-bar__container--border: 1px solid light-dark(#a7f3d0, #1f5a43);
-    --c2-save-bar__message--color: light-dark(#047857, #6ee7b7);
-    --c2-save-bar__indicator--background: #10b981;
-    --c2-save-bar__indicator--box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
-    --c2-save-bar__button--border-radius: 999px;
-    --c2-save-bar__discard--border: 1px solid transparent;
-    --c2-save-bar__discard--color: light-dark(#047857, #6ee7b7);
-    --c2-save-bar__discard__hover--background-color: light-dark(#d1fae5, #134e3a);
-    --c2-save-bar__save--background-color: #047857;
-    --c2-save-bar__save--color: #ffffff;
-    --c2-save-bar__save__hover--background-color: #065f46;
-  }
-</style>
-<div class="sb-frame-pill">
-  <c2-save-bar class="sb-pill" open save-label="Save draft"></c2-save-bar>
-</div>
+<form class="save-bar-strip" data-layout-example="form" aria-label="Product">
+  <div class="save-bar-strip__fields">
+    <c2-form-field label="Product"><c2-text-field name="product" value="Oak side table"></c2-text-field></c2-form-field>
+    <c2-form-field label="Price in euros"><c2-text-field name="price" value="129.00" data-saved="119.00"></c2-text-field></c2-form-field>
+    <c2-form-field label="In stock"><c2-text-field name="stock" value="14"></c2-text-field></c2-form-field>
+  </div>
+  <c2-save-bar open></c2-save-bar>
+</form>
 ```
 
 </GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Error,bare=true
+<style>
+  .save-bar-error { display: grid; grid-template-rows: 1fr 0; height: 304px; overflow: auto; }
+  .save-bar-error__fields { display: grid; align-content: start; gap: 16px; padding: 16px 16px 96px; }
+</style>
+<form class="save-bar-error" data-layout-example="form" aria-label="Your account" novalidate>
+  <div class="save-bar-error__fields">
+    <c2-form-field label="Name"><c2-text-field name="name" value="Lea Fontaine"></c2-text-field></c2-form-field>
+    <c2-form-field label="Email" error-text="Write the whole address, such as lea@example.com."><c2-text-field name="email" value="lea@acme" type="email" data-saved="lea@example.com"></c2-text-field></c2-form-field>
+  </div>
+  <c2-save-bar open invalid><span slot="message">1 field to fix</span></c2-save-bar>
+</form>
+<output>Correct the address, and Save works again.</output>
+```
+
+```html tag=MdxCodeBlock,label=More actions,bare=true
+<style>
+  .save-bar-article { display: grid; grid-template-rows: 1fr 0; height: 304px; overflow: auto; }
+  .save-bar-article__fields { display: grid; align-content: start; gap: 16px; padding: 16px 16px 96px; }
+  .save-bar-article [hidden] { display: none; }
+  .save-bar-article__page { padding: 20px 16px 96px; font-size: 14px; line-height: 22px; }
+  .save-bar-article__page h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; line-height: 26px; }
+  .save-bar-article__page p { margin: 0; color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .save-bar-article c2-button { --c2-button__container--height: 32px; --c2-button__container--padding-left: 12px; --c2-button__container--padding-right: 12px; --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+</style>
+<form class="save-bar-article" data-layout-example="form" aria-label="Article">
+  <div class="save-bar-article__fields" data-fields>
+    <c2-form-field label="Title"><c2-text-field name="title" value="Four new glazes for autumn" data-saved="New glazes"></c2-text-field></c2-form-field>
+    <c2-form-field label="Text"><c2-textarea name="text" rows="3" resize="none" value="Clay, corn, moss and plum. They are in the shop from Friday, and every cup is turned by hand."></c2-textarea></c2-form-field>
+  </div>
+  <article class="save-bar-article__page" data-preview hidden>
+    <h3 data-part="title"></h3>
+    <p data-part="text"></p>
+  </article>
+  <c2-save-bar open save-label="Publish" discard-label="Revert">
+    <c2-button data-action="preview">Preview</c2-button>
+  </c2-save-bar>
+</form>
+<output>Preview shows the page, Revert takes the old title back.</output>
+```
+
+```html tag=MdxCodeBlock,label=Saving,bare=true
+<style>
+  .save-bar-saving { display: grid; grid-template-rows: 1fr 0; height: 304px; overflow: auto; }
+  .save-bar-saving__fields { display: grid; align-content: start; gap: 16px; padding: 16px 16px 96px; }
+</style>
+<div class="save-bar-saving">
+  <div class="save-bar-saving__fields">
+    <c2-form-field label="Free delivery from"><c2-text-field name="free" value="€80.00" readonly></c2-text-field></c2-form-field>
+    <c2-form-field label="Delivery time"><c2-text-field name="time" value="2 to 4 days" readonly></c2-text-field></c2-form-field>
+  </div>
+  <c2-save-bar open saving></c2-save-bar>
+</div>
+<output>Both buttons wait until the answer is there.</output>
+```
+
+```html tag=MdxCodeBlock,label=Your colours,bare=true
+<style>
+  .save-bar-dark { display: grid; grid-template-rows: 1fr 0; height: 304px; overflow: auto; }
+  .save-bar-dark__fields { display: grid; align-content: start; gap: 16px; padding: 16px 16px 96px; }
+  .save-bar-dark__fields { padding-top: 20px; font-size: 14px; }
+  .save-bar-dark c2-save-bar {
+    --c2-save-bar__container--background: light-dark(#18181b, #fafafa);
+    --c2-save-bar__container--border: 1px solid light-dark(#18181b, #fafafa);
+    --c2-save-bar__message--color: light-dark(#fafafa, #18181b);
+    --c2-save-bar__discard--color: light-dark(#fafafa, #18181b);
+    --c2-save-bar__discard--border: 1px solid light-dark(#52525b, #d4d4d8);
+    --c2-save-bar__discard__hover--background-color: light-dark(#3f3f46, #e4e4e7);
+    --c2-save-bar__save--background-color: light-dark(#fafafa, #18181b);
+    --c2-save-bar__save--color: light-dark(#18181b, #fafafa);
+    --c2-save-bar__save__hover--background-color: light-dark(#e4e4e7, #3f3f46);
+  }
+</style>
+<form class="save-bar-dark" data-layout-example="form" aria-label="Emails">
+  <div class="save-bar-dark__fields">
+    <c2-switch name="orders" checked>New orders<span slot="description">An email for each one</span></c2-switch>
+    <c2-switch name="stock" checked data-saved="false">Low stock<span slot="description">When fewer than five are left</span></c2-switch>
+    <c2-switch name="week">Weekly report<span slot="description">On Monday at 08:00</span></c2-switch>
+  </div>
+  <c2-save-bar open></c2-save-bar>
+</form>
+<output>Turn Low stock off again, and the bar leaves.</output>
+```
+
+</GalleryGrid>
+
+<ExampleModules />
+<LayoutExamplesRuntime />

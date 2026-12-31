@@ -99,7 +99,7 @@ import '@c2n/components/dashboard'
   .shop-dashboard { width: 100%; --c2-dashboard--border-radius: 8px; }
 </style>
 <div data-label="Three cards, drag the edge between two">
-  <c2-dashboard client:only="lit" class="shop-dashboard" columns="7fr 3fr" rows="268px 268px" layouts='[{"media":"(max-width: 640px)","columns":1,"rows":"260px 270px 270px","layout":{"sales":{"col":1,"row":1,"colSpan":1,"rowSpan":1},"pack":{"col":1,"row":2,"colSpan":1,"rowSpan":1},"orders":{"col":1,"row":3,"colSpan":1,"rowSpan":1}}}]'>
+  <c2-dashboard client:only="lit" class="shop-dashboard" columns="3fr 2fr" rows="268px 268px" layouts='[{"media":"(max-width: 640px)","columns":1,"rows":"260px 270px 270px","layout":{"sales":{"col":1,"row":1,"colSpan":1,"rowSpan":1},"pack":{"col":1,"row":2,"colSpan":1,"rowSpan":1},"orders":{"col":1,"row":3,"colSpan":1,"rowSpan":1}}}]'>
     <c2-dash-card card-id="sales" col="1" row="1" min-width="280" min-height="180" expand-full>
       <span slot="header">Sales this month</span>
       <c2-line-chart aria-label="Sales per day" label-field="day" y-min="0" legend="none" data='[{"day":"1 Aug","sales":118},{"day":"2 Aug","sales":246},{"day":"3 Aug","sales":173},{"day":"4 Aug","sales":305},{"day":"5 Aug","sales":96},{"day":"6 Aug","sales":264},{"day":"7 Aug","sales":282},{"day":"8 Aug","sales":201.5},{"day":"9 Aug","sales":815.8},{"day":"10 Aug","sales":280.65},{"day":"11 Aug","sales":406.2},{"day":"12 Aug","sales":226.5}]'>
@@ -108,10 +108,10 @@ import '@c2n/components/dashboard'
     </c2-dash-card>
     <c2-dash-card card-id="pack" col="2" row="1" min-width="240" min-height="180" expand-full>
       <span slot="header">To pack</span>
-      <c2-table row-key="id" aria-label="Orders to pack" rows='[{"id":"A-1042","customer":"Mira Olsen","items":3},{"id":"A-1034","customer":"Harbor Cafe","items":12},{"id":"A-1029","customer":"Ines Costa","items":2},{"id":"A-1027","customer":"Oskar Lind","items":1},{"id":"A-1026","customer":"Priya Shah","items":4}]'>
-        <c2-table-column field="id" header="Order" width="84px"></c2-table-column>
-        <c2-table-column field="customer" header="Customer" width="minmax(104px, 1fr)"></c2-table-column>
-        <c2-table-column field="items" header="Items" width="72px" align="end" format="number"></c2-table-column>
+      <c2-table row-key="id" aria-label="Orders to pack" rows='[{"id":"A-1042","customer":"Mira Olsen","items":3},{"id":"A-1034","customer":"Harbour Cafe","items":12},{"id":"A-1029","customer":"Ines Costa","items":2},{"id":"A-1027","customer":"Oskar Lind","items":1},{"id":"A-1026","customer":"Priya Shah","items":4}]'>
+        <c2-table-column field="id" header="Order" width="76px"></c2-table-column>
+        <c2-table-column field="customer" header="Customer" width="minmax(96px, 1fr)"></c2-table-column>
+        <c2-table-column field="items" header="Items" width="60px" align="end" format="number"></c2-table-column>
       </c2-table>
     </c2-dash-card>
     <c2-dash-card card-id="orders" col="1" col-span="2" row="2" min-height="180" expand-full>

@@ -34,7 +34,7 @@
 
     const filters = exampleOf(event, 'filters')
     if (filters) {
-      const count = [...filters.querySelectorAll<Select>('c2-select')].filter((select) => select.value !== 'any').length
+      const count = [...filters.querySelectorAll<Select>('c2-select')].filter((select) => select.selectedValue !== 'any').length
       filters.querySelector('c2-badge')!.count = count
     }
   })

@@ -5,6 +5,7 @@ description: 'Content that stays in view while the rest scrolls: the bar of a pa
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import EffectsExamplesRuntime from '../../components/EffectsExamplesRuntime.astro'
 
 import { LinkButton } from '@c2n/components/link-button'
 import { Sticky } from '@c2n/components/sticky'
@@ -166,7 +167,7 @@ import { Sticky } from '@c2n/components/sticky'
   <img src="/web-components/images/cup-clay.svg" alt="Clay cup with coffee" />
   <div class="sticky-buy__row">
     <strong>Clay cup</strong> €18.00
-    <c2-link-button id="sticky-buy" href="#basket">Add to basket</c2-link-button>
+    <c2-link-button id="sticky-buy" data-pressed-label="Added">Add to basket</c2-link-button>
   </div>
   <p><b>Material.</b> Stoneware, thrown by hand and fired twice. No two are the same.</p>
   <p><b>Size.</b> 300 ml, 9 cm high, 340 g.</p>
@@ -179,7 +180,7 @@ import { Sticky } from '@c2n/components/sticky'
   <c2-sticky edge="bottom" show-when-hidden="sticky-buy">
     <div class="sticky-buy__row">
       <strong>Clay cup</strong> €18.00
-      <c2-link-button href="#basket">Add to basket</c2-link-button>
+      <c2-link-button data-pressed-label="Added">Add to basket</c2-link-button>
     </div>
   </c2-sticky>
 </div>
@@ -242,3 +243,5 @@ import { Sticky } from '@c2n/components/sticky'
 ```
 
 </GalleryGrid>
+
+<EffectsExamplesRuntime />
