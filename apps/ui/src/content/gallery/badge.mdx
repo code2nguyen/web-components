@@ -1,133 +1,231 @@
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 
-import { Badge } from '@c2n/components/badge'
 import { Avatar } from '@c2n/components/avatar'
-import { IconButton } from '@c2n/components/icon-button'
-import { FeatherBellIcon as FeatherBell } from '@c2n/feather-icons/icons/bell.js'
+import { Badge } from '@c2n/components/badge'
+import { FeatherCornerUpLeftIcon as FeatherCornerUpLeft } from '@c2n/feather-icons/icons/corner-up-left.js'
+import { FeatherMailIcon as FeatherMail } from '@c2n/feather-icons/icons/mail.js'
+import { FeatherPackageIcon as FeatherPackage } from '@c2n/feather-icons/icons/package.js'
+import { FeatherShoppingBagIcon as FeatherShoppingBag } from '@c2n/feather-icons/icons/shopping-bag.js'
+import { FeatherStarIcon as FeatherStar } from '@c2n/feather-icons/icons/star.js'
 
-## Presets
+<GalleryGrid columns="3">
 
-Curated looks for `c2-badge`. Open any card in the studio to start from it. The tone pairs (`--c2-badge__success--background` and `--color`, …) recolour a tone everywhere; `--c2-badge--background` and `--c2-badge--color` override the active tone on one badge, and the shape and typography variables turn the pill into a tag, a chip or a counter.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=Default
-<c2-badge tone="success">Active</c2-badge>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<ul class="rows" aria-label="Orders" style="font-variant-numeric: tabular-nums">
+  <li><strong>A-1042</strong> Mira Olsen <c2-badge tone="primary">Paid</c2-badge></li>
+  <li><strong>A-1041</strong> Jonas Reyes <c2-badge tone="warning">To pack</c2-badge></li>
+  <li><strong>A-1040</strong> Amara Lind <c2-badge tone="success">Sent</c2-badge></li>
+  <li><strong>A-1039</strong> Noor Haddad <c2-badge tone="danger">Not paid</c2-badge></li>
+  <li><strong>A-1038</strong> Elif Demir <c2-badge>Refunded</c2-badge></li>
+</ul>
 ```
 
-```html tag=MdxCodeBlock,label=Solid
+```html tag=MdxCodeBlock,label=On a product
 <style>
-  .solid {
-    --c2-badge--background: #0265dc;
-    --c2-badge--color: var(--c2-theme--color-on-fill, #ffffff);
+  .badge-products {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    width: 100%;
+    font-size: 14px;
+    line-height: 20px;
   }
-</style>
-<c2-badge class="solid">Pro</c2-badge>
-```
-
-```html tag=MdxCodeBlock,label=Outlined
-<style>
-  .outlined {
-    --c2-badge--background: transparent;
-    --c2-badge--border: 1px solid currentColor;
+  .badge-product {
+    position: relative;
+    display: grid;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
-</style>
-<c2-badge class="outlined" tone="primary">Draft</c2-badge>
-```
-
-```html tag=MdxCodeBlock,label=Tag
-<style>
-  .tag {
-    --c2-badge--height: 18px;
-    --c2-badge--font-size: 11px;
-    --c2-badge--font-weight: 600;
-    --c2-badge--letter-spacing: 0.04em;
-    --c2-badge--text-transform: uppercase;
-    --c2-badge--border-radius: 4px;
+  .badge-product img {
+    width: 100%;
+    aspect-ratio: 1;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    object-fit: cover;
   }
-</style>
-<c2-badge class="tag" tone="info">Beta</c2-badge>
-```
-
-```html tag=MdxCodeBlock,label=Counter
-<style>
-  .danger-counter {
-    --c2-badge__danger--background: light-dark(#fee2e2, #401416);
-    --c2-badge__danger--color: light-dark(#b91c1c, #d17273);
+  .badge-product strong {
+    font-weight: 500;
+    color: var(--c2-theme--color-on-surface, #18181b);
   }
-</style>
-<c2-badge class="danger-counter" tone="danger" count="120"></c2-badge>
-```
-
-```html tag=MdxCodeBlock,label=Status dot
-<style>
-  .status {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 82%, var(--c2-theme--color-surface, #ffffff));
-  }
-</style>
-<span class="status"><c2-badge dot tone="success" pulse></c2-badge> All systems operational</span>
-```
-
-```html tag=MdxCodeBlock,label=Notification
-<c2-badge tone="danger" count="5" overlap="circular">
-  <c2-icon-button slot="anchor"><c2-feather-bell></c2-feather-bell></c2-icon-button>
-</c2-badge>
-```
-
-```html tag=MdxCodeBlock,label=Presence
-<style>
-  .presence {
-    --c2-badge__dot--size: 10px;
-  }
-</style>
-<c2-badge class="presence" dot tone="success" placement="bottom-right" overlap="circular">
-  <c2-avatar slot="anchor" name="Ada Lovelace" initial-count="2" style="--c2-avatar--size: 40px"></c2-avatar>
-</c2-badge>
-```
-
-```html tag=MdxCodeBlock,label=Icon label
-<style>
-  .icon-label {
+  .badge-product c2-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    --c2-badge--height: 22px;
     --c2-badge--padding-left: 8px;
-    --c2-badge--padding-right: 10px;
-    --c2-badge--height: 24px;
-    --c2-badge__icon--size: 14px;
+    --c2-badge--padding-right: 8px;
+    --c2-badge--background: var(--c2-theme--color-surface, #ffffff);
+    --c2-badge--color: var(--c2-theme--color-on-surface, #18181b);
   }
 </style>
-<c2-badge class="icon-label" tone="success">
-  <svg slot="prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-  Verified
-</c2-badge>
+<div class="badge-products">
+  <div class="badge-product">
+    <img src="/web-components/images/cup-clay.svg" alt="" />
+    <c2-badge>New</c2-badge>
+    <strong>Clay cup</strong>
+    <span>€18.00</span>
+  </div>
+  <div class="badge-product">
+    <img src="/web-components/images/cup-moss.svg" alt="" />
+    <c2-badge>8 left</c2-badge>
+    <strong>Moss cup</strong>
+    <span>€20.00</span>
+  </div>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Rounded square
+```html tag=MdxCodeBlock,label=Counts,bare=true
 <style>
-  .square {
+  .badge-nav {
+    margin: 0;
+    padding: 8px;
+    list-style: none;
+    font-size: 14px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .badge-nav li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 49px;
+    margin: 0;
+    padding: 0 12px;
+    border-radius: 8px;
+    --c2-feather-icon--size: 16px;
+  }
+  .badge-nav span {
+    flex: 1;
+  }
+  .badge-nav [aria-current] {
+    background: var(--c2-theme--color-surface-container, #f4f4f5);
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-weight: 500;
+    --c2-badge--background: var(--c2-theme--color-primary, #0265dc);
+    --c2-badge--color: var(--c2-theme--color-on-primary, #ffffff);
+  }
+</style>
+<ul class="badge-nav" aria-label="Shop">
+  <li aria-current="page"><c2-feather-shopping-bag></c2-feather-shopping-bag><span>Orders</span><c2-badge count="8" aria-label="8 new"></c2-badge></li>
+  <li><c2-feather-mail></c2-feather-mail><span>Messages</span><c2-badge count="3" aria-label="3 new"></c2-badge></li>
+  <li><c2-feather-corner-up-left></c2-feather-corner-up-left><span>Returns</span><c2-badge count="2" aria-label="2 new"></c2-badge></li>
+  <li><c2-feather-star></c2-feather-star><span>Reviews</span><c2-badge count="120" aria-label="120 new"></c2-badge></li>
+  <li><c2-feather-package></c2-feather-package><span>Products</span></li>
+</ul>
+```
+
+```html tag=MdxCodeBlock,label=Roles,bare=true
+<style>
+  ul.badge-people li {
+    height: 66px;
+    --c2-avatar--size: 36px;
+    --c2-avatar--font-size: 13px;
+    --c2-badge--background: transparent;
+    --c2-badge--border: 1px solid var(--c2-theme--color-outline, #bcbcc6);
+    --c2-badge--height: 22px;
+    --c2-badge--padding-left: 8px;
+    --c2-badge--padding-right: 8px;
+  }
+  .badge-people div {
+    display: grid;
+    flex: 1;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .badge-people strong {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+</style>
+<ul class="rows badge-people" aria-label="Team">
+  <li><c2-avatar name="Lea Fontaine" initial-count="2" auto-color></c2-avatar><div><strong>Lea Fontaine</strong>lea@example.com</div><c2-badge>Owner</c2-badge></li>
+  <li><c2-avatar name="Tomas Berg" initial-count="2" auto-color></c2-avatar><div><strong>Tomas Berg</strong>tomas@example.com</div><c2-badge>Editor</c2-badge></li>
+  <li><c2-avatar name="Ines Costa" initial-count="2" auto-color></c2-avatar><div><strong>Ines Costa</strong>ines@example.com</div><c2-badge>Editor</c2-badge></li>
+  <li><c2-avatar name="Priya Shah" initial-count="2" auto-color></c2-avatar><div><strong>Priya Shah</strong>priya@example.com</div><c2-badge>Guest</c2-badge></li>
+</ul>
+```
+
+```html tag=MdxCodeBlock,label=With an icon
+<style>
+  .badge-review {
+    font-size: 16px;
+    line-height: 26px;
+  }
+  .badge-review strong {
+    font-weight: 600;
+  }
+  .badge-review header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    --c2-avatar--size: 44px;
+    --c2-avatar--font-size: 15px;
+  }
+  .badge-review header div {
+    display: grid;
+    justify-items: start;
+    gap: 2px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .badge-review p {
+    margin: 16px 0;
+    color: var(--c2-theme--color-on-surface, #18181b);
+    text-wrap: pretty;
+  }
+  .badge-review small {
+    display: block;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+</style>
+<article class="badge-review">
+  <header>
+    <c2-avatar name="Amara Lind" initial-count="2" auto-color></c2-avatar>
+    <div>
+      <strong>Amara Lind</strong>
+      <c2-badge tone="success">
+        <svg slot="prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+        Verified buyer
+      </c2-badge>
+    </div>
+  </header>
+  <p>Keeps coffee warm longer than my old one. The glaze is deeper than in the picture.</p>
+  <small>Clay cup, bought in March</small>
+</article>
+```
+
+```html tag=MdxCodeBlock,label=Your colours,bare=true
+<style>
+  .badge-labels {
     --c2-badge--border-radius: 6px;
     --c2-badge--height: 22px;
-    --c2-badge--min-width: 22px;
-    --c2-badge--font-weight: 600;
-    --c2-badge__primary--background: #0265dc;
-    --c2-badge__primary--color: var(--c2-theme--color-on-fill, #ffffff);
+    --c2-badge--padding-left: 8px;
+    --c2-badge--padding-right: 8px;
+  }
+  .badge-kiln {
+    --c2-badge--background: light-dark(#ffedd5, #43230f);
+    --c2-badge--color: light-dark(#9a3412, #fdba74);
+  }
+  .badge-stock {
+    --c2-badge--background: light-dark(#ccfbf1, #0d3431);
+    --c2-badge--color: light-dark(#115e59, #5eead4);
+  }
+  .badge-photos {
+    --c2-badge--background: light-dark(#ede9fe, #2e2350);
+    --c2-badge--color: light-dark(#5b21b6, #c4b5fd);
   }
 </style>
-<c2-badge class="square" tone="primary" count="7"></c2-badge>
-```
-
-```html tag=MdxCodeBlock,label=Warm tones
-<style>
-  .warm {
-    --c2-badge__warning--background: light-dark(#ffedd5, #553814);
-    --c2-badge__warning--color: light-dark(#c2410c, #db9b81);
-    --c2-badge--font-weight: 600;
-  }
-</style>
-<c2-badge class="warm" tone="warning">Expiring soon</c2-badge>
+<ul class="rows badge-labels" aria-label="Jobs">
+  <li><span>Glaze the plum cups</span> <c2-badge class="badge-kiln">Kiln</c2-badge></li>
+  <li><span>Order boxes for spring</span> <c2-badge class="badge-stock">Stock</c2-badge></li>
+  <li><span>New photos of the moss cup</span> <c2-badge class="badge-photos">Photos</c2-badge></li>
+  <li><span>Test the blue glaze</span> <c2-badge class="badge-kiln">Kiln</c2-badge></li>
+  <li><span>Count the shelves in B4</span> <c2-badge class="badge-stock">Stock</c2-badge></li>
+</ul>
 ```
 
 </GalleryGrid>

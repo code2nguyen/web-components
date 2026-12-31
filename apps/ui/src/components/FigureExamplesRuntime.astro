@@ -1,0 +1,94 @@
+---
+/**
+ * Plays the application's part in the countdown and status light galleries: "Send again", "Hold them again" and the
+ * basket, and the note that is saved while you type. Goes at the end of the page.
+ */
+---
+
+<script>
+  import type { Button } from '@c2n/components/button'
+  import type { Countdown } from '@c2n/components/countdown'
+  import type { StatusLight, StatusLightTone } from '@c2n/components/status-light'
+  import { SyncStatus, type SyncState } from '@c2n/core/sync-status.js'
+
+  /** The button in the `ended` slot starts the time again. */
+  function setUpAgain(card: HTMLElement) {
+    const countdown = card.querySelector<Countdown>('c2-countdown')!
+    countdown.querySelector('c2-button')!.addEventListener('click', () => {
+      countdown.reset()
+      // The button goes away: the keyboard goes on in the field for the new code.
+      card.querySelector('c2-otp-input')?.clear()
+    })
+  }
+
+  function setUpBasket(button: HTMLElement) {
+    button.addEventListener('click', () => (button.textContent = 'In your basket'))
+  }
+
+  const LIGHTS: Record<SyncState, { text: string; tone: StatusLightTone }> = {
+    saved: { text: 'Saved', tone: 'success' },
+    pending: { text: 'Unsaved changes', tone: 'neutral' },
+    saving: { text: 'Saving', tone: 'primary' },
+    offline: { text: 'Offline', tone: 'warning' },
+    error: { text: 'Not saved', tone: 'danger' },
+  }
+
+  /** A note saved a moment after the last key, by a save that waits a little instead of calling a server. */
+  function setUpNote(note: HTMLElement) {
+    const example = note.closest('.example')!
+    const light = note.querySelector<StatusLight>('c2-status-light')!
+    const button = (action: string) => example.querySelector<Button>(`c2-button[data-action="${action}"]`)!
+    const status = new SyncStatus({ online: true })
+    let fails = false
+    let typing: ReturnType<typeof setTimeout> | undefined
+
+    const send = () =>
+      new Promise<void>((resolve, reject) => {
+        const failed = fails
+        fails = false
+        setTimeout(() => (failed ? reject(new Error('The server did not answer')) : resolve()), 900)
+      })
+    const save = () => void status.save(send).catch(() => undefined)
+
+    status.addEventListener('change', () => {
+      const { text, tone } = LIGHTS[status.state]
+      light.textContent = text
+      light.tone = tone
+      light.pulse = status.state === 'saving'
+      button('retry').hidden = status.state !== 'error'
+      button('offline').textContent = status.online ? 'Go offline' : 'Go online'
+      button('fail').disabled = !status.online
+    })
+    note.addEventListener('input', () => {
+      status.change()
+      clearTimeout(typing)
+      typing = setTimeout(save, 900)
+    })
+    button('fail').addEventListener('click', () => {
+      clearTimeout(typing)
+      fails = true
+      status.change()
+      save()
+    })
+    button('offline').addEventListener('click', () => status.setOnline(!status.online))
+    button('retry').addEventListener('click', () => void status.retry())
+  }
+
+  const SETUP: Record<string, (element: HTMLElement) => void> = { code: setUpAgain, hold: setUpAgain, basket: setUpBasket, note: setUpNote }
+  const done = new WeakSet<Element>()
+
+  // Each example gets its part once its components have hydrated.
+  function setUpAll() {
+    for (const element of document.querySelectorAll<HTMLElement>('[data-figure-example]')) {
+      if (done.has(element)) continue
+      done.add(element)
+      const parts = [element, ...element.querySelectorAll('*')].filter((part) => part.localName.startsWith('c2-'))
+      void Promise.all(parts.map((part) => customElements.whenDefined(part.localName).then(() => (part as Countdown).updateComplete))).then(() =>
+        SETUP[element.dataset.figureExample!]?.(element),
+      )
+    }
+  }
+
+  setUpAll()
+  document.addEventListener('astro:page-load', setUpAll)
+</script>

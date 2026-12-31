@@ -1,123 +1,109 @@
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 
+import TimeExamplesRuntime from '../../components/TimeExamplesRuntime.astro'
+
+import { Avatar } from '@c2n/components/avatar'
 import { RelativeTime } from '@c2n/components/relative-time'
-
-## Presets
-
-Curated looks for `c2-relative-time`. Open any card in the studio to start from it. The phrase inherits the surrounding text, so colour, size and weight do most of the work; `format` decides how much room it takes.
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-relative-time date="2026-09-30T14:20:00Z"></c2-relative-time>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<ul class="rows" aria-label="Today in the shop">
+  <li><span><strong>Mira Olsen</strong> paid A-1042</span> <c2-relative-time min-unit="minute" date="2026-10-15T09:56:00Z" data-example-ago="4m"></c2-relative-time></li>
+  <li><span><strong>Jonas Reyes</strong> asked about a delivery</span> <c2-relative-time min-unit="minute" date="2026-10-15T09:22:00Z" data-example-ago="38m"></c2-relative-time></li>
+  <li><span><strong>Lea Fontaine</strong> packed three parcels</span> <c2-relative-time min-unit="minute" date="2026-10-15T08:00:00Z" data-example-ago="2h"></c2-relative-time></li>
+  <li><span><strong>Amara Lind</strong> wrote a review</span> <c2-relative-time min-unit="minute" date="2026-10-14T08:00:00Z" data-example-ago="26h"></c2-relative-time></li>
+  <li><span><strong>12 moss cups</strong> arrived</span> <c2-relative-time min-unit="minute" date="2026-10-13T08:00:00Z" data-example-ago="50h"></c2-relative-time></li>
+</ul>
 ```
 
-```html tag=MdxCodeBlock,label=Feed meta
+```html tag=MdxCodeBlock,label=On a comment,bare=true
 <style>
-  .feed-meta {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    font-size: 14px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-  }
-  .feed-meta strong {
-    font-weight: 600;
-  }
-  .feed-meta c2-relative-time {
-    --c2-relative-time--color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-relative-time--font-size: 12px;
-  }
-</style>
-<div class="feed-meta">
-  <strong>Ana Ng</strong>
-  <span>commented</span>
-  <c2-relative-time format="short" date="2026-09-30T14:20:00Z"></c2-relative-time>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Status pill
-<style>
-  .status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    background: light-dark(#dcfce7, #0f2e1b);
-    color: light-dark(#15803d, #4ade80);
-  }
-  .status-pill::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: #16a34a;
-  }
-  .status-pill c2-relative-time {
-    --c2-relative-time--font-weight: 600;
-  }
-</style>
-<span class="status-pill">Deployed <c2-relative-time format="narrow" date="2026-09-30T14:20:00Z"></c2-relative-time></span>
-```
-
-```html tag=MdxCodeBlock,label=Due date
-<style>
-  .due-date {
+  .relative-time-comments {
     display: grid;
-    gap: 2px;
-    font-size: 12px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .due-date c2-relative-time {
-    --c2-relative-time--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-relative-time--font-size: 20px;
-    --c2-relative-time--font-weight: 600;
-  }
-</style>
-<div class="due-date">
-  <span>Trial ends</span>
-  <c2-relative-time numeric="always" date="2027-03-01T00:00:00Z"></c2-relative-time>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Inline sentence
-<style>
-  .inline-sentence {
-    max-width: 280px;
-    margin: 0;
+    gap: 28px;
+    padding: 24px 16px;
     font-size: 14px;
-    line-height: 1.5;
-    color: var(--c2-theme--color-on-surface, #18181b);
+    line-height: 20px;
+    --c2-avatar--size: 36px;
+    --c2-avatar--font-size: 13px;
   }
-  .inline-sentence c2-relative-time {
-    --c2-relative-time--font-weight: 600;
-  }
-</style>
-<p class="inline-sentence">Your last backup finished <c2-relative-time date="2026-09-30T14:20:00Z"></c2-relative-time>. The next one runs <c2-relative-time date="2027-03-01T00:00:00Z"></c2-relative-time>.</p>
-```
-
-```html tag=MdxCodeBlock,label=Multilingual
-<style>
-  .multilingual {
+  .relative-time-comment {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 6px 16px;
-    font-size: 13px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
+    gap: 12px;
   }
-  .multilingual c2-relative-time {
-    --c2-relative-time--color: var(--c2-theme--color-on-surface, #18181b);
+  .relative-time-comment p {
+    margin: 4px 0 0;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .relative-time-comment strong {
+    margin-right: 6px;
+    font-weight: 600;
+  }
+  .relative-time-comment c2-relative-time {
+    --c2-relative-time--color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-relative-time--font-size: 13px;
   }
 </style>
-<div class="multilingual">
-  <span>en</span><c2-relative-time locale="en" date="2026-09-30T14:20:00Z"></c2-relative-time>
-  <span>fr</span><c2-relative-time locale="fr" date="2026-09-30T14:20:00Z"></c2-relative-time>
-  <span>es</span><c2-relative-time locale="es" date="2026-09-30T14:20:00Z"></c2-relative-time>
-  <span>ja</span><c2-relative-time locale="ja" date="2026-09-30T14:20:00Z"></c2-relative-time>
+<div class="relative-time-comments">
+  <article class="relative-time-comment">
+    <c2-avatar src="/web-components/media/avatars/maya.jpg" name="Maya Lind"></c2-avatar>
+    <div>
+      <strong>Maya Lind</strong><c2-relative-time format="short" min-unit="minute" date="2026-10-15T09:48:00Z" data-example-ago="12m"></c2-relative-time>
+      <p>The plum cup looks almost black in the last picture. Can we take it again by the window?</p>
+    </div>
+  </article>
+  <article class="relative-time-comment">
+    <c2-avatar src="/web-components/media/avatars/jordan.jpg" name="Jordan Reyes"></c2-avatar>
+    <div>
+      <strong>Jordan Reyes</strong><c2-relative-time format="short" min-unit="minute" date="2026-10-15T09:57:00Z" data-example-ago="3m"></c2-relative-time>
+      <p>Yes, tomorrow morning before the shop opens. The light is softer then, and nobody stands in the way.</p>
+    </div>
+  </article>
 </div>
+<output class="on-hover">Point at the time to see the date.</output>
+```
+
+```html tag=MdxCodeBlock,label=Last checked,bare=true
+<style>
+  .relative-time-checked c2-relative-time {
+    --c2-relative-time--color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+</style>
+<ul class="rows relative-time-checked" aria-label="Last checked">
+  <li><span>Bank account</span> <c2-relative-time min-unit="minute" date="2026-10-15T09:58:00Z" data-example-ago="2m"></c2-relative-time></li>
+  <li><span>Parcel service</span> <c2-relative-time min-unit="minute" date="2026-10-15T07:00:00Z" data-example-ago="3h"></c2-relative-time></li>
+  <li><span>Price list</span> <c2-relative-time min-unit="minute" date="2026-10-07T10:00:00Z" data-example-ago="8d"></c2-relative-time></li>
+  <li><span>Old till</span> <c2-relative-time style="color: var(--c2-theme--color-on-surface-variant, #52525b)">Never</c2-relative-time></li>
+</ul>
+```
+
+```html tag=MdxCodeBlock,label=Coming up,bare=true
+<style>
+  ul.relative-time-next li {
+    min-height: 70px;
+    line-height: 20px;
+  }
+  .relative-time-next div {
+    display: grid;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .relative-time-next strong {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+</style>
+<ul class="rows relative-time-next" aria-label="Coming up">
+  <li><div><strong>Payout</strong>€3,306.58 to your bank account</div> <c2-relative-time date="2026-10-16T12:00:00Z" data-example-in="26h"></c2-relative-time></li>
+  <li><div><strong>Glazing evening</strong>6 of 8 places taken</div> <c2-relative-time date="2026-10-18T12:00:00Z" data-example-in="3d2h"></c2-relative-time></li>
+  <li><div><strong>Quay House</strong>2 nights on the harbour</div> <c2-relative-time date="2026-10-29T12:00:00Z" data-example-in="14d"></c2-relative-time></li>
+</ul>
 ```
 
 </GalleryGrid>
+
+<TimeExamplesRuntime />

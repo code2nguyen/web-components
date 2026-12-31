@@ -3,137 +3,159 @@ import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { FormatDate } from '@c2n/components/format-date'
 
-## Presets
-
-Curated looks for `c2-format-date`. Open any card in the studio to start from it. The text inherits the surrounding type, so colour, size and weight do most of the work; `date-style` or the individual fields decide how much room it takes.
-
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-format-date date="2026-10-14T15:05:09Z"></c2-format-date>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<ul class="rows" aria-label="Order A-1042">
+  <li><span>Order</span> <strong>A-1042</strong></li>
+  <li><span>Placed</span> <c2-format-date locale="en-GB" time-zone="Europe/Paris" date-style="long" time-style="short" date="2026-10-14T07:12:00Z"></c2-format-date></li>
+  <li><span>Paid</span> <c2-format-date locale="en-GB" time-zone="Europe/Paris" date-style="long" time-style="short" date="2026-10-14T07:14:00Z"></c2-format-date></li>
+  <li><span>Packed</span> <c2-format-date locale="en-GB" time-zone="Europe/Paris" date-style="long" date="2026-10-15T08:30:00Z"></c2-format-date></li>
+  <li><span>Arrives</span> <c2-format-date locale="en-GB" time-zone="Europe/Paris" weekday="long" day="numeric" month="long" date="2026-10-19T10:00:00Z"></c2-format-date></li>
+</ul>
 ```
 
-```html tag=MdxCodeBlock,label=Calendar tile
+```html tag=MdxCodeBlock,label=A stay
 <style>
-  .calendar-tile {
-    display: inline-grid;
+  .format-date-stay {
+    width: min(400px, 100%);
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .format-date-stay strong {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .format-date-stay dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 16px 0;
+  }
+  .format-date-stay dl div {
+    display: grid;
+    gap: 2px;
+  }
+  .format-date-stay dl div + div {
+    padding-left: 24px;
+    border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .format-date-stay dd {
+    display: grid;
+    margin: 0;
+  }
+  .format-date-stay c2-format-date {
+    --c2-format-date--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-format-date--font-size: 18px;
+    --c2-format-date--font-weight: 600;
+    line-height: 28px;
+  }
+</style>
+<div class="format-date-stay">
+  <strong>Quay House</strong>
+  <dl>
+    <div>
+      <dt>Arrival</dt>
+      <dd><c2-format-date locale="en-GB" time-zone="UTC" weekday="short" day="numeric" month="long" date="2026-10-16"></c2-format-date> from 15:00</dd>
+    </div>
+    <div>
+      <dt>Departure</dt>
+      <dd><c2-format-date locale="en-GB" time-zone="UTC" weekday="short" day="numeric" month="long" date="2026-10-18"></c2-format-date> until 11:00</dd>
+    </div>
+  </dl>
+  2 nights, €280.00
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Calendar tiles,bare=true
+<style>
+  ul.format-date-tiles li {
+    min-height: 70px;
+  }
+  .format-date-tile {
+    display: grid;
+    align-content: center;
     justify-items: center;
-    width: 72px;
-    overflow: hidden;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    width: 48px;
+    height: 48px;
     border-radius: 8px;
-    background: var(--c2-theme--color-surface, #ffffff);
+    background: var(--c2-theme--color-surface-container, #f4f4f5);
   }
-  .calendar-tile .month {
-    width: 100%;
-    padding: 4px 0;
-    text-align: center;
-    background: #dc2626;
-    --c2-format-date--color: #ffffff;
-    --c2-format-date--font-size: 12px;
+  .format-date-tile c2-format-date {
+    line-height: 20px;
+    --c2-format-date--font-size: 17px;
     --c2-format-date--font-weight: 600;
   }
-  .calendar-tile .day {
-    padding: 6px 0 8px;
-    --c2-format-date--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-format-date--font-size: 28px;
-    --c2-format-date--font-weight: 600;
-  }
-</style>
-<div class="calendar-tile">
-  <span class="month"><c2-format-date month="short" time-zone="UTC" date="2026-10-14T15:05:09Z"></c2-format-date></span>
-  <span class="day"><c2-format-date day="numeric" time-zone="UTC" date="2026-10-14T15:05:09Z"></c2-format-date></span>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Article byline
-<style>
-  .byline {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    font-size: 14px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .byline strong {
-    font-weight: 600;
-    color: var(--c2-theme--color-on-surface, #18181b);
-  }
-</style>
-<div class="byline">
-  <strong>Ana Ng</strong>
-  <span>·</span>
-  <c2-format-date date-style="long" date="2026-10-14T15:05:09Z"></c2-format-date>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=World clock
-<style>
-  .world-clock {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 6px 16px;
-    font-size: 13px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .world-clock c2-format-date {
-    --c2-format-date--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-format-date--font-weight: 600;
-  }
-</style>
-<div class="world-clock">
-  <span>San Francisco</span><c2-format-date hour="numeric" minute="2-digit" time-zone="America/Los_Angeles" time-zone-name="short" date="2026-10-14T15:05:09Z"></c2-format-date>
-  <span>London</span><c2-format-date hour="numeric" minute="2-digit" time-zone="Europe/London" time-zone-name="short" date="2026-10-14T15:05:09Z"></c2-format-date>
-  <span>Ho Chi Minh City</span><c2-format-date hour="numeric" minute="2-digit" time-zone="Asia/Ho_Chi_Minh" time-zone-name="shortOffset" date="2026-10-14T15:05:09Z"></c2-format-date>
-  <span>Tokyo</span><c2-format-date hour="numeric" minute="2-digit" time-zone="Asia/Tokyo" time-zone-name="short" date="2026-10-14T15:05:09Z"></c2-format-date>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Event card
-<style>
-  .event-card {
-    display: grid;
-    gap: 4px;
-    padding: 12px 16px;
-    border-left: 3px solid #7c3aed;
-    border-radius: 6px;
-    background: light-dark(#f3e8ff, #26153c);
-    font-size: 14px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-  }
-  .event-card strong {
-    font-weight: 600;
-  }
-  .event-card c2-format-date {
-    --c2-format-date--color: light-dark(#7e22ce, #c9a3ef);
+  .format-date-tile [month] {
+    line-height: 16px;
+    --c2-format-date--color: var(--c2-theme--color-on-surface-variant, #52525b);
     --c2-format-date--font-size: 12px;
     --c2-format-date--font-weight: 500;
-    --c2-format-date--white-space: normal;
+  }
+  .format-date-event {
+    display: grid;
+    flex: 1;
+    line-height: 20px;
+  }
+  .format-date-event strong {
+    font-weight: 500;
+  }
+  .format-date-event c2-format-date {
+    --c2-format-date--color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-format-date--font-size: 13px;
   }
 </style>
-<div class="event-card">
-  <strong>Design review</strong>
-  <c2-format-date weekday="long" month="long" day="numeric" hour="numeric" minute="2-digit" time-zone="Europe/Paris" time-zone-name="short" date="2026-10-14T15:05:09Z"></c2-format-date>
-</div>
+<ul class="rows format-date-tiles" aria-label="Evenings at the studio">
+  <li>
+    <div class="format-date-tile"><c2-format-date locale="en-GB" time-zone="Europe/Paris" month="short" date="2026-10-21T16:30:00Z"></c2-format-date><c2-format-date locale="en-GB" time-zone="Europe/Paris" day="numeric" date="2026-10-21T16:30:00Z"></c2-format-date></div>
+    <div class="format-date-event"><strong>Glazing for beginners</strong><c2-format-date locale="en-GB" time-zone="Europe/Paris" weekday="long" hour="2-digit" minute="2-digit" date="2026-10-21T16:30:00Z"></c2-format-date></div>
+  </li>
+  <li>
+    <div class="format-date-tile"><c2-format-date locale="en-GB" time-zone="Europe/Paris" month="short" date="2026-11-04T18:00:00Z"></c2-format-date><c2-format-date locale="en-GB" time-zone="Europe/Paris" day="numeric" date="2026-11-04T18:00:00Z"></c2-format-date></div>
+    <div class="format-date-event"><strong>Open kiln</strong><c2-format-date locale="en-GB" time-zone="Europe/Paris" weekday="long" hour="2-digit" minute="2-digit" date="2026-11-04T18:00:00Z"></c2-format-date></div>
+  </li>
+  <li>
+    <div class="format-date-tile"><c2-format-date locale="en-GB" time-zone="Europe/Paris" month="short" date="2026-11-28T09:00:00Z"></c2-format-date><c2-format-date locale="en-GB" time-zone="Europe/Paris" day="numeric" date="2026-11-28T09:00:00Z"></c2-format-date></div>
+    <div class="format-date-event"><strong>Winter market</strong><c2-format-date locale="en-GB" time-zone="Europe/Paris" weekday="long" hour="2-digit" minute="2-digit" date="2026-11-28T09:00:00Z"></c2-format-date></div>
+  </li>
+</ul>
 ```
 
-```html tag=MdxCodeBlock,label=Table column
+```html tag=MdxCodeBlock,label=Three time zones,bare=true
 <style>
-  .date-column {
-    display: grid;
-    gap: 4px;
-    font-size: 13px;
-    color: var(--c2-theme--color-on-surface, #18181b);
+  .format-date-zones span {
+    flex: 1;
   }
-  .date-column c2-format-date {
-    --c2-format-date--font-variant-numeric: tabular-nums;
+  .format-date-zones c2-format-date {
+    --c2-format-date--color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .format-date-zones [hour] {
+    width: 48px;
+    text-align: end;
+    --c2-format-date--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-format-date--font-weight: 600;
   }
 </style>
-<div class="date-column">
-  <c2-format-date date-style="short" time-style="short" time-zone="UTC" date="2026-01-05T08:00:00Z"></c2-format-date>
-  <c2-format-date date-style="short" time-style="short" time-zone="UTC" date="2026-07-21T17:45:00Z"></c2-format-date>
-  <c2-format-date date-style="short" time-style="short" time-zone="UTC" date="2026-10-14T15:05:09Z"></c2-format-date>
-</div>
+<ul class="rows format-date-zones" aria-label="Call about the spring cups">
+  <li><strong>Call about the spring cups</strong></li>
+  <li>
+    <span>Lisbon</span>
+    <c2-format-date locale="en-GB" time-zone="Europe/Lisbon" weekday="short" day="numeric" month="long" date="2026-10-15T13:00:00Z"></c2-format-date>
+    <c2-format-date locale="en-GB" time-zone="Europe/Lisbon" hour="2-digit" minute="2-digit" date="2026-10-15T13:00:00Z"></c2-format-date>
+  </li>
+  <li>
+    <span>Copenhagen</span>
+    <c2-format-date locale="en-GB" time-zone="Europe/Copenhagen" weekday="short" day="numeric" month="long" date="2026-10-15T13:00:00Z"></c2-format-date>
+    <c2-format-date locale="en-GB" time-zone="Europe/Copenhagen" hour="2-digit" minute="2-digit" date="2026-10-15T13:00:00Z"></c2-format-date>
+  </li>
+  <li>
+    <span>Tokyo</span>
+    <c2-format-date locale="en-GB" time-zone="Asia/Tokyo" weekday="short" day="numeric" month="long" date="2026-10-15T13:00:00Z"></c2-format-date>
+    <c2-format-date locale="en-GB" time-zone="Asia/Tokyo" hour="2-digit" minute="2-digit" date="2026-10-15T13:00:00Z"></c2-format-date>
+  </li>
+</ul>
 ```
 
 </GalleryGrid>

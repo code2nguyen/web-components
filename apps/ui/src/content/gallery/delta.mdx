@@ -1,175 +1,99 @@
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 
-import DeltaExamplesRuntime from '../../components/DeltaExamplesRuntime.astro'
-
-import { FormatNumber } from '@c2n/components/format-number'
 import { Delta } from '@c2n/components/format-number/delta'
 
-<DeltaExamplesRuntime />
-
-## Presets
-
-Curated looks for `c2-delta`. Open any card in the studio to start from it. The change inherits the surrounding text, so size and weight come from the page; the good, bad and flat colours read the direction, and the comparison label stays quieter than the number.
-
-<GalleryGrid>
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-delta type="percent" value="0.124"></c2-delta>
-```
-
-```html tag=MdxCodeBlock,label=KPI tile
-<style>
-  .delta-kpi {
-    display: grid;
-    gap: 4px;
-    font-size: 12px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .delta-kpi-value {
-    --c2-format-number--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-format-number--font-size: 28px;
-    --c2-format-number--font-weight: 600;
-  }
-  .delta-kpi-change {
-    --c2-format-number--font-size: 14px;
-    --c2-format-number--font-weight: 500;
-    --c2-delta__comparison--font-size: 12px;
-  }
-</style>
-<div class="delta-kpi">
-  <span>Revenue</span>
-  <c2-format-number class="delta-kpi-value" type="currency" notation="compact" value="1284310"></c2-format-number>
-  <c2-delta class="delta-kpi-change" type="percent" maximum-fraction-digits="1" value="0.124"><span slot="comparison">vs last month</span></c2-delta>
+<div>
+  Sales this week
+  <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px">
+    <strong style="font-size: 28px; line-height: 40px">€3,415.00</strong>
+    <c2-delta type="percent" minimum-fraction-digits="1" value="0.0841"><span slot="comparison">vs last week</span></c2-delta>
+  </div>
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=Lower is better
+```html tag=MdxCodeBlock,label=In a table,bare=true
 <style>
-  .delta-costs {
-    display: grid;
-    grid-template-columns: auto auto;
-    gap: 6px 24px;
+  .delta-table {
+    width: 100%;
+    border-collapse: collapse;
     font-size: 14px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-  }
-  .delta-costs c2-delta {
-    justify-self: end;
-    --c2-format-number--font-weight: 600;
-  }
-</style>
-<div class="delta-costs">
-  <span>Cloud spend</span>
-  <c2-delta type="percent" better="lower" maximum-fraction-digits="1" value="-0.082"></c2-delta>
-  <span>p95 latency</span>
-  <c2-delta type="unit" unit="millisecond" better="lower" value="35"></c2-delta>
-  <span>Churn</span>
-  <c2-delta type="percent" better="lower" maximum-fraction-digits="1" value="0.0004"></c2-delta>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Delta chips
-<style>
-  .delta-chips {
-    display: flex;
-    gap: 8px;
-  }
-  .delta-chip {
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 12px;
-    background: var(--c2-theme--color-surface-container-low, #fafafa);
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-format-number--font-weight: 600;
-    --c2-delta__arrow--size: 0.85em;
-  }
-</style>
-<div class="delta-chips">
-  <c2-delta class="delta-chip" type="percent" value="0.18"></c2-delta>
-  <c2-delta class="delta-chip" type="percent" value="-0.06"></c2-delta>
-  <c2-delta class="delta-chip" type="percent" value="0"></c2-delta>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Custom arrows
-<style>
-  .delta-chevrons {
-    display: flex;
-    gap: 16px;
-    font-size: 14px;
-    --c2-delta__arrow--margin-inline-end: 4px;
-  }
-  .delta-chevrons [slot$='-icon'] {
-    font-size: 0.75em;
-  }
-</style>
-<div class="delta-chevrons">
-  <c2-delta type="currency" value="420.5"><span slot="increase-icon">▲</span></c2-delta>
-  <c2-delta type="currency" value="-87.25"><span slot="decrease-icon">▼</span></c2-delta>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=No arrow
-<style>
-  .delta-no-arrow {
-    display: grid;
-    gap: 6px;
-    font-size: 14px;
+    line-height: 20px;
     font-variant-numeric: tabular-nums;
-    --c2-delta__arrow--display: none;
+  }
+  .delta-table :is(th, td) {
+    padding: 10px 16px;
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    text-align: end;
+    font-weight: 400;
+  }
+  .delta-table :is(th, td):first-child {
+    text-align: start;
+  }
+  .delta-table thead th {
+    border-top: none;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
 </style>
-<div class="delta-no-arrow">
-  <c2-delta type="percent" sign-display="negative" value="0.124"><span slot="comparison">vs last month</span></c2-delta>
-  <c2-delta type="percent" sign-display="negative" value="-0.031"><span slot="comparison">vs last month</span></c2-delta>
-</div>
+<table class="delta-table" aria-label="Sales by cup">
+  <thead>
+    <tr><th scope="col">Cup</th><th scope="col">Last month</th><th scope="col">Change</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Clay</th><td>€2,160</td><td><c2-delta type="percent" minimum-fraction-digits="1" value="0.111"></c2-delta></td></tr>
+    <tr><th scope="row">Sea</th><td>€1,728</td><td><c2-delta type="percent" minimum-fraction-digits="1" value="-0.077"></c2-delta></td></tr>
+    <tr><th scope="row">Corn</th><td>€1,512</td><td><c2-delta type="percent" minimum-fraction-digits="1" value="0"></c2-delta></td></tr>
+    <tr><th scope="row">Moss</th><td>€1,500</td><td><c2-delta type="percent" minimum-fraction-digits="1" value="0.25"></c2-delta></td></tr>
+    <tr><th scope="row">Plum</th><td>€900</td><td><c2-delta type="percent" minimum-fraction-digits="1" value="-0.1"></c2-delta></td></tr>
+  </tbody>
+</table>
 ```
 
-```html tag=MdxCodeBlock,label=Brand colours
+```html tag=MdxCodeBlock,label=Lower is better,bare=true
 <style>
-  .delta-brand {
-    display: grid;
-    gap: 6px;
-    font-size: 14px;
-    --c2-delta__good--color: light-dark(#1d4ed8, #93b4f5);
-    --c2-delta__bad--color: light-dark(#c2410c, #fb923c);
+  ul.delta-lower li {
+    min-height: 60px;
+    font-variant-numeric: tabular-nums;
+  }
+  .delta-lower span {
+    flex: 1;
+  }
+  .delta-lower c2-delta {
+    width: 88px;
+    text-align: end;
   }
 </style>
-<div class="delta-brand">
-  <c2-delta type="percent" value="0.052"><span slot="comparison">vs last week</span></c2-delta>
-  <c2-delta type="percent" value="-0.017"><span slot="comparison">vs last week</span></c2-delta>
-</div>
+<ul class="rows delta-lower" aria-label="Deliveries this week">
+  <li><span>Delivery time</span> <strong>2.4 days</strong> <c2-delta better="lower" type="unit" unit="day" value="-0.3"></c2-delta></li>
+  <li><span>Returns</span> <strong>14</strong> <c2-delta better="lower" value="-5"></c2-delta></li>
+  <li><span>Cost per parcel</span> <strong>€4.10</strong> <c2-delta better="lower" type="currency" currency="EUR" value="0.35"></c2-delta></li>
+  <li><span>Open complaints</span> <strong>3</strong> <c2-delta better="lower" value="0"></c2-delta></li>
+</ul>
 ```
 
-```html tag=MdxCodeBlock,label=En français
+```html tag=MdxCodeBlock,label=In a sentence
 <style>
-  .delta-fr {
-    font-size: 14px;
+  .delta-letter {
+    max-width: 440px;
+    font-size: 16px;
+    line-height: 26px;
+  }
+  .delta-letter p {
+    margin: 0 0 8px;
     color: var(--c2-theme--color-on-surface, #18181b);
   }
+  .delta-letter c2-delta {
+    --c2-format-number--font-weight: 500;
+  }
 </style>
-<p class="delta-fr" lang="fr">
-  Chiffre d'affaires
-  <c2-delta locale="fr" type="percent" maximum-fraction-digits="1" value="0.124"><span slot="comparison">sur un mois</span></c2-delta>
-</p>
+<div class="delta-letter">
+  <p>Good morning, Lea.</p>
+  <p>You sold for €3,415 last week, <c2-delta type="percent" minimum-fraction-digits="1" value="0.0841"></c2-delta> on the week before. 14 parcels came back, <c2-delta better="lower" value="-5"></c2-delta>.</p>
+</div>
 ```
 
 </GalleryGrid>
-
-The arrow's accessible name is a message of the component; an app names it in its own languages:
-
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({
-  fr: {
-    'format-number': {
-      increaseBetter: 'Hausse, mieux',
-      increaseWorse: 'Hausse, pire',
-      decreaseBetter: 'Baisse, mieux',
-      decreaseWorse: 'Baisse, pire',
-    },
-  },
-})
-```

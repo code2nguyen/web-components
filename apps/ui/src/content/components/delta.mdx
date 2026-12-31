@@ -20,6 +20,8 @@ import { Delta } from '@c2n/components/format-number/delta'
 
 `c2-delta` is [`c2-format-number`](/web-components/components/format-number) read as a change: "+12.4% vs last month". It draws an arrow up or down and colours the number with `--c2-delta__good--color` or `__bad--color` by its sign. `better="lower"` inverts the colours for a cost, a latency or a churn rate, where a fall is good. The arrow's accessible name says both ("Increase, better", "Decrease, worse"), so the colour is never the only sign of it. A change that shows as zero once rounded ("0.0%") is flat: no arrow, `--c2-delta__flat--color`. The sign shows by default (`sign-display="exceptZero"`), and every other attribute of `c2-format-number` works here: `type`, `currency`, `unit`, `notation`, the digit attributes and `locale`. The `comparison` slot says what the change is measured against, after the number in a quieter colour, and the `increase-icon` and `decrease-icon` slots replace the arrows.
 
+A change stands beside its value and says whether it is better or worse than before. For the value itself, use [`c2-format-number`](/web-components/components/format-number).
+
 ## Import
 
 ```typescript tag=CodeBlock
@@ -29,17 +31,52 @@ import '@c2n/components/format-number/delta'
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/format-number
-<div data-label="Change">
-  <c2-delta type="percent" maximum-fraction-digits="1" value="0.124"><span slot="comparison">vs last month</span></c2-delta>
-  <c2-delta type="percent" maximum-fraction-digits="1" value="-0.031"></c2-delta>
-  <c2-delta type="percent" maximum-fraction-digits="1" value="0.0001"></c2-delta>
+<style>
+  [data-label] {
+    column-gap: 24px;
+  }
+  .delta-plain {
+    --c2-delta__arrow--display: none;
+  }
+</style>
+<div data-label="Up, down, flat">
+  <c2-delta type="percent" minimum-fraction-digits="1" value="0.084"><span slot="comparison">vs last week</span></c2-delta>
+  <c2-delta type="percent" minimum-fraction-digits="1" value="-0.077"></c2-delta>
+  <c2-delta type="percent" minimum-fraction-digits="1" value="0"></c2-delta>
 </div>
 <div data-label="Lower is better">
-  <c2-delta type="unit" unit="millisecond" better="lower" value="-42"><span slot="comparison">p95 latency</span></c2-delta>
-  <c2-delta type="currency" better="lower" value="1250"><span slot="comparison">cloud spend</span></c2-delta>
+  <c2-delta better="lower" type="unit" unit="day" value="-0.3"><span slot="comparison">delivery time</span></c2-delta>
+  <c2-delta better="lower" type="currency" currency="EUR" value="0.35"><span slot="comparison">cost per parcel</span></c2-delta>
 </div>
-<div data-label="Compact numbers and currencies">
-  <c2-delta notation="compact" value="1250000"><span slot="comparison">new users</span></c2-delta>
-  <c2-delta type="currency" currency="EUR" notation="compact" value="-48200"><span slot="comparison">revenue</span></c2-delta>
+<div data-label="Without the arrow">
+  <c2-delta class="delta-plain" type="percent" minimum-fraction-digits="1" value="0.084"></c2-delta>
+  <c2-delta class="delta-plain" type="percent" minimum-fraction-digits="1" value="-0.077"></c2-delta>
 </div>
+<div data-label="Compact numbers">
+  <c2-delta notation="compact" maximum-fraction-digits="1" value="1300"><span slot="comparison">visitors</span></c2-delta>
+  <c2-delta type="currency" currency="EUR" notation="compact" maximum-fraction-digits="1" value="-48200"><span slot="comparison">sales</span></c2-delta>
+</div>
+<div data-label="Locale">
+  <c2-delta locale="fr" type="percent" minimum-fraction-digits="1" value="0.084"><span slot="comparison" lang="fr">sur une semaine</span></c2-delta>
+  <c2-delta locale="de" type="percent" minimum-fraction-digits="1" value="-0.077"><span slot="comparison" lang="de">zur Vorwoche</span></c2-delta>
+</div>
+```
+
+### Translating the arrow
+
+The arrow's accessible name is a message of the component. An app names it in its own languages:
+
+```ts tag=CodeBlock
+import { addTranslations } from '@c2n/core/localize.js'
+
+addTranslations({
+  fr: {
+    'format-number': {
+      increaseBetter: 'Hausse, mieux',
+      increaseWorse: 'Hausse, pire',
+      decreaseBetter: 'Baisse, mieux',
+      decreaseWorse: 'Baisse, pire',
+    },
+  },
+})
 ```
