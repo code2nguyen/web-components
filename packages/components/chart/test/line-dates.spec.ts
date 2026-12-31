@@ -50,6 +50,15 @@ const settled = async (page: Page) => {
   return last.split('|')
 }
 
+/** The words of the axis that reach past an edge of the chart. */
+const cutOff = (page: Page) =>
+  page.locator('c2-line-chart').evaluate((element) => {
+    const { words } = window as unknown as { words: [string, number][] }
+    const canvas = element.shadowRoot!.querySelector('.plot canvas') as HTMLCanvasElement
+    const context = canvas.getContext('2d')!
+    return words.filter(([word, x]) => x + context.measureText(word).width / 2 > canvas.width + 1 || x - context.measureText(word).width / 2 < -1)
+  })
+
 const words = (page: Page) => page.evaluate(() => (window as unknown as { words: [string, number][] }).words.map(([text]) => text))
 
 for (const timezoneId of ['America/New_York', 'Pacific/Auckland'])
@@ -141,10 +150,133 @@ test.describe('with hours', () => {
     }
   })
 
-  test('less than a day has hours', async ({ page, scenario }) => {
+  test('less than a day has round times, down to a part of a second', async ({ page, scenario }) => {
     await scenario('empty')
-    await drawn(page, 'c2-line-chart', hourRows(12))
-    await expect.poll(async () => (await words(page)).join()).toMatch(/^\d+:\d\d\s[AP]M(,\d+:\d\d\s[AP]M)+$/)
+    // From 7:13 PM on Jan 4.
+    const from = START + 13 * 60_000
+    const cases: [number, number, RegExp][] = [
+      [60 * 60_000, 11, /^(Jan 5|\d+:00 [AP]M)$/],
+      [60_000, 40, /^7:[0-5][05] PM$/],
+      [1000, 60, /^7:1[34](:[0-5][05])? PM$/],
+      [10, 60, /^(13:00\.\d{3}|7:13 PM)$/],
+    ]
+    for (const width of [820, 320, 160])
+      for (const [step, count, round] of cases) {
+        await drawn(
+          page,
+          'c2-line-chart',
+          Array.from({ length: count }, (_, index) => ({ at: from + index * step, a: 100 + (index % 5) })),
+          width,
+        )
+        const told = (await settled(page)).map((word) => word.replace(/\s/g, ' '))
+        for (const word of told) expect(word).toMatch(round)
+        expect(new Set(told).size).toBe(told.length)
+      }
+  })
+
+  test('seconds are written where whole minutes leave the axis empty, and only there', async ({ page, scenario }) => {
+    await scenario('empty')
+    const seconds = (count: number) => Array.from({ length: count }, (_, index) => ({ at: START + index * 1000, a: 100 + (index % 5) }))
+    await drawn(page, 'c2-line-chart', seconds(61), 600)
+    const minute = await settled(page)
+    expect(minute.length).toBeGreaterThan(3)
+    for (const word of minute) expect(word).toMatch(/^7:0\d:\d[05]\sPM$/)
+    await drawn(page, 'c2-line-chart', seconds(601), 600)
+    for (const word of await settled(page)) expect(word).toMatch(/^7:\d\d\sPM$/)
+  })
+
+  test('the last time is not cut off at the edge', async ({ page, scenario }) => {
+    await scenario('empty')
+    for (const [step, count, style] of [
+      [1000, 61, ''],
+      [100, 51, ''],
+      [10, 51, ''],
+      [1000, 61, '--c2-chart__axis--font-size: 20px'],
+    ] as [number, number, string][])
+      for (const width of [200, 320, 600]) {
+        await drawn(
+          page,
+          'c2-line-chart',
+          Array.from({ length: count }, (_, index) => ({ at: START + index * step, a: 100 + (index % 5) })),
+          width,
+          { style },
+        )
+        await settled(page)
+        expect(await cutOff(page)).toEqual([])
+      }
+  })
+
+  test('midnight is at the edge as the day it starts, and two days keep both names', async ({ page, scenario }) => {
+    await scenario('empty')
+    const midnight = Date.parse('2026-01-06T05:00:00Z')
+    const last = Array.from({ length: 61 }, (_, index) => ({ at: midnight - (60 - index) * 1000, a: 100 + (index % 5) }))
+    await drawn(page, 'c2-line-chart', last, 600)
+    expect((await settled(page)).at(-1)).toBe('Jan 6')
+    // In Portuguese a date is wider than the room a chart leaves beside its plot by itself.
+    for (const attributes of [{}, { axes: 'x' }, { axes: 'x', style: '--c2-chart__axis--font-size: 18px' }] as Record<string, string>[]) {
+      await drawn(page, 'c2-line-chart', dayRows(2), 600, { locale: 'pt-BR', ...attributes })
+      expect(await settled(page)).toEqual(['5 de jan.', '6 de jan.'])
+      expect(await cutOff(page)).toEqual([])
+    }
+  })
+
+  test('a live chart keeps one way to write its times', async ({ page, scenario }) => {
+    await scenario('empty')
+    // The seconds it shows, and its width, as it moves on.
+    for (const [seconds, width] of [
+      [210, 700],
+      [90, 400],
+      [90, 180],
+      [45, 180],
+    ]) {
+      const kinds = new Set<boolean>()
+      for (let shift = 0; shift < 60; shift += 7) {
+        const data = Array.from({ length: seconds + 1 }, (_, index) => ({ at: START + (shift + index) * 1000, a: 100 + (index % 5) }))
+        await drawn(page, 'c2-line-chart', data, width)
+        for (const word of await settled(page)) kinds.add(/^\d+:\d\d:\d\d/.test(word))
+      }
+      expect(kinds.size).toBe(1)
+    }
+  })
+
+  test('some milliseconds more or less do not change how a live chart writes its times', async ({ page, scenario }) => {
+    await scenario('empty')
+    const rowsOf = (span: number) => Array.from({ length: 241 }, (_, index) => ({ at: START + (index * span) / 240, a: 100 + (index % 5) }))
+    const withSeconds = async () => (await settled(page)).every((word) => /^\d+:\d\d:\d\d/.test(word))
+    await drawn(page, 'c2-line-chart', rowsOf(239_950), 1000)
+    expect(await withSeconds()).toBe(true)
+    for (const span of [240_040, 239_900, 240_100]) {
+      // New words, or the ones before would do.
+      await page.locator('c2-line-chart').evaluate((element, data) => {
+        ;(window as unknown as { words: unknown[] }).words.length = 0
+        Object.assign(element, { data })
+      }, rowsOf(span))
+      expect(await withSeconds()).toBe(true)
+    }
+  })
+
+  test('a chart with its own way to write dates writes its hours so', async ({ page, scenario }) => {
+    await scenario('empty')
+    await page.evaluate(() => {
+      const Line = customElements.get('c2-line-chart')!
+      customElements.define(
+        'own-dates',
+        class extends Line {
+          get axisDates() {
+            return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
+          }
+        },
+      )
+    })
+    // Midnight in New York is 05:00 there.
+    await drawn(page, 'own-dates', hourRows(8))
+    const told = await settled(page)
+    expect(told).toEqual(expect.arrayContaining(['01:00', '05:00', '07:00']))
+    for (const word of told) expect(word).toMatch(/^0\d:\d\d$/)
+    // Less than a minute, and no whole one in it.
+    const seconds = Array.from({ length: 41 }, (_, index) => ({ at: START + (10 + index) * 1000, a: 100 + (index % 5) }))
+    await drawn(page, 'own-dates', seconds)
+    for (const word of await settled(page)) expect(word).toBe('00:00')
   })
 
   test('names of the rows do not crowd the axis', async ({ page, scenario }) => {
