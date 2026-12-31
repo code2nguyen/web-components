@@ -1315,6 +1315,8 @@ export class ReorderList extends LitElement {
   }
 
   private handleLostPointerCapture(event: PointerEvent): void {
+    // A finger is held by the row it landed on until the list takes it: it is the row that has lost it then.
+    if (event.target !== this.containerElement) return
     if (!this.releasingCapture && this.session?.phase === 'swiping-pointer' && this.session.pointerId === event.pointerId) {
       const item = this.session.item
       this.finishSession()

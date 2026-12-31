@@ -2375,6 +2375,19 @@ test.describe('with a finger', () => {
     await touch.up()
   })
 
+  test('a swipe reveals the actions of a row, and stays with the finger to its end', async ({ page, renderScenario }) => {
+    await renderScenario(`<c2-reorder-list swipeable aria-label="Tasks">${rows}</c2-reorder-list>`)
+    const host = page.locator('c2-reorder-list')
+    const touch = await finger(page)
+    const { x, y } = (await page.locator('#first').boundingBox())!
+    await touch.down(x + 200, y + 20)
+    await touch.slant(x + 200, y + 20, -60, 0)
+    await expect(host.locator('[part="swipe-content"]').first()).toHaveAttribute('style', /translateX\(-60px\)/)
+    await touch.up()
+    await expect(host.locator('[part="swipe-content"]').first()).toHaveAttribute('style', /translateX\(-76px\)/)
+    await expect(host.getByRole('button', { name: 'Delete' })).toBeVisible()
+  })
+
   test('a slow press on a row whose actions are open closes them', async ({ page, renderScenario }) => {
     await renderScenario(`<c2-reorder-list editable swipeable aria-label="Tasks">${rows}</c2-reorder-list>`)
     const host = page.locator('c2-reorder-list')
