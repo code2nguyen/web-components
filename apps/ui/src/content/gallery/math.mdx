@@ -1,82 +1,87 @@
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import TextExamplesRuntime from '../../components/TextExamplesRuntime.astro'
 
 import '@fontsource/stix-two-math'
 import { MathFormula as Math } from '@c2n/components/math'
+import { Textarea } from '@c2n/components/textarea'
 
-## Presets
-
-Looks for `c2-math`. The formula follows the text colour and scales with `--c2-math--font-size`. `--c2-math--font-family` picks the math font. The error state has its own colour variables.
-
-<GalleryGrid>
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-math value="e^{i\pi} + 1 = 0"></c2-math>
+<div style="max-width: 440px; font-size: 16px; line-height: 28px">A cup with a radius of <c2-math value="r"></c2-math> and a height of <c2-math value="h"></c2-math> holds <c2-math value="V = \pi r^2 h"></c2-math>, the space inside its walls.</div>
 ```
 
-```html tag=MdxCodeBlock,label=Callout card
+```html tag=MdxCodeBlock,label=Step by step
 <style>
-  .math-card {
-    display: grid;
-    gap: 8px;
-    max-width: 320px;
-    padding: 14px 16px;
-    border: 1px solid light-dark(#bfdbfe, #1e3a5f);
-    border-radius: 8px;
-    background: light-dark(#eff6ff, #14243b);
-    color: light-dark(#1d4ed8, #7aa7f5);
-    font-size: 13px;
-  }
-  .math-card c2-math {
-    --c2-math--font-size: 1.3em;
-    --c2-math__display--margin: 0;
+  .math-steps {
+    width: 100%;
+    max-width: 440px;
+    font-size: 16px;
+    line-height: 28px;
+    text-align: center;
+    --c2-math--font-size: 1.25em;
+    --c2-math__display--margin: 0 0 16px;
   }
 </style>
-<div class="math-card">
-  <strong>Compound interest</strong>
-  <c2-math display value="A = P\left(1 + \frac{r}{n}\right)^{nt}"></c2-math>
+<div class="math-steps">
+  <c2-math display value="\begin{aligned} V &= \pi r^2 h \\ &= \pi \cdot 3.6^2 \cdot 7.4 \\ &\approx 301\ \text{cm}^3 \end{aligned}"></c2-math>
+  About 300 ml, one large coffee.
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=Serif font
+```html tag=MdxCodeBlock,label=With its symbols,bare=true
 <style>
-  .math-serif {
-    --c2-math--font-family: 'STIX Two Math', 'Latin Modern Math', math;
-    --c2-math--font-size: 1.4em;
+  .math-cooling {
+    padding: 28px 16px;
+    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-math--font-size: 1.5em;
+    --c2-math__display--margin: 0;
+  }
+  .math-symbols span {
+    width: 40px;
   }
 </style>
-<c2-math class="math-serif" value="\nabla \cdot \mathbf{E} = \frac{\rho}{\varepsilon_0}"></c2-math>
+<div class="math-cooling">
+  <c2-math display value="T(t) = T_r + (T_0 - T_r)\,e^{-kt}"></c2-math>
+</div>
+<ul class="rows math-symbols" aria-label="Symbols">
+  <li><span><c2-math value="T_0"></c2-math></span>The coffee when it is poured</li>
+  <li><span><c2-math value="T_r"></c2-math></span>The room around the cup</li>
+  <li><span><c2-math value="k"></c2-math></span>How fast the cup loses its heat</li>
+</ul>
 ```
 
-```html tag=MdxCodeBlock,label=Quiet error
+```html tag=MdxCodeBlock,label=Write your own,bare=true
 <style>
-  .math-error {
-    --c2-math__error--color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-math__error--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff));
-    --c2-math__error--border-radius: 6px;
+  .math-editor c2-textarea {
+    display: block;
+    --c2-textarea__container--min-height: 0;
+    --c2-textarea__container--padding: 16px;
+    --c2-textarea__container--border: none;
+    --c2-textarea__container__hover--border: none;
+    --c2-textarea__container__focus--border: none;
+    --c2-textarea__container--border-radius: 0;
+    --c2-textarea__container--background: transparent;
+    --c2-textarea__container--font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
-</style>
-<c2-math class="math-error" value="\frac{a}{"></c2-math>
-```
-
-```html tag=MdxCodeBlock,label=Large display,wide=true
-<style>
-  .math-large {
-    --c2-math--font-size: 1.8em;
-    --c2-math__display--margin: 8px 0;
-  }
-</style>
-<c2-math class="math-large" display value="\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}"></c2-math>
-```
-
-```html tag=MdxCodeBlock,label=Left-aligned derivation,wide=true
-<style>
-  .math-left {
-    --c2-math__display--text-align: left;
+  .math-editor div {
+    display: grid;
+    align-content: center;
+    min-height: 117px;
+    padding: 0 16px;
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-math--font-size: 1.5em;
     --c2-math__display--margin: 0;
   }
 </style>
-<c2-math class="math-left" display value="\begin{aligned} f(x) &= (x+1)^2 \\ &= x^2 + 2x + 1 \end{aligned}"></c2-math>
+<div class="math-editor" data-text-example="formula">
+  <c2-textarea aria-label="Formula in TeX" rows="2" resize="none" value="\frac{a + b}{2}"></c2-textarea>
+  <div><c2-math display value="\frac{a + b}{2}"></c2-math></div>
+</div>
+<output>The formula follows what you write.</output>
 ```
 
 </GalleryGrid>
+
+<TextExamplesRuntime />

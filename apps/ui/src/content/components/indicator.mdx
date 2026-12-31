@@ -14,12 +14,14 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { Indicator } from '@c2n/components/indicator'
 import { Avatar } from '@c2n/components/avatar'
-import { Button } from '@c2n/components/button'
 import { IconButton } from '@c2n/components/icon-button'
 import { FeatherBellIcon as FeatherBell } from '@c2n/feather-icons/icons/bell.js'
 import { FeatherMailIcon as FeatherMail } from '@c2n/feather-icons/icons/mail.js'
+import { FeatherShoppingBagIcon as FeatherShoppingBag } from '@c2n/feather-icons/icons/shopping-bag.js'
 
-`c2-indicator` wraps any element and pins a solid marker to it: an unread count on an inbox button, a presence dot on an avatar, a "new" flag on a tab. Without a `count` and with nothing in the `label` slot it is a dot; a `count` is clamped at `max` (`99+`) and a count of `0` hides it unless `show-zero` is set. `position` picks one of eight spots in logical terms, so `top-end` follows the writing direction, and `invisible` scales the marker out once its notifications are read. Six `tone`s carry meaning, each a background/text variable pair.
+`c2-indicator` wraps any element and pins a solid marker to it: an unread count on a bell, the number of pieces on a picture, a dot on a photo. Without a `count` and with nothing in the `label` slot it is a dot; a `count` is clamped at `max` (`99+`) and a count of `0` hides it unless `show-zero` is set. `position` picks one of eight spots in logical terms, so `top-end` follows the writing direction, and `invisible` scales the marker out once its notifications are read. Six `tone`s carry meaning, each a background/text variable pair.
+
+Use it for a mark that means nothing without what is under it. For a word or a count with a place of its own in a row, use [`c2-badge`](/web-components/components/badge); for a live state with its word, use [`c2-status-light`](/web-components/components/status-light).
 
 ## Import
 
@@ -33,76 +35,63 @@ The examples use icons from the separate `@c2n/feather-icons` package: `npm inst
 
 ```html tag=UsageBlock,package=@c2n/indicator
 <style>
-  .round {
+  .indicator-buttons {
+    column-gap: 24px;
+    --c2-icon-button__state-layer--size: 40px;
+    --c2-icon-button__icon--width: 20px;
+    --c2-icon-button__icon--height: 20px;
+    --c2-icon-button--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-icon-button--border-radius: 8px;
+  }
+  .indicator-people {
+    column-gap: 24px;
+    --c2-avatar--size: 40px;
+    --c2-avatar--font-size: 14px;
     --c2-indicator--offset-x: 14.6%;
     --c2-indicator--offset-y: 14.6%;
   }
-  .avatar {
-    --c2-avatar--size: 40px;
+  .indicator-positions {
+    gap: 24px;
   }
-  .box {
-    display: inline-block;
-    width: 72px;
-    height: 48px;
-    border-radius: 8px;
+  .indicator-box {
+    width: 64px;
+    height: 40px;
     border: 1px dashed var(--c2-theme--color-outline, #bcbcc6);
-  }
-  .label-icon {
-    --c2-indicator__icon--size: 10px;
+    border-radius: 8px;
   }
 </style>
-<div data-label="Counts">
-  <c2-indicator count="3" accessible-label="{count} unread notifications" class="round">
-    <c2-icon-button aria-label="Notifications"><c2-feather-bell></c2-feather-bell></c2-icon-button>
-  </c2-indicator>
-  <c2-indicator count="42" accessible-label="{count} unread messages" class="round">
-    <c2-icon-button aria-label="Messages"><c2-feather-mail></c2-feather-mail></c2-icon-button>
-  </c2-indicator>
-  <c2-indicator count="240" accessible-label="More than 99 tasks">
-    <c2-button>Tasks</c2-button>
-  </c2-indicator>
-  <c2-indicator count="0" show-zero tone="neutral" accessible-label="{count} drafts">
-    <c2-button>Drafts</c2-button>
-  </c2-indicator>
+<div data-label="Counts" class="indicator-buttons">
+  <c2-indicator count="3" accessible-label="{count} new"><c2-icon-button aria-label="Notices"><c2-feather-bell></c2-feather-bell></c2-icon-button></c2-indicator>
+  <c2-indicator count="42" tone="primary" accessible-label="{count} unread"><c2-icon-button aria-label="Messages"><c2-feather-mail></c2-feather-mail></c2-icon-button></c2-indicator>
+  <c2-indicator count="120" tone="neutral" accessible-label="More than 99 things"><c2-icon-button aria-label="Basket"><c2-feather-shopping-bag></c2-feather-shopping-bag></c2-icon-button></c2-indicator>
 </div>
-<div data-label="Dot, pulse and tones">
-  <c2-indicator tone="success" position="bottom-end" class="round" accessible-label="Online">
-    <c2-avatar class="avatar" name="Ada Lovelace" initial-count="2"></c2-avatar>
-  </c2-indicator>
-  <c2-indicator tone="warning" position="bottom-end" class="round" accessible-label="Away">
-    <c2-avatar class="avatar" name="Grace Hopper" initial-count="2"></c2-avatar>
-  </c2-indicator>
-  <c2-indicator tone="danger" pulse class="round" accessible-label="Recording">
-    <c2-avatar class="avatar" name="Alan Turing" initial-count="2"></c2-avatar>
-  </c2-indicator>
-  <c2-indicator tone="primary" accessible-label="New">
-    <c2-button>Changelog</c2-button>
-  </c2-indicator>
+<div data-label="Dot" class="indicator-buttons">
+  <c2-indicator accessible-label="New notice"><c2-icon-button aria-label="Notices"><c2-feather-bell></c2-feather-bell></c2-icon-button></c2-indicator>
+  <c2-indicator tone="primary" pulse accessible-label="Message coming in"><c2-icon-button aria-label="Messages"><c2-feather-mail></c2-feather-mail></c2-icon-button></c2-indicator>
 </div>
-<div data-label="Label slot">
-  <c2-indicator tone="primary" accessible-label="New feature">
-    <c2-button>Reports</c2-button>
-    <span slot="label">New</span>
-  </c2-indicator>
-  <c2-indicator tone="success" class="round label-icon" accessible-label="Verified">
-    <c2-avatar class="avatar" name="Linus Torvalds" initial-count="2"></c2-avatar>
-    <svg slot="label" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-  </c2-indicator>
+<div data-label="On a photo" class="indicator-people">
+  <c2-indicator tone="success" position="bottom-end" accessible-label="In the shop"><c2-avatar src="/web-components/media/avatars/maya.jpg" name="Maya Lind"></c2-avatar></c2-indicator>
+  <c2-indicator tone="warning" position="bottom-end" accessible-label="Back soon"><c2-avatar name="Lea Fontaine" initial-count="2" auto-color></c2-avatar></c2-indicator>
+  <c2-indicator tone="neutral" position="bottom-end" accessible-label="Away"><c2-avatar name="Priya Shah" initial-count="2" auto-color></c2-avatar></c2-indicator>
 </div>
-<div data-label="Positions">
-  <c2-indicator position="top-start"><span class="box"></span></c2-indicator>
-  <c2-indicator position="top-center"><span class="box"></span></c2-indicator>
-  <c2-indicator position="top-end"><span class="box"></span></c2-indicator>
-  <c2-indicator position="middle-start"><span class="box"></span></c2-indicator>
-  <c2-indicator position="middle-end"><span class="box"></span></c2-indicator>
-  <c2-indicator position="bottom-start"><span class="box"></span></c2-indicator>
-  <c2-indicator position="bottom-center"><span class="box"></span></c2-indicator>
-  <c2-indicator position="bottom-end"><span class="box"></span></c2-indicator>
+<div data-label="Gone when read" class="indicator-buttons">
+  <c2-indicator count="3" accessible-label="{count} new"><c2-icon-button aria-label="Notices"><c2-feather-bell></c2-feather-bell></c2-icon-button></c2-indicator>
+  <c2-indicator count="3" invisible accessible-label="{count} new"><c2-icon-button aria-label="Notices"><c2-feather-bell></c2-feather-bell></c2-icon-button></c2-indicator>
+</div>
+<div data-label="Positions" class="indicator-positions">
+  <c2-indicator position="top-start"><span class="indicator-box"></span></c2-indicator>
+  <c2-indicator position="top-center"><span class="indicator-box"></span></c2-indicator>
+  <c2-indicator position="top-end"><span class="indicator-box"></span></c2-indicator>
+  <c2-indicator position="middle-start"><span class="indicator-box"></span></c2-indicator>
+  <c2-indicator position="middle-end"><span class="indicator-box"></span></c2-indicator>
+  <c2-indicator position="bottom-start"><span class="indicator-box"></span></c2-indicator>
+  <c2-indicator position="bottom-center"><span class="indicator-box"></span></c2-indicator>
+  <c2-indicator position="bottom-end"><span class="indicator-box"></span></c2-indicator>
 </div>
 ```
 
 The wrapped element keeps its own role and focus; the marker ignores the pointer, so a click on it reaches the element underneath. A bare `3` read after a button means little, so give `accessible-label` a phrase such as `{count} unread messages`: `{count}` becomes the displayed count and the phrase replaces the visible marker in the accessibility tree. A dot has no text, so without `accessible-label` it is not announced at all.
 
-The marker is centred on the edge or corner of the wrapped element's box, which suits buttons and cards. For a round target such as an avatar or icon button, set `--c2-indicator--offset-x` and `--c2-indicator--offset-y` to `14.6%` to move it onto the circle. `--c2-indicator--border` draws a ring in the page background colour; set it to `none` on a coloured surface.
+The marker is centred on the edge or corner of the wrapped element's box, which suits buttons and cards. For a round target such as an avatar or icon button, set `--c2-indicator--offset-x` and `--c2-indicator--offset-y` to `14.6%` to move it onto the circle; on an icon button without a border, 8px brings it to the icon. `--c2-indicator--border` draws a ring in the page background colour; set it to `none` on a coloured surface.
 
-`c2-badge` can also pin a count to a corner through its `anchor` slot. Reach for `c2-badge` when the mark is a tinted label in its own right, and for `c2-indicator` when it is a solid notification marker on another element, needs a centre or middle position, or has to follow a right-to-left layout.
+`c2-badge` can also pin a tinted label to a corner through its `anchor` slot. `c2-indicator` draws a solid mark, has centre and middle positions and follows a right-to-left layout.

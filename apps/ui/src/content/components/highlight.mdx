@@ -21,6 +21,8 @@ import { Highlight, FindBar } from '@c2n/components/highlight'
 
 To label spans of a text rather than search it, the same package has [`c2-text-annotator`](/web-components/components/text-annotator): a `c2-highlight` that draws labelled, overlapping spans and adds one for the selection when a label's key is pressed.
 
+The words marked here follow what somebody types. For words that a writer chose, use [`c2-marker`](/web-components/components/marker).
+
 ## Import
 
 ```typescript tag=CodeBlock
@@ -31,28 +33,65 @@ import '@c2n/components/highlight'
 
 ```html tag=UsageBlock,package=@c2n/highlight
 <div data-label="Query">
-  <c2-highlight query="apple">Apple pie, apple tart and pineapple crumble.</c2-highlight>
+  <c2-highlight query="cup">Clay cup, moss cup and a shelf for the cupboard.</c2-highlight>
 </div>
 <div data-label="Whole words, match case">
-  <c2-highlight query="apple" whole-word match-case>Apple pie, apple tart and pineapple crumble.</c2-highlight>
+  <c2-highlight query="cup" whole-word match-case>Clay cup, moss cup and a shelf for the cupboard.</c2-highlight>
 </div>
 <div data-label="Every word">
-  <c2-highlight query="tart crumble" words>Apple pie, apple tart and pineapple crumble.</c2-highlight>
+  <c2-highlight query="moss shelf" words>Clay cup, moss cup and a shelf for the cupboard.</c2-highlight>
 </div>
 <div data-label="Ignore accents">
-  <c2-highlight query="creme brulee" ignore-accents>Crème brûlée with a crème fraîche topping.</c2-highlight>
+  <c2-highlight query="cafe creme" ignore-accents>A café crème in a warm cup.</c2-highlight>
+</div>
+<div data-label="Current match">
+  <c2-highlight query="cup" active-index="1">Clay cup, moss cup and a shelf for the cupboard.</c2-highlight>
 </div>
 <div data-label="Find bar">
-  <div style="display:grid;gap:12px;max-width:420px">
-    <c2-find-bar for="highlight-usage-find" value="tart"></c2-find-bar>
-    <div id="highlight-usage-find" style="display:grid;gap:4px;font-size:14px">
-      <c2-highlight>Apple tart with almond cream</c2-highlight>
-      <c2-highlight>Lemon tart, torched meringue</c2-highlight>
-      <c2-highlight>Tarte Tatin and crème fraîche</c2-highlight>
+  <div style="display: grid; gap: 12px">
+    <c2-find-bar style="--c2-find-bar__field--width: min(240px, 100% - 96px)" for="highlight-usage-find" value="glaze"></c2-find-bar>
+    <div id="highlight-usage-find" style="display: grid; gap: 4px">
+      <c2-highlight query="glaze" active-index="0">The glaze goes on after the first firing.</c2-highlight>
+      <c2-highlight>Two coats of glaze are enough.</c2-highlight>
+      <c2-highlight>Leave the foot of the cup free.</c2-highlight>
     </div>
   </div>
 </div>
-<div data-label="Current match">
-  <c2-highlight query="the" active-index="1">The quick fox jumps over the lazy dog and then the cat.</c2-highlight>
-</div>
+```
+
+### Filter and mark
+
+A search field sets the query of every highlight, and `findMatches` says which rows stay:
+
+```ts tag=CodeBlock
+import { findMatches } from '@c2n/components/highlight'
+
+searchField.addEventListener('input', () => {
+  const query = searchField.value.trim()
+  for (const row of rows) {
+    const highlight = row.querySelector('c2-highlight')
+    highlight.query = query
+    row.hidden = query !== '' && findMatches(highlight.textContent, query).length === 0
+  }
+})
+```
+
+### Replace
+
+The find bar never changes a text. On its `replace` event the application does, then the highlights read their text again and the bar counts anew:
+
+```ts tag=CodeBlock
+import { findMatches } from '@c2n/components/highlight'
+
+findBar.addEventListener('replace', ({ detail }) => {
+  const { query, replacement, all, highlights, highlight, index } = detail
+  for (const item of all ? highlights : [highlight]) {
+    // Match with the highlight's own options, which the bar counted with.
+    const { matchCase, wholeWord, ignoreAccents, words } = item
+    let text = item.textContent
+    const matches = findMatches(text, query, { matchCase, wholeWord, ignoreAccents, words })
+    for (const { start, end } of (all ? matches : [matches[index]]).reverse()) text = text.slice(0, start) + replacement + text.slice(end)
+    item.textContent = text
+  }
+})
 ```

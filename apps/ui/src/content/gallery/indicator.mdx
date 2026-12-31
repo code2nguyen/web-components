@@ -1,103 +1,141 @@
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import TextExamplesRuntime from '../../components/TextExamplesRuntime.astro'
 
-import { Indicator } from '@c2n/components/indicator'
 import { Avatar } from '@c2n/components/avatar'
-import { Button } from '@c2n/components/button'
 import { IconButton } from '@c2n/components/icon-button'
+import { Indicator } from '@c2n/components/indicator'
 import { FeatherBellIcon as FeatherBell } from '@c2n/feather-icons/icons/bell.js'
+import { FeatherCalendarIcon as FeatherCalendar } from '@c2n/feather-icons/icons/calendar.js'
+import { FeatherImageIcon as FeatherImage } from '@c2n/feather-icons/icons/image.js'
+import { FeatherMailIcon as FeatherMail } from '@c2n/feather-icons/icons/mail.js'
+import { FeatherPackageIcon as FeatherPackage } from '@c2n/feather-icons/icons/package.js'
+import { FeatherSettingsIcon as FeatherSettings } from '@c2n/feather-icons/icons/settings.js'
+import { FeatherShoppingBagIcon as FeatherShoppingBag } from '@c2n/feather-icons/icons/shopping-bag.js'
+import { FeatherTagIcon as FeatherTag } from '@c2n/feather-icons/icons/tag.js'
+import { FeatherTrendingUpIcon as FeatherTrendingUp } from '@c2n/feather-icons/icons/trending-up.js'
+import { FeatherUsersIcon as FeatherUsers } from '@c2n/feather-icons/icons/users.js'
 
-## Presets
+<GalleryGrid columns="2">
 
-Curated looks for `c2-indicator`. Open any card in the studio to start from it. The tone pairs (`--c2-indicator__danger--background` and `--color`, …) recolour a tone everywhere, `--c2-indicator--offset-x`/`-y` place the marker on a round target, and the size, ring and typography variables turn it from a dot into a counter or a tag.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=Default
-<c2-indicator count="3" accessible-label="{count} unread">
-  <c2-button>Inbox</c2-button>
-</c2-indicator>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<ul class="rows" aria-label="Your order">
+  <li style="height: 84px">
+    <c2-indicator count="2" tone="neutral" accessible-label="{count} pieces"><img src="/web-components/images/cup-clay.svg" alt="" style="width: 56px; height: 56px; border-radius: 8px; object-fit: cover" /></c2-indicator>
+    <span>Clay cup</span> <span>€36.00</span>
+  </li>
+  <li style="height: 84px">
+    <c2-indicator count="1" tone="neutral" accessible-label="{count} piece"><img src="/web-components/images/cup-moss.svg" alt="" style="width: 56px; height: 56px; border-radius: 8px; object-fit: cover" /></c2-indicator>
+    <span>Moss cup</span> <span>€20.00</span>
+  </li>
+  <li><strong>Total</strong> <strong>€56.00</strong></li>
+</ul>
 ```
 
-```html tag=MdxCodeBlock,label=Presence
+```html tag=MdxCodeBlock,label=In a header,bare=true
 <style>
-  .presence {
+  .indicator-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-icon-button__state-layer--size: 40px;
+    --c2-icon-button__icon--width: 20px;
+    --c2-icon-button__icon--height: 20px;
+    --c2-indicator--offset-x: 8px;
+    --c2-indicator--offset-y: 8px;
+  }
+  .indicator-header strong {
+    flex: 1;
+    font-size: 16px;
+  }
+  .indicator-hello {
+    padding: 24px 16px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .indicator-hello strong {
+    display: block;
+    font-size: 20px;
+    line-height: 28px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+</style>
+<div class="indicator-header" data-text-example="unread">
+  <strong>Acme</strong>
+  <c2-indicator accessible-label="New message"><c2-icon-button aria-label="Messages"><c2-feather-mail></c2-feather-mail></c2-icon-button></c2-indicator>
+  <c2-indicator count="3" accessible-label="{count} new"><c2-icon-button aria-label="Notices"><c2-feather-bell></c2-feather-bell></c2-icon-button></c2-indicator>
+  <c2-indicator count="12" tone="neutral" accessible-label="{count} things"><c2-icon-button aria-label="Basket"><c2-feather-shopping-bag></c2-feather-shopping-bag></c2-icon-button></c2-indicator>
+</div>
+<div class="indicator-hello"><strong>Good morning, Lea</strong>4 orders to pack today</div>
+<output>Press the bell.</output>
+```
+
+```html tag=MdxCodeBlock,label=Who is here,bare=true
+<style>
+  ul.indicator-people li {
+    min-height: 64px;
+    --c2-avatar--size: 40px;
+    --c2-avatar--font-size: 14px;
     --c2-indicator--offset-x: 14.6%;
     --c2-indicator--offset-y: 14.6%;
-    --c2-indicator__dot--size: 12px;
-    --c2-avatar--size: 48px;
+  }
+  .indicator-people span:last-child {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
 </style>
-<c2-indicator class="presence" tone="success" position="bottom-end" accessible-label="Online">
-  <c2-avatar name="Ada Lovelace" initial-count="2"></c2-avatar>
-</c2-indicator>
+<ul class="rows indicator-people" aria-label="Team">
+  <li><c2-indicator tone="success" position="bottom-end"><c2-avatar src="/web-components/media/avatars/maya.jpg" name="Maya Lind"></c2-avatar></c2-indicator> <span>Maya Lind</span> <span>In the shop</span></li>
+  <li><c2-indicator tone="success" position="bottom-end"><c2-avatar name="Lea Fontaine" initial-count="2" auto-color></c2-avatar></c2-indicator> <span>Lea Fontaine</span> <span>In the shop</span></li>
+  <li><c2-indicator tone="warning" position="bottom-end"><c2-avatar src="/web-components/media/avatars/jordan.jpg" name="Jordan Reyes"></c2-avatar></c2-indicator> <span>Jordan Reyes</span> <span>Back at 14:00</span></li>
+  <li><c2-indicator tone="neutral" position="bottom-end"><c2-avatar name="Priya Shah" initial-count="2" auto-color></c2-avatar></c2-indicator> <span>Priya Shah</span> <span>Away</span></li>
+</ul>
 ```
 
-```html tag=MdxCodeBlock,label=Live pulse
+```html tag=MdxCodeBlock,label=New here
 <style>
-  .live {
-    --c2-indicator--offset-x: 14.6%;
-    --c2-indicator--offset-y: 14.6%;
-    --c2-indicator__pulse--animation-duration: 1.2s;
+  .indicator-apps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px 8px;
+    width: 100%;
+    max-width: 400px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .indicator-apps li {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    margin: 0;
+  }
+  .indicator-tile {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: var(--c2-theme--color-surface-container, #f4f4f5);
+    color: var(--c2-theme--color-on-surface, #18181b);
   }
 </style>
-<c2-indicator class="live" pulse accessible-label="New activity">
-  <c2-icon-button aria-label="Notifications"><c2-feather-bell></c2-feather-bell></c2-icon-button>
-</c2-indicator>
-```
-
-```html tag=MdxCodeBlock,label=Squared counter
-<style>
-  .squared {
-    --c2-indicator--height: 16px;
-    --c2-indicator--min-width: 16px;
-    --c2-indicator--padding-left: 4px;
-    --c2-indicator--padding-right: 4px;
-    --c2-indicator--border-radius: 4px;
-    --c2-indicator--font-size: 11px;
-    --c2-indicator--border: none;
-    --c2-indicator--offset-x: 6px;
-    --c2-indicator--offset-y: 4px;
-  }
-</style>
-<c2-indicator class="squared" tone="primary" count="128" max="99" accessible-label="More than 99 open issues">
-  <c2-button>Issues</c2-button>
-</c2-indicator>
-```
-
-```html tag=MdxCodeBlock,label=New tag
-<style>
-  .new-tag {
-    --c2-indicator--height: 16px;
-    --c2-indicator--font-size: 10px;
-    --c2-indicator--font-weight: 600;
-    --c2-indicator__primary--background: #7c3aed;
-    --c2-indicator__primary--color: #ffffff;
-  }
-</style>
-<c2-indicator class="new-tag" tone="primary" position="top-center" accessible-label="New feature">
-  <c2-button>Automations</c2-button>
-  <span slot="label">NEW</span>
-</c2-indicator>
-```
-
-```html tag=MdxCodeBlock,label=Verified
-<style>
-  .verified {
-    --c2-indicator--height: 16px;
-    --c2-indicator--min-width: 16px;
-    --c2-indicator--padding-left: 0px;
-    --c2-indicator--padding-right: 0px;
-    --c2-indicator--offset-x: 14.6%;
-    --c2-indicator--offset-y: 14.6%;
-    --c2-indicator__icon--size: 10px;
-    --c2-avatar--size: 48px;
-  }
-</style>
-<c2-indicator class="verified" tone="info" position="bottom-end" accessible-label="Verified account">
-  <c2-avatar name="Grace Hopper" initial-count="2"></c2-avatar>
-  <svg slot="label" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-</c2-indicator>
+<ul class="indicator-apps" aria-label="Apps">
+  <li><c2-indicator count="8" accessible-label="{count} new"><span class="indicator-tile"><c2-feather-shopping-bag></c2-feather-shopping-bag></span></c2-indicator>Orders</li>
+  <li><span class="indicator-tile"><c2-feather-package></c2-feather-package></span>Stock</li>
+  <li><c2-indicator tone="primary"><span class="indicator-tile"><c2-feather-tag></c2-feather-tag></span><span slot="label">New</span></c2-indicator>Labels</li>
+  <li><span class="indicator-tile"><c2-feather-trending-up></c2-feather-trending-up></span>Reports</li>
+  <li><span class="indicator-tile"><c2-feather-users></c2-feather-users></span>People</li>
+  <li><span class="indicator-tile"><c2-feather-calendar></c2-feather-calendar></span>Calendar</li>
+  <li><span class="indicator-tile"><c2-feather-image></c2-feather-image></span>Photos</li>
+  <li><span class="indicator-tile"><c2-feather-settings></c2-feather-settings></span>Settings</li>
+</ul>
 ```
 
 </GalleryGrid>
+
+<TextExamplesRuntime />

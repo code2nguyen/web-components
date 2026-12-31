@@ -1,5 +1,5 @@
 ---
-title: 'Text Effect'
+title: 'Text effect'
 description: 'Animated text for a hero line or a status: rotating words, a typewriter, a scramble, a shimmer or a staggered reveal.'
 category: 'Data display'
 intents:
@@ -26,30 +26,31 @@ import '@c2n/components/text-effect'
 
 ```html tag=UsageBlock,package=@c2n/text-effect
 <style>
-  .te-hero {
-    margin: 0;
-    font-size: 32px;
+  .text-effect-line {
+    font-size: 24px;
     font-weight: 700;
+    line-height: 32px;
     letter-spacing: -0.02em;
+    color: var(--c2-theme--color-on-surface, #18181b);
   }
-  .te-accent {
-    --c2-text-effect__text--color: var(--c2-theme--color-primary, #2563eb);
+  .text-effect-accent {
+    --c2-text-effect__text--color: var(--c2-theme--color-primary, #0265dc);
   }
 </style>
 <div data-label="Rotate">
-  <p class="te-hero">Build <c2-text-effect class="te-accent" effect="rotate" words="faster;safer;together"></c2-text-effect></p>
+  <span class="text-effect-line">Made for <c2-text-effect class="text-effect-accent" effect="rotate" words="coffee;tea;soup"></c2-text-effect></span>
 </div>
 <div data-label="Typewriter">
-  <p class="te-hero"><c2-text-effect effect="typewriter" words="Ask about invoices;Ask about payroll;Ask about refunds" loop></c2-text-effect></p>
+  <span class="text-effect-line"><c2-text-effect effect="typewriter" words="Where is my order?;Can I return a cup?"></c2-text-effect></span>
 </div>
 <div data-label="Scramble, on hover">
-  <p class="te-hero"><c2-text-effect effect="scramble" play="hover">Deployed</c2-text-effect></p>
+  <span class="text-effect-line"><c2-text-effect effect="scramble" play="hover">MOSS-2026</c2-text-effect></span>
 </div>
 <div data-label="Shimmer">
-  <c2-text-effect effect="shimmer">Thinking about your question…</c2-text-effect>
+  <c2-text-effect effect="shimmer">Looking through 31 orders</c2-text-effect>
 </div>
 <div data-label="Reveal, in view">
-  <p class="te-hero"><c2-text-effect play="in-view" loop>Your team's second brain</c2-text-effect></p>
+  <span class="text-effect-line"><c2-text-effect play="in-view">Cups that keep their warmth</c2-text-effect></span>
 </div>
 ```
 

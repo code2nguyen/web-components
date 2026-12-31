@@ -1,73 +1,113 @@
----
-description: 'Ready-made looks for c2-truncate: review excerpts, single-line table cells and release notes. Open any card in the studio to start from it.'
----
-
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 
+import { Card } from '@c2n/components/card'
 import { Truncate } from '@c2n/components/truncate'
 
-## Presets
-
-The line count is `--c2-truncate__content--line-clamp`; the `--c2-truncate__toggle--*` variables style the button.
-
-<GalleryGrid>
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
-<style>
-  .truncate-default {
-    max-width: 320px;
-  }
-</style>
-<c2-truncate class="truncate-default" expandable>Quarterly revenue grew 18% year over year, led by the enterprise segment, while churn in the self-serve tier fell for the third quarter in a row. Gross margin held at 72% despite higher infrastructure spend, and the team expects the new pricing to lift average contract value in the second half.</c2-truncate>
+<div style="font-size: 16px; line-height: 26px">
+  <strong>Clay cup</strong>
+  <c2-truncate expandable>Each cup is thrown by hand, from clay that comes out of the river behind the studio. It dries for a week and goes into the kiln twice, with its colour painted on between the two. The glaze runs a little towards the foot, so no two cups are quite the same. It holds 300 ml and keeps a coffee warm for half an hour. The dishwasher does it no harm.</c2-truncate>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Review excerpt
+```html tag=MdxCodeBlock,label=Reviews,bare=true
 <style>
-  .truncate-review {
-    max-width: 320px;
+  ul.truncate-reviews li {
+    display: block;
+    padding: 14px 16px;
+    line-height: 20px;
     --c2-truncate__content--line-clamp: 2;
-    --c2-truncate__content--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 75%, var(--c2-theme--color-surface, #ffffff));
-    --c2-truncate__content--font-size: 14px;
-    --c2-truncate__content--line-height: 1.6;
-    --c2-truncate__toggle--color: var(--c2-theme--color-on-surface, #18181b);
     --c2-truncate__toggle--font-size: 13px;
-    --c2-truncate__toggle--font-weight: 600;
-    --c2-truncate__toggle--text-decoration: underline;
+  }
+  .truncate-reviews span {
+    margin-left: 6px;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
 </style>
-<c2-truncate class="truncate-review" expandable more-label="Read more" less-label="Read less">Arrived two days early and the setup took under ten minutes. The battery lasts a full week of commuting, the app is clear, and support answered my question about firmware updates within the hour. My only complaint is the charging cable, which is a little short.</c2-truncate>
+<ul class="rows truncate-reviews" aria-label="Reviews of Quay House">
+  <li>
+    <strong>Amara Lind</strong><span>Stayed in May</span>
+    <c2-truncate expandable>We woke up to the sound of the boats and had breakfast on the balcony every morning, wrapped in the blankets that lie ready by the door. The kitchen has all you need, sharp knives included. The stairs are steep, so think twice with small children.</c2-truncate>
+  </li>
+  <li>
+    <strong>Noor Haddad</strong><span>Stayed in April</span>
+    <c2-truncate expandable>It rained for three days and we did not mind at all. The stove warms the whole house in an hour, there are more books than we could carry to the sofa, and the bakery around the corner opens at seven. We have already chosen our dates for next spring.</c2-truncate>
+  </li>
+  <li>
+    <strong>Jonas Reyes</strong><span>Stayed in March</span>
+    <c2-truncate expandable>Just as in the pictures, and very quiet.</c2-truncate>
+  </li>
+</ul>
 ```
 
-```html tag=MdxCodeBlock,label=Table cell
+```html tag=MdxCodeBlock,label=One line,bare=true
 <style>
-  .truncate-cell {
-    max-width: 220px;
+  ul.truncate-messages li {
+    min-height: 58px;
+  }
+  .truncate-messages {
     --c2-truncate__content--line-clamp: 1;
-    --c2-truncate__content--font-size: 14px;
-    --c2-truncate__toggle--font-size: 12px;
+  }
+  .truncate-messages strong {
+    flex: none;
+    width: 104px;
+    font-weight: 500;
+  }
+  .truncate-messages c2-truncate {
+    flex: 1;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .truncate-messages time {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
 </style>
-<c2-truncate class="truncate-cell" expandable more-label="Show all" less-label="Hide">billing-service: retry budget exhausted after 5 attempts while calling payments.charge (timeout 30s)</c2-truncate>
+<ul class="rows truncate-messages" aria-label="Messages">
+  <li><strong>Mira Olsen</strong> <c2-truncate>Could you wrap the moss cup as a present, with a card that says thank you?</c2-truncate> <time>09:42</time></li>
+  <li><strong>Jonas Reyes</strong> <c2-truncate>The parcel is here and both cups are whole. Thank you for the extra paper.</c2-truncate> <time>09:15</time></li>
+  <li><strong>Amara Lind</strong> <c2-truncate>Do you still have six sea cups from the same batch? They are for a wedding in June.</c2-truncate> <time>08:58</time></li>
+  <li><strong>Elif Demir</strong> <c2-truncate>All good now.</c2-truncate> <time>08:30</time></li>
+  <li><strong>Priya Shah</strong> <c2-truncate>I would like to come to the glazing evening with a friend. Are there two places left?</c2-truncate> <time>07:51</time></li>
+</ul>
 ```
 
-```html tag=MdxCodeBlock,label=Release notes
+```html tag=MdxCodeBlock,label=Equal cards,tinted=true
 <style>
-  .truncate-notes {
-    max-width: 340px;
-    --c2-truncate__content--line-clamp: 4;
-    --c2-truncate__content--font-size: 14px;
-    --c2-truncate__content--line-height: 1.5;
-    --c2-truncate__toggle--margin-top: 8px;
-    --c2-truncate__toggle--padding: 4px 10px;
-    --c2-truncate__toggle--font-size: 12px;
-    --c2-truncate__toggle--border-radius: 999px;
-    --c2-truncate__toggle--background-color: light-dark(#eef2ff, #1e2340);
-    --c2-truncate__toggle--color: light-dark(#4338ca, #a5b4fc);
-    --c2-truncate__toggle__hover--text-decoration: none;
+  .truncate-products {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    width: 100%;
+    font-size: 14px;
+    line-height: 20px;
+    --c2-card__media--height: 112px;
+    --c2-truncate__content--line-clamp: 2;
+  }
+  .truncate-products c2-truncate {
+    min-height: 40px;
+    margin: 2px 0 8px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
 </style>
-<c2-truncate class="truncate-notes" expandable more-label="Full changelog" less-label="Collapse">Version 4.2 adds saved filters to every report, a keyboard shortcut palette and CSV export for invoices. Dashboards load about 40% faster thanks to cached queries, and the mobile app now supports dark mode. We also fixed a time-zone bug in scheduled exports, an issue where long project names overlapped the sidebar, and several accessibility problems in the date picker reported by customers.</c2-truncate>
+<div class="truncate-products">
+  <c2-card>
+    <img slot="media" src="/web-components/images/cup-sea.svg" alt="" />
+    <strong>Sea cup</strong>
+    <c2-truncate>Blue like the harbour on a clear day.</c2-truncate>
+    €18.00
+  </c2-card>
+  <c2-card>
+    <img slot="media" src="/web-components/images/cup-corn.svg" alt="" />
+    <strong>Corn cup</strong>
+    <c2-truncate>A warm yellow that took us eleven tries to find. It is mixed from two glazes, fired slowly and left to cool in the kiln over night.</c2-truncate>
+    €18.00
+  </c2-card>
+</div>
 ```
 
 </GalleryGrid>

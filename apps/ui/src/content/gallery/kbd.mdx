@@ -1,112 +1,150 @@
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import TextExamplesRuntime from '../../components/TextExamplesRuntime.astro'
 
+import { Button } from '@c2n/components/button'
+import { FormField } from '@c2n/components/form-field'
 import { Kbd } from '@c2n/components/kbd'
+import { TextField } from '@c2n/components/text-field'
 
-## Presets
+<GalleryGrid columns="2">
 
-Curated looks for `c2-kbd`. Open any card in the studio to start from it. A keycap is mostly four variables — `--c2-kbd--background-color`, `--c2-kbd--border`, `--c2-kbd--border-radius` and `--c2-kbd--box-shadow` — and the default is a flat, light tag: adding a shadow is what turns it into a raised key.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=Default
-<c2-kbd>⌘ + K</c2-kbd>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<ul class="rows" aria-label="Shortcuts for an order">
+  <li><span>Open</span> <c2-kbd>Enter</c2-kbd></li>
+  <li><span>Copy the link</span> <span><c2-kbd>⌘</c2-kbd> <c2-kbd>C</c2-kbd></span></li>
+  <li><span>Print</span> <span><c2-kbd>⌘</c2-kbd> <c2-kbd>P</c2-kbd></span></li>
+  <li><span>Pack</span> <c2-kbd>P</c2-kbd></li>
+  <li><span>Refund</span> <span><c2-kbd>⌘</c2-kbd> <c2-kbd>⌫</c2-kbd></span></li>
+</ul>
 ```
 
-```html tag=MdxCodeBlock,label=Raised
+```html tag=MdxCodeBlock,label=On buttons,bare=true
 <style>
-  .raised {
-    --c2-kbd--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-kbd--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 74%, var(--c2-theme--color-surface, #ffffff));
-    --c2-kbd--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-    --c2-kbd--box-shadow: 0 1px 0 var(--c2-theme--color-outline-strong, #a1a1aa);
+  .kbd-review {
+    padding: 24px 24px 52px;
+    font-size: 16px;
+    line-height: 26px;
+  }
+  .kbd-review:focus-visible {
+    outline: 2px solid var(--c2-theme--color-primary, #0265dc);
+    outline-offset: -2px;
+  }
+  .kbd-review p {
+    min-height: 52px;
+    margin: 4px 0 24px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .kbd-review strong {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .kbd-review c2-button {
+    margin-right: 8px;
+    --c2-button__container--height: 36px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 8px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-kbd--min-width: 20px;
+    --c2-kbd--height: 20px;
+    --c2-kbd--padding-left: 4px;
+    --c2-kbd--padding-right: 4px;
   }
 </style>
-<c2-kbd class="raised">Tab</c2-kbd>
+<div class="kbd-review" tabindex="0" role="group" aria-label="Review to check" data-text-example="review">
+  <strong>Elif Demir</strong>
+  <p>The plum cup is darker than in the picture. I like it even more, and so does everybody who comes for coffee.</p>
+  <c2-button data-action="publish">Publish<c2-kbd slot="suffix-icon" aria-hidden="true">P</c2-kbd></c2-button>
+  <c2-button data-action="hide">Hide<c2-kbd slot="suffix-icon" aria-hidden="true">H</c2-kbd></c2-button>
+</div>
+<output>4 reviews wait. Click one, then press P or H.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Mechanical
+```html tag=MdxCodeBlock,label=Along the bottom,bare=true
 <style>
-  .mechanical {
-    --c2-kbd--min-width: 34px;
-    --c2-kbd--height: 34px;
-    --c2-kbd--background-color: var(--c2-theme--color-surface-container-low, #fafafa);
-    --c2-kbd--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-    --c2-kbd--border-radius: 8px;
-    --c2-kbd--box-shadow: 0 3px 0 var(--c2-theme--color-outline, #d4d4d8);
-    --c2-kbd--font-size: 13px;
-    --c2-kbd--font-weight: 600;
+  ul.kbd-orders {
+    outline: none;
   }
-</style>
-<c2-kbd class="mechanical">A</c2-kbd>
-```
-
-```html tag=MdxCodeBlock,label=Round
-<style>
-  .round {
-    --c2-kbd--min-width: 28px;
-    --c2-kbd--height: 28px;
-    --c2-kbd--border-radius: 999px;
-    --c2-kbd--box-shadow: none;
-    --c2-kbd--background-color: light-dark(#eef2ff, #151c36);
-    --c2-kbd--color: light-dark(#3730a3, #8c88c8);
-    --c2-kbd--border: 1px solid light-dark(#c7d2fe, #11205e);
+  .kbd-orders [aria-selected='true'] {
+    background: var(--c2-theme--color-surface-container, #f4f4f5);
   }
-</style>
-<c2-kbd class="round">?</c2-kbd>
-```
-
-```html tag=MdxCodeBlock,label=Terminal
-<style>
-  .terminal {
-    --c2-kbd--background-color: #0b1020;
-    --c2-kbd--color: #7ee787;
-    --c2-kbd--border: 1px solid #1f2a44;
-    --c2-kbd--border-radius: 4px;
-    --c2-kbd--box-shadow: none;
-    --c2-kbd--text-transform: uppercase;
-    --c2-kbd--letter-spacing: 0.08em;
+  .kbd-orders:focus-visible [aria-selected='true'] {
+    box-shadow: inset 3px 0 0 var(--c2-theme--color-primary, #0265dc);
   }
-</style>
-<c2-kbd class="terminal">ctrl + c</c2-kbd>
-```
-
-```html tag=MdxCodeBlock,label=Ghost
-<style>
-  .ghost {
-    --c2-kbd--background-color: transparent;
-    --c2-kbd--border: none;
-    --c2-kbd--box-shadow: none;
-    --c2-kbd--color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-kbd--font-size: 11px;
-    --c2-kbd--letter-spacing: 0.06em;
-    --c2-kbd--text-transform: uppercase;
+  .kbd-orders div {
+    line-height: 18px;
   }
-</style>
-<c2-kbd class="ghost">Esc</c2-kbd>
-```
-
-```html tag=MdxCodeBlock,label=Shortcut row
-<style>
-  .row {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+  .kbd-orders strong {
+    display: inline-block;
+    min-width: 50px;
+    margin-right: 8px;
+    font-weight: 600;
+  }
+  .kbd-orders small {
     font-size: 13px;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 74%, var(--c2-theme--color-surface, #ffffff));
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
-  .row c2-kbd {
-    --c2-kbd--min-width: 26px;
-    --c2-kbd--height: 26px;
+  .kbd-hints {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin-top: auto;
+    padding: 10px 16px;
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    font-size: 12px;
+    line-height: 20px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-kbd--min-width: 20px;
+    --c2-kbd--height: 20px;
+    --c2-kbd--padding-left: 4px;
+    --c2-kbd--padding-right: 4px;
+    --c2-kbd--font-size: 11px;
+  }
+  .kbd-hints span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
   }
 </style>
-<span class="row">
-  <c2-kbd>Ctrl</c2-kbd>
-  +
-  <c2-kbd>Shift</c2-kbd>
-  +
-  <c2-kbd>P</c2-kbd>
-</span>
+<ul class="rows kbd-orders" tabindex="0" role="listbox" aria-label="Orders" aria-activedescendant="kbd-order-1" data-text-example="orders">
+  <li id="kbd-order-1" role="option" aria-selected="true"><div><strong>A-1042</strong>Mira Olsen<small hidden><br />Clay cup and moss cup, paid today</small></div> <span>€38.00</span></li>
+  <li id="kbd-order-2" role="option" aria-selected="false"><div><strong>A-1041</strong>Jonas Reyes<small hidden><br />Two sea cups, ready to pack</small></div> <span>€36.00</span></li>
+  <li id="kbd-order-3" role="option" aria-selected="false"><div><strong>A-1040</strong>Amara Lind<small hidden><br />Plum cup, sent on Monday</small></div> <span>€20.00</span></li>
+  <li id="kbd-order-4" role="option" aria-selected="false"><div><strong>A-1039</strong>Noor Haddad<small hidden><br />Three corn cups, not paid</small></div> <span>€54.00</span></li>
+</ul>
+<div class="kbd-hints">
+  <span><c2-kbd>↑</c2-kbd> <c2-kbd>↓</c2-kbd> Move</span>
+  <span><c2-kbd>Enter</c2-kbd> Open</span>
+  <span><c2-kbd>Esc</c2-kbd> Close</span>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=In a sentence,bare=true
+<style>
+  .kbd-shelf {
+    display: grid;
+    gap: 16px;
+    padding: 40px 24px;
+    font-size: 14px;
+    line-height: 24px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-text-field--width: 100%;
+    --c2-text-field--max-width: 240px;
+  }
+</style>
+<div class="kbd-shelf" data-text-example="shelf">
+  <c2-form-field label="Name of the shelf">
+    <c2-text-field value="B4"></c2-text-field>
+  </c2-form-field>
+  <span>Press <c2-kbd>Enter</c2-kbd> to save or <c2-kbd>Esc</c2-kbd> to cancel.</span>
+</div>
+<output>Saved as B4.</output>
 ```
 
 </GalleryGrid>
+
+<TextExamplesRuntime />

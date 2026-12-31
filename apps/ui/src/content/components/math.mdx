@@ -43,19 +43,14 @@ import '@fontsource/stix-two-math'
 
 ```html tag=UsageBlock,package=@c2n/math
 <style>
-  .math-prose {
-    margin: 0;
-    max-width: 460px;
-    font-size: 15px;
-    line-height: 1.7;
-  }
   .math-block {
-    width: 460px;
-    max-width: 100%;
+    width: 100%;
+    --c2-math--font-size: 1.25em;
+    --c2-math__display--margin: 0;
   }
 </style>
 <div data-label="Inline">
-  <p class="math-prose">A circle of radius <c2-math value="r"></c2-math> has area <c2-math value="A = \pi r^2"></c2-math>, and the roots of <c2-math value="ax^2 + bx + c"></c2-math> are <c2-math value="x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}"></c2-math>.</p>
+  <span style="line-height: 28px">A circle of radius <c2-math value="r"></c2-math> has the area <c2-math value="A = \pi r^2"></c2-math>, and <c2-math value="ax^2 + bx + c"></c2-math> is zero at <c2-math value="x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}"></c2-math>.</span>
 </div>
 <div data-label="Display">
   <c2-math class="math-block" display value="\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}"></c2-math>
