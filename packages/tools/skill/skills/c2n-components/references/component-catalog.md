@@ -61,55 +61,55 @@ Use this compact index only to discover a likely component when the c2n MCP serv
 ## Data display
 
 - **Attachment** — `c2-attachment, c2-attachment-group` · `@c2n/components/attachment` — File and image attachments with metadata, upload progress, failure states, and actions. Children: `c2-attachment`.
-- **Audio Player** — `c2-audio-player` · `@c2n/components/audio-player` — Waveform playback for voice notes and recordings: the waveform is the seek bar, with the time, a speed toggle and an optional transcript.
-- **Audio Visualizer** — `c2-audio-visualizer` · `@c2n/components/audio-visualizer` — Live audio level as bars, a waveform or an orb: the mic meter of a call, a voice message, a voice assistant.
+- **Audio player** — `c2-audio-player` · `@c2n/components/audio-player` — Waveform playback for voice notes and recordings: the waveform is the seek bar, with the time, a speed toggle and an optional transcript.
+- **Audio visualizer** — `c2-audio-visualizer` · `@c2n/components/audio-visualizer` — Live audio level as bars, a waveform or an orb: the mic meter of a call, a voice message, a voice assistant.
 - **Avatar** — `c2-avatar, c2-avatar-group` · `@c2n/components/avatar` — Image, initials or icon for a person, with status dot and badge. Children: `c2-avatar`, `c2-editable-avatar`. Also: profile picture, user photo, initials, presence.
-- **Badge** — `c2-badge` · `@c2n/components/badge` — Tinted pill for status text, counts and dots, optionally pinned to a corner of another element. Also: pill, label, status label, count, tag.
-- **Bar List** — `c2-bar-list` · `@c2n/components/bar-list` — A ranked list whose rows carry their own bar: top pages, referrers, countries, or the changes between two periods.
+- **Badge** — `c2-badge` · `@c2n/components/badge` — A small label for a state, a role or a count, beside the thing it describes. Also: pill, label, status label, count, tag.
+- **Bar list** — `c2-bar-list` · `@c2n/components/bar-list` — Many rows on one scale, the longest first: products, countries, pages.
 - **Barcode** — `c2-barcode` · `@c2n/components/barcode` — A 1D or 2D barcode drawn as SVG in the browser: Code 128, EAN-13, EAN-8, UPC-A, Code 39 and Data Matrix.
-- **Chip Group** — `c2-chip-group` · `@c2n/components/chip-group` — A single row of chips or badges that collapses whatever does not fit into a +N indicator, recomputed as the row or its items change size.
-- **Comparison Bar** — `c2-comparison-bar` · `@c2n/components/comparison-bar` — Segmented ratio bar comparing two or three quantities, such as the bid/ask balance of an order book.
+- **Chip group** — `c2-chip-group` · `@c2n/components/chip-group` — A single row of chips or badges that collapses whatever does not fit into a +N indicator, recomputed as the row or its items change size.
+- **Comparison bar** — `c2-comparison-bar` · `@c2n/components/comparison-bar` — Two or three sides, face to face: a vote, a season won and lost, new and returning customers.
 - **Countdown** — `c2-countdown` · `@c2n/components/countdown` — Time left until a date, or through a timer, drawn as segments, a clock or a phrase, and kept current to the second.
 - **Delta** — `c2-delta` · `@c2n/components/format-number/delta` — A change formatted for its locale, the delta chip of a dashboard: an up or down arrow, the good or bad colour, and what it is compared with. Also: change, trend, percentage change, up down.
-- **Description List** — `c2-description-list, c2-description-item, c2-description-value, c2-description-group` · `@c2n/components/description-list` — Read-only label and value pairs for a detail page, in columns that wrap with the available width. Children: `c2-description-group`, `c2-description-item`, `c2-description-value`.
-- **Distribution Bar** — `c2-distribution-bar` · `@c2n/components/distribution-bar` — One 100% stacked bar of a breakdown, with a legend of shares and the hovered part brought forward.
-- **Editable Avatar** — `c2-editable-avatar` · `@c2n/components/avatar/editable-avatar` — A profile photo that people choose, replace or remove in place, with an immediate preview. Also: avatar upload, profile photo upload, change profile picture, photo picker.
+- **Description list** — `c2-description-list, c2-description-item, c2-description-value, c2-description-group` · `@c2n/components/description-list` — Read-only label and value pairs for a detail page, in columns that wrap with the available width. Children: `c2-description-group`, `c2-description-item`, `c2-description-value`.
+- **Distribution bar** — `c2-distribution-bar` · `@c2n/components/distribution-bar` — What a whole is made of, part by part, with the share of each.
+- **Editable avatar** — `c2-editable-avatar` · `@c2n/components/avatar/editable-avatar` — A profile photo that people choose, replace or remove in place, with an immediate preview. Also: avatar upload, profile photo upload, change profile picture, photo picker.
 - **File browser** — `c2-file-browser` · `@c2n/components/file-browser` — Folders and files with a folder tree, breadcrumbs, search, list and grid views, selection, a context menu, renaming and drag and drop.
-- **Format Date** — `c2-format-date` · `@c2n/components/format-date` — A date and time formatted for the reader's language and, optionally, a fixed time zone. Also: date format, localized date.
-- **Format Number** — `c2-format-number` · `@c2n/components/format-number` — A number formatted for its locale: currency, percent, units, compact counts and byte sizes, from Intl.NumberFormat. Also: currency format, number format, percent format.
-- **Google Map** — `c2-google-map, c2-google-map-marker, c2-google-map-route, c2-google-street-view` · `@c2n/components/google-map` — Google Maps with markers, a road route from A to B, and Street View, loaded once per page from a browser key. Children: `c2-google-map-marker`, `c2-google-map-route`.
+- **Format date** — `c2-format-date` · `@c2n/components/format-date` — A date and time formatted for the reader's language and, optionally, a fixed time zone. Also: date format, localized date.
+- **Format number** — `c2-format-number` · `@c2n/components/format-number` — A number formatted for its locale: currency, percent, units, compact counts and byte sizes, from Intl.NumberFormat. Also: currency format, number format, percent format.
+- **Google map** — `c2-google-map, c2-google-map-marker, c2-google-map-route, c2-google-street-view` · `@c2n/components/google-map` — Google Maps with markers, a road route from A to B, and Street View, loaded once per page from a browser key. Children: `c2-google-map-marker`, `c2-google-map-route`.
 - **Highlight** — `c2-highlight, c2-find-bar` · `@c2n/components/highlight` — Marks the parts of a text that match a search query.
 - **Image** — `c2-image` · `@c2n/components/image` — Image with lazy loading, a loading placeholder, an error fallback, click-to-load for untrusted URLs and a full-screen preview.
-- **Image Compare** — `c2-image-compare` · `@c2n/components/image-compare` — A before/after slider: two layers on top of each other, the after layer cut at a divider the reader drags.
+- **Image compare** — `c2-image-compare` · `@c2n/components/image-compare` — A before/after slider: two layers on top of each other, the after layer cut at a divider the reader drags.
 - **Indicator** — `c2-indicator` · `@c2n/components/indicator` — Solid dot or count pinned to an edge or corner of any element, with an accessible name for the count.
 - **Kbd** — `c2-kbd` · `@c2n/components/kbd` — Keyboard key label for shortcuts and command hints, with the semantics of the native kbd element. Also: keyboard key, shortcut key, keycap.
 - **List** — `c2-list` · `@c2n/components/list` — Vertical list container with single or multiple selection. Children: `c2-list-item`.
-- **List Item** — `c2-list-item, c2-list-group` · `@c2n/components/list-item` — Selectable row with icon slots, used on its own, as the option of list and select, as a navigation link with collapsible groups, or as a settings row around a control.
+- **List item** — `c2-list-item, c2-list-group` · `@c2n/components/list-item` — Selectable row with icon slots, used on its own, as the option of list and select, as a navigation link with collapsible groups, or as a settings row around a control.
 - **Marker** — `c2-marker` · `@c2n/components/marker` — An inline marker that highlights, underlines, strikes through, boxes or circles a run of text.
-- **Math** — `c2-math` · `@c2n/components/math` — TeX formulas rendered as native MathML: no font CSS, readable by screen readers, safe for untrusted input.
+- **Math** — `c2-math` · `@c2n/components/math` — TeX formulas rendered as native MathML, readable by screen readers, safe for untrusted input.
 - **Mermaid** — `c2-mermaid` · `@c2n/components/mermaid` — Mermaid text diagrams drawn in your theme colours, loaded on demand and safe for untrusted sources.
-- **Meter** — `c2-meter` · `@c2n/components/meter` — A measurement inside a known range — storage, quota, strength — with native meter thresholds and an optional segmented breakdown.
-- **Order Book** — `c2-order-book` · `@c2n/components/order-book` — Live bids and asks with depth bars, price grouping and a spread row, for a trading screen.
-- **Org Chart** — `c2-org-chart` · `@c2n/components/org-chart` — A hierarchy drawn as connected cards that collapse and expand: an organization chart, a reporting line or a team structure.
-- **Payment Card** — `c2-payment-card` · `@c2n/components/payment-card` — A company card face that stays masked until the reader asks, then shows each detail with a copy button.
-- **QR Code** — `c2-qr-code` · `@c2n/components/qr-code` — Generate accessible, themeable QR codes locally as crisp SVG graphics. Also: qr, 2d barcode.
-- **Range Indicator** — `c2-range-indicator` · `@c2n/components/meter/range-indicator` — One value placed on a banded scale — a lab result against its reference ranges, a salary inside its pay band — with labelled bands, a pointer and off-scale ends.
-- **Relative Time** — `c2-relative-time` · `@c2n/components/relative-time` — Time relative to now, such as "3 minutes ago" or "in 2 days", that keeps itself current and shows the full date on hover. Also: time ago, minutes ago, timeago, humanized time.
-- **Reorder List** — `c2-reorder-list` · `@c2n/components/reorder-list` — Reorder a vertical queue with pointer or keyboard input while the application owns persistence.
-- **Sortable Tree** — `c2-sortable-tree, c2-tree-item` · `@c2n/components/tree/sortable-tree` — A tree whose rows people drag to reorder, nest and carry to another tree, with the same moves from the keyboard. Children: `c2-tree-item`. Also: reorderable tree, drag and drop tree, nested sortable, menu editor, outline editor.
-- **Stat** — `c2-stat` · `@c2n/components/stat` — Displays a KPI with an optional icon, trend and supporting description. Also: kpi, metric, big number, scorecard tile.
-- **Status Light** — `c2-status-light` · `@c2n/components/status-light` — Coloured dot plus a short label for the state of something, such as Live, Building or Failed. Also: status dot, health indicator, online status.
+- **Meter** — `c2-meter` · `@c2n/components/meter` — One amount against its limit: storage, stock, seats, a battery.
+- **Order book** — `c2-order-book` · `@c2n/components/order-book` — Live bids and asks with depth bars, price grouping and a spread row, for a trading screen.
+- **Org chart** — `c2-org-chart` · `@c2n/components/org-chart` — A hierarchy drawn as connected cards that collapse and expand: an organization chart, a reporting line or a team structure.
+- **Payment card** — `c2-payment-card` · `@c2n/components/payment-card` — A company card face that stays masked until the reader asks, then shows each detail with a copy button.
+- **QR code** — `c2-qr-code` · `@c2n/components/qr-code` — Generate accessible, themeable QR codes locally as crisp SVG graphics. Also: qr, 2d barcode.
+- **Range indicator** — `c2-range-indicator` · `@c2n/components/meter/range-indicator` — Is it normal? One value on a scale of named zones: a price, a lab result, the heat of a kiln.
+- **Relative time** — `c2-relative-time` · `@c2n/components/relative-time` — Time relative to now, such as "3 minutes ago" or "in 2 days", that keeps itself current and shows the full date on hover. Also: time ago, minutes ago, timeago, humanized time.
+- **Reorder list** — `c2-reorder-list` · `@c2n/components/reorder-list` — Reorder a vertical queue with pointer or keyboard input while the application owns persistence.
+- **Sortable tree** — `c2-sortable-tree, c2-tree-item` · `@c2n/components/tree/sortable-tree` — A tree whose rows people drag to reorder, nest and carry to another tree, with the same moves from the keyboard. Children: `c2-tree-item`. Also: reorderable tree, drag and drop tree, nested sortable, menu editor, outline editor.
+- **Stat** — `c2-stat` · `@c2n/components/stat` — One large figure, and what it did since last month. Also: kpi, metric, big number, scorecard tile.
+- **Status light** — `c2-status-light` · `@c2n/components/status-light` — Coloured dot plus a short label for the state of something, such as Live, Building or Failed. Also: status dot, health indicator, online status.
 - **Steps** — `c2-steps, c2-step` · `@c2n/components/steps` — The trace of a task as it runs, or a stepper across the top of a view: statuses, durations, stages that open while they work, and steps the reader can select. Children: `c2-step`. Also: stepper, wizard, progress steps, checkout steps.
-- **Text Annotator** — `c2-text-annotator` · `@c2n/components/highlight/text-annotator` — Labels spans of a text: select words and press a key to tag them, with overlapping spans and a tag per span, or show entities and retrieved passages read-only.
-- **Text Effect** — `c2-text-effect` · `@c2n/components/text-effect` — Animated text for a hero line or a status: rotating words, a typewriter, a scramble, a shimmer or a staggered reveal.
+- **Text annotator** — `c2-text-annotator` · `@c2n/components/highlight/text-annotator` — Labels spans of a text: select words and press a key to tag them, with overlapping spans and a tag per span, or show entities and retrieved passages read-only.
+- **Text effect** — `c2-text-effect` · `@c2n/components/text-effect` — Animated text for a hero line or a status: rotating words, a typewriter, a scramble, a shimmer or a staggered reveal.
 - **Timeline** — `c2-timeline, c2-timeline-item` · `@c2n/components/timeline` — A vertical sequence of dated events on a connected rail: order history, activity feeds, changelogs. Children: `c2-timeline-item`. Also: history, activity feed, changelog, events.
-- **Trace Waterfall** — `c2-trace-waterfall` · `@c2n/components/trace-waterfall` — Show the spans of a distributed trace as a tree, each with a duration bar on one shared time axis.
+- **Trace waterfall** — `c2-trace-waterfall` · `@c2n/components/trace-waterfall` — Show the spans of a distributed trace as a tree, each with a duration bar on one shared time axis.
 - **Transcript** — `c2-transcript` · `@c2n/components/transcript` — Speaker-labelled, timestamped segments synced to playback: click to seek, the word playing marked, search built in.
 - **Tree** — `c2-tree, c2-tree-item` · `@c2n/components/tree` — Hierarchical tree view with expansion, selection, checkboxes and lazy loading. Children: `c2-tree-item`. Also: tree view, hierarchy, folders, nested list, file tree.
 - **Truncate** — `c2-truncate` · `@c2n/components/truncate` — Clamps text to a number of lines, with an optional Show more button.
-- **Video Player** — `c2-video-player` · `@c2n/components/video-player` — Themed controls over a real video: chapters on the seek bar, a thumbnail while scrubbing, captions, speed, picture-in-picture and full screen.
-- **Video Tile** — `c2-video-tile` · `@c2n/components/video-tile` — One participant of a call: their video or avatar, with their name, a live microphone meter and status badges.
-- **Virtual List** — `c2-virtual-list` · `@c2n/components/virtual-list` — Windowed list with built-in search, sorting, selection and an async data source. Also: infinite list, long list, windowing, virtual scroll.
+- **Video player** — `c2-video-player` · `@c2n/components/video-player` — Themed controls over a real video: chapters on the seek bar, a thumbnail while scrubbing, captions, speed, picture-in-picture and full screen.
+- **Video tile** — `c2-video-tile` · `@c2n/components/video-tile` — One participant of a call: their video or avatar, with their name, a live microphone meter and status badges.
+- **Virtual list** — `c2-virtual-list` · `@c2n/components/virtual-list` — Windowed list with built-in search, sorting, selection and an async data source. Also: infinite list, long list, windowing, virtual scroll.
 
 ## Editors & viewers
 
