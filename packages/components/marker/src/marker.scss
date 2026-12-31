@@ -84,26 +84,36 @@
     stroke-width: css.cssVar(stroke--width);
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-dasharray: 1 1;
-    stroke-dashoffset: 1;
     vector-effect: non-scaling-stroke;
   }
 }
 
-.is-drawn .outline path {
-  stroke-dashoffset: 0;
+.is-animated:not(.is-drawn) .outline {
+  visibility: hidden;
 }
 
-.is-animated .outline path {
-  transition-property: stroke-dashoffset;
-  transition-duration: css.cssVar(mark--transition-duration);
-  transition-delay: css.cssVar(mark--transition-delay);
-  transition-timing-function: css.cssVar(mark--transition-timing-function);
+// The line is one dash only while it is drawn, `--_length` being its length on the screen: once drawn it is whole,
+// however the text changes.
+@keyframes draw {
+  from {
+    stroke-dasharray: var(--_length);
+    stroke-dashoffset: var(--_length);
+  }
+
+  to {
+    stroke-dasharray: var(--_length);
+    stroke-dashoffset: 0;
+  }
+}
+
+.is-animated.is-drawn:not(.is-settled) .outline path {
+  animation: draw css.cssVar(mark--transition-duration) css.cssVar(mark--transition-timing-function) css.cssVar(mark--transition-delay) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .is-animated,
-  .is-animated .outline path {
+  .is-animated.is-drawn:not(.is-settled) .outline path {
     transition: none;
+    animation: none;
   }
 }

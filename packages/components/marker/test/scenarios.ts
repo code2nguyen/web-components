@@ -16,6 +16,9 @@ const markup: Record<string, string> = {
     </p>`,
   wrap: `<p style="width: 160px">Before <c2-marker id="subject">a marked run of text that wraps onto several lines</c2-marker> after.</p>`,
   themed: `<p><c2-marker id="subject" variant="box" style="--c2-marker__stroke--color: rgb(220, 38, 38); --c2-marker__stroke--width: 3px; --c2-marker__mark--padding: 0 6px">three days early</c2-marker></p>`,
+  long: `
+    <p><c2-marker id="still" variant="circle">every sixty seconds of the whole day</c2-marker></p>
+    <p><c2-marker id="drawn" animated variant="box" style="--c2-marker__mark--transition-duration: 300ms">every sixty seconds of the whole day</c2-marker></p>`,
   animated: `
     <p><c2-marker id="visible" animated variant="underline" style="--c2-marker__mark--transition-duration: 2s">in view</c2-marker></p>
     <div style="height: 200vh"></div>

@@ -8,7 +8,7 @@ export type MarkerVariant = 'highlight' | 'underline' | 'strike-through' | 'box'
 
 const MARKER_VARIANTS: MarkerVariant[] = ['highlight', 'underline', 'strike-through', 'box', 'circle']
 
-// Both outlines are drawn in a 100×40 box stretched over the text; `pathLength="1"` lets one dash offset draw either.
+// Both outlines are drawn in a 100×40 box stretched over the text.
 const BOX_PATH = 'M 1 1 H 99 V 39 H 1 Z'
 const CIRCLE_PATH = 'M 86 5 C 60 -1, 16 1, 5 15 C -3 27, 22 39, 54 38 C 86 37, 101 26, 95 13 C 91 5, 72 2, 48 3'
 
@@ -52,6 +52,9 @@ export class Marker extends LitElement {
   /** Whether the mark is drawn. Always true without `animated`; with it, true once the element has been seen. */
   @state() private revealed = false
 
+  /** Whether the outline has been drawn to its end: from then on it stands still, also when it is hidden and shown again. */
+  @state() private settled = false
+
   private readonly internals = this.attachInternals()
 
   private observer?: IntersectionObserver
@@ -85,12 +88,35 @@ export class Marker extends LitElement {
     this.observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return
+        this.measureOutline()
         this.revealed = true
         this.stopObserving()
       },
       { threshold: 0.5 },
     )
     this.observer.observe(this)
+  }
+
+  /** The length of the outline as it is seen: the stroke is not stretched with its box, and neither are its dashes. */
+  private measureOutline() {
+    const svg = this.renderRoot.querySelector<SVGSVGElement>('.outline')
+    const path = svg?.querySelector('path')
+    if (!svg || !path) return
+    const { width, height } = getComputedStyle(svg)
+    const scale = { x: parseFloat(width) / 100 || 1, y: parseFloat(height) / 40 || 1 }
+    const total = path.getTotalLength()
+    let length = 0
+    let last = path.getPointAtLength(0)
+    for (let step = 1; step <= 80; step++) {
+      const point = path.getPointAtLength((total * step) / 80)
+      length += Math.hypot((point.x - last.x) * scale.x, (point.y - last.y) * scale.y)
+      last = point
+    }
+    svg.style.setProperty('--_length', `${Math.ceil(length) + 2}px`)
+  }
+
+  private settle() {
+    this.settled = true
   }
 
   private stopObserving() {
@@ -103,11 +129,22 @@ export class Marker extends LitElement {
     const drawn = !this.animated || this.revealed
     const outline = variant === 'box' ? BOX_PATH : variant === 'circle' ? CIRCLE_PATH : undefined
 
-    return html`<span class="mark mark--${variant}${drawn ? ' is-drawn' : ''}${this.animated ? ' is-animated' : ''}" part="mark"
+    return html`<span
+      class="mark mark--${variant}${drawn ? ' is-drawn' : ''}${this.animated ? ' is-animated' : ''}${this.settled ? ' is-settled' : ''}"
+      part="mark"
       ><slot></slot>${
         outline
-          ? html`<svg class="outline" part="outline" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-              ${svg`<path d=${outline} pathLength="1" />`}
+          ? html`<svg
+              class="outline"
+              part="outline"
+              viewBox="0 0 100 40"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              focusable="false"
+              @animationend=${this.settle}
+              @animationcancel=${this.settle}
+            >
+              ${svg`<path d=${outline} />`}
             </svg>`
           : nothing
       }</span
