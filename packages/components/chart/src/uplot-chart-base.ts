@@ -318,7 +318,10 @@ export abstract class UplotChartBase extends ChartBase {
     if (this.frame) this.#years.set(this.frame, { all, revision: this.frame.revision })
   }
 
-  /** How the axis writes a date, for the span of the rows: the same object until that or the language changes. */
+  /**
+   * How the axis writes a date, for the span of the rows: the same object until that or the language changes. A chart that writes them
+   * in another time zone still has its ticks at round times of the reader's.
+   */
   protected get axisDates(): Intl.DateTimeFormat {
     const span = this.xSpan()
     const options: Intl.DateTimeFormatOptions =

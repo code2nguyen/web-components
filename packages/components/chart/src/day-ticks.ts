@@ -46,20 +46,50 @@ export function dayTicks(min: number, max: number, apart: number, utc = false, m
   return found.length || !(min <= max) || Number.isNaN(day) ? found : [min]
 }
 
-/** Hours of the clock on the wall, about `apart` milliseconds or more from each other: midnight is always among them. */
-export function hourTicks(min: number, max: number, apart: number): number[] {
+const SECOND = 1000
+const MINUTE = 60 * SECOND
+const HOUR = 60 * MINUTE
+/** The round times of a clock: each but the longest is a part of an hour or of a day. */
+const CLOCK = [
+  ...[1, 2, 5, 10, 20, 50, 100, 200, 500],
+  ...[1, 2, 5, 10, 15, 30].map((seconds) => seconds * SECOND),
+  ...[1, 2, 5, 10, 15, 30].map((minutes) => minutes * MINUTE),
+  ...[1, 2, 3, 6, 12, 24].map((hours) => hours * HOUR),
+]
+
+/**
+ * Round times of the reader's clock inside a range, `apart` milliseconds or more from each other: 6:00 and 12:00, or 9:05 and
+ * 9:10, all of them whole multiples of `least`, one of the times of `CLOCK`. Midnight is always among them, and they are counted from
+ * there, not from the start of the range: a range that moves on keeps those it still holds.
+ */
+export function clockTicks(min: number, max: number, apart: number, least = 1): number[] {
+  const span = max - min
+  const round = stepOf(CLOCK, Math.max(apart, least))
+  let [step, each] = [round, 1]
+  // Too short for two of these at any time: every so many of a less round one, about as far apart as they have to be.
+  if (round > span / 2) {
+    const most = Math.min(span, Math.max(span / 2, apart * 1.25))
+    const usable = CLOCK.filter((time) => time >= least && time <= round).reverse()
+    const other = usable.find((time) => Math.ceil(apart / time) * time <= most)
+    step = other ?? usable.find((time) => time <= span) ?? least
+    each = other ? Math.ceil(apart / other) : 1
+  }
   const from = new Date(min)
-  const step = stepOf([1, 2, 3, 6, 12, 24], (apart / DAY) * 24)
-  const at = (hour: number) => new Date(from.getFullYear(), from.getMonth(), from.getDate(), hour).getTime()
+  const at = (day: number, hour = 0) => new Date(from.getFullYear(), from.getMonth(), from.getDate() + day, hour).getTime()
   const found: number[] = []
-  for (let hour = 0; at(hour) <= max; hour += step) {
-    if (at(hour) < min) continue
-    // The hour that a change of the clock skips is the next one, and too close to the one after it, which makes way unless it is midnight.
-    if (at(hour) - found[found.length - 1] < apart) {
-      if (hour % 24) continue
-      found.pop()
+  for (let day = 0; at(day) <= max; day += 1) {
+    const [midnight, next] = [at(day), at(day + 1)]
+    // Hours are those on the wall, on both sides of a change of the clock.
+    const time = (count: number) => (step < HOUR ? midnight + count * each * step : at(day, (count * each * step) / HOUR))
+    for (let count = step < HOUR ? Math.max(0, Math.ceil((min - midnight) / (each * step))) : 0; time(count) <= max && time(count) < next; count += 1) {
+      if (time(count) < min) continue
+      // The hour that a change skips is the next one, and may be too close to the one after it, as the last may be to midnight.
+      if (time(count) - found[found.length - 1] < apart) {
+        if (count) continue
+        found.pop()
+      }
+      found.push(time(count))
     }
-    found.push(at(hour))
   }
   return found
 }
