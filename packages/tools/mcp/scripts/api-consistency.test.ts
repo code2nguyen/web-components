@@ -17,6 +17,7 @@ interface Declaration {
 const selectionControls = new Set([
   'c2-list',
   'c2-tree',
+  'c2-sortable-tree',
   'c2-table',
   'c2-virtual-list',
   'c2-file-browser',
@@ -35,7 +36,7 @@ const overlays = new Set([
   'c2-split-button',
   'c2-context-menu',
   'c2-view-options',
-  'c2-float-button',
+  'c2-speed-dial',
   'c2-overlay',
   'c2-modal',
   'c2-sheet',

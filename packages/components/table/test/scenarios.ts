@@ -8,6 +8,7 @@ import '../src/tree-table'
 import '../src/table-column'
 // The pager is only ever slotted into the table; the table never imports it.
 import '@c2n/pagination'
+import '@c2n/pagination/table-pagination.js'
 import type { Table } from '../src/table'
 import type { TableRow } from '../src/table-types'
 import type { PagedRequest, TableBenchApi, TableBenchStats, TableScenarioApi } from './bench-api'
@@ -213,7 +214,7 @@ const scenarioApi: TableScenarioApi = {
       <c2-table id="paged" row-key="id" sortable page-size="${pageSize}" style="height: 240px; width: 560px">
         <c2-table-column field="name" header="Name" width="2fr" sortable></c2-table-column>
         <c2-table-column field="score" header="Score" width="120px" align="end" sortable></c2-table-column>
-        ${pager ? '<c2-pagination slot="footer" variant="compact" hide-page-size style="width: 100%"></c2-pagination>' : ''}
+        ${pager ? '<c2-table-pagination slot="footer" hide-page-size style="width: 100%"></c2-table-pagination>' : ''}
       </c2-table>`
     table = main.querySelector<Table>('c2-table')!
     table.dataSource = {
@@ -231,7 +232,7 @@ const scenarioApi: TableScenarioApi = {
         return { rows: ordered.slice(request.start, request.start + request.count), total: serverRows.length }
       },
     }
-    await customElements.whenDefined('c2-pagination')
+    await customElements.whenDefined('c2-table-pagination')
     // Settle either way: with `manual` the render completes while the request stays parked, which is exactly the
     // state the loading assertions need — and it guarantees `release()` has something to release.
     await settle()

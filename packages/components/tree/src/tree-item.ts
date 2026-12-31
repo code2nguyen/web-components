@@ -51,7 +51,7 @@ export interface TreeItem {
  * stays out of the accessibility tree. The child elements themselves still exist in the DOM.
  *
  * @tag c2-tree-item
- * @parent c2-tree | c2-tree-select | c2-tree-item
+ * @parent c2-tree | c2-sortable-tree | c2-tree-select | c2-tree-item
  *
  * @slot - The nested `c2-tree-item` children of this row.
  * @slot label - Rich label content, replacing the `label` attribute.
@@ -60,14 +60,14 @@ export interface TreeItem {
  * @slot toggle-icon - Replaces the default chevron. It is rotated by the component, so supply the collapsed orientation.
  *
  * @csspart row - The clickable row, excluding any nested children.
- * @csspart drag-handle - The grip at the start of the row in a tree with a `drag-kind`: the browser carries the row from it, to another tree, a list or a board; elsewhere, another window too, the drop is a copy. Hide it with `::part(drag-handle) { display: none }`.
+ * @csspart drag-handle - The grip at the start of the row in a `c2-sortable-tree` with a `drag-kind`: the browser carries the row from it, to another tree, a list or a board; elsewhere, another window too, the drop is a copy. Hide it with `::part(drag-handle) { display: none }`.
  * @csspart toggle - The disclosure toggle, kept as an empty box on a leaf so labels line up. Hide it with `::part(toggle) { display: none }`: its width and gap go with it, on leaves too. The arrow keys still expand a branch; set `expand-on-click` on the tree so a click on the row does too.
  * @csspart label - Text box containing the `label` slot or label-property fallback.
  * @csspart actions - Trailing box wrapping the assigned `actions` slot.
  * @csspart group - The container holding the nested children.
  * @csspart checkbox - The selection checkbox rendered when checkbox selection is enabled.
  *
- * @cssproperty {length} [--c2-tree-item__drag-handle--size=16px] - Size of the drag handle's grip (`drag-kind` on the tree).
+ * @cssproperty {length} [--c2-tree-item__drag-handle--size=16px] - Size of the drag handle's grip, in a `c2-sortable-tree` with a `drag-kind`.
  * @cssproperty {color} [--c2-tree-item__drag-handle--color=#a1a1aa] - Colour of the drag handle.
  * @cssproperty {color} [--c2-tree-item__drag-handle__hover--color=#52525b] - Colour of the drag handle under the pointer.
  * @cssproperty {string} [--c2-tree-item__drag-handle--cursor=grab] - Cursor over the drag handle.
@@ -106,8 +106,8 @@ export interface TreeItem {
  * @cssproperty {opacity} [--c2-tree-item__actions--opacity=0] - Opacity of the trailing actions at rest. Set `1` to always show them.
  * @cssproperty {opacity} [--c2-tree-item__actions__hover--opacity=1] - Opacity of the trailing actions while the row is hovered or focused.
  * @cssproperty {pixel} [--c2-tree-item__checkbox--margin-inline-end=2px] - Space after the selection checkbox.
- * @cssproperty {opacity} [--c2-tree-item__dragging--opacity=0.4] - Opacity of a row, and its subtree, while it is dragged in a `reorderable` tree.
- * @cssproperty {color} [--c2-tree-item__drop-target--background=#edf1fe] - Background of the row a dragged row would land under.
+ * @cssproperty {opacity} [--c2-tree-item__dragging--opacity=0.4] - Opacity of a row, and its subtree, while it is dragged in a `c2-sortable-tree`.
+ * @cssproperty {color} [--c2-tree-item__drop-target--background=#edf1fe] - Background of the row a dragged row would land under, in a `c2-sortable-tree`.
  */
 @customElement('c2-tree-item')
 export class TreeItem extends LitElement {
@@ -171,14 +171,8 @@ export class TreeItem extends LitElement {
   /** Whether the parent `c2-tree` tracks selection at all, so a leaf knows whether to claim `aria-selected`. */
   @property({ attribute: false }) selectable = true
 
-  /** Whether the row is being dragged. Written by a `reorderable` parent `c2-tree`. */
-  @property({ attribute: false }) dragging = false
-
-  /** Set by the tree: shows the drag handle that carries the row off a tree with a `drag-kind`. */
-  @property({ attribute: false }) dragHandle = false
-
-  /** Whether a dragged row would land under this one. Written by a `reorderable` parent `c2-tree`. */
-  @property({ attribute: false }) dropTarget = false
+  /** What the tree draws at the start of the row, before the toggle. @internal */
+  @property({ attribute: false }) rowStart?: unknown
 
   @query('slot[name="label"]') private labelSlot?: HTMLSlotElement
 
@@ -314,20 +308,7 @@ export class TreeItem extends LitElement {
   override render() {
     const branch = this.isBranch
     const content = html`
-      ${
-        this.dragHandle && !this.disabled
-          ? html`<span class="drag-handle" part="drag-handle" draggable="true" aria-hidden="true">
-              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <circle cx="6" cy="4" r="1.25" />
-                <circle cx="10" cy="4" r="1.25" />
-                <circle cx="6" cy="8" r="1.25" />
-                <circle cx="10" cy="8" r="1.25" />
-                <circle cx="6" cy="12" r="1.25" />
-                <circle cx="10" cy="12" r="1.25" />
-              </svg>
-            </span>`
-          : nothing
-      }
+      ${this.rowStart ?? nothing}
       ${
         this.loading
           ? html`<c2-spinner class="spinner" part="toggle" aria-hidden="true"></c2-spinner>`
@@ -365,7 +346,6 @@ export class TreeItem extends LitElement {
       <span class="actions" part="actions"><slot name="actions"></slot></span>
     `
 
-    const rowClass = classMap({ row: true, 'is-dragging': this.dragging, 'is-drop-target': this.dropTarget })
     // The depth is set on the row inside the shadow root, never on the host: a host style the server did not render
     // is a hydration mismatch, and it would override an author's own inline style.
     const rowStyle = styleMap({ '--level': String(this.level) })
@@ -374,7 +354,7 @@ export class TreeItem extends LitElement {
     const row =
       this.href && !this.disabled
         ? html`<a
-            class=${rowClass}
+            class="row"
             style=${rowStyle}
             part="row"
             href=${this.href}
@@ -383,7 +363,7 @@ export class TreeItem extends LitElement {
             tabindex="-1"
             >${content}</a
           >`
-        : html`<div class=${rowClass} style=${rowStyle} part="row">${content}</div>`
+        : html`<div class="row" style=${rowStyle} part="row">${content}</div>`
 
     return html`
       ${row} ${this.expanded ? html`<div class="group" part="group" role="group"><slot @slotchange=${this.#handleChildSlotChange}></slot></div>` : nothing}

@@ -22,6 +22,8 @@ const chartEn = {
   lineChart: 'Line chart',
   areaChart: 'Area chart',
   barChart: 'Bar chart',
+  /** Names a bar chart that has lines or areas over its bars. */
+  comboChart: 'Bar and line chart',
   sparkline: 'Sparkline',
   pieChart: 'Pie chart',
   scatterChart: 'Scatter chart',
@@ -56,6 +58,7 @@ export type ChartKindMessage =
   | 'lineChart'
   | 'areaChart'
   | 'barChart'
+  | 'comboChart'
   | 'sparkline'
   | 'pieChart'
   | 'scatterChart'

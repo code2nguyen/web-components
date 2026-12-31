@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 // The streamed demos are driven by page scripts (`StreamingExamples.astro`), not by the components: the page must load them.
 for (const { path, demo: selector } of [
-  { path: './components/markdown/', demo: 'c2-markdown[data-markdown-demo]' },
+  { path: './components/streaming-markdown/', demo: 'c2-streaming-markdown[data-markdown-demo]' },
   { path: './components/streaming-text/', demo: 'c2-streaming-text[data-streaming-text-demo]' },
 ]) {
   test(`${path} streams its demo when it scrolls into view, and Replay starts it again`, async ({ page }) => {

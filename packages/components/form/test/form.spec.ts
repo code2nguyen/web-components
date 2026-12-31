@@ -121,6 +121,26 @@ test('waitUntil keeps the form submitting with the button running, then marks it
   await expect(host(page)).not.toHaveState('dirty')
 })
 
+for (const tag of ['c2-progress-button', 'c2-hold-button'])
+  test(`${tag} submits like c2-button: errors on the fields, then running while the form waits`, async ({ page, renderScenario }) => {
+    await renderScenario(account().replace(/<c2-button([^>]*type="submit"[^>]*)>([^<]*)<\/c2-button>/, `<${tag}$1 duration="200">$2</${tag}>`))
+    await page.evaluate(() => {
+      const form = document.querySelector('c2-form') as Form
+      form.addEventListener('valid-submit', (event) => {
+        event.detail.waitUntil(new Promise((resolve) => ((window as unknown as { finish: (v: unknown) => void }).finish = resolve)))
+      })
+    })
+    const save = page.getByRole('button', { name: 'Save' })
+    await save.click({ delay: 400 })
+    await expect(host(page)).toHaveState('invalid')
+    await fillValid(page)
+    await save.click({ delay: 400 })
+    await expect(host(page)).toHaveState('submitting')
+    await expect(page.locator(tag)).toHaveJSProperty('running', true)
+    await page.evaluate(() => (window as unknown as { finish: (v: unknown) => void }).finish(undefined))
+    await expect(page.locator(tag)).toHaveJSProperty('running', false)
+  })
+
 test('a waitUntil rejected with an error map shows the errors on their fields', async ({ page, renderScenario }) => {
   await renderScenario(account())
   await page.evaluate(() => {

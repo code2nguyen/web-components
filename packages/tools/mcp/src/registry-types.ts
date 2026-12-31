@@ -113,7 +113,8 @@ export interface ElementGrammar {
   /** Attributes that hold another element's `id`. */
   references?: { attribute: string; match: GrammarMatch[]; requires?: Record<string, string> }[]
   /** Content that works and is usually a mistake, with the reason: a design rule, never an error. */
-  avoids?: { match: GrammarMatch[]; on: 'child' | 'descendant'; reason: string }[]
+  /** `slot`: only among the children of that slot (`default` for the unnamed one), which does not show them. */
+  avoids?: { match: GrammarMatch[]; on: 'child' | 'descendant'; slot?: string; reason: string }[]
 }
 
 export interface Protocol {

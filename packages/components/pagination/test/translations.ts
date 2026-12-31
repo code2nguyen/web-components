@@ -9,11 +9,14 @@ const fr: typeof paginationMessages.en = {
   next: 'Suivant',
   first: 'Première',
   last: 'Dernière',
-  pageSize: 'Lignes par page :',
-  range: (start, end, total) => `${start}–${end} sur ${total}`,
   page: (page, pageCount) => `Page ${page} sur ${pageCount}`,
   goToPage: (page) => `Aller à la page ${page}`,
   jump: (page, count) => `Aller à la page ${page}, ${count} pages sautées`,
 }
 
-addTranslations({ fr: { pagination: fr } })
+addTranslations({
+  fr: {
+    pagination: fr,
+    'table-pagination': { pageSize: 'Lignes par page :', range: (start: number, end: number, total: number) => `${start}–${end} sur ${total}` },
+  },
+})

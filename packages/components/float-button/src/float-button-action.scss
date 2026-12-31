@@ -30,7 +30,7 @@
 $delay: calc(var(--_c2-float-button-action-stagger, 0s) * var(--_c2-float-button-action-index, 0));
 
 :host {
-  // Set by the owning c2-float-button while its dial opens and closes; a lone action is simply shown.
+  // Set by the owning c2-speed-dial while its dial opens and closes; a lone action is simply shown.
   opacity: var(--_c2-float-button-action-opacity, 1);
   transform: var(--_c2-float-button-action-transform, none);
   transition:

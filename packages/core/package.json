@@ -117,6 +117,14 @@
       "types": "./dist/controllers/slot-copies.d.ts",
       "default": "./dist/controllers/slot-copies.js"
     },
+    "./text-triggers.js": {
+      "types": "./dist/text-triggers.d.ts",
+      "default": "./dist/text-triggers.js"
+    },
+    "./controllers/text-triggers.js": {
+      "types": "./dist/controllers/text-triggers.d.ts",
+      "default": "./dist/controllers/text-triggers.js"
+    },
     "./controllers/drop-zone.js": {
       "types": "./dist/controllers/drop-zone.d.ts",
       "default": "./dist/controllers/drop-zone.js"

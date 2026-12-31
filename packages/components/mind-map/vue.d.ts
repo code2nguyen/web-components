@@ -10,6 +10,7 @@
 import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { EventMapOf } from '@c2n/core/event-helper.js'
 import type { MindMap } from '@c2n/mind-map'
+import type { MindMapEditor } from '@c2n/mind-map/mind-map-editor.js'
 
 /**
  * The element's own public properties, plus every attribute Vue understands on a host element. Vue assigns a static
@@ -26,11 +27,19 @@ declare module 'vue' {
   interface GlobalComponents {
     'c2-mind-map': DefineComponent<
       C2Props<MindMap, 'data'> & {
-        'no-drag'?: unknown
         onChange?: (event: EventOf<MindMap, 'change'>) => void
         onSelectionChange?: (event: EventOf<MindMap, 'selection-change'>) => void
-        onBeforeChange?: (event: EventOf<MindMap, 'before-change'>) => void
         onNodeClick?: (event: EventOf<MindMap, 'node-click'>) => void
+        onBeforeChange?: (event: EventOf<MindMap, 'before-change'>) => void
+      }
+    >
+    'c2-mind-map-editor': DefineComponent<
+      C2Props<MindMapEditor, 'data'> & {
+        'no-drag'?: unknown
+        onBeforeChange?: (event: EventOf<MindMapEditor, 'before-change'>) => void
+        onChange?: (event: EventOf<MindMapEditor, 'change'>) => void
+        onNodeClick?: (event: EventOf<MindMapEditor, 'node-click'>) => void
+        onSelectionChange?: (event: EventOf<MindMapEditor, 'selection-change'>) => void
       }
     >
   }

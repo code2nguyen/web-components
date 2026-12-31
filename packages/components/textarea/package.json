@@ -9,6 +9,10 @@
       "types": "./types/src/textarea.d.ts",
       "default": "./dist/textarea.js"
     },
+    "./mention-textarea.js": {
+      "types": "./types/src/mention-textarea.d.ts",
+      "default": "./dist/mention-textarea.js"
+    },
     "./react": {
       "types": "./react.d.ts",
       "default": "./react.js"
@@ -46,6 +50,9 @@
   },
   "dependencies": {
     "@c2n/core": "workspace:*",
+    "@c2n/list": "workspace:*",
+    "@c2n/list-item": "workspace:*",
+    "@c2n/overlay": "workspace:*",
     "lit": "3.3.3"
   },
   "devDependencies": {
@@ -56,5 +63,10 @@
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:"
   },
-  "customElements": "custom-elements.json"
+  "customElements": "custom-elements.json",
+  "c2n": {
+    "separateEntries": [
+      "./mention-textarea.js"
+    ]
+  }
 }

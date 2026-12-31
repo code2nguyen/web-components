@@ -281,6 +281,14 @@ export const overrides: Record<string, Override> = {
   // A transcript match keeps dark text on its yellow highlight in every theme.
   '--c2-transcript__mark--background-color': { exclude: 'highlight pair with the match text' },
   '--c2-transcript__mark--color': { exclude: 'dark text on the highlight' },
+  // The form builder's page while empty, its selected field and the chosen side of its Edit and Preview switch.
+  '--c2-form-builder__page__empty--border': {
+    token: 'color-outline-strong',
+    value: 'var(--c2-theme--border-width, 1px) dashed var(--c2-theme--color-outline-strong, #a1a1aa)',
+  },
+  '--c2-form-builder__field__selected--outline': { token: 'color-primary', value: '2px solid var(--c2-theme--color-primary, rgb(2, 101, 220))' },
+  '--c2-form-builder__mode__selected--background-color': { token: 'color-outline-variant' },
+  '--c2-form-builder__ghost--box-shadow': { token: 'shadow-md' },
   // The filter builder's dashed add button and draft chip keep their style while following the strong outline colour.
   '--c2-filter-builder__add-button--border': {
     token: 'border',
@@ -961,7 +969,7 @@ export const overrides: Record<string, Override> = {
   '--c2-side-nav__scrollbar--color': { exclude: 'translucent scrollbar thumb works on any surface' },
   '--c2-app-shell__scrollbar--color': { exclude: 'translucent scrollbar thumb works on any surface' },
   '--c2-app-shell-toggle__hover--background-color': { exclude: 'translucent wash works on any header surface' },
-  // The condensed bar of a sticky page header keeps its translucency over whatever scrolls under it.
+  // The bar of a condensing page header keeps its translucency over whatever scrolls under it.
   '--c2-page-header__condensed--background-color': {
     token: 'color-surface',
     value: 'color-mix(in srgb, var(--c2-theme--color-surface, #ffffff) 92%, transparent)',

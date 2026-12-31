@@ -1,0 +1,130 @@
+---
+title: 'Custom Todo List'
+description: 'A to-do list the viewer restyles in a panel: background, colour palette, list icon, done mark, density and progress, remembered in the browser.'
+category: 'Planning'
+package: '@c2n/todo-list'
+tag: 'c2-custom-todo-list'
+apiTags: ['c2-custom-todo-list']
+keywords: ['customizable todo list', 'todo list themes', 'checklist colours', 'personalize list', 'todo palette']
+intents:
+  - 'Let users personalize the look of their to-do list.'
+  - 'Offer background colours and palettes for a checklist.'
+  - 'Remember how each viewer styled a task list.'
+---
+
+import UsageBlock from '../../components/UsageBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+
+import { CustomTodoList } from '@c2n/components/todo-list/custom-todo-list'
+import { IconButton } from '@c2n/components/icon-button'
+import { FeatherShare2Icon as FeatherShare_2 } from '@c2n/feather-icons/icons/share-2.js'
+
+`c2-custom-todo-list` is a [`c2-todo-list`](../todo-list) with a palette button. It takes the same `tasks`, attributes,
+events and `--c2-todo-list__*` variables. For a list with one look, set by your CSS, use that element: it is smaller.
+
+The button opens a panel over the tasks, kept in the window, that styles the whole list: the list's **icon** (a dropdown
+of the named [list icons](../todo-list#list-icons), the one suggested by the heading, or none), the background (the text
+colour follows from it), a colour **palette** (a dropdown of Classic, Soft, Earth and Ocean, each with six highlighters
+and five pens in a light and a dark variant), the done mark, the density and the progress style. Changes apply at once;
+the × button, Escape or a press elsewhere closes the panel. With a `storage-key` those choices are remembered in
+`localStorage`, along with the selected filter tab; `persist-tasks` remembers the tasks too.
+
+## Import
+
+```typescript tag=CodeBlock
+import '@c2n/components/todo-list/custom-todo-list'
+```
+
+## Usage
+
+```html tag=UsageBlock,package=@c2n/todo-list,columns=2
+<style>
+  .custom-todo-usage {
+    width: 100%;
+  }
+</style>
+<div data-label="Default">
+  <c2-custom-todo-list
+    class="custom-todo-usage"
+    heading="This week"
+    storage-key="docs-custom-this-week"
+    tasks='[{"id":"1","label":"Send the sales report","icon":"mail","done":true},{"id":"2","label":"Dentist appointment","due":"Fri"},{"id":"3","label":"Renew the passport","highlight":"yellow","due":"Today","urgent":true},{"id":"4","label":"Call the plumber","dropped":true},{"id":"5","label":"Present for Anna","icon":"gift","ink":"violet","due":"Sat"}]'
+  ></c2-custom-todo-list>
+</div>
+<div data-label="Actions after the palette button">
+  <c2-custom-todo-list
+    class="custom-todo-usage"
+    heading="Lisbon trip"
+    heading-editable
+    actions-placement="end"
+    tasks='[{"id":"1","label":"Book the flights","done":true},{"id":"2","label":"Pastéis de Belém","icon":"cake"},{"id":"3","label":"Tram 28","note":"Early, before the queue"}]'
+  >
+    <c2-icon-button slot="actions" aria-label="Share the list">
+      <c2-feather-share-2></c2-feather-share-2>
+    </c2-icon-button>
+  </c2-custom-todo-list>
+</div>
+```
+
+The `actions` slot sits before the palette button by default; `actions-placement="end"` puts it after. A `readonly` list
+keeps the button: the tasks cannot be changed, the look still can.
+
+## Your own backgrounds and palettes
+
+The panel's choices are lists. `backgrounds` are `{ value, color, name }`: `value` is the list's
+surface and `color` its text; the softer surfaces, lines and grey text are mixed from the two unless you give `muted`,
+`line` and `soft`, and `dark` (worked out from a hex or `rgb()` value when missing) picks each palette's dark variant.
+The default background, which follows your CSS variables and the theme, is always offered first. `palettes` are
+`{ name, accent, pens, highlights, strength, dark }`: the accent of the ticks, progress and Add button, and pen and
+highlighter values by position, which recolour the matching position of `pens` and `highlights` while the palette is
+chosen. `dark` overrides any of them on a dark background:
+
+```typescript tag=CodeBlock
+list.backgrounds = [
+  { name: 'Cream', value: '#fffaeb', color: '#281e14' },
+  { name: 'Midnight', value: '#101828', color: '#f0f0fa' },
+]
+list.palettes = [
+  { name: 'Brand', accent: '#4f46e5', pens: ['#1f2937', '#4f46e5'], dark: { accent: '#a5b4fc', pens: ['#e5e7eb', '#a5b4fc'] } },
+  { name: 'Forest', accent: '#15803d', highlights: ['#86efac'], strength: 30 },
+]
+```
+
+Open the palette button of this list to choose among its own backgrounds and palettes:
+
+```html tag=UsageBlock,package=@c2n/todo-list
+<style>
+  .todo-own-look {
+    width: 100%;
+    max-width: 400px;
+  }
+</style>
+<div data-label="Own backgrounds and palettes">
+  <c2-custom-todo-list
+    class="todo-own-look"
+    heading="Studio week"
+    backgrounds='[{"name":"Cream","value":"#fffaeb","color":"#281e14"},{"name":"Midnight","value":"#101828","color":"#f0f0fa"}]'
+    palettes='[{"name":"Brand","accent":"#4f46e5","pens":["#1f2937","#4f46e5"],"dark":{"accent":"#a5b4fc","pens":["#e5e7eb","#a5b4fc"]}},{"name":"Forest","accent":"#15803d","highlights":["#86efac"],"strength":30}]'
+    tasks='[{"id":"1","label":"Moodboard","done":true},{"id":"2","label":"Client call","ink":2,"due":"Tue"},{"id":"3","label":"Final files","highlight":1,"due":"Fri"}]'
+  ></c2-custom-todo-list>
+</div>
+```
+
+The default backgrounds and palettes were checked for contrast. A list you give replaces them and is used exactly as
+given: choosing colours that read on each other, in every theme, is up to you. `defaultTodoBackgrounds` and `defaultTodoPalettes` are exported to start from.
+
+## The look, and storage
+
+The viewer's choices are a small object, `{ icon, background, palette, pen, doneMark, progress, density }`, readable and
+writable as the `look` property and announced by `look-change`. `background` and `palette` are positions in
+`backgrounds` and `palettes` (`0` is the default background); the default names (`'night'`, `'earth'`) are still read. A **palette** is a colour scheme for the whole list: its
+accent colours the ticks, the progress and the Add button, and its highlighters set the mood: **Classic** (bright,
+blue), **Soft** (pale and airy, lavender), **Earth** (warm and muted, sienna) and **Ocean** (cool sand, seafoam and coral,
+teal). It brings its own six highlighters and five pens for the tasks. The panel has no pen
+choice, but `look.pen` set from script still replaces the palette's accent with one of the pens. Each background sets its
+text colour, and each palette's accent, pens and highlighters were checked
+against every background, plain and under every highlighter, in a light and a dark variant (a palette on the default
+background follows a dark theme too), so any combination stays legible at 4.5:1 or better. The look is applied inside the component, so it wins over the CSS variables the page sets, and
+**Reset** (or `resetLook()`) hands it back to the page and the theme. With `storage-key="this-week"` the look is
+stored under `c2-todo-list:this-week`, together with the filter tab the viewer left selected (All, To do or Done), so
+the list reopens on it; give every list its own key.

@@ -53,7 +53,7 @@ Put one `c2-table-column` per column in the default slot, and hand the table its
 </style>
 <div data-label="Paged rows">
   <c2-table client:only="lit" class="grid" sortable row-key="id" rows='[{"id":"1","name":"Ada Lovelace","team":"Analytics","score":128000},{"id":"2","name":"Grace Hopper","team":"Compilers","score":96500},{"id":"3","name":"Alan Turing","team":"Research","score":87200},{"id":"4","name":"Radia Perlman","team":"Networks","score":74800},{"id":"5","name":"Barbara Liskov","team":"Research","score":69100},{"id":"6","name":"Katherine Johnson","team":"Flight","score":58400},{"id":"7","name":"Margaret Hamilton","team":"Flight","score":54300}]'>
-    <c2-pagination slot="footer" variant="compact" page-size="3" page-size-options="3,5"></c2-pagination>
+    <c2-table-pagination slot="footer" page-size="3" page-size-options="3,5"></c2-table-pagination>
     <c2-table-column field="name" header="Name" width="2fr" min-width="140"></c2-table-column>
     <c2-table-column field="team" header="Team" width="1fr"></c2-table-column>
     <c2-table-column field="score" header="Score" width="110px" align="end" format="number"></c2-table-column>
@@ -705,14 +705,14 @@ Read `dataState` after the first update and listen for `data-state-change` on th
 
 Use `retry()` after a failed request: it asks for the missing rows and keeps the loaded ones, though a grouped or tree table, or an `error` you set yourself, reloads from the start. `refresh()` drops everything and reloads. Use `cancelLoad()` to stop pending row and group requests. Forward the request’s `signal` to `fetch`. `goToPage(2)` starts at offset `pageSize`.
 
-### Paging with c2-pagination
+### Paging with c2-table-pagination
 
-Slot a `c2-pagination` into the `footer` and the table pages its rows, driving the pager's `page`, `page-size` and
+Slot a [`c2-table-pagination`](../table-pagination) into the `footer` and the table pages its rows, driving the pager's `page`, `page-size` and
 `total-items` — so the pager needs no configuration of its own, and there is nothing to wire up.
 
 ```html tag=CodeBlock
 <c2-table row-key="id" sortable style="height: 300px">
-  <c2-pagination slot="footer" variant="compact" page-size="10"></c2-pagination>
+  <c2-table-pagination slot="footer" page-size="10"></c2-table-pagination>
   <c2-table-column field="name" header="Name" width="2fr" sortable></c2-table-column>
   <c2-table-column field="score" header="Score" width="120px" align="end" format="number" sortable></c2-table-column>
 </c2-table>
@@ -747,13 +747,14 @@ served from the block cache. `total` in the `getRows` result is what sizes the p
 return it.
 
 The table owns the numbers, so do not set `page`, `total-items` or `total-pages` on a pager in a footer — everything
-else about it (`variant`, the labels, `page-size-options`, the styling) is still yours.
+else about it (the labels, `page-size-options`, the styling) is still yours. A [`c2-pagination`](../pagination), with its page
+numbers, works in the same slot.
 
 `page` is 1-based and reflected, so `table.page = 3` moves both the table and the pager, and `goToPage()` does the
 same. The table emits one `page-change`: the pager's own event does not leave the table. Sorting starts again at page
 one, since the server order has changed, and a request that fails shows the error until the next page is asked for.
 
-`@c2n/components/table` deliberately does **not** import `@c2n/components/pagination` — import it yourself.
+`@c2n/components/table` deliberately does **not** import the pager: import `@c2n/components/pagination/table-pagination` yourself.
 
 ### Chart from table
 

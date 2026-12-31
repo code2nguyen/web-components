@@ -88,6 +88,10 @@
       "types": "./dist/avatar.d.ts",
       "default": "./dist/avatar.js"
     },
+    "./avatar/editable-avatar": {
+      "types": "./dist/avatar/editable-avatar.d.ts",
+      "default": "./dist/avatar/editable-avatar.js"
+    },
     "./backdrop": {
       "types": "./dist/backdrop.d.ts",
       "default": "./dist/backdrop.js"
@@ -135,6 +139,14 @@
     "./button": {
       "types": "./dist/button.d.ts",
       "default": "./dist/button.js"
+    },
+    "./button/hold-button": {
+      "types": "./dist/button/hold-button.d.ts",
+      "default": "./dist/button/hold-button.js"
+    },
+    "./button/progress-button": {
+      "types": "./dist/button/progress-button.d.ts",
+      "default": "./dist/button/progress-button.js"
     },
     "./button-group": {
       "types": "./dist/button-group.d.ts",
@@ -307,6 +319,10 @@
     "./chat-message-list": {
       "types": "./dist/chat-message-list.d.ts",
       "default": "./dist/chat-message-list.js"
+    },
+    "./chat-message-list/chat-history": {
+      "types": "./dist/chat-message-list/chat-history.d.ts",
+      "default": "./dist/chat-message-list/chat-history.js"
     },
     "./checkbox": {
       "types": "./dist/checkbox.d.ts",
@@ -504,6 +520,10 @@
       "types": "./dist/float-button/float-button-action.d.ts",
       "default": "./dist/float-button/float-button-action.js"
     },
+    "./float-button/speed-dial": {
+      "types": "./dist/float-button/speed-dial.d.ts",
+      "default": "./dist/float-button/speed-dial.js"
+    },
     "./floating-panel": {
       "types": "./dist/floating-panel.d.ts",
       "default": "./dist/floating-panel.js"
@@ -511,6 +531,10 @@
     "./flow": {
       "types": "./dist/flow.d.ts",
       "default": "./dist/flow.js"
+    },
+    "./flow/flow-editor": {
+      "types": "./dist/flow/flow-editor.d.ts",
+      "default": "./dist/flow/flow-editor.js"
     },
     "./flow-player": {
       "types": "./dist/flow-player.d.ts",
@@ -523,6 +547,10 @@
     "./form/form-list": {
       "types": "./dist/form/form-list.d.ts",
       "default": "./dist/form/form-list.js"
+    },
+    "./form-builder": {
+      "types": "./dist/form-builder.d.ts",
+      "default": "./dist/form-builder.js"
     },
     "./form-field": {
       "types": "./dist/form-field.d.ts",
@@ -708,6 +736,10 @@
       "types": "./dist/markdown.d.ts",
       "default": "./dist/markdown.js"
     },
+    "./markdown/streaming-markdown": {
+      "types": "./dist/markdown/streaming-markdown.d.ts",
+      "default": "./dist/markdown/streaming-markdown.js"
+    },
     "./marker": {
       "types": "./dist/marker.d.ts",
       "default": "./dist/marker.js"
@@ -727,6 +759,10 @@
     "./masonry/masonry-item": {
       "types": "./dist/masonry/masonry-item.d.ts",
       "default": "./dist/masonry/masonry-item.js"
+    },
+    "./masonry/editable-masonry": {
+      "types": "./dist/masonry/editable-masonry.d.ts",
+      "default": "./dist/masonry/editable-masonry.js"
     },
     "./master-detail": {
       "types": "./dist/master-detail.d.ts",
@@ -775,6 +811,10 @@
     "./mind-map": {
       "types": "./dist/mind-map.d.ts",
       "default": "./dist/mind-map.js"
+    },
+    "./mind-map/mind-map-editor": {
+      "types": "./dist/mind-map/mind-map-editor.d.ts",
+      "default": "./dist/mind-map/mind-map-editor.js"
     },
     "./modal": {
       "types": "./dist/modal.d.ts",
@@ -848,9 +888,17 @@
       "types": "./dist/page-header.d.ts",
       "default": "./dist/page-header.js"
     },
+    "./page-header/condensing-page-header": {
+      "types": "./dist/page-header/condensing-page-header.d.ts",
+      "default": "./dist/page-header/condensing-page-header.js"
+    },
     "./pagination": {
       "types": "./dist/pagination.d.ts",
       "default": "./dist/pagination.js"
+    },
+    "./pagination/table-pagination": {
+      "types": "./dist/pagination/table-pagination.d.ts",
+      "default": "./dist/pagination/table-pagination.js"
     },
     "./pan-zoom": {
       "types": "./dist/pan-zoom.d.ts",
@@ -859,6 +907,10 @@
     "./password-field": {
       "types": "./dist/password-field.d.ts",
       "default": "./dist/password-field.js"
+    },
+    "./password-field/new-password-field": {
+      "types": "./dist/password-field/new-password-field.d.ts",
+      "default": "./dist/password-field/new-password-field.js"
     },
     "./payment-card": {
       "types": "./dist/payment-card.d.ts",
@@ -936,6 +988,10 @@
       "types": "./dist/recurrence-editor.d.ts",
       "default": "./dist/recurrence-editor.js"
     },
+    "./recurrence-editor/cron-editor": {
+      "types": "./dist/recurrence-editor/cron-editor.d.ts",
+      "default": "./dist/recurrence-editor/cron-editor.js"
+    },
     "./relative-time": {
       "types": "./dist/relative-time.d.ts",
       "default": "./dist/relative-time.js"
@@ -967,6 +1023,10 @@
     "./search-field": {
       "types": "./dist/search-field.d.ts",
       "default": "./dist/search-field.js"
+    },
+    "./search-field/recent-search-field": {
+      "types": "./dist/search-field/recent-search-field.d.ts",
+      "default": "./dist/search-field/recent-search-field.js"
     },
     "./secret-field": {
       "types": "./dist/secret-field.d.ts",
@@ -1027,6 +1087,10 @@
     "./slider": {
       "types": "./dist/slider.d.ts",
       "default": "./dist/slider.js"
+    },
+    "./slider/range-slider": {
+      "types": "./dist/slider/range-slider.d.ts",
+      "default": "./dist/slider/range-slider.js"
     },
     "./spinner": {
       "types": "./dist/spinner.d.ts",
@@ -1148,9 +1212,17 @@
       "types": "./dist/text-field/text-field-clear.d.ts",
       "default": "./dist/text-field/text-field-clear.js"
     },
+    "./text-field/mention-field": {
+      "types": "./dist/text-field/mention-field.d.ts",
+      "default": "./dist/text-field/mention-field.js"
+    },
     "./textarea": {
       "types": "./dist/textarea.d.ts",
       "default": "./dist/textarea.js"
+    },
+    "./textarea/mention-textarea": {
+      "types": "./dist/textarea/mention-textarea.d.ts",
+      "default": "./dist/textarea/mention-textarea.js"
     },
     "./theme-select": {
       "types": "./dist/theme-select.d.ts",
@@ -1183,6 +1255,10 @@
     "./todo-list": {
       "types": "./dist/todo-list.d.ts",
       "default": "./dist/todo-list.js"
+    },
+    "./todo-list/custom-todo-list": {
+      "types": "./dist/todo-list/custom-todo-list.d.ts",
+      "default": "./dist/todo-list/custom-todo-list.js"
     },
     "./toggletip": {
       "types": "./dist/toggletip.d.ts",
@@ -1219,6 +1295,10 @@
     "./tree/tree-item": {
       "types": "./dist/tree/tree-item.d.ts",
       "default": "./dist/tree/tree-item.js"
+    },
+    "./tree/sortable-tree": {
+      "types": "./dist/tree/sortable-tree.d.ts",
+      "default": "./dist/tree/sortable-tree.js"
     },
     "./tree-select": {
       "types": "./dist/tree-select.d.ts",
@@ -1538,6 +1618,7 @@
     "@c2n/flow": "workspace:*",
     "@c2n/flow-player": "workspace:*",
     "@c2n/form": "workspace:*",
+    "@c2n/form-builder": "workspace:*",
     "@c2n/form-field": "workspace:*",
     "@c2n/format-date": "workspace:*",
     "@c2n/format-number": "workspace:*",

@@ -541,10 +541,10 @@ async function checkLogin(page, target) {
     ])
   if (target === 'html') {
     const reset = page.locator('.login-card').last()
-    const field = reset.locator('c2-password-field input')
+    const field = reset.locator('c2-new-password-field input')
     const save = reset.getByRole('button', { name: 'Save password' })
     // A script can fill in what the field would not accept.
-    await reset.locator('c2-password-field').evaluate((element) => (element.value = 'short'))
+    await reset.locator('c2-new-password-field').evaluate((element) => (element.value = 'short'))
     await save.click()
     await expect(reset.getByText('Use at least 12 characters.', { exact: true }).filter({ visible: true })).toHaveCount(1)
     await field.fill('an older password')
@@ -667,7 +667,7 @@ async function checkSignup(page, target) {
   const name = signup.getByRole('textbox', { name: 'Full name' })
   const company = signup.getByRole('textbox', { name: 'Company' })
   const email = signup.getByRole('textbox', { name: 'Work email' })
-  const password = signup.locator('c2-password-field input')
+  const password = signup.locator('c2-new-password-field input')
   const submit = signup.getByRole('button', { name: 'Create account' })
   await submit.click()
   await expect(name).toBeFocused()

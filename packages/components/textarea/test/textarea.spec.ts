@@ -59,3 +59,12 @@ test('a server error arriving while read-only applies once editing resumes', asy
   await field.evaluate((node) => node.removeAttribute('readonly'))
   await expect(field).toHaveJSProperty('validationMessage', 'Refused by the server.')
 })
+
+test('the focus border stays while the pointer rests on the field', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-textarea aria-label="Note" style="--c2-textarea__container__focus--border: 1px solid rgb(1, 2, 3)"></c2-textarea>')
+  const input = page.getByRole('textbox')
+  await input.hover()
+  await expect(input).not.toHaveCSS('border-top-color', 'rgb(1, 2, 3)')
+  await input.click()
+  await expect(input).toHaveCSS('border-top-color', 'rgb(1, 2, 3)')
+})

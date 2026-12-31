@@ -15,6 +15,7 @@
 import type { DetailedHTMLProps, HTMLAttributes } from 'react'
 import type { FloatButton } from '@c2n/float-button'
 import type { FloatButtonAction } from '@c2n/float-button/float-button-action.js'
+import type { SpeedDial } from '@c2n/float-button/speed-dial.js'
 
 /** Standard React host-element attributes plus the element's own public properties. */
 type C2Props<T> = DetailedHTMLProps<HTMLAttributes<T>, T> & Partial<Omit<T, keyof HTMLElement>>
@@ -24,6 +25,7 @@ declare module 'react' {
     interface IntrinsicElements {
       'c2-float-button': C2Props<FloatButton>
       'c2-float-button-action': C2Props<FloatButtonAction>
+      'c2-speed-dial': C2Props<SpeedDial>
     }
   }
 }

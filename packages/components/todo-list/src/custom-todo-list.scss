@@ -1,0 +1,452 @@
+@use '@c2n/sass/pointer';
+@use '@c2n/sass/css-variable' as css with (
+  $prefix: c2-todo-list,
+  $theme: (
+    container--background-color: #ffffff,
+    container--color: #18181b,
+    meta--color: #71717a,
+    accent--color: #0265dc,
+    chip--background-color: #f4f4f5,
+    panel--background-color: #fafafa,
+    panel--border-radius: 8px,
+    transition-duration: 200ms,
+  )
+);
+
+// Drawn over the list's own stylesheet, whose `.icon-option`, `.hint` and `reveal` the panel uses too.
+
+$duration: css.cssVar(transition-duration);
+$accent: css.cssVar(accent--color);
+$muted: css.cssVar(meta--color);
+$surface: css.cssVar(container--background-color);
+$ink: css.cssVar(container--color);
+// Text on a chip: the ink colour softened, so it keeps its contrast on the tinted chip of every background.
+$chip-text: color-mix(in srgb, #{$ink} 76%, transparent);
+$highlight-strength: var(--_highlight-strength, 22%);
+
+.customize {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: $muted;
+  transition:
+    background-color $duration ease,
+    color $duration ease;
+
+  svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.75;
+  }
+
+  .dot {
+    fill: currentColor;
+    stroke: none;
+  }
+
+  &:hover,
+  &[aria-expanded='true'] {
+    color: $ink;
+    background-color: css.cssVar(chip--background-color);
+  }
+}
+
+// Customize panel --------------------------------------------------------------------------------------------------
+
+// A popover in the top layer, placed in the window by script: it keeps the list's colours, which it inherits.
+.panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 16px));
+  border: 0;
+  overflow: visible;
+  color: inherit;
+  font: inherit;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  border-radius: css.cssVar(panel--border-radius);
+  background-color: css.cssVar(panel--background-color);
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.16),
+    0 0 0 1px color-mix(in srgb, currentColor 10%, transparent);
+  animation: panel-in calc($duration * 1.4) cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  &:popover-open {
+    display: flex;
+  }
+
+  // Taller than the window: it scrolls.
+  &.scrolling {
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+  }
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+// Closes the panel, as Escape, a press elsewhere or the palette button do: every change is already applied.
+.panel-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -6px -4px 0;
+  border-radius: 8px;
+  color: $muted;
+  transition:
+    background-color $duration ease,
+    color $duration ease;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 2;
+  }
+
+  @include pointer.hover {
+    color: $ink;
+    background-color: css.cssVar(chip--background-color);
+  }
+}
+
+.panel-title {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.reset {
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: $chip-text;
+  background-color: $surface;
+
+  &:disabled {
+    opacity: 0.38;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+
+  @container (max-width: 360px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.field-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: $muted;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.segment {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: $chip-text;
+  white-space: nowrap;
+  transition:
+    background-color $duration ease,
+    color $duration ease,
+    box-shadow $duration ease;
+
+  @include pointer.hover {
+    color: $ink;
+  }
+
+  &[aria-pressed='true'],
+  &[aria-checked='true'] {
+    color: $ink;
+    background-color: $surface;
+    box-shadow:
+      0 1px 2px rgba(24, 24, 27, 0.08),
+      0 0 0 1px color-mix(in srgb, currentColor 8%, transparent);
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+    stroke: $accent;
+    stroke-width: 2.6;
+  }
+}
+
+.background-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--_swatch-ink, #{$ink});
+  background-color: var(--_swatch, #{$surface});
+
+  transition: box-shadow $duration ease;
+
+  &[aria-checked='true'] {
+    box-shadow:
+      0 0 0 2px css.cssVar(panel--background-color),
+      0 0 0 4px $accent;
+  }
+
+  &:not([aria-checked='true']) {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent);
+  }
+}
+
+.palette-preview {
+  --_preview-accent-color: var(--_preview-accent, #{$accent});
+
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding-left: 4px;
+}
+
+.preview-ring {
+  width: 18px;
+  height: 18px;
+  transform: rotate(-90deg);
+
+  circle {
+    stroke-width: 3;
+  }
+
+  .preview-track {
+    stroke: color-mix(in srgb, currentColor 14%, transparent);
+  }
+
+  .preview-fill {
+    stroke: var(--_preview-accent-color);
+    stroke-dasharray: 66 100;
+  }
+}
+
+.preview-tick {
+  width: 16px;
+  height: 16px;
+  color: var(--_preview-accent-color);
+  stroke-width: 2.6;
+}
+
+// Task rows under three of the palette's highlighters, at the strength the palette lays them on: its mood.
+.preview-rows {
+  display: flex;
+  gap: 3px;
+}
+
+.preview-row {
+  width: 20px;
+  height: 14px;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--_preview-highlight) var(--_preview-strength, #{$highlight-strength}), #{$surface});
+}
+
+.list-icon-preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  color: $accent;
+  background-color: color-mix(in srgb, #{$accent} 10%, transparent);
+}
+
+// The empty icon: a dashed outline where the icon would be.
+.list-icon-preview.empty,
+.list-icon-option:not(:has(.icon)) .list-icon-art {
+  background-color: transparent;
+  border: 1.5px dashed color-mix(in srgb, currentColor 35%, transparent);
+}
+
+.list-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 2px;
+  margin: -2px;
+  scrollbar-width: thin;
+}
+
+.list-icon-option {
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 4px 6px;
+  font-size: 11px;
+  font-weight: 500;
+
+  // The accent marks the icon and the ring; the label keeps the text colour, which reads on the accent's tint.
+  &[aria-pressed='true'] .list-icon-label {
+    color: $ink;
+    font-weight: 600;
+  }
+}
+
+.list-icon-art {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+.list-icon-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dropdown {
+  position: relative;
+}
+
+.dropdown-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 8px;
+  font-size: 12px;
+  text-align: left;
+  color: $ink;
+  background-color: $surface;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent);
+
+  &[aria-expanded='true'] {
+    box-shadow: inset 0 0 0 1.5px $accent;
+
+    .dropdown-chevron {
+      transform: rotate(180deg);
+    }
+  }
+}
+
+.dropdown-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.dropdown-chevron {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: $muted;
+  transition: transform $duration ease;
+}
+
+// Floats over the fields below, like a native select's list.
+.dropdown-popup {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: css.cssVar(panel--border-radius);
+  color: $ink;
+  background-color: $surface;
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.16),
+    0 0 0 1px color-mix(in srgb, currentColor 10%, transparent);
+  animation: reveal calc($duration * 0.8) ease-out;
+}
+
+.palette-list {
+  gap: 2px;
+}
+
+.dropdown-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  text-align: left;
+
+  &:hover,
+  &:focus-visible {
+    background-color: color-mix(in srgb, currentColor 7%, transparent);
+  }
+
+  .dropdown-check {
+    width: 16px;
+    height: 16px;
+    color: $accent;
+    visibility: hidden;
+  }
+
+  &[aria-selected='true'] .dropdown-check {
+    visibility: visible;
+  }
+}
+
+.panel-icons {
+  padding: 8px;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}

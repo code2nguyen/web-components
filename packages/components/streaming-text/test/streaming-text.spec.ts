@@ -43,6 +43,7 @@ test('a burst is released steadily and never trails the stream by more than the 
   await page.clock.runFor(150)
   const early = (await shown(page)).length
   expect(early).toBeGreaterThan(0)
+  expect(await page.locator('.caret--active').evaluate((caret) => getComputedStyle(caret, '::after').content)).toBe('"▍"')
   expect(early).toBeLessThan(burst.length)
   expect(burst.startsWith(await shown(page))).toBe(true)
 

@@ -6,17 +6,24 @@ import { customLitCemPlugin } from '../../../scripts/cem-plugin-customize/index'
 export default defineConfig({
   build: {
     lib: {
-      entry: ['src/pagination.ts'],
+      entry: {
+        pagination: 'src/pagination.ts',
+        'table-pagination': 'src/table-pagination.ts',
+      },
       formats: ['es'],
     },
     minify: false,
     rollupOptions: {
       external: /^lit|@lit\/context|@c2n/,
+      output: {
+        // The two entries share the Pagination class; keep the shared chunk out of the dist root.
+        chunkFileNames: 'chunks/[name]-[hash].js',
+      },
     },
   },
   plugins: [
     VitePluginCustomElementsManifest({
-      files: ['src/pagination.ts'],
+      files: ['src/pagination.ts', 'src/table-pagination.ts'],
       lit: true,
       output: '../custom-elements.json',
       plugins: [customLitCemPlugin()],

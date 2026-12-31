@@ -9,6 +9,10 @@
       "types": "./types/src/recurrence-editor.d.ts",
       "default": "./dist/recurrence-editor.js"
     },
+    "./cron-editor.js": {
+      "types": "./types/src/cron-editor.d.ts",
+      "default": "./dist/cron-editor.js"
+    },
     "./react": {
       "types": "./react.d.ts",
       "default": "./react.js"
@@ -61,5 +65,10 @@
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:"
   },
-  "customElements": "custom-elements.json"
+  "customElements": "custom-elements.json",
+  "c2n": {
+    "separateEntries": [
+      "./cron-editor.js"
+    ]
+  }
 }

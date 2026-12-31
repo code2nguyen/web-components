@@ -1,6 +1,4 @@
 export type MasonryRange = 'xs' | 'sm' | 'md' | 'lg'
-export type MasonryInputMethod = 'mouse' | 'touch' | 'pen' | 'keyboard'
-export type MasonryAction = 'move' | 'resize'
 export type MasonryErrorReason = 'missing-id' | 'duplicate-id' | 'invalid-span' | 'invalid-layout'
 
 export const MASONRY_COLUMN_COUNT: Record<MasonryRange, number> = { xs: 1, sm: 6, md: 9, lg: 12 }
@@ -21,20 +19,6 @@ export function resolveColumns(
   const base = Number.isInteger(tile.cols) && tile.cols > 0 ? tile.cols : 3
   const requested = override === undefined ? base : Number.isInteger(override) && override > 0 ? override : base
   return Math.max(1, Math.min(requested, columns))
-}
-
-/** A tile's `min-rows`/`min-cols` as a span floor: a positive integer, otherwise 1. */
-export function resolveMinSpan(value: number | undefined): number {
-  return value !== undefined && Number.isInteger(value) && value > 0 ? value : 1
-}
-
-/**
- * Clamp a user-resized span between a floor of `min` and `max`. A span already below `min` (authored or restored that
- * way) is never pushed up: its floor is then its span when the edit began, so the tile cannot shrink further.
- */
-export function clampResizedSpan(next: number, original: number, min: number, max = Number.POSITIVE_INFINITY): number {
-  const floor = Math.max(1, Math.min(min, max, original))
-  return Math.max(floor, Math.min(max, next))
 }
 
 export interface MasonryColumns {
@@ -69,25 +53,9 @@ export interface MasonryPackingItem {
   rowSpan: number
 }
 
-export interface MasonryLayoutChangeDetail {
-  layout: MasonryLayoutSnapshot
-  itemId: string
-  action: MasonryAction
-  inputMethod: MasonryInputMethod
-}
-
 export interface MasonryLayoutErrorDetail {
   reason: MasonryErrorReason
   itemId?: string
-}
-
-export interface MasonryEditSession {
-  kind: MasonryAction
-  inputMethod: MasonryInputMethod
-  itemId: string
-  original: MasonryLayoutSnapshot
-  candidate: MasonryLayoutSnapshot
-  phase: 'armed' | 'active' | 'committing' | 'canceled'
 }
 
 export interface MasonryAuthoredTile {
@@ -105,27 +73,27 @@ export interface MasonryNormalizedTile {
 /** Normalize authored values without hiding tiles whose identities or spans are invalid. */
 export function normalizeAuthoredTiles(tiles: readonly MasonryAuthoredTile[]): {
   tiles: MasonryNormalizedTile[]
-  canEdit: boolean
+  uniqueIds: boolean
   errors: MasonryLayoutErrorDetail[]
 } {
   const seen = new Set<string>()
   const errors: MasonryLayoutErrorDetail[] = []
-  let canEdit = true
+  let uniqueIds = true
   const normalized = tiles.map((tile, index) => {
     const id = tile.id?.trim()
     if (!id) {
       errors.push({ reason: 'missing-id' })
-      canEdit = false
+      uniqueIds = false
     } else if (seen.has(id)) {
       errors.push({ reason: 'duplicate-id', itemId: id })
-      canEdit = false
+      uniqueIds = false
     } else seen.add(id)
     const rows = Number.isInteger(tile.rows) && tile.rows > 0 ? tile.rows : 10
     const cols = Number.isInteger(tile.cols) && tile.cols > 0 ? tile.cols : 3
     if (rows !== tile.rows || cols !== tile.cols) errors.push({ reason: 'invalid-span', itemId: id })
     return { id: id ?? `anonymous-${index}`, rows, cols }
   })
-  return { tiles: normalized, canEdit, errors }
+  return { tiles: normalized, uniqueIds, errors }
 }
 
 /** A saved arrangement must be complete, bounded, and unambiguous. */
@@ -155,12 +123,6 @@ export function pinnedFirst(snapshot: MasonryLayoutSnapshot, isPinned: (id: stri
   const pinned = snapshot.items.filter((item) => isPinned(item.id))
   if (snapshot.items.slice(0, pinned.length).every((item) => isPinned(item.id))) return snapshot
   return { version: 1, items: [...pinned, ...snapshot.items.filter((item) => !isPinned(item.id))] }
-}
-
-/** The index range a moving tile may take in the order without it: within the pinned group, or after it. */
-export function moveRange(others: readonly MasonryLayoutItem[], movingPinned: boolean, isPinned: (id: string) => boolean): [number, number] {
-  const pinnedCount = others.filter((item) => isPinned(item.id)).length
-  return movingPinned ? [0, pinnedCount] : [pinnedCount, others.length]
 }
 
 /** Copy a snapshot so application-owned objects cannot be mutated by an edit session. */

@@ -56,7 +56,7 @@ export const validatedSignup = {
   title: 'Validated signup',
   description: 'Create a work account with inline guidance for each field. Try a failed signup and retry without retyping your details.',
   category: 'Account',
-  components: ['form', 'form-field', 'text-field', 'password-field', 'button', 'link-button', 'status-panel'],
+  components: ['form', 'form-field', 'text-field', 'new-password-field', 'button', 'link-button', 'status-panel'],
   keywords: 'sign up signup register account user registration onboarding login log in company work email password validation submit server error retry',
 }
 export const login = {
@@ -64,7 +64,7 @@ export const login = {
   title: 'Log in',
   description: 'Log in with a password, an emailed code or a passkey, and reset a forgotten password. Your app connects its own auth service.',
   category: 'Account',
-  components: ['form', 'form-field', 'text-field', 'password-field', 'otp-input', 'button', 'link-button', 'status-panel'],
+  components: ['form', 'form-field', 'text-field', 'password-field', 'new-password-field', 'otp-input', 'button', 'link-button', 'status-panel'],
   keywords:
     'log in login sign in signin authentication auth password passkey webauthn one-time code otp 2fa verification email code magic link forgot reset new password',
 }
@@ -81,7 +81,19 @@ export const agentWorkspace = {
   title: 'Agent workspace',
   description: 'Ask an assistant, see what it did, read its cited result beside the chat and approve it before anything happens.',
   category: 'Messaging',
-  components: ['chat-input', 'chat-message', 'chat-message-list', 'markdown', 'citation-list', 'copy-button', 'details', 'spinner', 'button', 'link-button'],
+  components: [
+    'chat-input',
+    'chat-message',
+    'chat-message-list',
+    'markdown',
+    'streaming-markdown',
+    'citation-list',
+    'copy-button',
+    'details',
+    'spinner',
+    'button',
+    'link-button',
+  ],
   keywords: 'ai agent assistant chat streaming tools approval approve human in the loop artifact progress markdown citations retry',
 }
 export const chartFromTable = {

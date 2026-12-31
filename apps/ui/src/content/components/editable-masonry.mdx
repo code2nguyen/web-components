@@ -1,0 +1,168 @@
+---
+title: 'Editable Masonry'
+description: 'A masonry whose tiles people move and resize, by pointer or keyboard, and which remembers their arrangement.'
+category: 'Layout'
+package: '@c2n/masonry'
+tag: 'c2-editable-masonry'
+apiTags: ['c2-editable-masonry', 'c2-masonry-item']
+keywords: ['customizable dashboard', 'resizable widgets', 'drag and drop grid', 'widget board', 'rearrange tiles']
+intents:
+  - 'Let users rearrange and resize dashboard widgets.'
+  - 'Build a customizable dashboard with an edit mode.'
+  - 'Remember how a person arranged the tiles of a page.'
+---
+
+import UsageBlock from '../../components/UsageBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+
+import { EditableMasonry } from '@c2n/components/masonry/editable-masonry'
+
+`c2-editable-masonry` is a [`c2-masonry`](../masonry) whose tiles people move and resize. Everything the masonry does stays the same: the `c2-masonry-item` tiles and their spans, the packing at every container width, pinned tiles, slotted actions, the `layout` property and the `--c2-masonry--*` variables.
+
+## Import
+
+```typescript tag=CodeBlock
+import '@c2n/components/masonry/editable-masonry'
+```
+
+## Usage
+
+```html tag=UsageBlock,package=@c2n/masonry
+<style>
+  .editable-masonry-row.editable-masonry-row {
+    padding: 30px 0 12px;
+  }
+
+  .editable-masonry-row.editable-masonry-row::before {
+    top: 4px;
+    transform: none;
+    width: auto;
+  }
+
+  .editable-grid {
+    display: block;
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    --c2-masonry--gap: 8px;
+    --c2-masonry--row-height: 9px;
+    --c2-masonry--padding: 8px;
+    --c2-masonry--background: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-masonry--border-radius: 12px;
+    --c2-masonry-item--background: var(--c2-theme--color-surface, #ffffff);
+    --c2-masonry-item--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-masonry-item--border-radius: 8px;
+    --c2-masonry-item__content--padding: 14px;
+    --c2-masonry-item__handle--background: transparent;
+    --c2-masonry-item__handle__hover--background: transparent;
+  }
+
+  .editable-grid h3 {
+    margin: 0;
+    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 74%, var(--c2-theme--color-surface, #ffffff));
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .editable-grid strong {
+    display: block;
+    margin-top: 9px;
+    font-size: 27px;
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+  }
+
+  .editable-grid p {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--c2-theme--color-on-surface-variant, #71717a);
+  }
+
+  .editable-grid .card-accent {
+    color: #16a34a;
+    font-weight: 600;
+  }
+
+  .editable-grid .custom-handle-icon {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>
+<div data-label="Move or resize with handles" class="editable-masonry-row">
+  <c2-editable-masonry client:only="lit" id="operations-editable" class="editable-grid">
+    <c2-masonry-item item-id="conversion" label="Conversion" rows="9" cols="2" cols-sm="3" cols-md="4" cols-lg="5">
+      <svg slot="move-icon" class="custom-handle-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16M2 10h16m-8-8L7 5m3-3 3 3m-3 13-3-3m3 3 3-3M2 10l3-3m-3 3 3 3m13-3-3-3m3 3-3 3" /></svg>
+      <h3>Conversion</h3><strong>4.8%</strong><p><span class="card-accent">↑ 0.6 points</span> this week</p>
+    </c2-masonry-item>
+    <c2-masonry-item item-id="incidents" label="Incidents" rows="9" cols="2" cols-sm="3" cols-md="4" cols-lg="4">
+      <h3>Active incidents</h3><strong>2</strong><p>Both assigned · next review 10:30</p>
+    </c2-masonry-item>
+  </c2-editable-masonry>
+</div>
+<div data-label="Resize stops at a minimum size" class="editable-masonry-row">
+  <c2-editable-masonry client:only="lit" class="editable-grid" save-layout="false">
+    <c2-masonry-item item-id="calendar" label="Calendar" rows="12" cols="3" cols-sm="4" cols-md="5" cols-lg="6" min-rows="10" min-cols="3">
+      <h3>Calendar</h3><strong>3 events</strong><p>Shrinks no further than 3 columns by 10 rows</p>
+    </c2-masonry-item>
+    <c2-masonry-item item-id="notes" label="Notes" rows="12" cols="2" cols-sm="2" cols-md="4" cols-lg="6">
+      <h3>Notes</h3><p>No minimum: resizes down to one cell. This layout is not saved.</p>
+    </c2-masonry-item>
+  </c2-editable-masonry>
+</div>
+```
+
+Every tile needs a unique, nonempty `item-id`: without one, or with the same one twice, no tile can be edited. Interacting with the tile's own content never starts a drag. Hover a tile to reveal its move button and highlight its right and bottom resize borders. Keyboard focus reveals the controls too. Focus the move button or the bottom resize border, press Enter or Space, use the arrow keys (Home and End also move a tile to the extremes), then Enter or Space to commit or Escape to cancel. The live status announces the candidate. Pointer drag supports mouse, touch and pen; the reduced-motion preference removes decorative movement.
+
+There is no resize icon: drag the highlighted right border to change the column span, the bottom border to change the row span, or the bottom-right corner to change both at once. The tiles are packed again after a resize; the opposite edge is not pinned and the card content is not scaled.
+
+Set `readonly` to show the arrangement without its controls, for a dashboard with an Edit button. Remove it to edit.
+
+```html
+<c2-editable-masonry id="overview" readonly>…</c2-editable-masonry>
+```
+
+The Conversion tile above replaces the built-in move artwork with an SVG in its `move-icon` slot; Incidents uses the default grip. Place the slot on a direct child of `c2-masonry-item`.
+
+To put the move control inside the tile's own content instead, such as a button in a card's header next to its other actions, give the item `move-handle` with that element's `id`. The built-in move button is then not drawn, and pressing the element (or Enter or Space on it) starts a move as the built-in one does; the resize borders stay. The element is yours: give it an accessible name, `touch-action: none` so a touch drag moves the tile rather than scrolling, and hide it while the masonry is `readonly` if it should not show there. The example uses `c2-icon-button`, so it also imports `@c2n/components/icon-button`; a native `<button>` works as well. {/* c2n-ignore: prose naming a native element in inline code, not markup */}
+
+```html
+<c2-editable-masonry>
+  <c2-masonry-item item-id="groceries" label="Groceries" move-handle="move-groceries">
+    <header>
+      <h3>Groceries</h3>
+      <c2-icon-button id="move-groceries" aria-label="Move Groceries" style="touch-action: none"><svg viewBox="0 0 16 16" aria-hidden="true">…</svg></c2-icon-button>
+    </header>
+  </c2-masonry-item>
+</c2-editable-masonry>
+```
+
+A tile's own buttons, in `slot="actions"`, come after the move button and show with it. They are described on the [masonry page](../masonry).
+
+Give an item `min-rows` and `min-cols` to set the smallest size a user can resize it to, such as a card whose content needs room: the tile stops shrinking at that size while it is dragged, and the arrow keys stop there too (the live status says the smallest size was reached). Both default to 1, and anything other than a positive integer counts as 1. `min-cols` applies in every range, capped at the range's column count, so below 600 px it is always 1. The minimums only limit resizing: a `rows`, `cols` or restored layout below them is left as it is, and that tile just cannot be resized smaller.
+
+```html
+<c2-editable-masonry>
+  <c2-masonry-item item-id="calendar" label="Calendar" rows="24" cols="4" min-rows="16" min-cols="3">…</c2-masonry-item>
+</c2-editable-masonry>
+```
+
+A move keeps a [`pinned`](../masonry) tile among the pinned ones and any other tile after them, by pointer and by keyboard (Home takes an unpinned tile to just after the pinned group).
+
+Committed edits save to `localStorage` and restore automatically by default. Give the element a stable `id` to keep its default storage key stable, or set `storage-key="operations-layout"` to choose the exact key. Use `save-layout="false"` to disable storage. A completed edit also sends one `layout-change`, which does not bubble. Its `detail.layout` has `version: 1` and an ordered `items` array of `{ id, rows, columns: { xs, sm, md, lg } }`; keep it on your server and assign it to the `layout` property later. A `layout` you assign takes precedence over stored data:
+
+```js tag=CodeBlock
+import '@c2n/components/masonry/editable-masonry'
+
+const masonry = document.querySelector('c2-editable-masonry')
+masonry.addEventListener('layout-change', (event) => {
+  console.log('Committed masonry arrangement', event.detail.layout)
+})
+```
+
+Resizing changes the column span only for the current range; the row span is shared. A canceled or no-op action, a container-width change, or assigning `layout` emits no `layout-change`.

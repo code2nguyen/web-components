@@ -4,12 +4,12 @@ import { customElement } from '@c2n/core/element-helper.js'
 import styles from './float-button-action.scss?inline'
 
 /**
- * One action of a `c2-float-button` speed dial: a small round button with a label chip beside it. The host is the
- * menu item (`role="menuitem"` through `ElementInternals`); the owning `c2-float-button` assigns the roving
+ * One action of a `c2-speed-dial`: a small round button with a label chip beside it. The host is the
+ * menu item (`role="menuitem"` through `ElementInternals`); the owning `c2-speed-dial` assigns the roving
  * `tabindex`, places the chip on the side that suits its `direction` and fires `action-select` when it is activated.
  *
  * @tag c2-float-button-action
- * @parent c2-float-button
+ * @parent c2-speed-dial
  *
  * @slot - The icon (an inline `<svg>`, a `c2-feather-*` or a `c2-mat-icon` element).
  *
@@ -59,7 +59,7 @@ export class FloatButtonAction extends LitElement {
   private readonly indexSheet = isServer ? undefined : new CSSStyleSheet()
 
   /**
-   * Called by the owning `c2-float-button`: the action's place in the dial, nearest the button first, which staggers
+   * Called by the owning `c2-speed-dial`: the action's place in the dial, nearest the button first, which staggers
    * its opening.
    * @internal
    */

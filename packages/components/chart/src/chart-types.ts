@@ -71,6 +71,9 @@ export function isChartFrame(value: unknown): value is ChartFrame {
   return typeof value === 'object' && value !== null && 'columns' in value && 'length' in value && 'revision' in value
 }
 
+/** The mark of one series of a bar, line or area chart. */
+export type ChartSeriesType = 'bar' | 'line' | 'area'
+
 /**
  * One series: which field it reads and how it is drawn. Everything here is presentation except `field`,
  * which is the single point where a series touches the data.
@@ -93,6 +96,11 @@ export interface ChartSeriesConfig {
    * markers without the line, for a series that flags a few points of another, such as a control chart's violations.
    */
   points?: 'auto' | 'always' | 'none' | 'only'
+  /**
+   * The mark this series is drawn with, when it is not the chart's own: a `line` or an `area` over the bars of a bar
+   * chart, an `area` among the lines of a line chart, a `line` among areas. `bar` needs a bar chart.
+   */
+  type?: ChartSeriesType
   /** Leaves the series out without removing the definition. */
   hidden?: boolean
   /** Formats a value for the tooltip and the axis. Property only — no attribute equivalent. */

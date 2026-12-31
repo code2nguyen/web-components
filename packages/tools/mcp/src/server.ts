@@ -341,7 +341,7 @@ export function createServer(registry: Registry = loadRegistry()): McpServer {
     {
       title: 'Plan a component composition',
       description:
-        'Combine c2n elements. Pass one container or a set of tags such as ["c2-table", "c2-table-column", "c2-pagination"]. Returns registration paths, slot and parent rules, ID references, shared state, and matching examples and blocks when available. Check actual markup with validate_markup.',
+        'Combine c2n elements. Pass one container or a set of tags such as ["c2-table", "c2-table-column", "c2-table-pagination"]. Returns registration paths, slot and parent rules, ID references, shared state, and matching examples and blocks when available. Check actual markup with validate_markup.',
       inputSchema: { tags: z.array(tagSchema).min(1).max(8) },
       annotations: readOnly,
     },

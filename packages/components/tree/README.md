@@ -51,3 +51,25 @@ Theming: `--c2-tree--*` for the container and `--c2-tree-item--*` for the rows, 
 `row--indent`, `row--border-radius` and `guide--color` do most of the work: set `row--border-radius: 0` for the
 edge-to-edge bands of a layers panel, and `actions--opacity: 1` to stop the trailing actions hiding until hover.
 The full list is in `custom-elements.json` and on the docs site.
+
+## Sortable tree
+
+`c2-sortable-tree` is a `c2-tree` whose rows people move. It has its own import and the same variables.
+
+```html
+<script type="module">
+  import '@c2n/components/tree/sortable-tree'
+</script>
+
+<c2-sortable-tree aria-label="Main menu" max-depth="1" expanded-items="shop">
+  <c2-tree-item value="home" label="Home"></c2-tree-item>
+  <c2-tree-item value="shop" label="Shop">
+    <c2-tree-item value="new" label="New arrivals"></c2-tree-item>
+  </c2-tree-item>
+</c2-sortable-tree>
+```
+
+- **Moves**: drag a row up or down, right to nest it under the row above, left to move it out. Alt with the arrow keys
+  does the same. A cancelable `item-move` comes first; the tree then moves the element, or rebuilds `items`.
+- **Between trees**: `drag-kind` lets rows leave for a tree, list or board whose `drop-kind` is the same, with
+  `item-move-out` on one side and `item-drop` on the other. `moveItemTo(target, value)` is the path without a pointer.

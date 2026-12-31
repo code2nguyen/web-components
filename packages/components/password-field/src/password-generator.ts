@@ -1,7 +1,7 @@
-import type { PasswordField, PasswordGeneratorOptions, PasswordRequirement } from './password-field.js'
+import type { NewPasswordField, PasswordGeneratorOptions, PasswordRequirement } from './new-password-field.js'
 
 /**
- * The password generator of `c2-password-field`, loaded with `import()` the first time a password is generated. Every
+ * The password generator of `c2-new-password-field`, loaded with `import()` the first time a password is generated. Every
  * random choice comes from `crypto.getRandomValues`, drawn without modulo bias.
  */
 
@@ -21,7 +21,7 @@ const REQUIREMENT_OF: Record<CharacterClass, string> = { lowercase: 'lowercase',
 
 /** Shortest password the generator draws, and the most words, so a slip in the options never yields a trivial or huge result. */
 const MIN_LENGTH = 4
-/** What the built-in `length` requirement asks for when the field sets no `minlength`, as in `password-field.ts`. */
+/** What the built-in `length` requirement asks for when the field sets no `minlength`, as in `new-password-field.ts`. */
 const DEFAULT_REQUIRED_LENGTH = 8
 const MAX_LENGTH = 256
 const MIN_WORDS = 3
@@ -43,7 +43,7 @@ export interface GeneratorSettings extends Required<Omit<PasswordGeneratorOption
 /** The options a requirement can lock: a character class, or a passphrase's capitals and digit. */
 export type Lockable = CharacterClass | 'capitalize' | 'includeNumber'
 
-/** The fields of `c2-password-field` the generator reads. */
+/** The fields of `c2-new-password-field` the generator reads. */
 export interface GeneratorField {
   minLength: number
   maxLength: number
@@ -51,23 +51,23 @@ export interface GeneratorField {
 }
 
 /**
- * The private members of `c2-password-field` its lazy modules use, so the entry carries no glue for them. The types
+ * The private and protected members of `c2-new-password-field` its lazy modules use, so the entry carries no glue for them. The types
  * are read from the class (an indexed access reaches a private member), so renaming one breaks this build.
  */
 export interface FieldInternals {
-  strengthOf: PasswordField['strengthOf']
-  meetsRequirements: PasswordField['meetsRequirements']
-  strengthLabel: PasswordField['strengthLabel']
-  readonly effectiveDisabled: PasswordField['effectiveDisabled']
-  dirty: PasswordField['dirty']
-  readonly input: PasswordField['input']
-  generatorPanel: PasswordField['generatorPanel']
+  strengthOf: NewPasswordField['strengthOf']
+  meetsRequirements: NewPasswordField['meetsRequirements']
+  strengthLabel: NewPasswordField['strengthLabel']
+  readonly effectiveDisabled: NewPasswordField['effectiveDisabled']
+  dirty: NewPasswordField['dirty']
+  readonly input: NewPasswordField['input']
+  generatorPanel: NewPasswordField['generatorPanel']
 }
 
-export const internals = (field: PasswordField) => field as unknown as FieldInternals
+export const internals = (field: NewPasswordField) => field as unknown as FieldInternals
 
 /** Whether the field takes `value` as it is: within `minlength` and `maxlength`, and meeting every requirement. */
-export const acceptsFor = (field: PasswordField) => (value: string) => {
+export const acceptsFor = (field: NewPasswordField) => (value: string) => {
   const length = [...value].length
   return length >= field.minLength && (field.maxLength < 0 || length <= field.maxLength) && internals(field).meetsRequirements(value)
 }
@@ -201,7 +201,7 @@ export function suggest(generator: Generator, accepts: (value: string) => boolea
   return ''
 }
 
-/** `generate()` of `c2-password-field`: one suggestion for the field's options, overridden by `options`. */
-export async function generateFor(field: PasswordField, options?: PasswordGeneratorOptions): Promise<string> {
+/** `generate()` of `c2-new-password-field`: one suggestion for the field's options, overridden by `options`. */
+export async function generateFor(field: NewPasswordField, options?: PasswordGeneratorOptions): Promise<string> {
   return suggest(await prepare(resolveSettings({ ...field.generatorOptions, ...options }, field)), acceptsFor(field))
 }

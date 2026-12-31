@@ -28,7 +28,7 @@ export function ResetPassword({ token }: Readonly<{ token?: string }>) {
       {message && <c2-banner variant="error" message={message} callout role="alert"></c2-banner>}
       <SubmitForm onSubmit={save}>
         <c2-form-field label="New password" hint="At least 12 characters. You are signed out everywhere else.">
-          <c2-password-field name="password" autocomplete="new-password" minlength={12} required></c2-password-field>
+          <c2-new-password-field name="password" minlength={12} required></c2-new-password-field>
         </c2-form-field>
         <c2-button className="button-wide" type="submit">
           Save

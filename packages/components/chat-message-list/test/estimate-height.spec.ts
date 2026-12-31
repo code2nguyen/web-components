@@ -1,16 +1,16 @@
 import { test, expect } from '../../../../tests/component-fixture'
-import type { ChatMessageList } from '../src/chat-message-list'
+import type { ChatHistory } from '../src/chat-history'
 
 test('uses local estimates for unseen rows, falls back on invalid values and preserves the visible anchor when estimates change', async ({
   page,
   renderScenario,
 }) => {
-  await renderScenario('<c2-chat-message-list></c2-chat-message-list>')
-  const list = page.locator('c2-chat-message-list')
+  await renderScenario('<c2-chat-history></c2-chat-history>')
+  const list = page.locator('c2-chat-history')
   const log = list.getByRole('log')
   const height = () => log.evaluate((el) => el.scrollHeight)
   await list.evaluate((el) => {
-    const chat = el as ChatMessageList
+    const chat = el as ChatHistory
     chat.estimateItemHeight = ({ item, index }) => (item.data === 'chart' ? 200 : [0, NaN, -1, Infinity][index % 4])
     chat.items = Array.from({ length: 1000 }, (_, id) => ({ id, text: 'Entry ' + id, data: id < 400 ? 'chart' : 'text' }))
     chat.renderItem = ({ item }) => {
@@ -22,17 +22,17 @@ test('uses local estimates for unseen rows, falls back on invalid values and pre
   })
   const defaultHeight = 1000 * 64 + 999 * 16 + 32
   await expect.poll(height).toBe(defaultHeight + 400 * 136)
-  await list.evaluate((el) => (el as ChatMessageList).scrollToIndex(500))
+  await list.evaluate((el) => (el as ChatHistory).scrollToIndex(500))
   const y = await log.evaluate((el) => el.getBoundingClientRect().top)
   const drift = async () => Math.abs((await log.getByText('Entry 500', { exact: true }).evaluate((el) => el.getBoundingClientRect().top)) - y)
   await expect.poll(drift).toBeLessThan(2)
   await list.evaluate((el) => {
-    ;(el as ChatMessageList).estimateItemHeight = ({ index }) => (index < 400 ? 300 : 64)
+    ;(el as ChatHistory).estimateItemHeight = ({ index }) => (index < 400 ? 300 : 64)
   })
   await expect.poll(height).toBe(defaultHeight + 400 * 236)
   await expect.poll(drift).toBeLessThan(2)
   await list.evaluate((el) => {
-    ;(el as ChatMessageList).estimateItemHeight = undefined
+    ;(el as ChatHistory).estimateItemHeight = undefined
   })
   await expect.poll(height).toBe(defaultHeight)
   await expect.poll(drift).toBeLessThan(2)
@@ -40,9 +40,9 @@ test('uses local estimates for unseen rows, falls back on invalid values and pre
 })
 
 test('appending and editing local messages reuse estimates at unchanged indices', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-chat-message-list></c2-chat-message-list>')
-  const calls = await page.locator('c2-chat-message-list').evaluate(async (el) => {
-    const chat = el as ChatMessageList
+  await renderScenario('<c2-chat-history></c2-chat-history>')
+  const calls = await page.locator('c2-chat-history').evaluate(async (el) => {
+    const chat = el as ChatHistory
     const indices: number[] = []
     chat.estimateItemHeight = ({ index, item }) => {
       indices.push(index)
@@ -61,11 +61,11 @@ test('appending and editing local messages reuse estimates at unchanged indices'
 })
 
 test('measured heights override estimates across prepends, streaming edits and estimator changes', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-chat-message-list></c2-chat-message-list>')
-  const list = page.locator('c2-chat-message-list')
+  await renderScenario('<c2-chat-history></c2-chat-history>')
+  const list = page.locator('c2-chat-history')
   const log = list.getByRole('log')
   await list.evaluate((el) => {
-    const chat = el as ChatMessageList
+    const chat = el as ChatHistory
     chat.estimateItemHeight = () => 200
     chat.items = Array.from({ length: 100 }, (_, id) => ({ id, text: 'Entry ' + id }))
     chat.renderItem = ({ item }) => {
@@ -80,13 +80,13 @@ test('measured heights override estimates across prepends, streaming edits and e
   const y = await log.evaluate((el) => el.getBoundingClientRect().top)
   await expect.poll(async () => (await pos('Entry 51')) - (await pos('Entry 50'))).toBe(146)
   await list.evaluate((el) => {
-    const chat = el as ChatMessageList
+    const chat = el as ChatHistory
     chat.items = [{ id: -1, text: 'Earlier' }, ...chat.items!, { id: 100, text: 'New' }]
   })
   await expect(list).toHaveJSProperty('unreadCount', 1)
   await expect.poll(async () => Math.abs((await pos('Entry 50')) - y)).toBeLessThan(2)
   await list.evaluate((el) => {
-    const chat = el as ChatMessageList
+    const chat = el as ChatHistory
     chat.estimateItemHeight = () => 350
     chat.items = chat.items!.map((item) => (item.id === 50 ? { ...item, text: 'Edited' } : item))
   })
@@ -95,11 +95,11 @@ test('measured heights override estimates across prepends, streaming edits and e
 })
 
 test('estimates fetched pages only, preserving measurements and leaving unloaded pages at 64px', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-chat-message-list></c2-chat-message-list>')
-  const list = page.locator('c2-chat-message-list')
+  await renderScenario('<c2-chat-history></c2-chat-history>')
+  const list = page.locator('c2-chat-history')
   const log = list.getByRole('log')
   await list.evaluate((el) => {
-    const chat = el as ChatMessageList
+    const chat = el as ChatHistory
     chat.estimateItemHeight = ({ item }) => Number(item.data)
     chat.dataSource = {
       total: 1024,
@@ -119,7 +119,7 @@ test('estimates fetched pages only, preserving measurements and leaving unloaded
   const height = () => log.evaluate((el) => el.scrollHeight)
   const total = 1024 * 64 + 1023 * 16 + 32
   await expect.poll(height).toBe(total + 64 * 56)
-  await list.evaluate((el) => (el as ChatMessageList).scrollToIndex(510))
+  await list.evaluate((el) => (el as ChatHistory).scrollToIndex(510))
   await expect(log.getByText('Entry 510', { exact: true })).toBeInViewport()
   await expect.poll(height).toBe(total + 3 * 64 * 56)
   const y = await log.evaluate((el) => el.getBoundingClientRect().top)
@@ -127,7 +127,7 @@ test('estimates fetched pages only, preserving measurements and leaving unloaded
     .poll(async () => Math.abs((await log.getByText('Entry 510', { exact: true }).evaluate((el) => el.getBoundingClientRect().top)) - y))
     .toBeLessThan(2)
   await list.evaluate((el) => {
-    ;(el as ChatMessageList).estimateItemHeight = undefined
+    ;(el as ChatHistory).estimateItemHeight = undefined
   })
   await expect.poll(height).toBeLessThan(total + 64 * 56)
   await expect.poll(height).toBeGreaterThan(total)

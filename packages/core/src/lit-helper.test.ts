@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { arrayPropertyConverter, jsonPropertyConverter, SlotReplayController, wordListPropertyConverter, type SlotReplayHost } from './lit-helper.ts'
+import { arrayPropertyConverter, jsonPropertyConverter, property, SlotReplayController, wordListPropertyConverter, type SlotReplayHost } from './lit-helper.ts'
 
 test('a list attribute reads as a ;-separated value', () => {
   assert.deepEqual(arrayPropertyConverter.fromAttribute('EUR;USD'), ['EUR', 'USD'])
@@ -103,4 +103,24 @@ test('wordListPropertyConverter reads words or a JSON array, from the attribute 
   const list = ['list']
   assert.equal(wordListPropertyConverter.fromProperty(list), list)
   assert.equal(wordListPropertyConverter.toAttribute(['list', 'board']), 'list board')
+})
+
+test('a string assigned to a hand-written accessor is converted too', () => {
+  class Host {
+    static createProperty() {}
+    stored: unknown
+    get value() {
+      return this.stored
+    }
+    set value(next: unknown) {
+      this.stored = next
+    }
+  }
+  // What TypeScript and esbuild emit for a decorated accessor: it is defined again from what the decorator returns.
+  const before = Object.getOwnPropertyDescriptor(Host.prototype, 'value')!
+  const decorate = property({ converter: jsonPropertyConverter }) as (target: object, name: string, descriptor: PropertyDescriptor) => PropertyDescriptor | void
+  Object.defineProperty(Host.prototype, 'value', decorate(Host.prototype, 'value', before) || before)
+  const host = new Host()
+  host.value = '{"a":1}'
+  assert.deepEqual(host.stored, { a: 1 })
 })

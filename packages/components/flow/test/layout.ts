@@ -6,7 +6,7 @@ import type { Flow } from '../src/flow'
  * loaded, so it reads until two reads a couple of frames apart agree, and fails if they never do.
  */
 export const layout = (page: Page) =>
-  page.locator('c2-flow').evaluate(async (element: Flow) => {
+  page.locator(':is(c2-flow, c2-flow-editor)').evaluate(async (element: Flow) => {
     await document.fonts.ready
     const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
     let last = ''

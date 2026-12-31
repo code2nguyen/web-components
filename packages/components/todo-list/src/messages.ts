@@ -1,54 +1,8 @@
 import { defineMessages } from '@c2n/core/localize.js'
 import type { TaskIconCategory } from '@c2n/task-icons/task-icon-names.js'
 
-// The list icons' keys, as in `todoListIcons` (repeated here: the component imports this file).
-type ListIcon =
-  | 'work'
-  | 'personal'
-  | 'groceries'
-  | 'shopping'
-  | 'home'
-  | 'chores'
-  | 'health'
-  | 'fitness'
-  | 'travel'
-  | 'study'
-  | 'reading'
-  | 'ideas'
-  | 'projects'
-  | 'finance'
-  | 'family'
-  | 'events'
-  | 'meals'
-  | 'errands'
-  | 'schedule'
-  | 'goals'
-
 /** The name at a 1-based position of a list of default names, or `''` past its end. */
 const at = (names: readonly string[]) => (position: number) => names[position - 1] ?? ''
-
-const enListIcons: Record<ListIcon, string> = {
-  work: 'Work',
-  personal: 'Personal',
-  groceries: 'Groceries',
-  shopping: 'Shopping',
-  home: 'Home',
-  chores: 'Chores',
-  health: 'Health',
-  fitness: 'Fitness',
-  travel: 'Travel',
-  study: 'Study',
-  reading: 'Reading',
-  ideas: 'Ideas',
-  projects: 'Projects',
-  finance: 'Finance',
-  family: 'Family',
-  events: 'Events',
-  meals: 'Meals',
-  errands: 'Errands',
-  schedule: 'Schedule',
-  goals: 'Goals',
-}
 
 const enCategories: Record<TaskIconCategory, string> = {
   work: 'Work',
@@ -81,7 +35,6 @@ const en = {
   deletedTask: (label: string) => `Deleted “${label}”`,
   editedTask: (label: string) => `Edited “${label}”`,
   // Header
-  customizeLook: 'Customize look',
   listTitle: 'List title',
   untitledList: 'Untitled list',
   // Filters and empty states
@@ -138,40 +91,11 @@ const en = {
   restore: 'Restore',
   restoreTask: (label: string) => `Restore ${label}`,
   deleteTask: (label: string) => `Delete ${label}`,
-  // Customize panel
-  customizeList: 'Customize the list',
-  reset: 'Reset',
-  panelHint: 'Applies to the whole list. Style one task from its ⋯ menu, or click its icon.',
-  icon: 'Icon',
-  listIconDialog: 'Icon of the list',
-  empty: 'Empty',
-  automatic: 'Automatic',
-  fromHeading: (name: string) => `${name} · from the heading`,
-  listIcon: (name: ListIcon) => enListIcons[name] ?? name,
-  background: 'Background',
-  backgroundN: (position: number) => `Background ${position}`,
-  palette: 'Palette',
-  paletteN: (position: number) => `Palette ${position}`,
-  fromTheme: 'From the theme',
-  doneMark: 'Done mark',
-  tick: 'Tick',
-  cross: 'Cross',
-  density: 'Density',
-  cozy: 'Cozy',
-  compact: 'Compact',
-  progress: 'Progress',
-  progressRing: 'Ring',
-  progressBar: 'Bar',
-  progressHero: 'Hero',
-  progressNone: 'None',
-  closePanel: 'Close',
   // Colours: the defaults by position, and the name of an unnamed one
   penN: (position: number) => `Pen ${position}`,
   highlighterN: (position: number) => `Highlighter ${position}`,
   defaultPen: at(['Blue ink', 'Red ink', 'Green ink', 'Violet ink', 'Graphite']),
   defaultHighlight: at(['Yellow highlighter', 'Green highlighter', 'Blue highlighter', 'Pink highlighter', 'Orange highlighter', 'Violet highlighter']),
-  defaultBackground: at(['Paper', 'Mint', 'Sky', 'Blush', 'Sand', 'Night']),
-  defaultPalette: at(['Classic', 'Soft', 'Earth', 'Ocean']),
 }
 
 /** The to-do list's interface text in English. An app adds its languages with `addTranslations`; each shows for the nearest `lang`. */

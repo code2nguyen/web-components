@@ -6,13 +6,18 @@ Read this before changing an existing component: one checklist per kind of chang
 
 1. Read `docs/agents/component-foundation.md` when the change adds public API: the six rules decide its shape (a look is a CSS variable, a content variation a slot, an app command an action zone).
 2. Change the source, then `pnpm exec turbo run type-check --filter=@c2n/<name>` (seconds; Turborepo builds `@c2n/core` and the sibling packages it lists first, or restores them from its cache).
-3. Test: `pnpm exec playwright test packages/components/<name>/test --project=chromium` (seconds; tests run from source, no build needed). A behaviour change comes with a test, and a bug fix's test fails without the fix. The test server has a fixed port (4175) and a run reuses one already listening there, so two sessions running browser tests at once share it: when another session's server stops mid-run, the run fails with `ERR_CONNECTION_REFUSED`, and running it again is the fix.
+3. Test: `pnpm exec playwright test packages/components/<name>/test --project=chromium` (seconds; tests run from source, no build needed). A behaviour change comes with a test, and a bug fix's test fails without the fix. The test server listens on port 4175 and a run reuses one already listening there, so two sessions that run browser tests at once in one checkout share it: when another session's server stops mid-run, the run fails with `ERR_CONNECTION_REFUSED`, and running it again is the fix. In a second checkout (a Git worktree), set `C2N_TEST_PORT=4176`, or the run tests the sources of the first one.
 4. A public change (attribute, property, event, slot, part, CSS variable, method) rebuilds the package so its committed `custom-elements.json` is regenerated: `pnpm exec turbo run build --filter=@c2n/<name>`. CI fails on a stale manifest.
 5. A public change also regenerates the committed framework glue (`packages/components/<name>/react.d.ts`, `vue.d.ts`, the umbrella's `src/`, the Angular value accessors): `pnpm --dir packages/tools/framework-types run generate`, or `pnpm run build:tools` after the root build. Commit what it writes; never edit those files by hand.
 6. `node scripts/check-component-lifecycle.mjs` (`pnpm run check:lifecycle`). If the change fixes a listed violation, delete its line from `scripts/data/lifecycle-known.json`; "What to do instead of a reactive write in `firstUpdated()`" in `packages/components/CLAUDE.md` has the patterns.
 7. Docs and AI readiness: `pnpm run mcp:readiness <name>` compares the component with its last score; fix what it says is missing ("Fix" in `.claude/skills/ai-readiness/SKILL.md`) and commit `packages/tools/mcp/readiness/` with the change.
 8. When a person can see the change, the `ui-designer` subagent reviews it: a new layout, flow or state as a mock before the code, and every visible change on screenshots of the result (`docs/agents/ui-design.md`, section 4).
 9. Before a pull request: "Before opening a pull request" in the root `CLAUDE.md` (reviews, screenshot review, `pnpm run check:pr`).
+
+## Adding a feature
+
+- Decide first where it goes ("Variants are companion elements" in `docs/agents/component-foundation.md`). A feature that can work alone and costs a lot of code is a variant: `src/<variant>.ts` extends the base class, with a Vite entry and manifest `files` entry, an `exports` subpath, a line in `c2n.separateEntries`, its own docs page, gallery, module import and preview, and its own tests. `packages/components/button` (`progress-button`) and `packages/components/textarea` (`mention-textarea`) show the whole of it.
+- The base gets only the generic hook the variant overrides, never its code. Compare the base's line in `packages/umbrella/size-budget.json` before and after: it should hardly move.
 
 ## Adding an attribute or property
 

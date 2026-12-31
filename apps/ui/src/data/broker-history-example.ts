@@ -1,5 +1,5 @@
 import { LitElement, css, html, unsafeCSS } from 'lit'
-import type { ChatMessageList } from '@c2n/components/chat-message-list'
+import type { ChatHistory } from '@c2n/components/chat-message-list/chat-history'
 import { messageSide, sample, startChat } from '../blocks/broker-chatroom/model'
 import { renderBrokerBody } from '../blocks/broker-chatroom/targets/broker-chatroom'
 import styles from '../blocks/broker-chatroom/broker-chatroom.css?inline'
@@ -62,7 +62,7 @@ if (!customElements.get('app-broker-history-message')) customElements.define('ap
 
 const estimates = { text: 72, table: 330, chart: 252, value: 98, LF: 183, trade: 181 }
 
-export function showBrokerHistory(list: ChatMessageList) {
+export function showBrokerHistory(list: ChatHistory) {
   // Reuse the broker fixtures, including their parsed table cells and chart series. Only the
   // mounted rows create elements, even though all 100,000 messages have a known layout.
   const messages = startChat(sample).messages

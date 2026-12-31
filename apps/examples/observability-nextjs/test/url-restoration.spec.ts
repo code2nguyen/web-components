@@ -33,7 +33,7 @@ test('URL scope wins over browser preferences and malformed neighbors recover in
   )
   await page.goto('./logs/?env=staging&severity=error&page=oops&pageSize=50')
   await expect(page.getByText(/logs\. Page 1 of/)).toBeVisible()
-  await expect(page.locator('c2-pagination')).toHaveJSProperty('pageSize', 50)
+  await expect(page.locator('c2-table-pagination')).toHaveJSProperty('pageSize', 50)
   await expect(page.locator('c2-select[aria-label="Environment"]')).toHaveAttribute('value', /staging/)
 })
 

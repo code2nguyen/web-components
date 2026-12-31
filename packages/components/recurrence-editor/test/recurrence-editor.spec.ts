@@ -5,8 +5,6 @@ type Rule = Record<string, unknown>
 type Api = {
   parseRRule(text: string): Rule | null
   formatRRule(rule: Rule): string
-  parseCron(text: string): Rule | null
-  formatCron(rule: Rule): string | null
   occurrences(rule: Rule, options: Record<string, unknown>): { year: number; month: number; day: number; hour: number; minute: number }[]
   describeRecurrence(rule: Rule | null, options?: Record<string, unknown>): string
 }
@@ -24,7 +22,7 @@ async function choose(locator: Locator, part: string, option: string) {
   await locator.locator(`c2-select[data-part="${part}"] c2-list-item[value="${option}"]`).click()
 }
 
-test('parseRRule, formatRRule, parseCron, formatCron and occurrences agree on the rules the editor shows', async ({ page, renderScenario }) => {
+test('parseRRule, formatRRule and occurrences agree on the rules the editor shows', async ({ page, renderScenario }) => {
   await renderScenario('')
   const results = await page.evaluate(() => {
     const api = (window as unknown as { recurrenceApi: Api }).recurrenceApi
@@ -44,15 +42,9 @@ test('parseRRule, formatRRule, parseCron, formatCron and occurrences agree on th
     return {
       rrules: rrules.map((text) => {
         const rule = api.parseRRule(text)!
-        return [api.formatRRule(rule), api.formatCron(rule), api.occurrences(rule, { start: '2026-11-11T09:00', limit: 3 }).map(day)]
+        return [api.formatRRule(rule), api.occurrences(rule, { start: '2026-11-11T09:00', limit: 3 }).map(day)]
       }),
-      crons: ['*/15 * * * *', '30 9 * * 1-5', '0 9 1 */3 *', '0 0 25 12 *', '@weekly', '0 9 * * MON,FRI', '5 */4 * * *', '1 2 3 4 5', '0 */5 * * *'].map(
-        (text) => {
-          const rule = api.parseCron(text)
-          return rule ? [api.formatRRule(rule), api.formatCron(rule)] : null
-        },
-      ),
-      unreadable: [api.parseRRule(''), api.parseRRule('FREQ=SECONDLY'), api.parseRRule('hello'), api.parseCron('* * *')],
+      unreadable: [api.parseRRule(''), api.parseRRule('FREQ=SECONDLY'), api.parseRRule('hello')],
       sentences: [
         api.describeRecurrence(api.parseRRule('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;COUNT=10')),
         api.describeRecurrence(api.parseRRule('FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=9;BYMINUTE=30')),
@@ -64,34 +56,21 @@ test('parseRRule, formatRRule, parseCron, formatCron and occurrences agree on th
     }
   })
   expect(results.rrules).toEqual([
-    ['FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;COUNT=5', null, ['2026-11-11', '2026-11-23', '2026-11-25']],
-    ['FREQ=MONTHLY;BYDAY=3TU', null, ['2026-11-17', '2026-12-15', '2027-1-19']],
-    ['FREQ=MONTHLY;BYDAY=-1FR;UNTIL=20270301', null, ['2026-11-27', '2026-12-25', '2027-1-29']],
-    ['FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1', null, ['2027-2-28', '2028-2-29', '2029-2-28']],
+    ['FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;COUNT=5', ['2026-11-11', '2026-11-23', '2026-11-25']],
+    ['FREQ=MONTHLY;BYDAY=3TU', ['2026-11-17', '2026-12-15', '2027-1-19']],
+    ['FREQ=MONTHLY;BYDAY=-1FR;UNTIL=20270301', ['2026-11-27', '2026-12-25', '2027-1-29']],
+    ['FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1', ['2027-2-28', '2028-2-29', '2029-2-28']],
     // A part the editor does not edit is kept as written.
-    ['FREQ=DAILY;BYYEARDAY=4', null, ['2026-11-11', '2026-11-12', '2026-11-13']],
-    ['FREQ=HOURLY;INTERVAL=6;BYMINUTE=15', '15 */6 * * *', ['2026-11-11', '2026-11-11', '2026-11-11']],
+    ['FREQ=DAILY;BYYEARDAY=4', ['2026-11-11', '2026-11-12', '2026-11-13']],
+    ['FREQ=HOURLY;INTERVAL=6;BYMINUTE=15', ['2026-11-11', '2026-11-11', '2026-11-11']],
     // Without BYMONTH a yearly BYMONTHDAY means every month: kept as written rather than read as one month.
-    ['FREQ=YEARLY;BYMONTHDAY=15', null, ['2026-11-11', '2027-11-11', '2028-11-11']],
-    ['FREQ=MONTHLY;BYDAY=1FR;BYMONTHDAY=13', null, ['2026-12-4', '2027-1-1', '2027-2-5']],
+    ['FREQ=YEARLY;BYMONTHDAY=15', ['2026-11-11', '2027-11-11', '2028-11-11']],
+    ['FREQ=MONTHLY;BYDAY=1FR;BYMONTHDAY=13', ['2026-12-4', '2027-1-1', '2027-2-5']],
     // A rule with a time writes UNTIL as a date-time.
-    ['FREQ=WEEKLY;BYDAY=MO;BYHOUR=9;UNTIL=20270831T235959', null, ['2026-11-16', '2026-11-23', '2026-11-30']],
-    // Cron cannot narrow an hourly step to one hour.
-    ['FREQ=HOURLY;BYHOUR=9;BYMINUTE=0', null, ['2026-11-11', '2026-11-12', '2026-11-13']],
+    ['FREQ=WEEKLY;BYDAY=MO;BYHOUR=9;UNTIL=20270831T235959', ['2026-11-16', '2026-11-23', '2026-11-30']],
+    ['FREQ=HOURLY;BYHOUR=9;BYMINUTE=0', ['2026-11-11', '2026-11-12', '2026-11-13']],
   ])
-  expect(results.crons).toEqual([
-    ['FREQ=MINUTELY;INTERVAL=15', '*/15 * * * *'],
-    ['FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=9;BYMINUTE=30', '30 9 * * 1-5'],
-    ['FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=1;BYHOUR=9;BYMINUTE=0', '0 9 1 */3 *'],
-    ['FREQ=YEARLY;BYMONTH=12;BYMONTHDAY=25;BYHOUR=0;BYMINUTE=0', '0 0 25 12 *'],
-    ['FREQ=WEEKLY;BYDAY=SU;BYHOUR=0;BYMINUTE=0', '0 0 * * 0'],
-    ['FREQ=WEEKLY;BYDAY=MO,FR;BYHOUR=9;BYMINUTE=0', '0 9 * * 1,5'],
-    ['FREQ=HOURLY;INTERVAL=4;BYMINUTE=5', '5 */4 * * *'],
-    null,
-    // Every 5 hours does not divide the day: cron would restart at midnight.
-    null,
-  ])
-  expect(results.unreadable).toEqual([null, null, null, null])
+  expect(results.unreadable).toEqual([null, null, null])
   expect(results.sentences).toEqual([
     'Every 2 weeks on Monday and Wednesday, 10 times',
     'Every weekday at 9:30 AM',
@@ -212,45 +191,15 @@ test('typing the interval and the count edits the value as it is typed', async (
   expect(await value(editor(page))).toBe('FREQ=DAILY;INTERVAL=3;COUNT=2')
 })
 
-test('cron format: reads and writes cron, offers only what cron can say, and shows the time row', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-recurrence-editor format="cron" start="2026-11-11" value="30 9 * * 1-5"></c2-recurrence-editor>')
-  await expect(summary(editor(page))).toHaveText('Every weekday at 9:30 AM')
-  await expect(editor(page).locator('c2-time-input')).toHaveJSProperty('value', '09:30')
-  await expect(editor(page).locator('c2-select[data-part="end"]')).toHaveCount(0)
-  await expect(editor(page).locator('c2-select[data-part="interval"]')).toHaveCount(0)
-  await weekday(editor(page), 'FR').click()
-  expect(await value(editor(page))).toBe('30 9 * * 1-4')
-  expect(await editor(page).evaluate((element) => (element as HTMLElement & { toRRule(): string }).toRRule())).toBe(
-    'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH;BYHOUR=9;BYMINUTE=30',
-  )
-
-  await choose(editor(page), 'frequency', 'minutely')
-  expect(await value(editor(page))).toBe('* * * * *')
-  await choose(editor(page), 'interval', '15')
-  expect(await value(editor(page))).toBe('*/15 * * * *')
-  await expect(editor(page).locator('c2-time-input')).toHaveCount(0)
-
-  // A cron step counts from minute 0, not from the start's minute.
-  await expect(editor(page).locator('.occurrence').first()).toHaveText('Wed, Nov 11, 2026, 12:00 AM')
-
-  await choose(editor(page), 'frequency', 'hourly')
-  await expect(numberInput(editor(page), 'minute')).toHaveValue('0')
-  await numberInput(editor(page), 'minute').fill('45')
-  expect(await value(editor(page))).toBe('45 * * * *')
-  await expect(summary(editor(page))).toHaveText('Every hour at 45 minutes past the hour')
-
-  await choose(editor(page), 'frequency', 'monthly')
-  await expect(editor(page).locator('c2-select[data-part="mode"]')).toHaveCount(0)
-  expect(await value(editor(page))).toMatch(/^\d+ \d+ 11 \* \*$/)
-})
-
-test('an RRULE editor reports cron through its cron getter, or null', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-recurrence-editor with-time start="2026-11-11T08:00" value="FREQ=WEEKLY;BYDAY=MO;BYHOUR=8;BYMINUTE=0"></c2-recurrence-editor>')
-  const cron = () => editor(page).evaluate((element) => (element as HTMLElement & { cron: string | null }).cron)
-  expect(await cron()).toBe('0 8 * * 1')
-  await expect(editor(page).locator('c2-time-input')).toHaveJSProperty('value', '08:00')
-  await numberInput(editor(page), 'interval').fill('2')
-  expect(await cron()).toBeNull()
+test('with-time shows a time of day, which can be cleared', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-recurrence-editor with-time start="2026-11-11" value="FREQ=WEEKLY;BYDAY=MO;BYHOUR=8;BYMINUTE=0"></c2-recurrence-editor>')
+  const time = editor(page).locator('c2-time-input')
+  await expect(time).toHaveJSProperty('value', '08:00')
+  await time.evaluate((element: HTMLElement & { value: string }) => {
+    element.value = ''
+    element.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(await value(editor(page))).toBe('FREQ=WEEKLY;BYDAY=MO')
 })
 
 test('none: "Does not repeat" is an empty value, required asks for a rule, the form receives the value', async ({ page, renderScenario }) => {

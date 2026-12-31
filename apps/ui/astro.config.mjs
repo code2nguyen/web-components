@@ -122,6 +122,17 @@ export default defineConfig({
                     test: /\/packages\/umbrella\/dist\/(?:chunks\/|table\/)?group-table(?:$|(?:-[\w-]{8}){0,2}\.js$)/,
                     priority: 4,
                   },
+                  // The same for the JSON form and the JSON editor, which bring the date, tag and choice fields along.
+                  {
+                    name: 'json-form',
+                    test: /(?:\/packages\/umbrella\/dist\/(?:chunks\/|json-form\/)?|virtual:c2n-theme\/)json-(?:form|field)(?:$|(?:-[\w-]{8}){0,2}\.js$)/,
+                    priority: 4,
+                  },
+                  {
+                    name: 'json-editor',
+                    test: /(?:\/packages\/umbrella\/dist\/(?:chunks\/)?|virtual:c2n-theme\/)json-editor(?:$|(?:-[\w-]{8}){0,2}\.js$)/,
+                    priority: 4,
+                  },
                   {
                     name: 'shared-components',
                     test: /\/packages\/umbrella\/|virtual:c2n-theme\//,

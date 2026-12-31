@@ -262,6 +262,7 @@ export function checkGrammar(registry: Registry, nodes: GrammarNode[], source: s
     for (const avoid of grammar.avoids ?? []) {
       for (const inner of avoid.on === 'child' ? node.children : descendants(node)) {
         if (!matches(inner.tag.name, avoid.match)) continue
+        if (avoid.slot && (boundAttribute(inner.tag, 'slot') || slotOf(inner) !== avoid.slot)) continue
         report(inner.tag.index, 'discouraged-content', `${code(`<${inner.tag.name}>`)} inside ${code(`<${name}>`)}: ${avoid.reason}.`)
       }
     }

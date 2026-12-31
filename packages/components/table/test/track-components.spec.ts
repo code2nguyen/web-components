@@ -236,14 +236,14 @@ test('leaves out the bubbling events of parts, and keeps those of a native contr
   await expect.poll(() => usages(page)).toEqual([['c2-switch', 'input', 'alerts']])
 })
 
-test('reports a float button by its click, or by its actions when it has some', async ({ page, renderScenario }) => {
+test('reports a float button by its click, and a speed dial by its actions', async ({ page, renderScenario }) => {
   await open(
     page,
     renderScenario,
     `<c2-float-button data-track="new" label="New" style="--c2-float-button--position: static"></c2-float-button>
-    <c2-float-button data-track="create" label="Create" style="--c2-float-button--position: static; margin-block-start: 200px; display: block">
+    <c2-speed-dial data-track="create" label="Create" style="--c2-float-button--position: static; margin-block-start: 200px; display: block">
       <span style="display: contents"><c2-float-button-action value="doc" label="Document">D</c2-float-button-action></span>
-    </c2-float-button>`,
+    </c2-speed-dial>`,
   )
   await call(page, 'start', ['click', 'action-select'])
   await page.getByRole('button', { name: 'New' }).click()
@@ -253,7 +253,7 @@ test('reports a float button by its click, or by its actions when it has some', 
     .poll(() => usages(page))
     .toEqual([
       ['c2-float-button', 'click', 'new'],
-      ['c2-float-button', 'action-select', 'create'],
+      ['c2-speed-dial', 'action-select', 'create'],
     ])
 })
 

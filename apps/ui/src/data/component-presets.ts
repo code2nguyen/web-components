@@ -1403,6 +1403,22 @@ Alan Turing,alan@bletchley.org,,Call back"></c2-import-mapper>`,
       },
     ],
   },
+  'c2-recent-search-field': {
+    html: `<c2-recent-search-field placeholder="Search" recent="label:bug;assignee:me;is:open" style="width: 240px"></c2-recent-search-field>`,
+    presets: [
+      {
+        name: 'Pill',
+        description: 'Fully rounded, with a rounder list to match, for a storefront search.',
+        css: {
+          '--c2-search-field--min-height': '40px',
+          '--c2-search-field--padding': '8px 16px',
+          '--c2-search-field--border-radius': '999px',
+          '--c2-search-field__panel--border-radius': '14px',
+          '--c2-search-field__option--border-radius': '8px',
+        },
+      },
+    ],
+  },
   'c2-query-input': {
     html: `<c2-query-input value='service:web -status:>=500 "timed out"' aria-label="Query" style="width: 320px"></c2-query-input>`,
     presets: [
@@ -1468,7 +1484,7 @@ Alan Turing,alan@bletchley.org,,Call back"></c2-import-mapper>`,
     ],
   },
   'c2-password-field': {
-    html: `<c2-password-field placeholder="New password" autocomplete="new-password" meter value="Sunrise7!" style="width: 260px"></c2-password-field>`,
+    html: `<c2-password-field placeholder="Password" value="Sunrise7!" style="width: 260px"></c2-password-field>`,
     presets: [
       {
         name: 'Pill',
@@ -1482,6 +1498,21 @@ Alan Turing,alan@bletchley.org,,Call back"></c2-import-mapper>`,
           '--c2-password-field__focus--outline': '2px solid rgba(2, 101, 220, 0.4)',
         },
       },
+      {
+        name: 'Filled',
+        description: 'A filled field with no visible border until it has focus.',
+        css: {
+          '--c2-password-field--background': '#f4f4f5',
+          '--c2-password-field--border': '1px solid transparent',
+          '--c2-password-field--border-radius': '8px',
+          '--c2-password-field__focus--background': '#ffffff',
+        },
+      },
+    ],
+  },
+  'c2-new-password-field': {
+    html: `<c2-new-password-field placeholder="New password" meter value="Sunrise7!" style="width: 260px"></c2-new-password-field>`,
+    presets: [
       {
         name: 'Bold meter',
         description: 'A filled field with a thicker, more spaced strength meter and a semibold strength label.',
@@ -1820,7 +1851,34 @@ Alan Turing,alan@bletchley.org,,Call back"></c2-import-mapper>`,
     ],
   },
   'c2-float-button': {
-    html: `<c2-float-button label="Create" open style="--c2-float-button--position:absolute"><c2-float-button-action label="Upload file" value="upload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></c2-float-button-action></c2-float-button>`,
+    html: `<c2-float-button label="Create" style="--c2-float-button--position:absolute"></c2-float-button>`,
+    presets: [
+      {
+        name: 'Rounded square',
+        description: 'Material-style tonal container with a 16px radius.',
+        css: {
+          '--c2-float-button__button--border-radius': '16px',
+          '--c2-float-button__button--background-color': '#dbe4ff',
+          '--c2-float-button__button__hover--background-color': '#c9d6ff',
+          '--c2-float-button__button--color': '#1e3a8a',
+        },
+      },
+      {
+        name: 'Ink',
+        css: {
+          '--c2-float-button__button--background-color': '#18181b',
+          '--c2-float-button__button__hover--background-color': '#3f3f46',
+          '--c2-float-button__button--color': '#fafafa',
+        },
+      },
+      {
+        name: 'Small',
+        css: { '--c2-float-button__button--size': '40px', '--c2-float-button__button--padding-inline': '10px', '--c2-float-button__icon--size': '20px' },
+      },
+    ],
+  },
+  'c2-speed-dial': {
+    html: `<c2-speed-dial label="Create" open style="--c2-float-button--position:absolute"><c2-float-button-action label="Upload file" value="upload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></c2-float-button-action></c2-speed-dial>`,
     presets: [
       {
         name: 'Rounded square',
@@ -1948,15 +2006,19 @@ Alan Turing,alan@bletchley.org,,Call back"></c2-import-mapper>`,
         },
       },
       {
-        name: 'Table footer',
-        description: 'The compact variant, pushed to the right the way a data table ends.',
-        attributes: { variant: 'compact', 'total-items': '100', 'page-size': '10' },
-        css: { '--c2-pagination--justify-content': 'flex-end', '--c2-pagination--section-gap': '28px' },
-      },
-      {
         name: 'Simple',
         description: 'Previous and next around a page status, for a narrow toolbar.',
         attributes: { variant: 'simple', 'total-pages': '12' },
+      },
+    ],
+  },
+  'c2-table-pagination': {
+    html: `<c2-table-pagination total-items="100" page-size="10" page="3"></c2-table-pagination>`,
+    presets: [
+      {
+        name: 'Table footer',
+        description: 'Pushed to the right, the way a data table ends.',
+        css: { '--c2-pagination--justify-content': 'flex-end', '--c2-pagination--section-gap': '28px' },
       },
     ],
   },
@@ -2295,6 +2357,25 @@ Alan Turing,alan@bletchley.org,,Call back"></c2-import-mapper>`,
         },
       },
       { name: 'Always show value', css: { '--c2-slider__value--opacity': '1' } },
+    ],
+  },
+  'c2-range-slider': {
+    html: `<c2-range-slider value-start="20" value-end="80" show-value style="width: 220px"></c2-range-slider>`,
+    presets: [
+      {
+        name: 'Always show values',
+        description: 'Both ends readable without hovering, for a price filter.',
+        css: { '--c2-slider__track--height': '6px', '--c2-slider__value--opacity': '1' },
+      },
+      {
+        name: 'Flat thumbs',
+        css: {
+          '--c2-slider__thumb--color': '#0265dc',
+          '--c2-slider__thumb--border': 'none',
+          '--c2-slider__thumb--box-shadow': 'none',
+          '--c2-slider__thumb--size': '14px',
+        },
+      },
     ],
   },
   'c2-spinner': {

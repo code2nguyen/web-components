@@ -803,6 +803,9 @@ importers:
       '@c2n/form':
         specifier: workspace:*
         version: link:../../packages/components/form
+      '@c2n/form-builder':
+        specifier: workspace:*
+        version: link:../../packages/components/form-builder
       '@c2n/form-field':
         specifier: workspace:*
         version: link:../../packages/components/form-field
@@ -3784,6 +3787,73 @@ importers:
       '@c2n/core':
         specifier: workspace:*
         version: link:../../core
+      lit:
+        specifier: 3.3.3
+        version: 3.3.3
+    devDependencies:
+      '@c2n/config':
+        specifier: workspace:*
+        version: link:../../tools/config
+      '@c2n/sass':
+        specifier: workspace:*
+        version: link:../../tools/sass
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.4.1
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.2.2(@types/node@26.4.1)(esbuild@0.28.2)(sass@1.104.0)(yaml@2.9.0)
+      vite-plugin-cem:
+        specifier: 'catalog:'
+        version: 0.8.5(vite@8.2.2(@types/node@26.4.1)(esbuild@0.28.2)(sass@1.104.0)(yaml@2.9.0))
+
+  packages/components/form-builder:
+    dependencies:
+      '@c2n/button':
+        specifier: workspace:*
+        version: link:../button
+      '@c2n/button-group':
+        specifier: workspace:*
+        version: link:../button-group
+      '@c2n/core':
+        specifier: workspace:*
+        version: link:../../core
+      '@c2n/date-input':
+        specifier: workspace:*
+        version: link:../date-input
+      '@c2n/form-field':
+        specifier: workspace:*
+        version: link:../form-field
+      '@c2n/icon-button':
+        specifier: workspace:*
+        version: link:../icon-button
+      '@c2n/json-form':
+        specifier: workspace:*
+        version: link:../json-form
+      '@c2n/list-item':
+        specifier: workspace:*
+        version: link:../list-item
+      '@c2n/menu':
+        specifier: workspace:*
+        version: link:../menu
+      '@c2n/number-input':
+        specifier: workspace:*
+        version: link:../number-input
+      '@c2n/select':
+        specifier: workspace:*
+        version: link:../select
+      '@c2n/sheet':
+        specifier: workspace:*
+        version: link:../sheet
+      '@c2n/switch':
+        specifier: workspace:*
+        version: link:../switch
+      '@c2n/text-field':
+        specifier: workspace:*
+        version: link:../text-field
       lit:
         specifier: 3.3.3
         version: 3.3.3
@@ -7546,6 +7616,15 @@ importers:
       '@c2n/core':
         specifier: workspace:*
         version: link:../../core
+      '@c2n/list':
+        specifier: workspace:*
+        version: link:../list
+      '@c2n/list-item':
+        specifier: workspace:*
+        version: link:../list-item
+      '@c2n/overlay':
+        specifier: workspace:*
+        version: link:../overlay
       lit:
         specifier: 3.3.3
         version: 3.3.3
@@ -7574,6 +7653,15 @@ importers:
       '@c2n/core':
         specifier: workspace:*
         version: link:../../core
+      '@c2n/list':
+        specifier: workspace:*
+        version: link:../list
+      '@c2n/list-item':
+        specifier: workspace:*
+        version: link:../list-item
+      '@c2n/overlay':
+        specifier: workspace:*
+        version: link:../overlay
       lit:
         specifier: 3.3.3
         version: 3.3.3
@@ -9025,6 +9113,9 @@ importers:
       '@c2n/form':
         specifier: workspace:*
         version: link:../components/form
+      '@c2n/form-builder':
+        specifier: workspace:*
+        version: link:../components/form-builder
       '@c2n/form-field':
         specifier: workspace:*
         version: link:../components/form-field

@@ -13,6 +13,7 @@
 // also accept their serialized string form, so server JSX can emit the same JSON/CSV attribute used by HTML.
 
 import type { DetailedHTMLProps, HTMLAttributes } from 'react'
+import type { SortableTree } from '@c2n/tree/sortable-tree.js'
 import type { Tree } from '@c2n/tree'
 import type { TreeItem } from '@c2n/tree/tree-item.js'
 
@@ -24,15 +25,25 @@ type Attribute = string | number | boolean
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
+      'c2-sortable-tree': Omit<C2Props<SortableTree>, 'items' | 'value' | 'expandedItems'> & {
+        'drop-kind'?: Attribute
+        'drag-kind'?: Attribute
+        'max-depth'?: Attribute
+        'expanded-items'?: Attribute
+        'checkbox-selection'?: Attribute
+        'selection-propagation'?: Attribute
+        'children-outline'?: Attribute
+        'expand-on-click'?: Attribute
+        items?: SortableTree['items'] | string
+        value?: SortableTree['value'] | string
+        expandedItems?: SortableTree['expandedItems'] | string
+      }
       'c2-tree': Omit<C2Props<Tree>, 'items' | 'value' | 'expandedItems'> & {
         'expanded-items'?: Attribute
         'checkbox-selection'?: Attribute
         'selection-propagation'?: Attribute
         'children-outline'?: Attribute
         'expand-on-click'?: Attribute
-        'drop-kind'?: Attribute
-        'drag-kind'?: Attribute
-        'max-depth'?: Attribute
         items?: Tree['items'] | string
         value?: Tree['value'] | string
         expandedItems?: Tree['expandedItems'] | string

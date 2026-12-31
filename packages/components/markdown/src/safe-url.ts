@@ -9,9 +9,6 @@ const IMAGE_PROTOCOLS = new Set(['http:', 'https:'])
 /** Base used to resolve relative URLs on the server, where there is no document; only the protocol is read from it. */
 const SERVER_BASE = 'https://c2n.invalid/'
 
-/** The streaming healer's placeholder for a link whose URL has not fully arrived. */
-export const PENDING_URL = 'c2-pending:'
-
 function base(): string {
   return typeof document !== 'undefined' ? document.baseURI : SERVER_BASE
 }
@@ -23,7 +20,7 @@ function base(): string {
  */
 export function safeUrl(raw: string, kind: UrlKind, transform?: UrlTransform): string | null {
   const url = raw.trim()
-  if (!url || url.startsWith(PENDING_URL)) return null
+  if (!url) return null
   let parsed: URL
   try {
     parsed = new URL(url, base())

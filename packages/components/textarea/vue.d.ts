@@ -9,6 +9,7 @@
 
 import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { EventMapOf } from '@c2n/core/event-helper.js'
+import type { MentionTextarea } from '@c2n/textarea/mention-textarea.js'
 import type { Textarea } from '@c2n/textarea'
 
 /**
@@ -24,6 +25,20 @@ type EventOf<T extends EventTarget, Name extends string> = Name extends keyof Ev
 
 declare module 'vue' {
   interface GlobalComponents {
+    'c2-mention-textarea': DefineComponent<
+      C2Props<MentionTextarea, 'suggestions', 'rows' | 'cols' | 'maxLength' | 'minLength'> & {
+        'aria-label'?: unknown
+        readonly?: unknown
+        maxlength?: unknown
+        minlength?: unknown
+        'error-text'?: unknown
+        onTrigger?: (event: EventOf<MentionTextarea, 'trigger'>) => void
+        onSuggestionSelect?: (event: EventOf<MentionTextarea, 'suggestion-select'>) => void
+        onInput?: (event: EventOf<MentionTextarea, 'input'>) => void
+        onChange?: (event: EventOf<MentionTextarea, 'change'>) => void
+        onSelect?: (event: EventOf<MentionTextarea, 'select'>) => void
+      }
+    >
     'c2-textarea': DefineComponent<
       C2Props<Textarea, never, 'rows' | 'cols' | 'maxLength' | 'minLength'> & {
         'aria-label'?: unknown

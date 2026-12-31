@@ -38,7 +38,7 @@ export function TraceResults() {
   const projection = useMemo(() => projectTraceSearch(telemetryDataset, indexes, state, { snapshot }), [snapshot, state])
   const { demoState, setDemoState } = useDemoState()
   const tableRef = useRef<HTMLElementTagNameMap['c2-table']>(null)
-  const pagerRef = useRef<HTMLElementTagNameMap['c2-pagination']>(null)
+  const pagerRef = useRef<HTMLElementTagNameMap['c2-table-pagination']>(null)
   const rows = useMemo(
     () =>
       projection.items.map(({ trace, service }) => ({
@@ -66,7 +66,7 @@ export function TraceResults() {
   useElementProperties(tableRef, 'c2-table', { rows, rowKey: 'id', sortModel }, [rows, sortModel])
   useElementProperties(
     pagerRef,
-    'c2-pagination',
+    'c2-table-pagination',
     { page: projection.page, pageSize: projection.pageSize, totalItems: projection.total, pageSizeOptions: [25, 50, 100] },
     [projection.page, projection.pageSize, projection.total],
   )
@@ -165,7 +165,7 @@ export function TraceResults() {
               ))}
             </div>
           </div>
-          <c2-pagination ref={pagerRef} variant="compact" aria-label="Trace result pages" show-first-last />
+          <c2-table-pagination ref={pagerRef} aria-label="Trace result pages" show-first-last />
         </>
       )}
     </div>

@@ -4,17 +4,17 @@ A page of figures someone watches: KPIs, charts and short tables over a time ran
 
 ## Components
 
-| Need                            | Component                                                                                                                              |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| The grid of panels              | `c2-dashboard` of `c2-dash-card` panes (resizable, `storage-key` keeps the sizes); `c2-masonry` for tiles of different sizes           |
-| A panel's surface               | the pane's own `--c2-dash-card--background`, `--c2-dash-card--border` and `--c2-dash-card--border-radius` (it is transparent at rest)  |
-| A KPI                           | `c2-stat`, with a `c2-delta` or a `c2-sparkline` in its `trend` slot                                                                   |
-| A chart                         | `c2-line-chart`, `c2-area-chart`, `c2-bar-chart`, … with `c2-chart-series` children (`search_components` with the question it answers) |
-| A ranking or a share            | `c2-bar-list`, `c2-distribution-bar`, `c2-meter`                                                                                       |
-| A short table                   | `c2-table` with `c2-table-column` children (`references/data-tables.md`, `get_workflow_guide` `data-tables`)                           |
-| The time range and refresh      | `c2-time-range-picker`                                                                                                                 |
-| Numbers and dates               | `c2-format-number`, `c2-format-date`, `c2-relative-time` ("updated 2 minutes ago")                                                     |
-| Loading, empty and error states | `c2-skeleton` while a panel loads, `c2-status-panel` for no data or a failed request                                                   |
+| Need                            | Component                                                                                                                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The grid of panels              | `c2-dashboard` of `c2-dash-card` panes (resizable, `storage-key` keeps the sizes); `c2-masonry` for tiles of different sizes, `c2-editable-masonry` when people rearrange them |
+| A panel's surface               | the pane's own `--c2-dash-card--background`, `--c2-dash-card--border` and `--c2-dash-card--border-radius` (it is transparent at rest)                                          |
+| A KPI                           | `c2-stat`, with a `c2-delta` or a `c2-sparkline` in its `trend` slot                                                                                                           |
+| A chart                         | `c2-line-chart`, `c2-area-chart`, `c2-bar-chart`, … with `c2-chart-series` children (`search_components` with the question it answers)                                         |
+| A ranking or a share            | `c2-bar-list`, `c2-distribution-bar`, `c2-meter`                                                                                                                               |
+| A short table                   | `c2-table` with `c2-table-column` children (`references/data-tables.md`, `get_workflow_guide` `data-tables`)                                                                   |
+| The time range and refresh      | `c2-time-range-picker`                                                                                                                                                         |
+| Numbers and dates               | `c2-format-number`, `c2-format-date`, `c2-relative-time` ("updated 2 minutes ago")                                                                                             |
+| Loading, empty and error states | `c2-skeleton` while a panel loads, `c2-status-panel` for no data or a failed request                                                                                           |
 
 ## Actual versus target
 

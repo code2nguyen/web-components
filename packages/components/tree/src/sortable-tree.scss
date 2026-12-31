@@ -1,0 +1,58 @@
+@use '@c2n/sass/css-variable' as css with (
+  $prefix: c2-tree,
+  $theme: (
+    drop-indicator--color: rgb(2, 101, 220),
+    drop-indicator--height: 2px,
+    drop-indicator--border-radius: 999px,
+    drop-target--outline-color: #0265dc,
+    drop-target--outline-style: dashed,
+    drop-target--outline-width: 2px,
+    drop-target--outline-offset: -2px,
+    drop-refused--outline-color: #dc2626,
+  )
+);
+
+// The drop indicator and the live regions are positioned against the host.
+:host {
+  position: relative;
+}
+
+// Around the tree, for the drags of the browser: no box of its own.
+.drop-zone {
+  display: contents;
+}
+
+// Nodes of the tree's `drop-kind` dragged in from outside: accepted, or another kind, refused.
+.drop-target .c2-tree,
+.drop-refused .c2-tree {
+  outline: css.cssVar(drop-target--outline-width) css.cssVar(drop-target--outline-style) css.cssVar(drop-target--outline-color);
+  outline-offset: css.cssVar(drop-target--outline-offset);
+}
+
+.drop-refused .c2-tree {
+  outline-color: css.cssVar(drop-refused--outline-color);
+}
+
+.drop-indicator {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  block-size: css.cssVar(drop-indicator--height);
+  margin-top: calc(#{css.cssVar(drop-indicator--height)} / -2);
+  background: css.cssVar(drop-indicator--color);
+  border-radius: css.cssVar(drop-indicator--border-radius);
+}
+
+.drop-indicator[hidden] {
+  display: none;
+}
+
+.live,
+.drop-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

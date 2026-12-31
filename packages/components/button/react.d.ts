@@ -14,6 +14,8 @@
 
 import type { DetailedHTMLProps, HTMLAttributes } from 'react'
 import type { Button } from '@c2n/button'
+import type { HoldButton } from '@c2n/button/hold-button.js'
+import type { ProgressButton } from '@c2n/button/progress-button.js'
 
 /** Standard React host-element attributes plus the element's own public properties. */
 type C2Props<T> = DetailedHTMLProps<HTMLAttributes<T>, T> & Partial<Omit<T, keyof HTMLElement>>
@@ -24,6 +26,20 @@ declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       'c2-button': C2Props<Button> & {
+        'aria-label'?: Attribute
+        commandfor?: Attribute
+        'aria-expanded'?: Attribute
+        'aria-haspopup'?: Attribute
+        'aria-controls'?: Attribute
+      }
+      'c2-hold-button': C2Props<HoldButton> & {
+        'aria-label'?: Attribute
+        commandfor?: Attribute
+        'aria-expanded'?: Attribute
+        'aria-haspopup'?: Attribute
+        'aria-controls'?: Attribute
+      }
+      'c2-progress-button': C2Props<ProgressButton> & {
         'aria-label'?: Attribute
         commandfor?: Attribute
         'aria-expanded'?: Attribute

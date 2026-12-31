@@ -62,7 +62,7 @@ async function show(next: Panel) {
           <c2-chat-message v-if="row.kind === 'message'" :align.attr="row.entry.role === 'user' ? 'right' : 'left'">
             <span class="agent-hidden">{{ row.entry.role === 'user' ? 'You' : 'Release assistant' }}</span>
             <span v-if="row.entry.role === 'user'" class="agent-bubble">{{ row.entry.text }}</span>
-            <c2-markdown v-else :value.prop="row.entry.text" :streaming.prop="row.entry.streaming ?? false" image-policy="click" />
+            <c2-streaming-markdown v-else :value.prop="row.entry.text" :streaming.prop="row.entry.streaming ?? false" image-policy="click" />
           </c2-chat-message>
           <c2-details v-else-if="row.kind === 'tool' && row.item.detail" class="agent-tool">
             <span class="agent-line" slot="title">

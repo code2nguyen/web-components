@@ -497,7 +497,7 @@ test('a message is still centred on columns that leave room in the table', async
   expect(text).toBe(cell)
 })
 
-// --- Paging with a slotted c2-pagination ---------------------------------------------------------------------------
+// --- Paging with a slotted c2-table-pagination ------------------------------------------------------------------------
 // The pager is never imported by the table: it announces itself when it connects and the table feeds it through the
 // `@c2n/core` pager context. These assert the composition end to end, from the request contract to the rendered rows.
 
@@ -520,7 +520,7 @@ test('a paged table asks its source for one page and renders it', async ({ page,
 test('the slotted pager shows the table state without being configured', async ({ page, renderScenario }) => {
   await renderScenario('')
   await paged(page, { total: 137, pageSize: 10 })
-  const pager = page.locator('c2-pagination')
+  const pager = page.locator('c2-table-pagination')
   // Nothing in the markup sets these; they can only have come through the context.
   await expect(pager).toHaveJSProperty('totalItems', 137)
   await expect(pager).toHaveJSProperty('pageSize', 10)
@@ -548,7 +548,7 @@ test('setting page from script drives the pager', async ({ page, renderScenario 
   await renderScenario('')
   await paged(page, { total: 137, pageSize: 10 })
   await props(page.locator('c2-table'), { page: 5 })
-  await expect(page.locator('c2-pagination')).toHaveJSProperty('page', 5)
+  await expect(page.locator('c2-table-pagination')).toHaveJSProperty('page', 5)
   expect((await requests(page)).at(-1)).toEqual({ start: 40, count: 10, sort: [] })
 })
 
@@ -602,14 +602,14 @@ test('a table holding rows pages them in place, driven by the slotted pager', as
   await renderScenario(`
     <c2-table row-key="id" rows='${ROWS}' style="height: 220px; width: 460px">
       <c2-table-column field="name" header="Name"></c2-table-column>
-      <c2-pagination slot="footer" variant="compact" page-size="2" hide-page-size></c2-pagination>
+      <c2-table-pagination slot="footer" page-size="2" hide-page-size></c2-table-pagination>
     </c2-table>`)
   const table = page.locator('c2-table')
   const rows = table.locator('.row:not(.row--header):not(.row--state)')
   // The pager's own `page-size` is what turned paging on; nothing else is configured.
   await expect(table).toHaveJSProperty('paginated', true)
   await expect(table).toHaveJSProperty('pageSize', 2)
-  await expect(page.locator('c2-pagination')).toHaveJSProperty('totalItems', 5)
+  await expect(page.locator('c2-table-pagination')).toHaveJSProperty('totalItems', 5)
   await expect(rows).toHaveCount(2)
   await expect(table).toContainText('Ada')
 
@@ -629,7 +629,7 @@ test('sorting a client-paged table re-slices from the top', async ({ page, rende
   await renderScenario(`
     <c2-table row-key="id" sortable rows='${ROWS}' style="height: 220px; width: 460px">
       <c2-table-column field="name" header="Name" sortable></c2-table-column>
-      <c2-pagination slot="footer" variant="compact" page-size="2" hide-page-size></c2-pagination>
+      <c2-table-pagination slot="footer" page-size="2" hide-page-size></c2-table-pagination>
     </c2-table>`)
   const table = page.locator('c2-table')
   await props(table, { page: 3 })

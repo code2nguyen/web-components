@@ -16,7 +16,9 @@ const controls: { tag: string; markup: string; selfLabelled?: boolean }[] = [
   { tag: 'c2-unit-input', markup: '<c2-unit-input units="ea=1;dozen=12"></c2-unit-input>' },
   { tag: 'c2-duration-input', markup: '<c2-duration-input></c2-duration-input>' },
   { tag: 'c2-password-field', markup: '<c2-password-field></c2-password-field>' },
+  { tag: 'c2-new-password-field', markup: '<c2-new-password-field></c2-new-password-field>' },
   { tag: 'c2-search-field', markup: '<c2-search-field></c2-search-field>' },
+  { tag: 'c2-recent-search-field', markup: '<c2-recent-search-field></c2-recent-search-field>' },
   { tag: 'c2-time-input', markup: '<c2-time-input></c2-time-input>' },
   { tag: 'c2-date-input', markup: '<c2-date-input></c2-date-input>' },
   { tag: 'c2-date-time-picker', markup: '<c2-date-time-picker></c2-date-time-picker>' },
@@ -28,6 +30,7 @@ const controls: { tag: string; markup: string; selfLabelled?: boolean }[] = [
   { tag: 'c2-cascader', markup: '<c2-cascader></c2-cascader>' },
   { tag: 'c2-tag-input', markup: '<c2-tag-input></c2-tag-input>' },
   { tag: 'c2-slider', markup: '<c2-slider></c2-slider>' },
+  { tag: 'c2-range-slider', markup: '<c2-range-slider></c2-range-slider>' },
   { tag: 'c2-rate', markup: '<c2-rate></c2-rate>' },
   { tag: 'c2-radio-group', markup: '<c2-radio-group><c2-radio value="a">A</c2-radio><c2-radio value="b">B</c2-radio></c2-radio-group>' },
   { tag: 'c2-checkbox-group', markup: '<c2-checkbox-group><c2-checkbox value="a">A</c2-checkbox></c2-checkbox-group>' },
@@ -56,6 +59,7 @@ const controls: { tag: string; markup: string; selfLabelled?: boolean }[] = [
   { tag: 'c2-date-fields', markup: '<c2-date-fields></c2-date-fields>', selfLabelled: true },
   // A group named by the field; each inner control keeps its own name.
   { tag: 'c2-recurrence-editor', markup: '<c2-recurrence-editor></c2-recurrence-editor>' },
+  { tag: 'c2-cron-editor', markup: '<c2-cron-editor></c2-cron-editor>' },
   {
     tag: 'c2-time-slot-picker',
     markup: `<c2-time-slot-picker time-zone="UTC" slots='[{"start":"2030-01-07T09:00:00Z"}]'></c2-time-slot-picker>`,

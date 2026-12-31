@@ -10,3 +10,9 @@ export async function renderButton(): Promise<string> {
   await import('../src/button')
   return collectResultSync(render(html`<c2-button running>Exporting</c2-button>`))
 }
+
+export async function renderHoldButton(): Promise<string> {
+  globalThis.customElements ??= customElements
+  await import('../src/hold-button')
+  return collectResultSync(render(html`<c2-hold-button>Hold to send</c2-hold-button>`))
+}

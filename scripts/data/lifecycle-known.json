@@ -69,7 +69,6 @@
   "packages/components/text-effect/src/text-effect.ts reactive property `text` is written inside `firstUpdated()`",
   "packages/components/toast/src/toast.ts reactive slot-presence state relies only on `slotchange` and has no explicit initial/hydration policy",
   "packages/components/todo-list/src/todo-list.ts reactive property `filter` is written inside `firstUpdated()`",
-  "packages/components/todo-list/src/todo-list.ts reactive property `look` is written inside `firstUpdated()`",
   "packages/components/todo-list/src/todo-list.ts reactive property `tasks` is written inside `firstUpdated()`",
   "packages/components/tour/src/tour.ts reactive property `current` is written inside `firstUpdated()`",
   "packages/components/tour/src/tour.ts reactive property `open` is written inside `firstUpdated()`",

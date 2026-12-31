@@ -12,7 +12,7 @@ const modules = [
   'switch/src/switch',
   'tree-select/src/tree-select',
 ]
-modules.push('split-button/src/split-button', 'menu/src/menu-item', 'float-button/src/float-button', 'float-button/src/float-button-action')
+modules.push('split-button/src/split-button', 'menu/src/menu-item', 'float-button/src/float-button', 'float-button/src/speed-dial')
 await Promise.all(modules.map((path) => import(/* @vite-ignore */ `/packages/components/${path}.ts`)))
 
 export const usages: ComponentUsage[] = []

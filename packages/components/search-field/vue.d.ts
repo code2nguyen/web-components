@@ -9,6 +9,7 @@
 
 import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { EventMapOf } from '@c2n/core/event-helper.js'
+import type { RecentSearchField } from '@c2n/search-field/recent-search-field.js'
 import type { SearchField } from '@c2n/search-field'
 
 /**
@@ -24,16 +25,25 @@ type EventOf<T extends EventTarget, Name extends string> = Name extends keyof Ev
 
 declare module 'vue' {
   interface GlobalComponents {
-    'c2-search-field': DefineComponent<
-      C2Props<SearchField, 'recent', 'debounce' | 'recentLimit'> & {
-        'aria-label'?: unknown
+    'c2-recent-search-field': DefineComponent<
+      C2Props<RecentSearchField, 'recent', 'recentLimit' | 'debounce'> & {
         'history-key'?: unknown
         'recent-limit'?: unknown
         'recent-label'?: unknown
+        'aria-label'?: unknown
+        onRecentChange?: (event: EventOf<RecentSearchField, 'recent-change'>) => void
+        onSearch?: (event: EventOf<RecentSearchField, 'search'>) => void
+        onClear?: (event: EventOf<RecentSearchField, 'clear'>) => void
+        onInput?: (event: EventOf<RecentSearchField, 'input'>) => void
+        onChange?: (event: EventOf<RecentSearchField, 'change'>) => void
+      }
+    >
+    'c2-search-field': DefineComponent<
+      C2Props<SearchField, never, 'debounce'> & {
+        'aria-label'?: unknown
         onClear?: (event: EventOf<SearchField, 'clear'>) => void
         onInput?: (event: EventOf<SearchField, 'input'>) => void
         onChange?: (event: EventOf<SearchField, 'change'>) => void
-        onRecentChange?: (event: EventOf<SearchField, 'recent-change'>) => void
         onSearch?: (event: EventOf<SearchField, 'search'>) => void
       }
     >

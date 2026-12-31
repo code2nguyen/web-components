@@ -138,7 +138,8 @@ test('the export flattens the shapes at full size: redaction is solid, blur is p
 })
 
 test('a cross-origin image without CORS cannot be exported, and says why', async ({ page, renderScenario }) => {
-  await renderScenario(`<c2-image-annotator src="http://localhost:4175/packages/components/chat-message/emotion.png"></c2-image-annotator>`)
+  const port = Number(process.env.C2N_TEST_PORT) || 4175
+  await renderScenario(`<c2-image-annotator src="http://localhost:${port}/packages/components/chat-message/emotion.png"></c2-image-annotator>`)
   await expect(overlay(annotator(page))).toBeVisible()
   await watch(annotator(page), 'annotator-error')
   const message = await annotator(page).evaluate((element) =>

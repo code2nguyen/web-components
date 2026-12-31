@@ -1,5 +1,4 @@
 import { test, expect, props, accessible } from '../../../../tests/component-fixture'
-import type { Avatar } from '../src/avatar'
 
 test('initials use the first and last name and allow an explicit override', async ({ page, renderScenario }) => {
   await renderScenario('<c2-avatar name="Ada Byron Lovelace" initial-count="2"></c2-avatar>')
@@ -19,119 +18,6 @@ test('broken images fall back to initials and a new source recovers', async ({ p
   })
   await expect(page.locator('c2-avatar img')).toBeVisible()
   await expect.poll(() => page.locator('c2-avatar img').evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBe(10)
-})
-
-test('editable avatars preview a selected image and emit avatar-change', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-avatar editable name="Ada Lovelace" initial-count="2" style="--c2-avatar--size:72px"></c2-avatar>')
-  const avatar = page.locator('c2-avatar')
-  await avatar.evaluate((element: Avatar) => {
-    element.addEventListener('avatar-change', (event) => {
-      element.dataset.changedFile = event.detail.file.name
-    })
-  })
-
-  await expect(page.getByRole('button', { name: 'Upload Ada Lovelace avatar' })).toBeVisible()
-  await avatar.locator('input[type="file"]').setInputFiles({
-    name: 'ada.svg',
-    mimeType: 'image/svg+xml',
-    buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="blue"/></svg>'),
-  })
-
-  await expect(avatar.locator('img')).toBeVisible()
-  await expect(avatar.locator('img')).toHaveAttribute('src', /^blob:/)
-  await expect(page.getByRole('button', { name: 'Change Ada Lovelace avatar' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Remove Ada Lovelace avatar' })).toBeVisible()
-  await expect(avatar).toHaveAttribute('data-changed-file', 'ada.svg')
-  await expect.poll(() => avatar.evaluate((element: Avatar) => element.file?.name)).toBe('ada.svg')
-
-  const remoteSource = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="green"/></svg>'
-  await props(avatar, { src: remoteSource })
-  await expect(avatar.locator('img')).toHaveAttribute('src', remoteSource)
-  await expect.poll(() => avatar.evaluate((element: Avatar) => element.file)).toBeUndefined()
-})
-
-test('removing an editable avatar restores its initials and emits avatar-remove', async ({ page, renderScenario }) => {
-  await renderScenario(
-    '<c2-avatar editable name="Ada Lovelace" initial-count="2" src="data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'10\' height=\'10\'></svg>" style="--c2-avatar--size:72px"></c2-avatar>',
-  )
-  const avatar = page.locator('c2-avatar')
-  await avatar.evaluate((element: Avatar) => {
-    element.addEventListener('avatar-remove', () => {
-      element.dataset.removed = 'true'
-    })
-  })
-
-  await page.getByRole('button', { name: 'Remove Ada Lovelace avatar' }).click()
-
-  await expect(avatar.locator('img')).toHaveCount(0)
-  await expect(avatar.locator('.c2-avatar')).toHaveText('AL')
-  await expect(page.getByRole('button', { name: 'Upload Ada Lovelace avatar' })).toBeVisible()
-  await expect(avatar).toHaveAttribute('data-removed', 'true')
-  await expect(avatar).toHaveJSProperty('src', undefined)
-})
-
-test('the remove button and the edit overlay are hidden through their parts', async ({ page, renderScenario }) => {
-  await renderScenario(
-    '<style>.plain::part(remove-button), .plain::part(edit-overlay) { display: none }</style>' +
-      '<c2-avatar editable name="Ada Lovelace" initial-count="2" src="data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'10\' height=\'10\'></svg>" style="--c2-avatar--size:72px"></c2-avatar>',
-  )
-  const avatar = page.locator('c2-avatar')
-  const remove = page.getByRole('button', { name: 'Remove Ada Lovelace avatar' })
-  const overlay = avatar.locator('.edit-overlay')
-  const trigger = page.getByRole('button', { name: 'Change Ada Lovelace avatar' })
-  await expect(remove).toBeVisible()
-  await trigger.hover()
-  await expect(overlay).toHaveCSS('opacity', '1')
-  const box = await avatar.boundingBox()
-
-  await avatar.evaluate((element) => element.classList.add('plain'))
-  await expect(remove).toBeHidden()
-  await expect(overlay).toBeHidden()
-  // Both float over the avatar, so it keeps its size, and it still opens the file picker.
-  expect(await avatar.boundingBox()).toEqual(box)
-  await expect(trigger).toBeEnabled()
-})
-
-test('editable avatars reject unsupported or oversized files', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-avatar editable name="Ada Lovelace" accept="image/png" max-size="4"></c2-avatar>')
-  const avatar = page.locator('c2-avatar')
-  await avatar.evaluate((element: Avatar) => {
-    element.addEventListener('file-reject', (event) => {
-      element.dataset.rejection = event.detail.reason
-    })
-  })
-  const input = avatar.locator('input[type="file"]')
-
-  await input.setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('ok') })
-  await expect(avatar).toHaveAttribute('data-rejection', 'type')
-  await input.setInputFiles({ name: 'large.png', mimeType: 'image/png', buffer: Buffer.from('too large') })
-  await expect(avatar).toHaveAttribute('data-rejection', 'size')
-  await expect(avatar.locator('img')).toHaveCount(0)
-})
-
-test('disabled editable avatars keep change and remove controls inert', async ({ page, renderScenario }) => {
-  await renderScenario(
-    "<c2-avatar editable disabled name=\"Ada Lovelace\" src=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'></svg>\"></c2-avatar>",
-  )
-  await expect(page.getByRole('button', { name: 'Change Ada Lovelace avatar' })).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Remove Ada Lovelace avatar' })).toBeDisabled()
-  await expect(page.locator('c2-avatar input[type="file"]')).toBeDisabled()
-})
-
-test('a read-only avatar has no file input for a screen reader to announce', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-avatar name="Ada Lovelace"></c2-avatar>')
-  const avatar = page.locator('c2-avatar')
-  await expect(avatar.locator('input[type="file"]')).toHaveCount(0)
-  await avatar.evaluate((el) => el.setAttribute('editable', ''))
-  await expect(avatar.locator('input[type="file"]')).toHaveCount(1)
-  await expect(page.getByRole('button', { name: 'Upload Ada Lovelace avatar' })).toBeVisible()
-  // The input stays out of the accessibility tree: the Upload button is the one way to it.
-  await expect(page.getByRole('button')).toHaveCount(1)
-})
-
-test('editable avatars have no detectable accessibility violations', async ({ page, renderScenario }) => {
-  await renderScenario('<c2-avatar editable name="Ada Lovelace" initial-count="2" style="--c2-avatar--size:72px"></c2-avatar>')
-  await accessible(page)
 })
 
 test('avatar group hides only the avatars that do not fit and responds to width changes', async ({ page, renderScenario }) => {
@@ -204,8 +90,8 @@ test('avatar group hides an avatar through a custom state, never an attribute on
 
 test('its built-in text follows the language of the page', async ({ page, renderScenario }) => {
   await renderScenario(`<div lang="fr">
-    <c2-avatar name="Ada Lovelace" editable status="busy"></c2-avatar>
-    <c2-avatar-group max-visible="2">
+    <c2-avatar name="Ada Lovelace" status="busy"></c2-avatar>
+    <c2-avatar-group max-visible="2" style="width: 300px; height: 48px">
       <c2-avatar name="Susan Kare"></c2-avatar>
       <c2-avatar name="Paula Scher"></c2-avatar>
       <c2-avatar name="Don Norman"></c2-avatar>
@@ -215,7 +101,6 @@ test('its built-in text follows the language of the page', async ({ page, render
       <c2-avatar name="Paula Scher"></c2-avatar>
     </c2-avatar-group>
   </div>`)
-  await expect(page.getByRole('button', { name: 'Téléverser avatar de Ada Lovelace' })).toBeVisible()
   await expect(page.locator('c2-avatar[status="busy"]').locator('.c2-avatar-status')).toHaveAttribute('aria-label', 'Occupé')
   const groups = page.locator('c2-avatar-group')
   await expect(groups.first().getByRole('group', { name: "Groupe d'avatars" })).toBeVisible()
@@ -226,4 +111,30 @@ test('its built-in text follows the language of the page', async ({ page, render
 test('a status outside the documented ones is read out as written instead of breaking the render', async ({ page, renderScenario }) => {
   await renderScenario('<c2-avatar name="Ada Lovelace" status="dnd"></c2-avatar>')
   await expect(page.locator('c2-avatar').locator('.c2-avatar-status')).toHaveAttribute('aria-label', 'dnd')
+})
+
+test('an avatar holds no button and no file input', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-avatar name="Ada Lovelace"></c2-avatar>')
+  await expect(page.locator('c2-avatar').locator('button, input')).toHaveCount(0)
+})
+
+test('counts editable avatars whose import comes after the group', async ({ page, renderScenario }) => {
+  let arrive = () => {}
+  const arrived = new Promise<void>((resolve) => (arrive = resolve))
+  await page.route('**/src/editable-avatar.ts*', async (route) => {
+    await arrived
+    await route.continue()
+  })
+  await page.goto('/packages/components/avatar/test/hydration.html')
+  await page.evaluate(async () => {
+    await import('/packages/components/avatar/src/avatar-group.ts' as string)
+    void import('/packages/components/avatar/src/editable-avatar.ts' as string)
+    document.body.innerHTML = `<c2-avatar-group max-visible="2" style="width: 300px; height: 48px">${'<c2-editable-avatar name="Ada Diaz"></c2-editable-avatar>'.repeat(4)}</c2-avatar-group>`
+  })
+  const group = page.locator('c2-avatar-group')
+  await expect(group).toHaveJSProperty('total', 4)
+  arrive()
+  await expect(group.locator('c2-editable-avatar').first()).toBeVisible()
+  await expect(group.locator('c2-editable-avatar').last()).toBeHidden()
+  await expect(group.locator('[part="overflow"]')).toHaveText('+2')
 })

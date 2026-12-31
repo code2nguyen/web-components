@@ -225,7 +225,7 @@
         <c2-table-column field="name" header="Name" width="2fr" sortable></c2-table-column>
         <c2-table-column field="team" header="Team" width="1fr"></c2-table-column>
         <c2-table-column field="score" header="Score" width="120px" align="end" format="number" sortable></c2-table-column>
-        <c2-pagination slot="footer" variant="compact" style="--c2-pagination--justify-content: flex-end"></c2-pagination>
+        <c2-table-pagination slot="footer" style="--c2-pagination--justify-content: flex-end"></c2-table-pagination>
       </c2-table>
       <p class="hint" id="paged-log">page-change appears here.</p>
     </section>
@@ -233,7 +233,7 @@
     <script type="module">
       import { html } from 'lit'
       // The table never imports the pager; the harness does, the way an app would.
-      import '@c2n/pagination'
+      import '@c2n/pagination/table-pagination.js'
 
       const TEAMS = ['Analytics', 'Compilers', 'Research', 'Flight', 'Networks']
       const STATUSES = ['active', 'invited', 'active', 'active', 'invited']

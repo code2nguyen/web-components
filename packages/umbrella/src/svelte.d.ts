@@ -22,6 +22,7 @@ import type { AudioPlayer } from '@c2n/audio-player'
 import type { AudioVisualizer } from '@c2n/audio-visualizer'
 import type { Autocomplete } from '@c2n/autocomplete'
 import type { Avatar, AvatarGroup } from '@c2n/avatar'
+import type { EditableAvatar } from '@c2n/avatar/editable-avatar.js'
 import type { Backdrop } from '@c2n/backdrop'
 import type { Badge } from '@c2n/badge'
 import type { Banner } from '@c2n/banner'
@@ -34,6 +35,8 @@ import type { BottomNav } from '@c2n/bottom-nav'
 import type { BottomNavItem } from '@c2n/bottom-nav/bottom-nav-item.js'
 import type { Breadcrumb } from '@c2n/breadcrumb'
 import type { Button } from '@c2n/button'
+import type { HoldButton } from '@c2n/button/hold-button.js'
+import type { ProgressButton } from '@c2n/button/progress-button.js'
 import type { ButtonGroup } from '@c2n/button-group'
 import type { CameraCapture } from '@c2n/camera-capture'
 import type { Card } from '@c2n/card'
@@ -73,6 +76,7 @@ import type { TreemapChart } from '@c2n/chart/treemap-chart.js'
 import type { WaterfallChart } from '@c2n/chart/waterfall-chart.js'
 import type { ChatInput } from '@c2n/chat-input'
 import type { ChatMessage } from '@c2n/chat-message'
+import type { ChatHistory } from '@c2n/chat-message-list/chat-history.js'
 import type { ChatMessageList } from '@c2n/chat-message-list'
 import type { Checkbox } from '@c2n/checkbox'
 import type { CheckboxGroup } from '@c2n/checkbox/checkbox-group.js'
@@ -123,11 +127,14 @@ import type { FileBrowser } from '@c2n/file-browser'
 import type { FilterBuilder } from '@c2n/filter-builder'
 import type { FloatButton } from '@c2n/float-button'
 import type { FloatButtonAction } from '@c2n/float-button/float-button-action.js'
+import type { SpeedDial } from '@c2n/float-button/speed-dial.js'
 import type { FloatingPanel } from '@c2n/floating-panel'
 import type { Flow } from '@c2n/flow'
+import type { FlowEditor } from '@c2n/flow/flow-editor.js'
 import type { FlowPlayer } from '@c2n/flow-player'
 import type { Form } from '@c2n/form'
 import type { FormList } from '@c2n/form/form-list.js'
+import type { FormBuilder } from '@c2n/form-builder'
 import type { FormField } from '@c2n/form-field'
 import type { FormatDate } from '@c2n/format-date'
 import type { Delta } from '@c2n/format-number/delta.js'
@@ -173,9 +180,11 @@ import type { ListItem } from '@c2n/list-item'
 import type { LoadingOverlay } from '@c2n/loading-overlay'
 import type { LogViewer } from '@c2n/log-viewer'
 import type { Markdown } from '@c2n/markdown'
+import type { StreamingMarkdown } from '@c2n/markdown/streaming-markdown.js'
 import type { Marker } from '@c2n/marker'
 import type { Marquee } from '@c2n/marquee'
 import type { MaskInput } from '@c2n/mask-input'
+import type { EditableMasonry } from '@c2n/masonry/editable-masonry.js'
 import type { Masonry } from '@c2n/masonry'
 import type { MasonryItem } from '@c2n/masonry/masonry-item.js'
 import type { MasterDetail } from '@c2n/master-detail'
@@ -190,6 +199,7 @@ import type { Mermaid } from '@c2n/mermaid'
 import type { Meter } from '@c2n/meter'
 import type { RangeIndicator } from '@c2n/meter/range-indicator.js'
 import type { MindMap } from '@c2n/mind-map'
+import type { MindMapEditor } from '@c2n/mind-map/mind-map-editor.js'
 import type { Modal } from '@c2n/modal'
 import type { MoneyInput } from '@c2n/money-input'
 import type { MonthPicker } from '@c2n/month-picker'
@@ -207,9 +217,12 @@ import type { OtpInput } from '@c2n/otp-input'
 import type { OverflowList } from '@c2n/overflow-list'
 import type { Overlay } from '@c2n/overlay'
 import type { PageEditor } from '@c2n/page-editor'
+import type { CondensingPageHeader } from '@c2n/page-header/condensing-page-header.js'
 import type { PageHeader } from '@c2n/page-header'
 import type { Pagination } from '@c2n/pagination'
+import type { TablePagination } from '@c2n/pagination/table-pagination.js'
 import type { PanZoom } from '@c2n/pan-zoom'
+import type { NewPasswordField } from '@c2n/password-field/new-password-field.js'
 import type { PasswordField } from '@c2n/password-field'
 import type { PaymentCard } from '@c2n/payment-card'
 import type { PhoneInput } from '@c2n/phone-input'
@@ -228,6 +241,7 @@ import type { Radio } from '@c2n/radio/radio.js'
 import type { RadioGroup } from '@c2n/radio/radio-group.js'
 import type { Rate } from '@c2n/rate'
 import type { ReactionBar } from '@c2n/reaction-bar'
+import type { CronEditor } from '@c2n/recurrence-editor/cron-editor.js'
 import type { RecurrenceEditor } from '@c2n/recurrence-editor'
 import type { RelativeTime } from '@c2n/relative-time'
 import type { ReorderList } from '@c2n/reorder-list'
@@ -236,6 +250,7 @@ import type { SaveBar } from '@c2n/save-bar'
 import type { Scheduler } from '@c2n/scheduler'
 import type { ScrollArea } from '@c2n/scroll-area'
 import type { ScrollProgress } from '@c2n/scroll-progress'
+import type { RecentSearchField } from '@c2n/search-field/recent-search-field.js'
 import type { SearchField } from '@c2n/search-field'
 import type { SecretField } from '@c2n/secret-field'
 import type { TotpCode } from '@c2n/secret-field/totp-code.js'
@@ -251,6 +266,7 @@ import type { SideNav } from '@c2n/side-nav'
 import type { SignaturePad } from '@c2n/signature-pad'
 import type { Skeleton } from '@c2n/skeleton'
 import type { SkipLink } from '@c2n/skip-link'
+import type { RangeSlider } from '@c2n/slider/range-slider.js'
 import type { Slider } from '@c2n/slider'
 import type { Spinner } from '@c2n/spinner'
 import type { SplitButton } from '@c2n/split-button'
@@ -280,8 +296,10 @@ import type { Tabs } from '@c2n/tabs'
 import type { TagInput } from '@c2n/tag-input'
 import type { Terminal } from '@c2n/terminal'
 import type { TextEffect } from '@c2n/text-effect'
+import type { MentionField } from '@c2n/text-field/mention-field.js'
 import type { TextField } from '@c2n/text-field'
 import type { TextFieldClear } from '@c2n/text-field/text-field-clear.js'
+import type { MentionTextarea } from '@c2n/textarea/mention-textarea.js'
 import type { Textarea } from '@c2n/textarea'
 import type { ThemeSelect } from '@c2n/theme-select'
 import type { TimeInput } from '@c2n/time-input'
@@ -290,6 +308,7 @@ import type { TimeSlotPicker } from '@c2n/time-slot-picker'
 import type { Timeline } from '@c2n/timeline'
 import type { TimelineItem } from '@c2n/timeline/timeline-item.js'
 import type { Toast, ToastRegion } from '@c2n/toast'
+import type { CustomTodoList } from '@c2n/todo-list/custom-todo-list.js'
 import type { TodoList } from '@c2n/todo-list'
 import type { Toggletip } from '@c2n/toggletip'
 import type { Tooltip } from '@c2n/tooltip'
@@ -298,6 +317,7 @@ import type { Tour } from '@c2n/tour'
 import type { TourStep } from '@c2n/tour/tour-step.js'
 import type { TraceWaterfall } from '@c2n/trace-waterfall'
 import type { Transcript } from '@c2n/transcript'
+import type { SortableTree } from '@c2n/tree/sortable-tree.js'
 import type { Tree } from '@c2n/tree'
 import type { TreeItem } from '@c2n/tree/tree-item.js'
 import type { TreeSelect } from '@c2n/tree-select'
@@ -393,15 +413,16 @@ declare module 'svelte/elements' {
         events: 'input' | 'change' | 'suggestion-select' | 'create-request' | 'item-remove' | 'data-state-change' | 'query-change'
       }
     >
-    'c2-avatar': C2Props<
-      Avatar,
+    'c2-avatar': C2Props<Avatar, { attributes: 'initial-count' | 'auto-color'; numbers: 'initialCount'; events: 'error' }>
+    'c2-avatar-group': C2Props<AvatarGroup, { attributes: 'max-visible' | 'count-mode' | 'aria-label'; numbers: 'maxVisible'; events: 'overflow-change' }>
+    'c2-editable-avatar': C2Props<
+      EditableAvatar,
       {
-        attributes: 'initial-count' | 'auto-color' | 'max-size'
-        numbers: 'initialCount' | 'maxSize'
-        events: 'avatar-remove' | 'error' | 'file-reject' | 'avatar-change'
+        attributes: 'max-size' | 'initial-count' | 'auto-color'
+        numbers: 'maxSize' | 'initialCount'
+        events: 'avatar-remove' | 'file-reject' | 'avatar-change' | 'error'
       }
     >
-    'c2-avatar-group': C2Props<AvatarGroup, { attributes: 'max-visible' | 'count-mode' | 'aria-label'; numbers: 'maxVisible'; events: 'overflow-change' }>
     'c2-backdrop': C2Props<Backdrop>
     'c2-badge': C2Props<Badge, { attributes: 'show-zero'; numbers: 'count' | 'max' }>
     'c2-banner': C2Props<Banner, { attributes: 'no-icon' | 'close-label'; events: 'banner-close' }>
@@ -425,6 +446,18 @@ declare module 'svelte/elements' {
     'c2-bottom-nav-item': C2Props<BottomNavItem, { numbers: 'count' | 'max' }>
     'c2-breadcrumb': C2Props<Breadcrumb, { attributes: 'max-items' | 'aria-label'; numbers: 'maxItems' }>
     'c2-button': C2Props<Button, { attributes: 'aria-label' | 'commandfor' | 'aria-expanded' | 'aria-haspopup' | 'aria-controls' }>
+    'c2-hold-button': C2Props<
+      HoldButton,
+      {
+        attributes: 'aria-label' | 'commandfor' | 'aria-expanded' | 'aria-haspopup' | 'aria-controls'
+        numbers: 'duration' | 'progress'
+        events: 'hold-start' | 'hold-cancel'
+      }
+    >
+    'c2-progress-button': C2Props<
+      ProgressButton,
+      { attributes: 'aria-label' | 'commandfor' | 'aria-expanded' | 'aria-haspopup' | 'aria-controls'; numbers: 'progress' }
+    >
     'c2-button-group': C2Props<ButtonGroup, { attributes: 'aria-label'; events: 'input' | 'change' }>
     'c2-camera-capture': C2Props<
       CameraCapture,
@@ -471,6 +504,8 @@ declare module 'svelte/elements' {
           | 'reference-lines'
           | 'y-min'
           | 'y-max'
+          | 'y2-min'
+          | 'y2-max'
           | 'x-field'
           | 'label-field'
           | 'x-type'
@@ -480,7 +515,7 @@ declare module 'svelte/elements' {
           | 'lazy-render'
           | 'area-select'
         strings: 'referenceLines' | 'data' | 'series' | 'annotations'
-        numbers: 'fillOpacity' | 'yMin' | 'yMax' | 'revision' | 'maxPoints'
+        numbers: 'fillOpacity' | 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'
         events:
           | 'tooltip-change'
           | 'series-toggle'
@@ -505,6 +540,8 @@ declare module 'svelte/elements' {
           | 'value-labels'
           | 'y-min'
           | 'y-max'
+          | 'y2-min'
+          | 'y2-max'
           | 'x-field'
           | 'label-field'
           | 'x-type'
@@ -514,7 +551,7 @@ declare module 'svelte/elements' {
           | 'lazy-render'
           | 'area-select'
         strings: 'data' | 'series' | 'annotations'
-        numbers: 'barWidth' | 'barGap' | 'yMin' | 'yMax' | 'revision' | 'maxPoints'
+        numbers: 'barWidth' | 'barGap' | 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'
         events:
           | 'chart-error'
           | 'tooltip-change'
@@ -742,6 +779,8 @@ declare module 'svelte/elements' {
           | 'size-precision'
           | 'y-min'
           | 'y-max'
+          | 'y2-min'
+          | 'y2-max'
           | 'x-field'
           | 'label-field'
           | 'x-type'
@@ -751,7 +790,7 @@ declare module 'svelte/elements' {
           | 'lazy-render'
           | 'area-select'
         strings: 'bids' | 'asks' | 'data' | 'series' | 'annotations'
-        numbers: 'range' | 'mid' | 'pricePrecision' | 'sizePrecision' | 'yMin' | 'yMax' | 'revision' | 'maxPoints'
+        numbers: 'range' | 'mid' | 'pricePrecision' | 'sizePrecision' | 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'
         events:
           | 'price-select'
           | 'range-change'
@@ -864,6 +903,8 @@ declare module 'svelte/elements' {
           | 'value-labels'
           | 'y-min'
           | 'y-max'
+          | 'y2-min'
+          | 'y2-max'
           | 'x-field'
           | 'label-field'
           | 'x-type'
@@ -873,7 +914,7 @@ declare module 'svelte/elements' {
           | 'lazy-render'
           | 'area-select'
         strings: 'percentiles' | 'data' | 'series' | 'annotations'
-        numbers: 'binCount' | 'binWidth' | 'binStart' | 'binEnd' | 'barWidth' | 'barGap' | 'yMin' | 'yMax' | 'revision' | 'maxPoints'
+        numbers: 'binCount' | 'binWidth' | 'binStart' | 'binEnd' | 'barWidth' | 'barGap' | 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'
         events:
           | 'chart-error'
           | 'tooltip-change'
@@ -896,6 +937,8 @@ declare module 'svelte/elements' {
           | 'reference-lines'
           | 'y-min'
           | 'y-max'
+          | 'y2-min'
+          | 'y2-max'
           | 'x-field'
           | 'label-field'
           | 'x-type'
@@ -905,7 +948,7 @@ declare module 'svelte/elements' {
           | 'lazy-render'
           | 'area-select'
         strings: 'referenceLines' | 'data' | 'series' | 'annotations'
-        numbers: 'yMin' | 'yMax' | 'revision' | 'maxPoints'
+        numbers: 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'
         events:
           | 'tooltip-change'
           | 'series-toggle'
@@ -1208,9 +1251,21 @@ declare module 'svelte/elements' {
     'c2-sparkline': C2Props<
       Sparkline,
       {
-        attributes: 'y-min' | 'y-max' | 'x-field' | 'label-field' | 'x-type' | 'legend-action' | 'empty-message' | 'max-points' | 'lazy-render' | 'area-select'
+        attributes:
+          | 'y-min'
+          | 'y-max'
+          | 'y2-min'
+          | 'y2-max'
+          | 'x-field'
+          | 'label-field'
+          | 'x-type'
+          | 'legend-action'
+          | 'empty-message'
+          | 'max-points'
+          | 'lazy-render'
+          | 'area-select'
         strings: 'data' | 'series' | 'annotations'
-        numbers: 'yMin' | 'yMax' | 'revision' | 'maxPoints'
+        numbers: 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'
         events:
           | 'tooltip-change'
           | 'series-toggle'
@@ -1341,10 +1396,11 @@ declare module 'svelte/elements' {
       }
     >
     'c2-chat-message': C2Props<ChatMessage>
-    'c2-chat-message-list': C2Props<
-      ChatMessageList,
+    'c2-chat-history': C2Props<
+      ChatHistory,
       { attributes: 'has-more' | 'jump-label'; strings: 'items'; events: 'range-change' | 'load-older' | 'at-bottom-change' | 'data-state-change' }
     >
+    'c2-chat-message-list': C2Props<ChatMessageList, { attributes: 'has-more' | 'jump-label'; events: 'load-older' | 'at-bottom-change' | 'data-state-change' }>
     'c2-checkbox': C2Props<Checkbox, { attributes: 'aria-label' | 'aria-labelledby' | 'aria-describedby'; events: 'input' | 'change' }>
     'c2-checkbox-group': C2Props<CheckboxGroup, { attributes: 'aria-label'; strings: 'value'; numbers: 'min' | 'max'; events: 'input' | 'change' }>
     'c2-chip': C2Props<Chip, { attributes: 'remove-label'; events: 'remove' | 'change' }>
@@ -1515,8 +1571,9 @@ declare module 'svelte/elements' {
       }
     >
     'c2-filter-builder': C2Props<FilterBuilder, { attributes: 'compact-below'; strings: 'fields' | 'value'; numbers: 'compactBelow'; events: 'filter-change' }>
-    'c2-float-button': C2Props<FloatButton, { events: 'action-select' | 'toggle' }>
+    'c2-float-button': C2Props<FloatButton>
     'c2-float-button-action': C2Props<FloatButtonAction>
+    'c2-speed-dial': C2Props<SpeedDial, { events: 'action-select' | 'toggle' }>
     'c2-floating-panel': C2Props<
       FloatingPanel,
       {
@@ -1531,7 +1588,6 @@ declare module 'svelte/elements' {
         attributes:
           | 'edge-type'
           | 'storage-key'
-          | 'no-double-click-add'
           | 'actions-placement'
           | 'fit-min-zoom'
           | 'row-limit'
@@ -1547,7 +1603,30 @@ declare module 'svelte/elements' {
           | 'layout-change'
           | 'selection-change'
           | 'node-click'
+          | 'message-click'
           | 'rows-toggle'
+          | 'flow-menu-select'
+          | 'message-arrive'
+      }
+    >
+    'c2-flow-editor': C2Props<
+      FlowEditor,
+      {
+        attributes:
+          | 'no-double-click-add'
+          | 'edge-type'
+          | 'storage-key'
+          | 'actions-placement'
+          | 'fit-min-zoom'
+          | 'row-limit'
+          | 'no-card'
+          | 'no-context-menu'
+          | 'open-delay'
+          | 'close-delay'
+          | 'playback-rate'
+        strings: 'nodes' | 'edges' | 'groups' | 'recording'
+        numbers: 'fitMinZoom' | 'rowLimit' | 'openDelay' | 'closeDelay' | 'playbackRate'
+        events:
           | 'row-move'
           | 'node-add'
           | 'edge-add'
@@ -1555,9 +1634,14 @@ declare module 'svelte/elements' {
           | 'edge-delete'
           | 'edge-edit'
           | 'node-edit'
+          | 'playback-change'
+          | 'layout-change'
+          | 'selection-change'
+          | 'node-click'
+          | 'message-click'
+          | 'rows-toggle'
           | 'flow-menu-select'
           | 'message-arrive'
-          | 'message-click'
       }
     >
     'c2-flow-player': C2Props<FlowPlayer>
@@ -1566,6 +1650,7 @@ declare module 'svelte/elements' {
       { attributes: 'validate-on' | 'error-summary' | 'warn-unsaved'; strings: 'errors'; events: 'valid-submit' | 'invalid-submit' | 'dirty-change' }
     >
     'c2-form-list': C2Props<FormList, { attributes: 'add-label'; numbers: 'min' | 'max'; events: 'rows-change' | 'change' }>
+    'c2-form-builder': C2Props<FormBuilder, { attributes: 'ui-schema'; strings: 'schema' | 'uiSchema'; events: 'change' | 'mode-change' }>
     'c2-form-field': C2Props<FormField, { attributes: 'error-text' | 'warning-text' | 'validate-on' }>
     'c2-format-date': C2Props<FormatDate, { attributes: 'date-style' | 'time-style' | 'time-zone-name' | 'time-zone' | 'hour-format' }>
     'c2-delta': C2Props<
@@ -1801,6 +1886,15 @@ declare module 'svelte/elements' {
         attributes: 'image-policy' | 'image-origins' | 'heading-offset' | 'heading-anchors'
         strings: 'imageOrigins'
         numbers: 'headingOffset'
+        events: 'link-click'
+      }
+    >
+    'c2-streaming-markdown': C2Props<
+      StreamingMarkdown,
+      {
+        attributes: 'image-policy' | 'image-origins' | 'heading-offset' | 'heading-anchors'
+        strings: 'imageOrigins'
+        numbers: 'headingOffset'
         events: 'reveal-end' | 'link-click'
       }
     >
@@ -1810,7 +1904,8 @@ declare module 'svelte/elements' {
       MaskInput,
       { attributes: 'include-literals' | 'slot-char' | 'aria-label' | 'inputmode' | 'readonly' | 'error-text'; events: 'complete' | 'change' | 'input' }
     >
-    'c2-masonry': C2Props<Masonry, { attributes: 'save-layout' | 'storage-key'; events: 'layout-error' | 'layout-change' }>
+    'c2-editable-masonry': C2Props<EditableMasonry, { attributes: 'readonly' | 'save-layout' | 'storage-key'; events: 'layout-change' | 'layout-error' }>
+    'c2-masonry': C2Props<Masonry, { events: 'layout-error' }>
     'c2-masonry-item': C2Props<
       MasonryItem,
       {
@@ -1833,7 +1928,11 @@ declare module 'svelte/elements' {
     'c2-mermaid': C2Props<Mermaid, { events: 'mermaid-render' | 'mermaid-error' }>
     'c2-meter': C2Props<Meter, { attributes: 'value-text'; strings: 'segments'; numbers: 'value' | 'min' | 'max' | 'low' | 'high' | 'optimum' }>
     'c2-range-indicator': C2Props<RangeIndicator, { attributes: 'value-text'; strings: 'bands'; numbers: 'value' | 'min' | 'max' }>
-    'c2-mind-map': C2Props<MindMap, { attributes: 'no-drag'; strings: 'data'; events: 'change' | 'selection-change' | 'before-change' | 'node-click' }>
+    'c2-mind-map': C2Props<MindMap, { strings: 'data'; events: 'change' | 'selection-change' | 'node-click' | 'before-change' }>
+    'c2-mind-map-editor': C2Props<
+      MindMapEditor,
+      { attributes: 'no-drag'; strings: 'data'; events: 'before-change' | 'change' | 'node-click' | 'selection-change' }
+    >
     'c2-modal': C2Props<
       Modal,
       { attributes: 'no-backdrop-close' | 'no-escape' | 'hide-close' | 'no-scroll-lock'; events: 'close' | 'toggle' | 'open' | 'cancel' }
@@ -1941,10 +2040,11 @@ declare module 'svelte/elements' {
       { attributes: 'cross-offset' | 'disabled-cross-axis' | 'fit-anchor' | 'free-width'; numbers: 'offset' | 'crossOffset'; events: 'toggle' | 'beforetoggle' }
     >
     'c2-page-editor': C2Props<PageEditor, { attributes: 'aria-label' | 'readonly'; events: 'input' | 'format-change' | 'change' | 'image-error' }>
-    'c2-page-header': C2Props<
-      PageHeader,
+    'c2-condensing-page-header': C2Props<
+      CondensingPageHeader,
       { attributes: 'large-title' | 'parent-href' | 'parent-label' | 'more-actions-label'; events: 'condensed-change' | 'overflow-change' }
     >
+    'c2-page-header': C2Props<PageHeader, { attributes: 'parent-href' | 'parent-label' | 'more-actions-label'; events: 'overflow-change' }>
     'c2-pagination': C2Props<
       Pagination,
       {
@@ -1954,24 +2054,47 @@ declare module 'svelte/elements' {
           | 'total-pages'
           | 'sibling-count'
           | 'boundary-count'
-          | 'page-size-options'
-          | 'hide-page-size'
-          | 'hide-range'
           | 'show-first-last'
           | 'hide-nav-labels'
           | 'previous-label'
           | 'next-label'
           | 'first-label'
           | 'last-label'
+          | 'page-template'
+          | 'page-label-template'
+          | 'jump-label-template'
+          | 'aria-label'
+        numbers: 'page' | 'pageSize' | 'totalItems' | 'totalPages' | 'siblingCount' | 'boundaryCount'
+        events: 'page-change'
+      }
+    >
+    'c2-table-pagination': C2Props<
+      TablePagination,
+      {
+        attributes:
+          | 'page-size-options'
+          | 'hide-page-size'
+          | 'hide-range'
           | 'page-size-label'
           | 'range-template'
+          | 'page-size'
+          | 'total-items'
+          | 'total-pages'
+          | 'sibling-count'
+          | 'boundary-count'
+          | 'show-first-last'
+          | 'hide-nav-labels'
+          | 'previous-label'
+          | 'next-label'
+          | 'first-label'
+          | 'last-label'
           | 'page-template'
           | 'page-label-template'
           | 'jump-label-template'
           | 'aria-label'
         strings: 'pageSizeOptions'
         numbers: 'page' | 'pageSize' | 'totalItems' | 'totalPages' | 'siblingCount' | 'boundaryCount'
-        events: 'page-change' | 'page-size-change'
+        events: 'page-size-change' | 'page-change'
       }
     >
     'c2-pan-zoom': C2Props<
@@ -1983,23 +2106,31 @@ declare module 'svelte/elements' {
         events: 'view-settle' | 'view-change'
       }
     >
-    'c2-password-field': C2Props<
-      PasswordField,
+    'c2-new-password-field': C2Props<
+      NewPasswordField,
       {
         attributes:
+          | 'strength-labels'
+          | 'generator-options'
+          | 'requirements-message'
           | 'aria-label'
           | 'minlength'
           | 'maxlength'
           | 'hide-toggle'
-          | 'strength-labels'
-          | 'generator-options'
           | 'error-text'
           | 'toggle-label'
           | 'caps-lock-text'
-          | 'requirements-message'
         strings: 'requirements' | 'strengthLabels' | 'generatorOptions'
         numbers: 'minLength' | 'maxLength'
-        events: 'reveal-change' | 'strength-change' | 'input' | 'change'
+        events: 'strength-change' | 'reveal-change' | 'input' | 'change'
+      }
+    >
+    'c2-password-field': C2Props<
+      PasswordField,
+      {
+        attributes: 'aria-label' | 'minlength' | 'maxlength' | 'hide-toggle' | 'error-text' | 'toggle-label' | 'caps-lock-text'
+        numbers: 'minLength' | 'maxLength'
+        events: 'reveal-change' | 'input' | 'change'
       }
     >
     'c2-payment-card': C2Props<PaymentCard, { attributes: 'hide-after'; numbers: 'hideAfter'; events: 'reveal-request' | 'field-copy' }>
@@ -2062,6 +2193,10 @@ declare module 'svelte/elements' {
     'c2-radio-group': C2Props<RadioGroup, { attributes: 'aria-label'; events: 'input' | 'change' }>
     'c2-rate': C2Props<Rate, { attributes: 'allow-half' | 'readonly' | 'aria-label'; numbers: 'value' | 'max'; events: 'rate-change' | 'input' | 'change' }>
     'c2-reaction-bar': C2Props<ReactionBar, { attributes: 'readonly'; strings: 'reactions' | 'quick'; events: 'reaction-change' }>
+    'c2-cron-editor': C2Props<
+      CronEditor,
+      { attributes: 'week-start' | 'with-time' | 'preview-count' | 'aria-label'; numbers: 'previewCount'; events: 'input' | 'change' }
+    >
     'c2-recurrence-editor': C2Props<
       RecurrenceEditor,
       { attributes: 'week-start' | 'with-time' | 'preview-count' | 'aria-label'; numbers: 'previewCount'; events: 'input' | 'change' }
@@ -2107,15 +2242,16 @@ declare module 'svelte/elements' {
     >
     'c2-scroll-area': C2Props<ScrollArea, { attributes: 'mouse-drag'; events: 'scroll-edge' }>
     'c2-scroll-progress': C2Props<ScrollProgress>
-    'c2-search-field': C2Props<
-      SearchField,
+    'c2-recent-search-field': C2Props<
+      RecentSearchField,
       {
-        attributes: 'aria-label' | 'history-key' | 'recent-limit' | 'recent-label'
+        attributes: 'history-key' | 'recent-limit' | 'recent-label' | 'aria-label'
         strings: 'recent'
-        numbers: 'debounce' | 'recentLimit'
-        events: 'clear' | 'input' | 'change' | 'recent-change' | 'search'
+        numbers: 'recentLimit' | 'debounce'
+        events: 'recent-change' | 'search' | 'clear' | 'input' | 'change'
       }
     >
+    'c2-search-field': C2Props<SearchField, { attributes: 'aria-label'; numbers: 'debounce'; events: 'clear' | 'input' | 'change' | 'search' }>
     'c2-secret-field': C2Props<
       SecretField,
       {
@@ -2157,14 +2293,18 @@ declare module 'svelte/elements' {
     'c2-signature-pad': C2Props<SignaturePad, { attributes: 'readonly'; strings: 'strokes'; events: 'input' | 'change' }>
     'c2-skeleton': C2Props<Skeleton, { numbers: 'lines' }>
     'c2-skip-link': C2Props<SkipLink>
-    'c2-slider': C2Props<
-      Slider,
+    'c2-range-slider': C2Props<
+      RangeSlider,
       {
-        attributes: 'value-start' | 'value-end' | 'show-value' | 'start-label' | 'end-label' | 'aria-label' | 'aria-labelledby'
+        attributes: 'value-start' | 'value-end' | 'start-label' | 'end-label' | 'show-value' | 'aria-label' | 'aria-labelledby'
         strings: 'markers'
-        numbers: 'value' | 'valueStart' | 'valueEnd' | 'min' | 'max' | 'step'
+        numbers: 'valueStart' | 'valueEnd' | 'value' | 'min' | 'max' | 'step'
         events: 'input' | 'change'
       }
+    >
+    'c2-slider': C2Props<
+      Slider,
+      { attributes: 'show-value' | 'aria-label' | 'aria-labelledby'; strings: 'markers'; numbers: 'value' | 'min' | 'max' | 'step'; events: 'input' | 'change' }
     >
     'c2-spinner': C2Props<Spinner, { numbers: 'value' | 'max' }>
     'c2-split-button': C2Props<SplitButton, { attributes: 'caret-label' | 'main-disabled'; events: 'action' | 'menu-select' | 'input' | 'change' | 'toggle' }>
@@ -2649,6 +2789,15 @@ declare module 'svelte/elements' {
     >
     'c2-terminal': C2Props<Terminal, { attributes: 'max-lines'; strings: 'commands'; numbers: 'maxLines'; events: 'command' }>
     'c2-text-effect': C2Props<TextEffect, { strings: 'words'; events: 'effect-end' }>
+    'c2-mention-field': C2Props<
+      MentionField,
+      {
+        attributes: 'readonly' | 'maxlength' | 'minlength' | 'aria-label' | 'error-text'
+        strings: 'suggestions'
+        numbers: 'maxLength' | 'minLength'
+        events: 'trigger' | 'suggestion-select' | 'input' | 'change' | 'clear'
+      }
+    >
     'c2-text-field': C2Props<
       TextField,
       {
@@ -2663,6 +2812,15 @@ declare module 'svelte/elements' {
         attributes: 'readonly' | 'maxlength' | 'minlength' | 'aria-label' | 'error-text'
         numbers: 'maxLength' | 'minLength'
         events: 'input' | 'change' | 'clear'
+      }
+    >
+    'c2-mention-textarea': C2Props<
+      MentionTextarea,
+      {
+        attributes: 'aria-label' | 'readonly' | 'maxlength' | 'minlength' | 'error-text'
+        strings: 'suggestions'
+        numbers: 'rows' | 'cols' | 'maxLength' | 'minLength'
+        events: 'trigger' | 'suggestion-select' | 'input' | 'change' | 'select'
       }
     >
     'c2-textarea': C2Props<
@@ -2717,14 +2875,32 @@ declare module 'svelte/elements' {
         events: 'toast-action' | 'toast-dismiss'
       }
     >
-    'c2-todo-list': C2Props<
-      TodoList,
+    'c2-custom-todo-list': C2Props<
+      CustomTodoList,
       {
-        attributes: 'heading-editable' | 'heading-placeholder' | 'actions-placement' | 'heading-level' | 'storage-key' | 'persist-tasks' | 'readonly'
-        strings: 'tasks' | 'pens' | 'highlights' | 'backgrounds' | 'palettes'
+        attributes: 'actions-placement' | 'heading-editable' | 'heading-placeholder' | 'heading-level' | 'storage-key' | 'persist-tasks' | 'readonly'
+        strings: 'backgrounds' | 'palettes' | 'tasks' | 'pens' | 'highlights'
         numbers: 'headingLevel'
         events:
           | 'look-change'
+          | 'tasks-change'
+          | 'task-reorder'
+          | 'task-toggle'
+          | 'task-add'
+          | 'task-remove'
+          | 'task-archive'
+          | 'task-restore'
+          | 'task-change'
+          | 'heading-change'
+      }
+    >
+    'c2-todo-list': C2Props<
+      TodoList,
+      {
+        attributes: 'heading-editable' | 'heading-placeholder' | 'heading-level' | 'storage-key' | 'persist-tasks' | 'readonly'
+        strings: 'tasks' | 'pens' | 'highlights'
+        numbers: 'headingLevel'
+        events:
           | 'tasks-change'
           | 'task-reorder'
           | 'task-toggle'
@@ -2763,21 +2939,29 @@ declare module 'svelte/elements' {
       Transcript,
       { attributes: 'current-time'; strings: 'segments' | 'speakers'; numbers: 'currentTime'; events: 'match-change' | 'transcript-seek' }
     >
-    'c2-tree': C2Props<
-      Tree,
+    'c2-sortable-tree': C2Props<
+      SortableTree,
       {
         attributes:
+          | 'drop-kind'
+          | 'drag-kind'
+          | 'max-depth'
           | 'expanded-items'
           | 'checkbox-selection'
           | 'selection-propagation'
           | 'children-outline'
           | 'expand-on-click'
-          | 'drop-kind'
-          | 'drag-kind'
-          | 'max-depth'
         strings: 'items' | 'value' | 'expandedItems'
         numbers: 'maxDepth'
-        events: 'expansion-change' | 'item-load-error' | 'selection-change' | 'item-move-out' | 'item-drop' | 'item-click' | 'item-expand' | 'item-move'
+        events: 'item-move-out' | 'item-drop' | 'item-move' | 'expansion-change' | 'item-load-error' | 'selection-change' | 'item-click' | 'item-expand'
+      }
+    >
+    'c2-tree': C2Props<
+      Tree,
+      {
+        attributes: 'expanded-items' | 'checkbox-selection' | 'selection-propagation' | 'children-outline' | 'expand-on-click'
+        strings: 'items' | 'value' | 'expandedItems'
+        events: 'expansion-change' | 'item-load-error' | 'selection-change' | 'item-click' | 'item-expand'
       }
     >
     'c2-tree-item': C2Props<TreeItem, { attributes: 'has-children' | 'children-outline' }>

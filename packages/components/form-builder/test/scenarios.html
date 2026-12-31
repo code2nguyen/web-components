@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Form Builder test scenarios</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        padding: 24px;
+      }
+      main {
+        max-width: 1120px;
+      }
+      .quiet {
+        --c2-button__container--background-color: transparent;
+        --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+        --c2-button__container__hover--background-color: color-mix(in srgb, currentColor 8%, transparent);
+      }
+    </style>
+    <script type="module" src="./scenarios.ts"></script>
+  </head>
+  <body>
+    <main aria-label="Form Builder scenario"></main>
+  </body>
+</html>

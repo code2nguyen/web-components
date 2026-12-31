@@ -1,0 +1,77 @@
+---
+title: 'Hold button'
+description: 'A button that acts only after it has been held down, and fills meanwhile: for a delete, a payment or a stop that must not happen by a slip.'
+category: 'Buttons'
+package: '@c2n/button'
+tag: 'c2-hold-button'
+apiTags: ['c2-hold-button']
+keywords: ['press and hold', 'long press', 'hold to confirm', 'delay button', 'hold to delete']
+intents:
+  - 'Ask the user to press and hold before deleting something.'
+  - 'Confirm a dangerous or paid action without opening a dialog.'
+  - 'Prevent an accidental click on an irreversible command.'
+  - 'Show a button that fills up while it is held down.'
+---
+
+import UsageBlock from '../../components/UsageBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+
+import { HoldButton } from '@c2n/components/button/hold-button'
+
+`c2-hold-button` is a [`c2-button`](../button) that has to be held down. It fills while it is held, drains when it is let go too early, and fires `click` at the end of the hold. It replaces a confirmation dialog for an action that is quick to explain and hard to undo. When the user has to read what will happen first, open a [confirm dialog](../confirm-dialog) instead.
+
+## Import
+
+```typescript tag=CodeBlock
+import '@c2n/components/button/hold-button'
+```
+
+## Usage
+
+Say in the label that the button is to be held. `duration` is the length of the hold in milliseconds, one second by default.
+
+```html tag=UsageBlock,package=@c2n/button
+<style>
+  .danger {
+    --c2-button__container--background-color: #b91c1c;
+    --c2-button__container--color: #ffffff;
+    --c2-button__container__hover--background-color: #991b1b;
+    --c2-button__container__active--background-color: #991b1b;
+  }
+</style>
+<div data-label="Hold to act">
+  <c2-hold-button>Hold to send</c2-hold-button>
+  <c2-hold-button class="danger" duration="1500">Hold to delete</c2-hold-button>
+</div>
+<div data-label="States">
+  <c2-hold-button disabled>Hold to send</c2-hold-button>
+</div>
+<div data-label="After the hold">
+  <c2-hold-button running progress="40">Sending 40%</c2-hold-button>
+  <c2-hold-button result="success">Sent</c2-hold-button>
+  <c2-hold-button result="error">Hold to try again</c2-hold-button>
+</div>
+```
+
+## Events
+
+Listen to `click`, as on any button: it comes only after a whole hold. `type="submit"` and `commandfor` act at that moment too, and Enter in a `c2-text-field` of the form does not press the button. A form whose only field is a native `<input>` is sent by the browser on Enter whatever its buttons are: use a `c2-text-field` there. `hold-start` and `hold-cancel` say when a hold begins and when it is let go too early, for a hint.
+
+```js tag=CodeBlock
+button.addEventListener('click', () => deleteProject())
+button.addEventListener('hold-cancel', () => {
+  hint.textContent = 'Keep holding to delete the project.'
+})
+```
+
+`button.click()` acts at once, since it is your code that asks.
+
+After the hold, the states of [`c2-progress-button`](../progress-button) show what the action is doing: `running` with `progress`, then `result`. The button cannot be held while it is `running`.
+
+## Keyboard and assistive technologies
+
+Space and Enter are held like the pointer. Escape, or leaving the button, stops the hold. A screen reader or a voice command can press a button but not hold it: its press fills the button by itself, and a second press or Escape stops it before the end.
+
+## Theming
+
+Every `--c2-button__*` variable applies. `--c2-button__progress--background-color` is the color that fills the button and `--c2-button__progress--height` how much of its height: `100%` by default, `3px` for a line along the lower edge.

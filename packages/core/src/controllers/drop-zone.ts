@@ -715,7 +715,7 @@ export function itemPayloadType(kind: string): string {
 
 /**
  * Writes the items a drag carries, as JSON under `itemPayloadType(kind)`, for a drop zone whose `itemKind` is `kind`
- * (a `c2-kanban`, `c2-reorder-list` or `c2-tree` with that `drop-kind`). Call it from the source's `dragstart`; set
+ * (a `c2-kanban`, `c2-reorder-list` or `c2-sortable-tree` with that `drop-kind`). Call it from the source's `dragstart`; set
  * `effectAllowed` to `copy` for items that stay at the source, or allow `move` and remove them on `dragend` when its
  * `dropEffect` is `move`. The items must survive `JSON.stringify`. A plain-text line per item (its label, title, name,
  * value or id) is added for targets outside the page, unless the source wrote its own text.

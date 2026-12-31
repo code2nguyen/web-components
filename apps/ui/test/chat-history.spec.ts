@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-for (const path of ['./components/chat-message-list/', './components/chat-message-list/gallery/']) {
+for (const path of ['./components/chat-history/', './components/chat-history/gallery/']) {
   test(`${path} browses 100,000 messages in both directions and reports the buffered range`, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))

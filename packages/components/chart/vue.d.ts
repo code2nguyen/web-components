@@ -53,11 +53,17 @@ type EventOf<T extends EventTarget, Name extends string> = Name extends keyof Ev
 declare module 'vue' {
   interface GlobalComponents {
     'c2-area-chart': DefineComponent<
-      C2Props<AreaChart, 'referenceLines' | 'data' | 'series' | 'annotations', 'fillOpacity' | 'yMin' | 'yMax' | 'revision' | 'maxPoints'> & {
+      C2Props<
+        AreaChart,
+        'referenceLines' | 'data' | 'series' | 'annotations',
+        'fillOpacity' | 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'
+      > & {
         'fill-opacity'?: unknown
         'reference-lines'?: unknown
         'y-min'?: unknown
         'y-max'?: unknown
+        'y2-min'?: unknown
+        'y2-max'?: unknown
         'x-field'?: unknown
         'label-field'?: unknown
         'x-type'?: unknown
@@ -81,12 +87,14 @@ declare module 'vue' {
       }
     >
     'c2-bar-chart': DefineComponent<
-      C2Props<BarChart, 'data' | 'series' | 'annotations', 'barWidth' | 'barGap' | 'yMin' | 'yMax' | 'revision' | 'maxPoints'> & {
+      C2Props<BarChart, 'data' | 'series' | 'annotations', 'barWidth' | 'barGap' | 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'> & {
         'bar-width'?: unknown
         'bar-gap'?: unknown
         'value-labels'?: unknown
         'y-min'?: unknown
         'y-max'?: unknown
+        'y2-min'?: unknown
+        'y2-max'?: unknown
         'x-field'?: unknown
         'label-field'?: unknown
         'x-type'?: unknown
@@ -298,7 +306,7 @@ declare module 'vue' {
       C2Props<
         DepthChart,
         'bids' | 'asks' | 'data' | 'series' | 'annotations',
-        'range' | 'mid' | 'pricePrecision' | 'sizePrecision' | 'yMin' | 'yMax' | 'revision' | 'maxPoints'
+        'range' | 'mid' | 'pricePrecision' | 'sizePrecision' | 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'
       > & {
         'base-label'?: unknown
         'quote-label'?: unknown
@@ -306,6 +314,8 @@ declare module 'vue' {
         'size-precision'?: unknown
         'y-min'?: unknown
         'y-max'?: unknown
+        'y2-min'?: unknown
+        'y2-max'?: unknown
         'x-field'?: unknown
         'label-field'?: unknown
         'x-type'?: unknown
@@ -414,7 +424,7 @@ declare module 'vue' {
       C2Props<
         HistogramChart,
         'percentiles' | 'data' | 'series' | 'annotations',
-        'binCount' | 'binWidth' | 'binStart' | 'binEnd' | 'barWidth' | 'barGap' | 'yMin' | 'yMax' | 'revision' | 'maxPoints'
+        'binCount' | 'binWidth' | 'binStart' | 'binEnd' | 'barWidth' | 'barGap' | 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'
       > & {
         'bin-count'?: unknown
         'bin-width'?: unknown
@@ -425,6 +435,8 @@ declare module 'vue' {
         'value-labels'?: unknown
         'y-min'?: unknown
         'y-max'?: unknown
+        'y2-min'?: unknown
+        'y2-max'?: unknown
         'x-field'?: unknown
         'label-field'?: unknown
         'x-type'?: unknown
@@ -448,10 +460,12 @@ declare module 'vue' {
       }
     >
     'c2-line-chart': DefineComponent<
-      C2Props<LineChart, 'referenceLines' | 'data' | 'series' | 'annotations', 'yMin' | 'yMax' | 'revision' | 'maxPoints'> & {
+      C2Props<LineChart, 'referenceLines' | 'data' | 'series' | 'annotations', 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'> & {
         'reference-lines'?: unknown
         'y-min'?: unknown
         'y-max'?: unknown
+        'y2-min'?: unknown
+        'y2-max'?: unknown
         'x-field'?: unknown
         'label-field'?: unknown
         'x-type'?: unknown
@@ -725,9 +739,11 @@ declare module 'vue' {
       }
     >
     'c2-sparkline': DefineComponent<
-      C2Props<Sparkline, 'data' | 'series' | 'annotations', 'yMin' | 'yMax' | 'revision' | 'maxPoints'> & {
+      C2Props<Sparkline, 'data' | 'series' | 'annotations', 'yMin' | 'yMax' | 'y2Min' | 'y2Max' | 'revision' | 'maxPoints'> & {
         'y-min'?: unknown
         'y-max'?: unknown
+        'y2-min'?: unknown
+        'y2-max'?: unknown
         'x-field'?: unknown
         'label-field'?: unknown
         'x-type'?: unknown

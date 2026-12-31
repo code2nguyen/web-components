@@ -1,11 +1,15 @@
 import { addTranslations } from '@c2n/core/localize.js'
 import { passwordFieldMessages } from '../src/messages.js'
+import { newPasswordFieldMessages } from '../src/new-password-messages.js'
 
 // The French an app would add: the library ships its text in English only.
 const fr: { [K in keyof typeof passwordFieldMessages.en]: string } = {
   fieldName: 'Mot de passe',
   toggle: 'Afficher le mot de passe',
   capsLock: 'Verr. Maj. est activé',
+}
+
+const newPasswordFr: { [K in keyof typeof newPasswordFieldMessages.en]: string } = {
   requirementsUnmet: 'Le mot de passe ne respecte pas toutes les règles.',
   requirements: 'Règles du mot de passe',
   requirementMet: ', respectée',
@@ -43,7 +47,7 @@ const fr: { [K in keyof typeof passwordFieldMessages.en]: string } = {
   noSuggestion: 'Aucune suggestion ne respecte les règles de ce champ.',
 }
 
-addTranslations({ fr: { 'password-field': fr } })
+addTranslations({ fr: { 'password-field': fr, 'new-password-field': newPasswordFr } })
 
 // Lets a test add a language after the field rendered, as an app that lazy-loads its translations does.
 ;(window as unknown as { addTranslations: typeof addTranslations }).addTranslations = addTranslations

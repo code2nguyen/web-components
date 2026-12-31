@@ -1,0 +1,67 @@
+---
+title: 'Editable Avatar'
+description: 'A profile photo that people choose, replace or remove in place, with an immediate preview.'
+category: 'Data display'
+package: '@c2n/avatar'
+tag: 'c2-editable-avatar'
+apiTags: ['c2-editable-avatar']
+keywords: ['avatar upload', 'profile photo upload', 'change profile picture', 'photo picker']
+intents:
+  - 'Let people change their profile picture in place.'
+  - 'Preview a chosen profile photo before it is uploaded.'
+  - 'Remove a profile photo and go back to the initials.'
+  - 'Limit the type and the size of a profile photo.'
+---
+
+import UsageBlock from '../../components/UsageBlock.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+
+import { EditableAvatar } from '@c2n/components/avatar/editable-avatar'
+
+`c2-editable-avatar` is an [avatar](../avatar) whose photo people choose, replace or remove themselves. A click on it opens the image picker and shows the chosen file at once. An avatar with an image has a remove button at its corner, which brings back the initials or the slotted content.
+
+Everything else is the avatar: `name`, `src`, `status`, the `badge` slot and the `--c2-avatar--*` variables. It also fits in a `c2-avatar-group`.
+
+## Import
+
+```typescript tag=CodeBlock
+import '@c2n/components/avatar/editable-avatar'
+```
+
+## Usage
+
+```html tag=UsageBlock,package=@c2n/avatar
+<style>
+  .editable-avatar {
+    --c2-avatar--size: 72px;
+  }
+</style>
+<div data-label="With a photo">
+  <c2-editable-avatar class="editable-avatar" name="Elisa Jasmin" src="/web-components/chat.avif"></c2-editable-avatar>
+</div>
+<div data-label="Without one">
+  <c2-editable-avatar class="editable-avatar" auto-color name="Ada Lovelace" initial-count="2"></c2-editable-avatar>
+</div>
+<div data-label="PNG or JPEG, up to 2 MB">
+  <c2-editable-avatar class="editable-avatar" name="Grace Hopper" initial-count="2" accept="image/png, image/jpeg" max-size="2000000"></c2-editable-avatar>
+</div>
+<div data-label="Disabled">
+  <c2-editable-avatar class="editable-avatar" disabled name="Elisa Jasmin" src="/web-components/chat.avif"></c2-editable-avatar>
+</div>
+```
+
+The element owns the choice of the file and its preview; your application uploads it. Set `src` to the address of the saved image when it is ready.
+
+```js tag=CodeBlock
+const avatar = document.querySelector('c2-editable-avatar')
+
+avatar.addEventListener('avatar-change', async event => {
+  avatar.src = await uploadAvatar(event.detail.file)
+})
+
+avatar.addEventListener('avatar-remove', () => {
+  deleteAvatar()
+})
+```
+
+A file that does not match `accept` or `max-size` is not shown: it fires `file-reject`, whose `detail.reason` is `type` or `size`. Call `browse()` or `removeImage()` when buttons of your own do the same work, and change the icons with the `edit-icon` and `remove-icon` slots.

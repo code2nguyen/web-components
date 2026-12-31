@@ -33,7 +33,7 @@ export interface SelectionToolbar {
 
 /** Elements that take focus in the toolbar, in order. */
 const FOCUSABLE =
-  'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"]), c2-button, c2-icon-button, c2-toggle-button, c2-text-field, c2-textarea, c2-chat-input'
+  'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"]), c2-button, c2-progress-button, c2-hold-button, c2-icon-button, c2-toggle-button, c2-text-field, c2-mention-field, c2-textarea, c2-mention-textarea, c2-chat-input'
 
 /** `node`, or the host of the shadow root holding it, climbed until it is in `root`'s tree; null when it never is. */
 function retarget(node: Node, root: Node): Node | null {

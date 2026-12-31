@@ -37,6 +37,8 @@ Six rules decide the shape of every component's public API. **Read `docs/agents/
 | Text         | message tokens in `src/messages.ts`, translated by the app                | a string literal in the template                       |
 | Proof        | a live card in the component's gallery (`apps/ui/src/content/gallery/`)   | a feature that exists only in the API table            |
 
+**A complex feature is a variant component, not more code in the base.** A feature that can work alone and costs a lot of code goes in a companion element that extends the component, with its own import (`c2-progress-button`, `c2-mention-textarea`); a simple one, or one that needs another feature of the component, stays inside. How to decide, with sizes: "Variants are companion elements" in `docs/agents/component-foundation.md`.
+
 ## Reachable through MCP and llms.txt
 
 **Every component is reachable by a coding agent through the `@c2n/mcp` server and the docs site's `/llms.txt`**: a served docs page with a `description` and 3–5 `intents`, a complete manifest, and an `@c2n/components` entry. `pnpm run check:reachability` enforces it. The details are in `docs/agents/adding-a-component.md`.

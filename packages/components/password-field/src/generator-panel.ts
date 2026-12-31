@@ -7,8 +7,8 @@ import '@c2n/checkbox'
 import '@c2n/copy-button'
 import '@c2n/icon-button'
 import '@c2n/slider'
-import type { PasswordField, PasswordStrength } from './password-field.js'
-import { passwordFieldMessages } from './messages.js'
+import type { NewPasswordField, PasswordStrength } from './new-password-field.js'
+import { newPasswordFieldMessages } from './new-password-messages.js'
 import {
   acceptsFor,
   CHARACTER_CLASSES,
@@ -55,10 +55,10 @@ const refreshIcon = html`<svg
  * The generator popover of `generator`: a suggestion with its strength, password or passphrase options, and Use
  * password. This module, the word list and the components it composes load the first time the generator opens.
  */
-export function createGeneratorPanel(field: PasswordField) {
+export function createGeneratorPanel(field: NewPasswordField) {
   const internal = internals(field)
   const accepts = acceptsFor(field)
-  const msg = new LocalizeController(field, passwordFieldMessages)
+  const msg = new LocalizeController(field, newPasswordFieldMessages)
   const root = field.renderRoot as ShadowRoot
   if (!sheet) {
     sheet = new CSSStyleSheet()
@@ -105,7 +105,7 @@ export function createGeneratorPanel(field: PasswordField) {
       score = suggestion ? internal.strengthOf(suggestion) : 0
     } catch (error) {
       // The word list could not be loaded (offline, a stale deploy): the next change tries again.
-      if (ticket === draw) console.warn('[c2-password-field] the passphrase word list could not be loaded', error)
+      if (ticket === draw) console.warn('[c2-new-password-field] the passphrase word list could not be loaded', error)
     }
     field.requestUpdate()
   }
@@ -321,8 +321,8 @@ export function createGeneratorPanel(field: PasswordField) {
 
 export type GeneratorPanel = ReturnType<typeof createGeneratorPanel>
 
-/** `showGenerator()` of `c2-password-field`: creates the field's popover the first time, then opens it. */
-export function showGenerator(field: PasswordField) {
+/** `showGenerator()` of `c2-new-password-field`: creates the field's popover the first time, then opens it. */
+export function showGenerator(field: NewPasswordField) {
   const internal = internals(field)
   if (!field.generator || internal.effectiveDisabled) return
   internal.generatorPanel ??= createGeneratorPanel(field)

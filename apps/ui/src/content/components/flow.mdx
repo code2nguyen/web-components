@@ -2,6 +2,7 @@
 title: 'Flow'
 description: 'A pipeline, dependency graph or database schema on a pannable canvas: steps with a status, smooth edges, rows joined row to row, auto layout, draggable nodes saved to localStorage, a hover card and a context menu.'
 category: 'Editors & viewers'
+apiTags: ['c2-flow']
 intents:
   - 'Visualise a pipeline or job as connected steps with statuses.'
   - 'Draw a dependency graph with automatic layout.'
@@ -16,16 +17,14 @@ import CodeBlock from '../../components/CodeBlock.astro'
 import FlowExamplesRuntime from '../../components/FlowExamplesRuntime.astro'
 
 import { Flow } from '@c2n/components/flow'
-import { IconButton } from '@c2n/components/icon-button'
-import { FeatherLayoutIcon as FeatherLayout } from '@c2n/feather-icons/icons/layout.js'
-import { FeatherMaximizeIcon as FeatherMaximize } from '@c2n/feather-icons/icons/maximize.js'
-import { FeatherPlusIcon as FeatherPlus } from '@c2n/feather-icons/icons/plus.js'
 
 `c2-flow` draws a directed graph such as a CI pipeline, a data job or a training run. Give it `nodes` and `edges` (as properties, or as JSON attributes); every node carries a status, and each edge takes its look from the statuses at both ends: an edge into a running step animates, one out of a failed step turns red and one touching a skipped step is dotted. Every edge ends in an arrowhead at its target, in the edge's own colour, so the direction of a dependency reads at a glance. An edge with a `label` shows it halfway along, in a small pill: the "yes" and "no" on the branches of a decision.
 
 The flow lays itself out: one column per dependency depth (`direction="LR"`) or one row (`"TB"`), with siblings ordered to avoid crossings. Cycles are allowed and their closing edge loops round the outside. Drag a node to arrange the graph yourself; with a `storage-key` the arrangement and the chosen direction are saved in `localStorage` and restored on the next visit, and when the graph has changed in between, the saved layout is merged: kept steps stay put, new ones are placed next to their neighbours.
 
 Right-click the canvas or a node (or long-press it, or press Shift+F10) for the view controls: zoom in, zoom out, fit view, layout direction, auto layout and lock layout. With focus in the flow, Ctrl/⌘ + `+`, Ctrl/⌘ + `-` and Ctrl/⌘ + `0` zoom and fit, and Ctrl/⌘ + scroll zooms around the pointer. Hover or focus a node for a card with its status and details.
+
+The flow is there to be read. To let people draw the graph, use the [flow editor](../flow-editor), a `c2-flow` whose nodes and edges the user adds, connects, renames and deletes.
 
 ## Import
 
@@ -39,11 +38,9 @@ The entry also registers `c2-context-menu` and `c2-menu`, which it renders inter
 
 ## Usage
 
-Drag a step to move it, hover it for its card, and right-click the canvas for the view controls. In the second flow, which
-is `editable`, use **+** or double-click the canvas to add a step, drag one of the four dots of a step to connect it, double-click
-a step or a link to name it, and press Delete to remove what you selected. The third is a database schema (see
-[Rows and schema diagrams](#rows-and-schema-diagrams)): hover a column to follow its link, and click **+ 2 more** to show the
-other columns.
+Drag a step to move it, hover it for its card, and right-click the canvas for the view controls. The second flow is a
+database schema (see [Rows and schema diagrams](#rows-and-schema-diagrams)): hover a column to follow its link, and click
+**+ 2 more** to show the other columns.
 
 ```html tag=UsageBlock,package=@c2n/flow
 <style>
@@ -56,14 +53,6 @@ other columns.
     --c2-flow__node--width: 150px;
     --c2-flow__rank--gap: 48px;
   }
-  .flow-usage-tools {
-    --c2-flow__node--width: 144px;
-    --c2-flow__rank--gap: 56px;
-    --c2-flow__marker--display: none;
-    --c2-icon-button__state-layer--size: 32px;
-    --c2-icon-button__icon--width: 16px;
-    --c2-icon-button__icon--height: 16px;
-  }
   .flow-usage-schema {
     --c2-flow__node--width: 184px;
     --c2-flow__rank--gap: 56px;
@@ -71,13 +60,6 @@ other columns.
     --c2-flow__row--min-height: 28px;
     --c2-flow__row--font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     --c2-flow__row--font-size: 12px;
-  }
-  .flow-usage output {
-    display: block;
-    margin-top: 8px;
-    color: var(--c2-theme--color-on-surface-variant, #52525b);
-    font-size: 13px;
-    line-height: 20px;
   }
 </style>
 <div data-label="An order">
@@ -92,32 +74,11 @@ other columns.
     ></c2-flow>
   </div>
 </div>
-<div data-label="Editable">
-  <div class="flow-usage">
-    <c2-flow
-      class="flow-usage-tools"
-      data-flow-example="build"
-      editable
-      no-card
-      actions-placement="left"
-      aria-label="Support request"
-      fit-min-zoom="0.8"
-      nodes='[{"id":"request","label":"Request received"},{"id":"answer","label":"Find the answer"},{"id":"reply","label":"Send the reply"}]'
-      edges='[{"source":"request","target":"answer"},{"source":"answer","target":"reply"}]'
-    >
-      <c2-icon-button slot="actions" data-flow-action="add" tooltip="Add a step" aria-label="Add a step"><c2-feather-plus></c2-feather-plus></c2-icon-button>
-      <c2-icon-button slot="actions" data-flow-action="layout" tooltip="Tidy up" aria-label="Tidy up"><c2-feather-layout></c2-feather-layout></c2-icon-button>
-      <c2-icon-button slot="actions" data-flow-action="fit" tooltip="Fit" aria-label="Fit"><c2-feather-maximize></c2-feather-maximize></c2-icon-button>
-    </c2-flow>
-    <output>Double-click to add a step, drag from a dot to connect.</output>
-  </div>
-</div>
 <div data-label="Database schema">
   <div class="flow-usage">
     <c2-flow
       client:only="lit"
       data-flow-demo="schema"
-      editable
       row-limit="4"
       edge-type="step"
       class="flow-usage-schema"
@@ -132,86 +93,20 @@ other columns.
 </div>
 ```
 
-## Editing
-
-With `editable` the user draws the diagram. The flow stays controlled, like a form field with a `value`: it never changes `nodes` or `edges` itself, it fires an event and your application applies the change (and can refuse it, or save it first). None of the events bubble.
-
-| Gesture                                                          | Keyboard                                                                                               | Event                                                     |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| Double-click empty canvas, or **Add node** in the canvas menu    | `N` (beside the focused node, else in the middle of the view), or Enter on the canvas of an empty flow | `node-add` `{ position }`                                 |
-| Drag a node's side handle and release on empty canvas            | `N` on the selected node                                                                               | `node-add` `{ position, source, sourceSide, targetSide }` |
-| Drag a node's side handle onto another node                      | `C`, then the arrow keys or Tab to choose, Enter to connect, Escape to cancel                          | `edge-add` `{ source, target, sourceSide, targetSide }`   |
-| Double-click a node, or **Rename** in its menu                   | F2, or Enter on the selected node; Enter commits, Escape cancels                                       | `node-edit` `{ id, label }`                               |
-| Double-click an edge or its label, or **Edit label** in its menu | F2 or Enter on the selected edge; Enter commits, Escape cancels                                        | `edge-edit` `{ source, target, label }`                   |
-| **Delete** in a node's menu                                      | Delete or Backspace on the focused node                                                                | `node-delete` `{ id }`                                    |
-| Click an edge, then Delete; or **Delete** in its menu            | `E` on a node selects its edges in turn, then Delete                                                   | `edge-delete` `{ source, target }`                        |
-
-`edge-add` never names a self-loop or an edge that already exists. `position` is in canvas pixels, the top-left corner of the new node: give it to the node as its `position` and the flow puts it there. While the flow is editable, a change to the graph never moves the nodes that are already on the canvas: their positions are pinned as a custom layout, saved under `storage-key` and reported by `layout-change` with the reason `edit`. A node the keyboard or `addNode()` asked for is selected and focused once you add it, and the view pans to show it when it landed out of sight.
-
-An editable node shows a handle in the middle of each of its four sides while it is hovered, focused or selected, and a connection leaves by the side whose handle was dragged. Released on a node, it arrives by the handle it was dropped on, or else by the side of that node nearest the pointer; the handle of that side lights up while the connection is drawn. `edge-add` reports both as `sourceSide` and `targetSide` (`top`, `right`, `bottom` or `left`): add them to the edge and it is drawn between those sides. Dropped on empty canvas, `node-add` carries `sourceSide` and the new node's `targetSide`, the side facing back to the source, which `position` puts on the drop point. A connection made with the keyboard (`C`) goes from the outgoing side of the `direction` to the incoming one: `right` to `left` in `LR`, `bottom` to `top` in `TB`.
-
-`no-double-click-add` turns off adding a node by double-clicking (or double-tapping) empty canvas, for an editor whose toolbar has an add button: a double-click on the canvas then never drops a node where the user only meant to deselect. **Add node** in the canvas menu, `N` and `addNode()` still add one.
-
-An edge's label is edited in the same inline field, opened halfway along the edge. `edge-edit` carries the trimmed new label, and an empty `label` when the user cleared it: remove the edge's `label` then. `editEdgeLabel(source, target)` opens the field from script, for example on a branch you have just added.
-
-`commitEdit()` saves the label being typed, a node's or an edge's, and closes the field, as Enter does. Call `commitEdit({ keepOpen: true })` from a save shortcut or an autosave: the same event fires and the user goes on typing.
-
-The inline editor replaces the label of a node drawn by the flow. A node drawn by `renderNode` or a `node:<id>` slot gets the editor over its whole body and the same `node-edit` event, but must render `node.label` itself for the new name to show.
-
-```ts tag=CodeBlock
-import type { FlowEdge, FlowEdgeEventDetail } from '@c2n/components/flow'
-
-const flow = document.querySelector('c2-flow')!
-let next = 1
-
-flow.addEventListener('node-add', async ({ detail }) => {
-  const id = `note-${next++}`
-  flow.nodes = [...flow.nodes, { id, label: 'New note', position: detail.position }]
-  if (detail.source) flow.edges = [...flow.edges, { source: detail.source, target: id, sourceSide: detail.sourceSide, targetSide: detail.targetSide }]
-  await flow.updateComplete
-  flow.editLabel(id) // let the user name it straight away
-})
-flow.addEventListener('node-edit', ({ detail }) => {
-  flow.nodes = flow.nodes.map((node) => (node.id === detail.id ? { ...node, label: detail.label } : node))
-})
-flow.addEventListener('node-delete', ({ detail }) => {
-  flow.nodes = flow.nodes.filter((node) => node.id !== detail.id)
-  flow.edges = flow.edges.filter((edge) => edge.source !== detail.id && edge.target !== detail.id)
-})
-flow.addEventListener('edge-add', ({ detail }) => {
-  flow.edges = [...flow.edges, detail] // source, target, and sourceSide/targetSide or sourcePort/targetPort
-})
-// The same two nodes can be joined between several pairs of rows, so the rows are part of an edge's identity.
-const same = (edge: FlowEdge, detail: FlowEdgeEventDetail) =>
-  edge.source === detail.source && edge.target === detail.target && edge.sourcePort === detail.sourcePort && edge.targetPort === detail.targetPort
-flow.addEventListener('edge-delete', ({ detail }) => {
-  flow.edges = flow.edges.filter((edge) => !same(edge, detail))
-})
-flow.addEventListener('edge-edit', ({ detail }) => {
-  flow.edges = flow.edges.map((edge) => {
-    if (!same(edge, detail)) return edge
-    const next: FlowEdge = { ...edge, label: detail.label }
-    if (!detail.label) delete next.label
-    return next
-  })
-})
-```
-
 ## Actions on the canvas
 
-Buttons slotted into `actions` form a toolbar over the canvas: the place for the commands a diagram editor keeps at hand, such as add node, auto layout or fit view. It sits at the top by default; `actions-placement="right"`, `"bottom"` or `"left"` moves it to that edge, where the buttons stack in a column. It is a `toolbar` for assistive technology, and the arrow keys (along its orientation), Home and End move between its buttons. Clicks on it never pan the canvas or open the context menu.
+Buttons slotted into `actions` form a toolbar over the canvas: the place for the commands a reader keeps at hand, such as zoom, auto layout or fit view. It sits at the top by default; `actions-placement="right"`, `"bottom"` or `"left"` moves it to that edge, where the buttons stack in a column. It is a `toolbar` for assistive technology, and the arrow keys (along its orientation), Home and End move between its buttons. Clicks on it never pan the canvas or open the context menu.
 
-Wire the buttons to the flow's methods: `addNode()` asks for a node exactly as `N` does, through the usual `node-add` event: connected after the selected node, else beside the node that last had focus in the flow, else in a free spot in the middle of the view; repeated clicks with a node selected build a chain. `dragNewNode(event)`, called from the same button's `pointerdown`, lets the user drag the new node onto the canvas as a design tool drags a shape: a dashed placeholder (`--c2-flow__ghost--border`, `--c2-flow__ghost--background-color`) follows the pointer, and releasing it over the canvas asks for the node there, moved aside if it would cover another node; Escape or a release elsewhere, the toolbar included, cancels. A press that does not move, or comes back to the button, drops nothing, so the button's `click` can still call `addNode()`. Give the button `touch-action: none` so a touch drag is not taken for a page scroll. `resetLayout()` animates back to the auto layout, and `fitView()`, `zoomIn()` and `zoomOut()` move the view. The panel is styled by `--c2-flow__actions--background-color`, `--border`, `--border-radius`, `--box-shadow`, `--padding` and `--gap`; `--c2-flow__actions--align` (`flex-start`, `center`, `flex-end`) slides it along its edge and `--c2-flow__actions--offset` sets its distance from the edge.
+Wire the buttons to the flow's methods: `resetLayout()` animates back to the auto layout, and `fitView()`, `zoomIn()` and `zoomOut()` move the view. The panel is styled by `--c2-flow__actions--background-color`, `--border`, `--border-radius`, `--box-shadow`, `--padding` and `--gap`; `--c2-flow__actions--align` (`flex-start`, `center`, `flex-end`) slides it along its edge and `--c2-flow__actions--offset` sets its distance from the edge.
 
 ```html tag=CodeBlock
-<c2-flow editable actions-placement="left">
-  <c2-icon-button slot="actions" data-action="add" tooltip="Add node" aria-label="Add node"><c2-feather-plus></c2-feather-plus></c2-icon-button>
+<c2-flow actions-placement="left">
   <c2-icon-button slot="actions" data-action="layout" tooltip="Auto layout" aria-label="Auto layout"><c2-feather-layout></c2-feather-layout></c2-icon-button>
   <c2-icon-button slot="actions" data-action="fit" tooltip="Fit view" aria-label="Fit view"><c2-feather-maximize></c2-feather-maximize></c2-icon-button>
 </c2-flow>
 <script type="module">
   const flow = document.querySelector('c2-flow')
-  const run = { add: () => flow.addNode(), layout: () => flow.resetLayout(), fit: () => flow.fitView() }
+  const run = { layout: () => flow.resetLayout(), fit: () => flow.fitView() }
   flow.addEventListener('click', (event) => run[event.target.closest('[data-action]')?.dataset.action]?.())
 </script>
 ```
@@ -241,7 +136,7 @@ Wire the buttons to the flow's methods: `addNode()` asks for a node exactly as `
 </div>
 ```
 
-All three are styled through CSS variables. The arrowhead takes the colour of its edge in every state (idle, done, active, failed, selected and the edge being drawn); `--c2-flow__arrow--size` sizes it and `--c2-flow__arrow--display: none` turns it off. An edge label is drawn in a pill with its own background, so it stays readable over the line and the dot grid: `--c2-flow__edge-label--background-color`, `--c2-flow__edge-label--color`, `--c2-flow__edge-label--font-size`, `--c2-flow__edge-label--padding`, `--c2-flow__edge-label--border` and `--c2-flow__edge-label--border-radius`. Labels scale with the canvas, like the text of the nodes, and screen readers hear them with the relations of both nodes ("Before Book the night bus, yes; Walk to the station, no.").
+All three are styled through CSS variables. The arrowhead takes the colour of its edge in every state (idle, done, active, failed); `--c2-flow__arrow--size` sizes it and `--c2-flow__arrow--display: none` turns it off. An edge label is drawn in a pill with its own background, so it stays readable over the line and the dot grid: `--c2-flow__edge-label--background-color`, `--c2-flow__edge-label--color`, `--c2-flow__edge-label--font-size`, `--c2-flow__edge-label--padding`, `--c2-flow__edge-label--border` and `--c2-flow__edge-label--border-radius`. Labels scale with the canvas, like the text of the nodes, and screen readers hear them with the relations of both nodes ("Before Book the night bus, yes; Walk to the station, no.").
 
 The marker at the start of each default node body shows the step's status, which is what a pipeline needs and noise in a plain diagram. `--c2-flow__marker--display: none` hides it, and the label then starts flush with the node's padding; the hover card keeps its marker.
 
@@ -272,7 +167,7 @@ await flow.send({ source: 'api', target: 'web', kind: 'response', label: '201' }
 flow.addEventListener('message-click', ({ detail }) => showPayload(detail.message.data))
 ```
 
-`kind` gives the message its colour: `event` (the default), `request`, `response` or `error`. Its `label` shows halfway along the edge while it passes; give one, since colour alone does not tell the kinds apart for everyone. `duration` sets how long it travels (900 ms), `color` paints that one message, and `sourcePort` and `targetPort` choose between edges that join [rows](#rows-and-schema-diagrams). Messages alike sent at the same moment share one beam with a count, and on an edge with six beams alike, so do those that leave close to the last one; each still arrives after its own `duration`. A press on the edge reports the message whose light is nearest; in an `editable` flow, where it selects the edge, press the label. `renderMessage` draws something else in place of the label: text and graphics, not controls.
+`kind` gives the message its colour: `event` (the default), `request`, `response` or `error`. Its `label` shows halfway along the edge while it passes; give one, since colour alone does not tell the kinds apart for everyone. `duration` sets how long it travels (900 ms), `color` paints that one message, and `sourcePort` and `targetPort` choose between edges that join [rows](#rows-and-schema-diagrams). Messages alike sent at the same moment share one beam with a count, and on an edge with six beams alike, so do those that leave close to the last one; each still arrives after its own `duration`. A press on the edge reports the message whose light is nearest; in a [flow editor](../flow-editor), where it selects the edge, press the label. `renderMessage` draws something else in place of the label: text and graphics, not controls.
 
 ```ts tag=CodeBlock
 flow.renderMessage = ({ message }) => html`<span class="parcel">${message.data.weight}</span>`
@@ -318,7 +213,7 @@ flow.edges = [
 
 A node's `shape` can be a `database`, a `queue` (also a topic or a stream) or a `cloud`, besides the shapes of a flowchart. An edge's `line` draws it `solid`, `dashed` or `dotted`: say in the text what a dashed line means, since a screen reader does not hear it. A group's `color` paints its line, its label and a light wash of its fill; the variables that start with `--c2-flow__group` set the look of all of them.
 
-Screen readers hear the groups with each node: "In Cluster, in Production cloud." In an `editable` flow the groups are shown but not edited: the application changes `groups` and the `group` of its nodes. Nodes the user has moved stay where they are then; `resetLayout()` lays out the new groups.
+Screen readers hear the groups with each node: "In Cluster, in Production cloud." When the application changes `groups` or the `group` of a node, nodes the user has moved stay where they are; `resetLayout()` lays out the new groups.
 
 ## Sides
 
@@ -369,24 +264,11 @@ A node's `rows` are drawn as a list under its label: the columns of a table, the
 ></c2-flow>
 ```
 
-Hovering a row highlights its edges and the rows at their far ends. Screen readers hear a node's rows and the rows each of its edges joins ("After customers.id through customer_id."). In an `editable` flow a node with rows is connected row to row: each row shows a handle on both sides, and `edge-add` names the rows in `sourcePort` and `targetPort` (as do `node-add`, `edge-delete` and `edge-edit`), so the application can store them with the cardinality it chooses. A body drawn by `renderNode` or a `node:<id>` slot marks its own ports with `data-flow-port="<id>"`.
+Hovering a row highlights its edges and the rows at their far ends. Screen readers hear a node's rows and the rows each of its edges joins ("After customers.id through customer_id."). A body drawn by `renderNode` or a `node:<id>` slot marks its own ports with `data-flow-port="<id>"`.
 
 A long table can fold its columns: `row-limit="4"` on the flow (or `rowLimit` on one node) shows the first four rows and folds the rest into a **+ N more** row, whose hover card lists them. Rows an edge meets always show, so no foreign key disappears. A click on that row, Shift+Enter on the table or **Show all rows** in its context menu shows every row (`rows-toggle`), and `toggleRows(id, expanded?)` does the same from script. With a `storage-key`, the open tables are saved with the layout.
 
-In an `editable` flow the rows can be reordered. A hovered row shows a grip at its start: drag it and the row moves among the table's shown rows as you go, its links with it, and on release the flow fires `row-move` with the row and its `from` and `to` indices in `rows` (Escape puts it back). Like every edit, the flow does not apply it: move the row in `rows`. From the keyboard, `R` on a focused table picks its first row, the arrows pick another, Alt with an arrow moves it and Enter or Escape ends; a row's context menu also has **Move row up** and **Move row down**.
-
-```ts tag=CodeBlock
-flow.addEventListener('row-move', ({ detail }) => {
-  flow.nodes = flow.nodes.map((node) => {
-    if (node.id !== detail.id) return node
-    const rows = [...node.rows!]
-    rows.splice(detail.to, 0, ...rows.splice(detail.from, 1))
-    return { ...node, rows }
-  })
-})
-```
-
-The rows are styled through `--c2-flow__row--*`, `--c2-flow__row-meta--*`, `--c2-flow__row-grip--*` and `--c2-flow__row-more--*`; a schema usually also hides the status marker and sets a monospace font:
+The rows are styled through `--c2-flow__row--*`, `--c2-flow__row-meta--*` and `--c2-flow__row-more--*`; a schema usually also hides the status marker and sets a monospace font:
 
 ```css tag=CodeBlock
 c2-flow.schema {
@@ -440,7 +322,7 @@ flow.addEventListener('node-click', ({ detail }) => openDetails(detail.node))
 
 ## Context menu
 
-`renderContextMenu` receives the node that was right-clicked (or `null` for the canvas), the edge in an `editable` flow, and the built-in rows (in an editable flow, **Add node** on the canvas, **Rename** and **Delete** on a node, and **Edit label** and **Delete** on an edge). The view controls (zoom, fit, layout) belong to the canvas: a node has no built-in rows, so right-clicking one opens a menu only when you return rows for it. Return your own rows next to `defaultItems` to extend the canvas menu; they fire `flow-menu-select` with the node. A row with `value="flow:details"` selects the node and fires `node-click`. Return `undefined` to keep the built-in rows, or `null` to let the browser show its own menu.
+`renderContextMenu` receives the node that was right-clicked (or `null` for the canvas), and the built-in rows. The view controls (zoom, fit, layout) belong to the canvas: a node has no built-in rows, so right-clicking one opens a menu only when you return rows for it. Return your own rows next to `defaultItems` to extend the canvas menu; they fire `flow-menu-select` with the node. A row with `value="flow:details"` selects the node and fires `node-click`. Return `undefined` to keep the built-in rows, or `null` to let the browser show its own menu.
 
 ```ts tag=CodeBlock
 flow.renderContextMenu = ({ node }) =>

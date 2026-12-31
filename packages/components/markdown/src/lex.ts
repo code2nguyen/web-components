@@ -1,5 +1,4 @@
 import { Lexer, Marked, type Links, type Token } from 'marked'
-import { heal } from './heal'
 import { mathExtensions, type MathMode } from './math-extension'
 
 export interface LexOptions {
@@ -12,8 +11,6 @@ export interface LexResult {
   blocks: Token[]
   /** Reference definitions found in the whole document. */
   links: Links
-  /** Index of the first block lexed from the healed tail, or -1 when nothing is streaming. */
-  tailStart: number
 }
 
 const instances = new Map<string, Marked>()
@@ -29,26 +26,13 @@ function markedFor(options: LexOptions): Marked {
   return instance
 }
 
-function lexWith(marked: Marked, source: string, links?: LexResult['links']) {
-  const lexer = new Lexer(marked.defaults)
-  if (links) Object.assign(lexer.tokens.links, links)
-  return lexer.lex(source)
-}
-
 /**
- * Lexes a document into top-level blocks. While `streaming`, the last block may be unfinished: it is lexed again
- * from its healed source (see `heal`) with the document's reference definitions, so `**bold`, an open fence or a
- * half-typed link render sensibly. Every block keeps the `raw` source the renderer memoizes on.
+ * Lexes a document into top-level blocks, whose `raw` source the renderer memoizes on. `links` are reference
+ * definitions the source may use besides its own: a part of a document is lexed with those of the whole.
  */
-export function lexBlocks(source: string, options: LexOptions, streaming: boolean): LexResult {
-  const marked = markedFor(options)
-  const tokens = lexWith(marked, source)
-  const links = { ...tokens.links }
-  const blocks = tokens.filter((token) => token.type !== 'space' && token.type !== 'def')
-  if (!streaming || blocks.length === 0) return { blocks, links, tailStart: -1 }
-  const tail = blocks[blocks.length - 1]
-  const healed = heal(tail.raw)
-  if (healed === tail.raw.replace(/\s+$/, '')) return { blocks, links, tailStart: blocks.length - 1 }
-  const tailBlocks = lexWith(marked, healed, links).filter((token) => token.type !== 'space' && token.type !== 'def')
-  return { blocks: [...blocks.slice(0, -1), ...tailBlocks], links, tailStart: blocks.length - 1 }
+export function lexBlocks(source: string, options: LexOptions, links?: Links): LexResult {
+  const lexer = new Lexer(markedFor(options).defaults)
+  if (links) Object.assign(lexer.tokens.links, links)
+  const tokens = lexer.lex(source)
+  return { blocks: tokens.filter((token) => token.type !== 'space' && token.type !== 'def'), links: { ...tokens.links } }
 }

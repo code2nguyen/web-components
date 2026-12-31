@@ -139,7 +139,7 @@
   --c2-otp-input--gap: 8px;
   --c2-otp-input__cell--width: calc((100cqi - 5 * var(--c2-otp-input--gap)) / 6);
 }
-.login-card :is(c2-text-field, c2-password-field, c2-otp-input) {
+.login-card :is(c2-text-field, c2-password-field, c2-new-password-field, c2-otp-input) {
   width: 100%;
   min-width: 0;
 }

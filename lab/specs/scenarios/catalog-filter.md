@@ -2,7 +2,7 @@
 id: catalog-filter
 title: The filter sidebar of an online shop's product listing
 size: scenario
-focus: [c2-facet-list, c2-chip, c2-slider, c2-select, c2-search-field, c2-switch, c2-sheet]
+focus: [c2-facet-list, c2-chip, c2-range-slider, c2-select, c2-search-field, c2-switch, c2-sheet]
 directions: [default]
 ---
 

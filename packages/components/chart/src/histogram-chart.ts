@@ -251,7 +251,7 @@ export class HistogramChart extends BarChart {
   protected override seriesStyle(series: ChartSeriesConfig, index: number, context: ChartBuildContext): UplotSeriesStyle {
     const style = super.seriesStyle(series, index, context)
     const width = this.#pixels('--c2-chart__bin--gap', 1)
-    return width > 0 ? { ...style, stroke: context.theme.surface, width } : style
+    return width > 0 && !style.overlay ? { ...style, stroke: context.theme.surface, width } : style
   }
 
   /** The highlighted series keeps its gap: a heavier stroke would be a wider gap, thinning its bars. */

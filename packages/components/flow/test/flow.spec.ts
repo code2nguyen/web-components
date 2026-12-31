@@ -697,3 +697,125 @@ test('the context menu icons and the hover card marker are parts that leave no s
   for (const icon of await icons.all()) await expect(icon).toBeHidden()
   await expect.poll(labelStart).toBeLessThanOrEqual(before - 16)
 })
+
+// ---------------------------------------------------------------------------------------------------------------
+// What the editor adds stays out of `c2-flow`, and what both share works in it alone.
+
+const NOTES: FlowNode[] = [
+  { id: 'idea', label: 'Idea' },
+  { id: 'draft', label: 'Draft' },
+  { id: 'review', label: 'Review' },
+  { id: 'publish', label: 'Publish' },
+]
+const NOTE_EDGES: FlowEdge[] = [
+  { source: 'idea', target: 'draft' },
+  { source: 'draft', target: 'review', label: 'done' },
+  { source: 'review', target: 'publish' },
+]
+const EDITS = ['node-add', 'node-edit', 'node-delete', 'edge-add', 'edge-delete', 'edge-edit', 'row-move', 'layout-change']
+
+test('the flow alone is only read: no handles, no edge targets, and the keys and gestures of the editor do nothing', async ({
+  page,
+  renderScenario,
+  browserName,
+}) => {
+  await renderScenario(flow({ nodes: NOTES, edges: NOTE_EDGES }))
+  await host(page).evaluate((element, types) => {
+    for (const type of types) element.addEventListener(type, () => (element.dataset.edits = `${element.dataset.edits ?? ''} ${type}`))
+  }, EDITS)
+  const before = await layout(page)
+  await expect(page.locator('c2-flow .connector')).toHaveCount(0)
+  await expect(page.locator('c2-flow .edge-hit')).toHaveCount(0)
+  await expect(page.locator('c2-flow .handle--out')).toHaveCount(3)
+
+  const stage = await center(page.locator('c2-flow .stage'))
+  await page.mouse.dblclick(stage.x, stage.box.y + stage.box.height - 40)
+  await node(page, 'draft').dblclick()
+  const label = await center(page.locator('c2-flow .edge-label'))
+  await page.mouse.dblclick(label.x, label.y)
+  await expect(page.locator('c2-flow .edge.is-selected')).toHaveCount(0)
+  await node(page, 'draft').focus()
+  // Playwright's WebKit still goes back in history on a Backspace outside a text field, which a read-only flow rightly
+  // leaves alone: stop that default once the flow has seen the key.
+  if (browserName === 'webkit') await page.evaluate(() => document.addEventListener('keydown', (event) => event.key === 'Backspace' && event.preventDefault()))
+  for (const key of ['n', 'c', 'e', 'r', 'F2', 'Delete', 'Backspace', 'Enter']) await page.keyboard.press(key)
+  await expect(page.locator('c2-flow input')).toHaveCount(0)
+
+  await expect(host(page)).not.toHaveAttribute('data-edits')
+  expect(await layout(page)).toEqual(before)
+  // A node opens no built-in menu.
+  await node(page, 'review').click({ button: 'right' })
+  await expect(page.locator('c2-menu-item').first()).toBeHidden()
+})
+
+test.describe('node positions', () => {
+  test('a node with a position is placed there, a saved layout wins over it, and a changed position moves it', async ({ page, renderScenario }) => {
+    const nodes: FlowNode[] = [...NOTES, { id: 'aside', label: 'Aside', position: { x: 40, y: 400 } }]
+    await renderScenario(flow({ nodes, edges: NOTE_EDGES }))
+    expect((await layout(page)).aside).toEqual({ x: 40, y: 400 })
+    // Nodes without a position still follow the auto layout.
+    const positions = await layout(page)
+    expect(positions.idea.x).toBeLessThan(positions.draft.x)
+
+    await host(page).evaluate(async (element: Flow) => {
+      element.setLayout({ ...element.getLayout(), aside: { x: 100, y: 500 } })
+      await element.updateComplete
+    })
+    await renderScenario(flow({ nodes, edges: NOTE_EDGES }))
+    expect((await layout(page)).aside).toEqual({ x: 100, y: 500 })
+
+    await host(page).evaluate(async (element: Flow) => {
+      element.nodes = element.nodes.map((node) => (node.id === 'aside' ? { ...node, position: { x: 0, y: 300 } } : node))
+      await element.updateComplete
+    })
+    expect((await layout(page)).aside).toEqual({ x: 0, y: 300 })
+  })
+})
+
+test.describe('actions', () => {
+  const withActions = (attributes: string) =>
+    flow({
+      attributes,
+      inner:
+        '<button slot="actions" type="button">Zoom in</button><button slot="actions" type="button">Auto layout</button><button slot="actions" type="button">Fit</button>',
+    })
+
+  test('the toolbar sits along the edge actions-placement names, in a row or a column', async ({ page, renderScenario }) => {
+    for (const placement of ['top', 'right', 'bottom', 'left'] as const) {
+      await renderScenario(withActions(`actions-placement="${placement}"`))
+      const box = (await host(page).boundingBox())!
+      const toolbar = page.getByRole('toolbar', { name: 'Flow actions' })
+      await expect(toolbar).toHaveAttribute('aria-orientation', placement === 'left' || placement === 'right' ? 'vertical' : 'horizontal')
+      const first = (await page.getByRole('button', { name: 'Zoom in' }).boundingBox())!
+      const fit = (await page.getByRole('button', { name: 'Fit' }).boundingBox())!
+      if (placement === 'top') expect(first.y - box.y).toBeLessThan(32)
+      if (placement === 'bottom') expect(box.y + box.height - (first.y + first.height)).toBeLessThan(32)
+      if (placement === 'left') expect(first.x - box.x).toBeLessThan(32)
+      if (placement === 'right') expect(box.x + box.width - (first.x + first.width)).toBeLessThan(32)
+      if (placement === 'top' || placement === 'bottom') {
+        expect(fit.x).toBeGreaterThan(first.x)
+        expect(Math.abs(fit.y - first.y)).toBeLessThan(1)
+      } else {
+        expect(fit.y).toBeGreaterThan(first.y)
+      }
+    }
+  })
+
+  test('the arrow keys move along the toolbar and wrap', async ({ page, renderScenario }) => {
+    await renderScenario(withActions('actions-placement="left"'))
+    await page.getByRole('button', { name: 'Zoom in' }).focus()
+    await page.keyboard.press('ArrowDown')
+    await expect(page.getByRole('button', { name: 'Auto layout' })).toBeFocused()
+    await page.keyboard.press('End')
+    await expect(page.getByRole('button', { name: 'Fit' })).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(page.getByRole('button', { name: 'Zoom in' })).toBeFocused()
+    await page.keyboard.press('ArrowUp')
+    await expect(page.getByRole('button', { name: 'Fit' })).toBeFocused()
+  })
+
+  test('without slotted actions there is no toolbar', async ({ page, renderScenario }) => {
+    await renderScenario(flow())
+    await expect(page.getByRole('toolbar')).toHaveCount(0)
+  })
+})

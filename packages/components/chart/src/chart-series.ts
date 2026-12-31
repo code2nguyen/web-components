@@ -1,7 +1,7 @@
 import { LitElement, css, type PropertyValues } from 'lit'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
-import type { ChartSeriesConfig } from './chart-types.js'
+import type { ChartSeriesConfig, ChartSeriesType } from './chart-types.js'
 
 /** Fired at the parent chart whenever a series definition changes. */
 export const SERIES_CHANGE_EVENT = 'c2-chart-series-change'
@@ -52,9 +52,15 @@ export class ChartSeries extends LitElement implements ChartSeriesConfig {
 
   /**
    * When this series' point markers are drawn, overriding the chart's own `points`; `only` draws the markers without
-   * the line. Read by the line chart.
+   * the line. Read by the line chart, and by a bar chart for its `line` and `area` series.
    */
   @property({ type: String }) points?: 'auto' | 'always' | 'none' | 'only'
+
+  /**
+   * The mark this series is drawn with, when it is not the chart's own: `line` or `area` in a `c2-bar-chart`, which makes
+   * a combo chart, `area` in a `c2-line-chart`, `line` in a `c2-area-chart`. For bars and lines together, use the bar chart.
+   */
+  @property({ type: String }) type?: ChartSeriesType
 
   /** Leaves the series out of the chart without removing the definition. */
   @property({ type: Boolean, reflect: true }) override hidden = false
@@ -72,6 +78,7 @@ export class ChartSeries extends LitElement implements ChartSeriesConfig {
       axis: this.axis,
       spanGaps: this.spanGaps,
       ...(this.points ? { points: this.points } : {}),
+      ...(this.type ? { type: this.type } : {}),
       hidden: this.hidden,
       format: this.format,
     }

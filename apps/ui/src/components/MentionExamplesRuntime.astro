@@ -1,0 +1,38 @@
+---
+/** Gives the mention textarea gallery's remote card its `suggestionSource` and row renderer, which no attribute can express. */
+---
+
+<script>
+  import { html } from 'lit'
+  import type { MentionTextarea, TextSuggestion } from '@c2n/components/textarea/mention-textarea'
+  import '@c2n/components/textarea/mention-textarea'
+  import '@c2n/components/avatar'
+
+  const people: TextSuggestion[] = [
+    { value: '@maya', label: 'Maya Chen', description: 'Product design' },
+    { value: '@marc', label: 'Marc Dubois', description: 'Customer support' },
+    { value: '@olu', label: 'Olu Adeyemi', description: 'Sales, Lagos' },
+    { value: '@priya', label: 'Priya Nair', description: 'Data platform' },
+    { value: '@mateo', label: 'Mateo Silva', description: 'Mobile' },
+    { value: '@hanna', label: 'Hanna Berg', description: 'Finance' },
+  ]
+
+  /** Stands in for a request to the app's own people directory. */
+  const searchPeople = (query: string, signal: AbortSignal) =>
+    new Promise<TextSuggestion[]>((resolve, reject) => {
+      const timer = setTimeout(() => resolve(people.filter(({ label }) => label!.toLowerCase().includes(query.toLowerCase()))), 400)
+      signal.addEventListener('abort', () => {
+        clearTimeout(timer)
+        reject(signal.reason)
+      })
+    })
+
+  for (const field of document.querySelectorAll<MentionTextarea>('[data-mention-example="source"]')) {
+    field.suggestionSource = ({ query, signal }) => searchPeople(query, signal)
+    field.renderSuggestion = ({ suggestion }) => html`
+      <c2-avatar slot="prefix-icon" name=${suggestion.label!} style="--c2-avatar--size: 28px"></c2-avatar>
+      ${suggestion.label}
+      <span slot="description">${suggestion.description}</span>
+    `
+  }
+</script>

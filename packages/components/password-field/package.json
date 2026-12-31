@@ -9,6 +9,10 @@
       "types": "./types/src/password-field.d.ts",
       "default": "./dist/password-field.js"
     },
+    "./new-password-field.js": {
+      "types": "./types/src/new-password-field.d.ts",
+      "default": "./dist/new-password-field.js"
+    },
     "./react": {
       "types": "./react.d.ts",
       "default": "./react.js"
@@ -63,5 +67,10 @@
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:"
   },
-  "customElements": "custom-elements.json"
+  "customElements": "custom-elements.json",
+  "c2n": {
+    "separateEntries": [
+      "./new-password-field.js"
+    ]
+  }
 }

@@ -9,6 +9,7 @@
 
 import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { EventMapOf } from '@c2n/core/event-helper.js'
+import type { RangeSlider } from '@c2n/slider/range-slider.js'
 import type { Slider } from '@c2n/slider'
 
 /**
@@ -24,13 +25,22 @@ type EventOf<T extends EventTarget, Name extends string> = Name extends keyof Ev
 
 declare module 'vue' {
   interface GlobalComponents {
-    'c2-slider': DefineComponent<
-      C2Props<Slider, 'markers', 'value' | 'valueStart' | 'valueEnd' | 'min' | 'max' | 'step'> & {
+    'c2-range-slider': DefineComponent<
+      C2Props<RangeSlider, 'markers', 'valueStart' | 'valueEnd' | 'value' | 'min' | 'max' | 'step'> & {
         'value-start'?: unknown
         'value-end'?: unknown
-        'show-value'?: unknown
         'start-label'?: unknown
         'end-label'?: unknown
+        'show-value'?: unknown
+        'aria-label'?: unknown
+        'aria-labelledby'?: unknown
+        onInput?: (event: EventOf<RangeSlider, 'input'>) => void
+        onChange?: (event: EventOf<RangeSlider, 'change'>) => void
+      }
+    >
+    'c2-slider': DefineComponent<
+      C2Props<Slider, 'markers', 'value' | 'min' | 'max' | 'step'> & {
+        'show-value'?: unknown
         'aria-label'?: unknown
         'aria-labelledby'?: unknown
         onInput?: (event: EventOf<Slider, 'input'>) => void

@@ -24,6 +24,7 @@ const submitted: Record<string, string[]> = {
   'c2-checkbox': ['yes'],
   'c2-checkbox-group': ['email', 'sms'],
   'c2-code-editor': ['let a = 1'],
+  'c2-cron-editor': ['30 9 * * 1-5'],
   'c2-date-fields': ['2026-10-17'],
   'c2-date-input': ['2026-10-17'],
   'c2-date-selector': ['2026-10-17'],
@@ -38,10 +39,13 @@ const submitted: Record<string, string[]> = {
   'c2-key-value-editor': ['API_KEY=secret'],
   'c2-map-chart': ['DEU', 'POL'],
   'c2-mask-input': ['abc'],
+  'c2-mention-field': ['Ask @ada'],
+  'c2-mention-textarea': ['Ask @ada'],
   'c2-money-input': ['1250'],
   'c2-month-picker': ['2026-10'],
   'c2-native-select': ['eu'],
   'c2-notepad': ['Notes'],
+  'c2-new-password-field': ['hunter2'],
   'c2-number-input': ['42'],
   'c2-otp-input': ['1234'],
   'c2-page-editor': ['<p>Page</p>'],
@@ -52,7 +56,9 @@ const submitted: Record<string, string[]> = {
   'c2-quick-time-menu': ['2026-11-12T09:00'],
   'c2-radio': ['a'],
   'c2-radio-group': ['a'],
+  'c2-range-slider': ['20', '60'],
   'c2-rate': ['3'],
+  'c2-recent-search-field': ['query'],
   'c2-recurrence-editor': ['FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE'],
   // Each keyed row's data-reorder-key, in the order the value set.
   'c2-reorder-list': ['b', 'a'],
@@ -81,6 +87,8 @@ const submitted: Record<string, string[]> = {
 // Form-associated elements that reflect `name` but are not an entry of `new FormData(form)` on their own.
 const reflectOnly: Record<string, string> = {
   'c2-button': 'a submit button is an entry of the submission it triggers only',
+  'c2-hold-button': 'a button that submits: an entry of the submission it triggers only',
+  'c2-progress-button': 'a button that submits: an entry of the submission it triggers only',
   'c2-split-button': 'its main half is a submit button: an entry of the submission it triggers only',
 }
 
@@ -120,6 +128,7 @@ test('a client-created control is submitted under the name set as a property', a
         'c2-checkbox': (e) => Object.assign(e, { value: 'yes', checked: true }),
         'c2-checkbox-group': (e) => (e.value = ['email', 'sms']),
         'c2-code-editor': (e) => (e.value = 'let a = 1'),
+        'c2-cron-editor': (e) => (e.value = '30 9 * * 1-5'),
         'c2-date-fields': (e) => (e.value = '2026-10-17'),
         'c2-date-input': (e) => (e.value = '2026-10-17'),
         'c2-date-selector': (e) => (e.from = '2026-10-17'),
@@ -133,10 +142,13 @@ test('a client-created control is submitted under the name set as a property', a
         'c2-key-value-editor': (e) => (e.entries = [{ key: 'API_KEY', value: 'secret' }]),
         'c2-map-chart': (e) => (e.value = ['DEU', 'POL']),
         'c2-mask-input': (e) => (e.value = 'abc'),
+        'c2-mention-field': (e) => (e.value = 'Ask @ada'),
+        'c2-mention-textarea': (e) => (e.value = 'Ask @ada'),
         'c2-money-input': (e) => (e.value = '1250'),
         'c2-month-picker': (e) => (e.value = '2026-10'),
         'c2-native-select': (e) => Object.assign(e, { options: ['us', 'eu'], value: 'eu' }),
         'c2-notepad': (e) => (e.value = 'Notes'),
+        'c2-new-password-field': (e) => (e.value = 'hunter2'),
         'c2-number-input': (e) => (e.value = '42'),
         'c2-otp-input': (e) => (e.value = '1234'),
         'c2-page-editor': (e) => (e.value = '<p>Page</p>'),
@@ -149,7 +161,9 @@ test('a client-created control is submitted under the name set as a property', a
         'c2-radio-group': (e) => (e.value = 'a'),
         'c2-angle-slider': (e) => (e.value = 90),
         'c2-keypad': (e) => (e.value = '42.5'),
+        'c2-range-slider': (e) => Object.assign(e, { valueStart: 20, valueEnd: 60 }),
         'c2-rate': (e) => (e.value = 3),
+        'c2-recent-search-field': (e) => (e.value = 'query'),
         'c2-recurrence-editor': (e) => (e.value = 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE'),
         'c2-reorder-list': (e) => {
           for (const key of ['a', 'b']) {
@@ -188,6 +202,8 @@ test('a client-created control is submitted under the name set as a property', a
         'c2-upload': (e) => (e.value = [new File(['hello'], 'notes.txt', { type: 'text/plain' })]),
         'c2-wheel-picker': (e) => Object.assign(e, { columns: [{ options: ['4', '5', '6'] }, { options: ['0', '5', '10'] }], value: ['5', '10'] }),
         'c2-button': (e) => Object.assign(e, { type: 'submit', value: 'go' }),
+        'c2-hold-button': (e) => Object.assign(e, { type: 'submit', value: 'go' }),
+        'c2-progress-button': (e) => Object.assign(e, { type: 'submit', value: 'go' }),
         'c2-split-button': (e) => Object.assign(e, { type: 'submit', value: 'go' }),
       }
       const form = document.querySelector('form')!

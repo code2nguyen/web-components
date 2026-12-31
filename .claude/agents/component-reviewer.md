@@ -54,6 +54,8 @@ Compare with the reference component of the same kind ("Reference components by 
 
 - **Presentation** — a new look is a documented `--c2-<name>__<part>[__<state>]--<property>` variable with its default
   in the `$theme` map and an `@cssproperty` line, not a `size`/`color`/`variant` attribute.
+- A new feature that can work alone and costs a lot of code (guide: 800 bytes gzipped and 12% of the component) is a
+  companion element with its own entry, not code in the base; report it with its measured size.
 - **Extension** — new content regions are named slots, hidden when empty, wrapped by an element exporting a `part`
   documented with `@csspart`; per-item content is a `render<Part>` property taking one context object.
 - **Data** — a collection takes declarative markup or a JSON attribute, the in-memory property, and a `dataSource`

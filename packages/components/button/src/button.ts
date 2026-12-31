@@ -1,4 +1,4 @@
-import { LitElement, html, isServer, nothing, unsafeCSS, type PropertyValues } from 'lit'
+import { LitElement, html, isServer, nothing, unsafeCSS, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit'
 import { query } from 'lit/decorators.js'
 import { property, SlotReplayController } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
@@ -72,7 +72,7 @@ const elementReflection = !isServer && 'ariaControlsElements' in Element.prototy
 export class Button extends LitElement {
   static formAssociated = true
 
-  static override styles = unsafeCSS(styles)
+  static override styles: CSSResultGroup = unsafeCSS(styles)
 
   static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, delegatesFocus: true }
 
@@ -81,11 +81,16 @@ export class Button extends LitElement {
 
   // A server-rendered running button is natively disabled until it hydrates: nothing else stops a click before that.
   private readonly hydration = new SlotReplayController(this, () => {
-    if (this.running) this.requestUpdate()
+    if (this.waitsForHydration) this.requestUpdate()
   })
 
+  /** Whether a click before the button hydrates has to be prevented. */
+  protected get waitsForHydration(): boolean {
+    return this.running
+  }
+
   private get nativelyDisabled(): boolean {
-    return this.disabled || this.formDisabled || (this.running && (isServer || this.hydration.hydrating))
+    return this.disabled || this.formDisabled || (this.waitsForHydration && (isServer || this.hydration.hydrating))
   }
 
   private get unavailable(): boolean {
@@ -263,6 +268,19 @@ export class Button extends LitElement {
     this.internals?.setFormValue(null)
   }
 
+  /** What comes before the label. `c2-progress-button` and `c2-hold-button` draw their states here. */
+  protected renderLead(): TemplateResult {
+    return this.running
+      ? html`<span class="running-icon" part="running-icon">
+          <slot name="running-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false">
+              <path d="M21 12a9 9 0 1 1-6.22-8.56"></path>
+            </svg>
+          </slot>
+        </span>`
+      : html`<slot name="prefix-icon" class="icon prefix-icon"></slot>`
+  }
+
   override render() {
     return html`
       <button
@@ -282,17 +300,7 @@ export class Button extends LitElement {
         @click=${this.handleClick}
         @focus=${this.resolveReferences}
       >
-        ${
-          this.running
-            ? html`<span class="running-icon" part="running-icon">
-                <slot name="running-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false">
-                    <path d="M21 12a9 9 0 1 1-6.22-8.56"></path>
-                  </svg>
-                </slot>
-              </span>`
-            : html`<slot name="prefix-icon" class="icon prefix-icon"></slot>`
-        }
+        ${this.renderLead()}
         <span class="label"><slot></slot></span>
         <slot name="suffix-icon" class="icon suffix-icon"></slot>
       </button>

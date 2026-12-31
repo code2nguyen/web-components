@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>c2-mind-map</title>
     <script type="module" src="/src/mind-map.ts"></script>
+    <script type="module" src="/src/mind-map-editor.ts"></script>
     <style>
       body {
         margin: 24px;
@@ -17,7 +18,8 @@
         font-size: 15px;
         margin: 28px 0 8px;
       }
-      c2-mind-map {
+      c2-mind-map,
+      c2-mind-map-editor {
         max-width: 960px;
       }
       #log {
@@ -30,11 +32,10 @@
   </head>
 
   <body>
-    <h2>Editable, both sides, with controls and minimap</h2>
-    <c2-mind-map
+    <h2>c2-mind-map-editor: both sides, with controls and minimap</h2>
+    <c2-mind-map-editor
       id="plan"
       label="Q3 launch plan"
-      editable
       controls
       minimap
       data='{"id":"root","label":"Q3 launch","children":[
@@ -42,10 +43,10 @@
         {"id":"eng","label":"Engineering","icon":"🛠️","children":[{"id":"api","label":"Public API","children":[{"id":"rate","label":"Rate limits"},{"id":"sdks","label":"SDKs"}]},{"id":"perf","label":"Performance"},{"id":"mig","label":"Data migration"}]},
         {"id":"prod","label":"Product","children":[{"id":"onb","label":"Onboarding flow"},{"id":"price","label":"Pricing page"},{"id":"notes","label":"Release notes"}]},
         {"id":"sup","label":"Support","collapsed":true,"children":[{"id":"help","label":"Help center"},{"id":"train","label":"Agent training"}]}]}'
-    ></c2-mind-map>
+    ></c2-mind-map-editor>
     <p id="log"></p>
 
-    <h2>Read-only logic chart (layout="right")</h2>
+    <h2>c2-mind-map: a logic chart (layout="right")</h2>
     <c2-mind-map
       label="Incident causes"
       layout="right"

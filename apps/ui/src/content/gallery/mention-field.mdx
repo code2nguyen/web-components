@@ -1,0 +1,63 @@
+---
+title: 'Mention field gallery'
+description: 'People, tags and commands suggested inside a one-line field.'
+---
+
+import GalleryGrid from '../../components/GalleryGrid.astro'
+import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import { MentionField } from '@c2n/components/text-field/mention-field'
+
+Type `@`, `#` or `/` in a card.
+
+<GalleryGrid>
+
+```html tag=MdxCodeBlock,label=Default
+<c2-mention-field
+  aria-label="Comment"
+  placeholder="Type @ to mention someone…"
+  suggestions='[
+    { "value": "@maya", "label": "Maya Chen" },
+    { "value": "@marc", "label": "Marc Dubois" },
+    { "value": "@olu", "label": "Olu Adeyemi" }
+  ]'
+></c2-mention-field>
+```
+
+```html tag=MdxCodeBlock,label=Mentions and tags
+<style>
+  .mentions { width: 260px; }
+</style>
+<c2-mention-field
+  class="mentions"
+  aria-label="Add a task"
+  placeholder="Add a task, @ to assign, # to tag"
+  triggers="@ #"
+  suggestions='[
+    { "value": "@maya", "label": "Maya Chen", "description": "Product design", "trigger": "@" },
+    { "value": "@marc", "label": "Marc Dubois", "description": "Customer support", "trigger": "@" },
+    { "value": "@olu", "label": "Olu Adeyemi", "description": "Sales, Lagos", "trigger": "@" },
+    { "value": "#billing", "trigger": "#" },
+    { "value": "#bug", "trigger": "#" },
+    { "value": "#feature-request", "trigger": "#" }
+  ]'
+></c2-mention-field>
+```
+
+```html tag=MdxCodeBlock,label=Commands
+<style>
+  .commands { width: 260px; }
+</style>
+<c2-mention-field
+  class="commands"
+  aria-label="Message"
+  placeholder="Type / for a command"
+  triggers="/"
+  suggestions='[
+    { "value": "/remind", "label": "Remind me", "description": "/remind tomorrow 9:00" },
+    { "value": "/poll", "label": "Start a poll", "description": "/poll Lunch?" },
+    { "value": "/archive", "label": "Archive", "description": "Close the conversation" }
+  ]'
+></c2-mention-field>
+```
+
+</GalleryGrid>

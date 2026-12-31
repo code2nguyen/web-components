@@ -47,6 +47,13 @@ import { Button } from '@c2n/components/button'
 </c2-line-chart>
 ```
 
+```html tag=MdxCodeBlock,label=One series filled,bare=true
+<c2-line-chart label-field="month" curve="smooth" data='[{"month":"Jan","now":186,"before":152},{"month":"Feb","now":205,"before":171},{"month":"Mar","now":237,"before":168},{"month":"Apr","now":223,"before":190},{"month":"May","now":259,"before":204},{"month":"Jun","now":284,"before":211}]'>
+  <c2-chart-series field="now" label="This year" type="area"></c2-chart-series>
+  <c2-chart-series field="before" label="Last year"></c2-chart-series>
+</c2-line-chart>
+```
+
 ```html tag=MdxCodeBlock,label=Launch and outage,bare=true
 <c2-line-chart label-field="day" points="none" annotations='[{"x":4,"label":"Launch","tone":"info"},{"x":7,"x2":8,"label":"Outage","tone":"danger"}]' data='[{"day":"1 Sep","orders":212},{"day":"2 Sep","orders":226},{"day":"3 Sep","orders":219},{"day":"4 Sep","orders":241},{"day":"5 Sep","orders":318},{"day":"6 Sep","orders":342},{"day":"7 Sep","orders":336},{"day":"8 Sep","orders":128},{"day":"9 Sep","orders":141},{"day":"10 Sep","orders":329},{"day":"11 Sep","orders":351},{"day":"12 Sep","orders":364}]'>
   <c2-chart-series field="orders" label="Orders per day"></c2-chart-series>
@@ -119,16 +126,16 @@ const read = () => (value = Math.round(value + (240 - value) * 0.1 + (Math.rando
 
 let timer
 button.addEventListener('click', () => {
-  timer = timer ? clearInterval(timer) : setInterval(() => chart.appendPoint?.((time += minute), [read()]), 500)
-  button.textContent = timer ? 'Pause' : 'Start'
+timer = timer ? clearInterval(timer) : setInterval(() => chart.appendPoint?.((time += minute), [read()]), 500)
+button.textContent = timer ? 'Pause' : 'Start'
 })
 
 // The last hour, one reading a minute.
-const hour = Array.from({ length: 60 }, (_, i) => ({ time: time - (59 - i) * minute, requests: read() }))
+const hour = Array.from({ length: 60 }, (\_, i) => ({ time: time - (59 - i) \* minute, requests: read() }))
 customElements
-  .whenDefined('c2-line-chart')
-  .then(() => chart.updateComplete)
-  .then(() => (chart.data = hour))`
+.whenDefined('c2-line-chart')
+.then(() => chart.updateComplete)
+.then(() => (chart.data = hour))`
 
 <script set:html={`{${liveData}}`} />
 
@@ -162,6 +169,7 @@ Replace the legend and the messages with your own in the `legend`, `loading`, `e
   .line-slots__legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
   .line-slots__legend strong { font-weight: 600; color: var(--c2-theme--color-on-surface, #18181b); }
 </style>
+
 <c2-line-chart class="line-slots" legend="top" label-field="month" data='[{"month":"Jan","desktop":186,"mobile":80},{"month":"Feb","desktop":305,"mobile":200},{"month":"Mar","desktop":237,"mobile":120},{"month":"Apr","desktop":173,"mobile":190},{"month":"May","desktop":209,"mobile":130},{"month":"Jun","desktop":214,"mobile":140}]'>
   <c2-chart-series field="desktop" label="Desktop"></c2-chart-series>
   <c2-chart-series field="mobile" label="Mobile"></c2-chart-series>

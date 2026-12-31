@@ -10,6 +10,7 @@
 import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { EventMapOf } from '@c2n/core/event-helper.js'
 import type { Pagination } from '@c2n/pagination'
+import type { TablePagination } from '@c2n/pagination/table-pagination.js'
 
 /**
  * The element's own public properties, plus every attribute Vue understands on a host element. Vue assigns a static
@@ -25,29 +26,49 @@ type EventOf<T extends EventTarget, Name extends string> = Name extends keyof Ev
 declare module 'vue' {
   interface GlobalComponents {
     'c2-pagination': DefineComponent<
-      C2Props<Pagination, 'pageSizeOptions', 'page' | 'pageSize' | 'totalItems' | 'totalPages' | 'siblingCount' | 'boundaryCount'> & {
+      C2Props<Pagination, never, 'page' | 'pageSize' | 'totalItems' | 'totalPages' | 'siblingCount' | 'boundaryCount'> & {
         'page-size'?: unknown
         'total-items'?: unknown
         'total-pages'?: unknown
         'sibling-count'?: unknown
         'boundary-count'?: unknown
-        'page-size-options'?: unknown
-        'hide-page-size'?: unknown
-        'hide-range'?: unknown
         'show-first-last'?: unknown
         'hide-nav-labels'?: unknown
         'previous-label'?: unknown
         'next-label'?: unknown
         'first-label'?: unknown
         'last-label'?: unknown
-        'page-size-label'?: unknown
-        'range-template'?: unknown
         'page-template'?: unknown
         'page-label-template'?: unknown
         'jump-label-template'?: unknown
         'aria-label'?: unknown
         onPageChange?: (event: EventOf<Pagination, 'page-change'>) => void
-        onPageSizeChange?: (event: EventOf<Pagination, 'page-size-change'>) => void
+      }
+    >
+    'c2-table-pagination': DefineComponent<
+      C2Props<TablePagination, 'pageSizeOptions', 'page' | 'pageSize' | 'totalItems' | 'totalPages' | 'siblingCount' | 'boundaryCount'> & {
+        'page-size-options'?: unknown
+        'hide-page-size'?: unknown
+        'hide-range'?: unknown
+        'page-size-label'?: unknown
+        'range-template'?: unknown
+        'page-size'?: unknown
+        'total-items'?: unknown
+        'total-pages'?: unknown
+        'sibling-count'?: unknown
+        'boundary-count'?: unknown
+        'show-first-last'?: unknown
+        'hide-nav-labels'?: unknown
+        'previous-label'?: unknown
+        'next-label'?: unknown
+        'first-label'?: unknown
+        'last-label'?: unknown
+        'page-template'?: unknown
+        'page-label-template'?: unknown
+        'jump-label-template'?: unknown
+        'aria-label'?: unknown
+        onPageSizeChange?: (event: EventOf<TablePagination, 'page-size-change'>) => void
+        onPageChange?: (event: EventOf<TablePagination, 'page-change'>) => void
       }
     >
   }

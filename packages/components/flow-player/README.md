@@ -20,7 +20,7 @@ import '@c2n/components/flow-player'
 <c2-flow-player for="orders"></c2-flow-player>
 ```
 
-The control bar of a `c2-flow` with a `recording`: play, pause, step by step, a seek bar, the speed and a sentence about
+The control bar of a `c2-flow` (or `c2-flow-editor`) with a `recording`: play, pause, step by step, a seek bar, the speed and a sentence about
 the current step. It drives the flow's `play()`, `pause()`, `seek()` and `playbackRate`, and follows `playback-change`.
 
 - `for`: the `id` of the flow. `label`: the accessible name.

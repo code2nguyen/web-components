@@ -9,6 +9,10 @@
       "types": "./types/src/avatar.d.ts",
       "default": "./dist/avatar.js"
     },
+    "./editable-avatar.js": {
+      "types": "./types/src/editable-avatar.d.ts",
+      "default": "./dist/editable-avatar.js"
+    },
     "./react": {
       "types": "./react.d.ts",
       "default": "./react.js"
@@ -55,5 +59,10 @@
     "vite": "catalog:",
     "vite-plugin-cem": "catalog:"
   },
-  "customElements": "custom-elements.json"
+  "customElements": "custom-elements.json",
+  "c2n": {
+    "separateEntries": [
+      "./editable-avatar.js"
+    ]
+  }
 }

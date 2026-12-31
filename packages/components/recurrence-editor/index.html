@@ -4,15 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>c2-recurrence-editor</title>
-    <script type="module" src="/src/recurrence-editor.ts"></script>
+    <script type="module" src="/src/cron-editor.ts"></script>
     <script type="module">
       import '@c2n/time-input'
-      for (const editor of document.querySelectorAll('c2-recurrence-editor')) {
+      for (const editor of document.querySelectorAll('c2-recurrence-editor, c2-cron-editor')) {
         const output = editor.nextElementSibling
-        const show = () => (output.textContent = `${editor.value || '(empty)'}  ·  cron: ${editor.cron ?? '—'}`)
+        const show = () => (output.textContent = editor.value || '(empty)')
         editor.addEventListener('input', show)
         customElements
-          .whenDefined('c2-recurrence-editor')
+          .whenDefined(editor.localName)
           .then(() => editor.updateComplete)
           .then(show)
       }
@@ -44,7 +44,7 @@
     <output></output>
 
     <h3>Cron</h3>
-    <c2-recurrence-editor format="cron" value="30 9 * * 1-5"></c2-recurrence-editor>
+    <c2-cron-editor value="30 9 * * 1-5"></c2-cron-editor>
     <output></output>
 
     <h3>Calendar event with "Does not repeat"</h3>

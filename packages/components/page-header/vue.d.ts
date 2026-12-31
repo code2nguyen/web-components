@@ -9,6 +9,7 @@
 
 import type { DefineComponent, HTMLAttributes } from 'vue'
 import type { EventMapOf } from '@c2n/core/event-helper.js'
+import type { CondensingPageHeader } from '@c2n/page-header/condensing-page-header.js'
 import type { PageHeader } from '@c2n/page-header'
 
 /**
@@ -24,13 +25,21 @@ type EventOf<T extends EventTarget, Name extends string> = Name extends keyof Ev
 
 declare module 'vue' {
   interface GlobalComponents {
-    'c2-page-header': DefineComponent<
-      C2Props<PageHeader> & {
+    'c2-condensing-page-header': DefineComponent<
+      C2Props<CondensingPageHeader> & {
         'large-title'?: unknown
         'parent-href'?: unknown
         'parent-label'?: unknown
         'more-actions-label'?: unknown
-        onCondensedChange?: (event: EventOf<PageHeader, 'condensed-change'>) => void
+        onCondensedChange?: (event: EventOf<CondensingPageHeader, 'condensed-change'>) => void
+        onOverflowChange?: (event: EventOf<CondensingPageHeader, 'overflow-change'>) => void
+      }
+    >
+    'c2-page-header': DefineComponent<
+      C2Props<PageHeader> & {
+        'parent-href'?: unknown
+        'parent-label'?: unknown
+        'more-actions-label'?: unknown
         onOverflowChange?: (event: EventOf<PageHeader, 'overflow-change'>) => void
       }
     >

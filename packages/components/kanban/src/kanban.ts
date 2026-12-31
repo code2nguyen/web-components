@@ -178,7 +178,7 @@ const EDGE_SCROLL_STEP = 10
  *
  * @event {CustomEvent<KanbanCardMoveDetail>} card-move - Fired when the user drops a card in a new place, before `items` changes. Cancelable: `preventDefault()` keeps the card where it was. Bubbles and crosses shadow boundaries.
  * @event {CustomEvent<KanbanItemMoveOutDetail>} item-move-out - Fired when another place took cards of the `drag-kind` payload from the board (a pointer drag carried off it, the drag handle's drag ending in a move, or `moveItemTo`), before they leave `items`. Cancelable: `preventDefault()` keeps them, which makes the move a copy. Does not bubble.
- * @event {CustomEvent<KanbanItemDropDetail>} item-drop - Fired when cards of the `drop-kind` payload are dropped on the board from outside it, before `items` changes. Cancelable: `preventDefault()` adds none of them. Does not bubble: each of `c2-kanban`, `c2-reorder-list` and `c2-tree` sends its own `detail`, so a drop on one nested in another must not reach the outer one's listeners. Listen on the element itself.
+ * @event {CustomEvent<KanbanItemDropDetail>} item-drop - Fired when cards of the `drop-kind` payload are dropped on the board from outside it, before `items` changes. Cancelable: `preventDefault()` adds none of them. Does not bubble: each of `c2-kanban`, `c2-reorder-list` and `c2-sortable-tree` sends its own `detail`, so a drop on one nested in another must not reach the outer one's listeners. Listen on the element itself.
  *
  * @cssproperty {length} [--c2-kanban--gap=12px] - Space between columns.
  * @cssproperty {padding} [--c2-kanban--padding=4px] - Padding inside the scrolling row; keeps focus rings clear of its clipping edge.

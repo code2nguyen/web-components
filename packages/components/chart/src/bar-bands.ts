@@ -34,9 +34,12 @@ export interface NamedBands {
 }
 
 export interface BarBands {
-  /** `[xs, ys…]`, one row per band. Several values of a series in one band are added up. With `named`, places instead of xs. */
+  /**
+   * `[xs, ys…]`, one row per band. Several values of a series in one band are added up; a line over the bars takes the last.
+   * With `named`, places instead of xs.
+   */
   view: [number[], ...(number | null)[][]]
-  /** The row of the frame that holds a series' value in a band, the first of several, or the band's first one when none does. */
+  /** The row of the frame that holds a series' value in a band, the first of several (the last for a line), or the band's first one when none does. */
   rowOf(seriesIndex: number, band: number): number
   /** The x of each band. */
   xs: number[]
@@ -69,9 +72,15 @@ export function differ(rows: number[], labels: string[]): boolean {
  * The bands of rows that share an x or are out of order, or `undefined` when an engine can read them as they are. Columns
  * with a hole in their x stay as they are too. Rows under several names at one x are no sum: each name has its own bars, and
  * then all bars stand at even distances. `keep` says that they do so already, and `nameBands` is what does it: `'names'`
- * is the answer as long as it is not loaded.
+ * is the answer as long as it is not loaded. `isLine` tells the series drawn as a line over the bars: a target or a rate is
+ * no amount to add up, so the last value of a band is its value.
  */
-export function barBands(frame: ChartFrame, keep = false, nameBands?: (frame: ChartFrame, bands: number[][]) => NamedBands): BarBands | 'names' | undefined {
+export function barBands(
+  frame: ChartFrame,
+  isLine: (seriesIndex: number) => boolean = () => false,
+  keep = false,
+  nameBands?: (frame: ChartFrame, bands: number[][]) => NamedBands,
+): BarBands | 'names' | undefined {
   const { x, columns, length, labels, unplaced } = frame
   let ordered = !keep
   for (let row = 1; ordered && row < length; row += 1) ordered = Number(x[row]) > Number(x[row - 1])
@@ -99,11 +108,12 @@ export function barBands(frame: ChartFrame, keep = false, nameBands?: (frame: Ch
 
   const ys: (number | null)[][] = []
   const rowsBySeries: number[][] = []
-  for (const column of columns) {
+  for (const [seriesIndex, column] of columns.entries()) {
     const values: (number | null)[] = []
     const from: number[] = []
     for (const rows of bands) {
-      const held = rows.filter((row) => columnValue(column, row) !== null)
+      const all = rows.filter((row) => columnValue(column, row) !== null)
+      const held = isLine(seriesIndex) ? all.slice(-1) : all
       from.push(held[0] ?? rows[0])
       values.push(held.length ? total(held.map((row) => columnValue(column, row) as number)) : null)
     }

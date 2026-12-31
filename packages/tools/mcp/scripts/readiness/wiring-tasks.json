@@ -9,7 +9,7 @@
     {
       "id": "table-pager",
       "requirement": "A table of 200 invoices with sortable columns and a pager under the rows, 20 per page",
-      "tags": ["c2-table", "c2-table-column", "c2-pagination"]
+      "tags": ["c2-table", "c2-table-column", "c2-table-pagination"]
     },
     {
       "id": "form-fields",

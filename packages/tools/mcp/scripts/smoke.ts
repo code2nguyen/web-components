@@ -133,16 +133,18 @@ async function composition(tags: string[]) {
   assert(!result.isError, textOf(result))
   return JSON.parse(textOf(result))
 }
-const paged = await composition(['table', 'table-column', 'c2-pagination', 'c2-table'])
+const paged = await composition(['table', 'table-column', 'c2-table-pagination', 'c2-table'])
 assert(paged.components.length === 3 && paged.components[1].modulePath.endsWith('/table/table-column'), 'Resolve companions and deduplicate aliases')
 assert(
-  paged.placements.some((p: { slot: string; max: number; children: string[] }) => p.slot === 'footer' && p.max === 1 && p.children.includes('c2-pagination')),
+  paged.placements.some(
+    (p: { slot: string; max: number; children: string[] }) => p.slot === 'footer' && p.max === 1 && p.children.includes('c2-table-pagination'),
+  ),
   'Pager placement',
 )
-assert(paged.sharedState[0].provider === 'c2-table' && paged.sharedState[0].consumers.includes('c2-pagination'), 'Paging state ownership')
-assert(paged.example.html.includes('<c2-pagination slot="footer"'), 'Expected an example with the pager')
+assert(paged.sharedState[0].provider === 'c2-table' && paged.sharedState[0].consumers.includes('c2-table-pagination'), 'Paging state ownership')
+assert(paged.example.html.includes('<c2-table-pagination slot="footer"'), 'Expected an example with the pager')
 const fullExample = textOf(await client.callTool({ name: 'get_examples', arguments: paged.example.get_examples }))
-assert(fullExample.includes('c2-table-column') && fullExample.includes('c2-pagination'), 'Composition example lookup')
+assert(fullExample.includes('c2-table-column') && fullExample.includes('c2-table-pagination'), 'Composition example lookup')
 const fields = await composition(['form-field', 'select', 'text-field'])
 assert(
   fields.placements[0].children.length === 2 && fields.placements[0].min === 1 && fields.placements[0].max === 1,
@@ -404,7 +406,8 @@ try {
   const uploads = textOf(await umbrellaClient.callTool({ name: 'search_components', arguments: { query: 'file upload', limit: 5 } }))
   assert(uploads.includes("import '@c2n/components/upload/image-uploader'"), 'A secondary image picker hit needs its own registration entry')
   for (const [query, id, entry] of [
-    ['profile portrait upload', 'image-uploader', 'upload/image-uploader'],
+    ['profile portrait upload', 'editable-avatar', 'avatar/editable-avatar'],
+    ['product photo upload', 'image-uploader', 'upload/image-uploader'],
     ['file upload', 'upload', 'upload'],
     ['dispatch checklist', 'todo-list', 'todo-list'],
     ['checkable dispatch duties', 'todo-list', 'todo-list'],
@@ -466,7 +469,7 @@ try {
     'Incomplete form discovery should find the form first',
   )
   const agentMarkup = `<c2-chat-message-list label="Conversation">
-    <c2-chat-message align="left"><span slot="title">Assistant</span><c2-markdown streaming value="Draft"></c2-markdown></c2-chat-message>
+    <c2-chat-message align="left"><span slot="title">Assistant</span><c2-streaming-markdown streaming value="Draft"></c2-streaming-markdown></c2-chat-message>
   </c2-chat-message-list>
   <c2-chat-input aria-label="Message"></c2-chat-input>
   <c2-steps aria-label="Tool progress"><c2-step label="Prepare" status="success"></c2-step><c2-step label="Review" status="current"></c2-step></c2-steps>

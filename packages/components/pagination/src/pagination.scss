@@ -3,7 +3,6 @@
   $prefix: c2-pagination,
   $theme: (
     gap: 4px,
-    section-gap: 24px,
     justify-content: flex-start,
 
     item--min-width: 36px,
@@ -49,8 +48,6 @@
     label--color: #71717a,
     label--font-size: 14px,
     label--font-weight: 500,
-    label--gap: 8px,
-    page-size-list--min-width: 56px,
   )
 );
 
@@ -62,13 +59,10 @@
   display: none;
 }
 
-// The groups of the compact variant may wrap onto a second line on a phone; the button rows themselves never do.
 .c2-pagination {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: css.cssVar(justify-content);
-  gap: css.cssVar(section-gap);
   min-width: 0;
 }
 
@@ -93,13 +87,6 @@
     display: inline-flex;
     flex: none;
   }
-}
-
-.c2-pagination-arrows {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: css.cssVar(gap);
 }
 
 // Page numbers and previous/next share one button shape; the `nav` variables let the two be styled apart.
@@ -176,13 +163,6 @@
   }
 }
 
-// Icon-only arrows in the compact variant: square, no room reserved for a label.
-:host([variant='compact']) .c2-pagination-nav {
-  min-width: css.cssVar(item--height);
-  padding-left: 0;
-  padding-right: 0;
-}
-
 .c2-pagination-icon {
   display: inline-flex;
   align-items: center;
@@ -234,53 +214,11 @@
   }
 }
 
-.c2-pagination-label,
-.c2-pagination-status {
+.c2-pagination-label {
   display: inline-flex;
   align-items: center;
   color: css.cssVar(label--color);
   font-size: css.cssVar(label--font-size);
   font-weight: css.cssVar(label--font-weight);
   white-space: nowrap;
-}
-
-.c2-pagination-page-size {
-  display: inline-flex;
-  align-items: center;
-  gap: css.cssVar(label--gap);
-}
-
-// The rows-per-page dropdown is a `c2-select` wearing the pagination's own label and item variables, so one set of
-// pagination variables themes the whole footer row.
-.c2-pagination-page-size-select {
-  --c2-select__button--background: #{css.cssVar(item--background-color)};
-  --c2-select__button--color: #{css.cssVar(item--color)};
-  --c2-select__button--font-size: #{css.cssVar(label--font-size)};
-  --c2-select__button--font-weight: #{css.cssVar(label--font-weight)};
-  --c2-select__button--min-height: 32px;
-  --c2-select__button--padding: 4px 4px 4px 8px;
-  --c2-select__button--gap: 2px;
-  --c2-select__button--border-top: none;
-  --c2-select__button--border-right: none;
-  --c2-select__button--border-bottom: none;
-  --c2-select__button--border-left: none;
-  --c2-select__button__hover--border-top: none;
-  --c2-select__button__hover--border-right: none;
-  --c2-select__button__hover--border-bottom: none;
-  --c2-select__button__hover--border-left: none;
-  --c2-select__button__open--border-top: none;
-  --c2-select__button__open--border-right: none;
-  --c2-select__button__open--border-bottom: none;
-  --c2-select__button__open--border-left: none;
-  --c2-select__button__hover--background: #{css.cssVar(item__hover--background-color)};
-  --c2-select__button--border-top-left-radius: #{css.cssVar(item--border-radius)};
-  --c2-select__button--border-top-right-radius: #{css.cssVar(item--border-radius)};
-  --c2-select__button--border-bottom-left-radius: #{css.cssVar(item--border-radius)};
-  --c2-select__button--border-bottom-right-radius: #{css.cssVar(item--border-radius)};
-  --c2-select__button__focus--outline: #{css.cssVar(item__focus--outline)};
-  --c2-select__button__suffix-icon--color: #{css.cssVar(label--color)};
-  --c2-select__button__suffix-icon--width: 14px;
-  --c2-select__button__suffix-icon--height: 14px;
-  --c2-select__list--min-width: #{css.cssVar(page-size-list--min-width)};
-  --c2-list-item--font-size: #{css.cssVar(label--font-size)};
 }

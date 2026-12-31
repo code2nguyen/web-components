@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>c2-pagination</title>
     <script type="module" src="/src/pagination.ts"></script>
+    <script type="module" src="/src/table-pagination.ts"></script>
     <style>
       body {
         margin: 0;
@@ -64,9 +65,9 @@
     </section>
 
     <section>
-      <h2>Compact (table footer)</h2>
+      <h2>Table footer (c2-table-pagination)</h2>
       <div class="footer">
-        <c2-pagination id="compact" variant="compact" total-items="100" page-size="10" page="3"></c2-pagination>
+        <c2-table-pagination id="footer" total-items="100" page-size="10" page="3"></c2-table-pagination>
       </div>
       <p id="log">page-change / page-size-change details appear here.</p>
     </section>
@@ -83,9 +84,9 @@
 
     <script type="module">
       const log = document.getElementById('log')
-      const compact = document.getElementById('compact')
+      const footer = document.getElementById('footer')
       for (const type of ['page-change', 'page-size-change']) {
-        compact.addEventListener(type, (event) => {
+        footer.addEventListener(type, (event) => {
           log.textContent = `${type}: ${JSON.stringify(event.detail)}`
         })
       }

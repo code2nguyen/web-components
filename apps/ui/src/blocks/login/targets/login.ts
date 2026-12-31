@@ -4,6 +4,7 @@ import '@c2n/components/form'
 import '@c2n/components/form-field'
 import '@c2n/components/text-field'
 import '@c2n/components/password-field'
+import '@c2n/components/password-field/new-password-field'
 import '@c2n/components/otp-input'
 import '@c2n/components/button'
 import '@c2n/components/link-button'
@@ -127,7 +128,7 @@ class LoginElement extends LitElement {
     if (view === 'new-password') {
       return html`
         <c2-form-field label="New password" hint="At least 12 characters.">
-          <c2-password-field name="password" autocomplete="new-password" required minlength="12" ?inert=${busy}></c2-password-field>
+          <c2-new-password-field name="password" required minlength="12" ?inert=${busy}></c2-new-password-field>
           <span slot="error" data-match="valueMissing">Choose a new password.</span>
           <span slot="error">Use at least 12 characters.</span>
         </c2-form-field>

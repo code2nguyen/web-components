@@ -86,19 +86,6 @@ previous/next controls on their own, and `--c2-pagination--justify-content` plac
 <c2-pagination client:only="lit" variant="simple" total-pages="12" page="3" show-first-last></c2-pagination>
 ```
 
-```html tag=MdxCodeBlock,label=Table footer
-<style>
-  .table-footer {
-    --c2-pagination--justify-content: flex-end;
-    width: 100%;
-    padding: 8px 12px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-  }
-</style>
-<c2-pagination client:only="lit" class="table-footer" variant="compact" total-items="100" page-size="10" page="3"></c2-pagination>
-```
-
 </GalleryGrid>
 
 ## Slots
@@ -133,7 +120,7 @@ pagination speaks the language of its nearest `lang`. A `*-label` or `*-template
 ```html tag=MdxCodeBlock,label=En français,description=The labels and the status in the language of the page,useWhen=The application is translated
 <div lang="fr">
   <c2-pagination client:only="lit" total-pages="20" page="10" sibling-count="0"></c2-pagination>
-  <c2-pagination client:only="lit" variant="compact" total-items="100" page-size="10" page="3"></c2-pagination>
+  <c2-pagination client:only="lit" variant="simple" total-pages="12" page="3" show-first-last></c2-pagination>
 </div>
 ```
 
@@ -147,8 +134,6 @@ addTranslations({
     pagination: {
       previous: 'Précédent',
       next: 'Suivant',
-      pageSize: 'Lignes par page :',
-      range: '{0}–{1} sur {2}',
       page: 'Page {0} sur {1}',
       goToPage: 'Aller à la page {0}',
       jump: 'Aller à la page {0}, {1} pages sautées',

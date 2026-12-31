@@ -200,8 +200,8 @@
     {
       "id": "llm-answer",
       "requirement": "Render an assistant's answer written in markdown as it streams in, with code blocks",
-      "expect": ["markdown", "streaming-text"],
-      "tags": ["c2-markdown"]
+      "expect": ["streaming-markdown", "markdown"],
+      "tags": ["c2-streaming-markdown"]
     },
     {
       "id": "chat-composer",
@@ -272,8 +272,8 @@
     {
       "id": "password",
       "requirement": "A password field with a show/hide toggle and a strength indicator",
-      "expect": ["password-field"],
-      "tags": ["c2-password-field"]
+      "expect": ["new-password-field"],
+      "tags": ["c2-new-password-field"]
     },
     {
       "id": "phone",
@@ -360,6 +360,32 @@
       "tags": ["c2-button-group"]
     },
     {
+      "id": "wipe-device",
+      "requirement": "Wiping a device should need a press of a full second, so nobody does it with a stray tap",
+      "expect": ["hold-button", "confirm-dialog"],
+      "tags": ["c2-hold-button"]
+    },
+    {
+      "id": "export-percent",
+      "requirement": "The Export button shows how far the export is, then a check when it is ready",
+      "expect": ["progress-button"],
+      "tags": ["c2-progress-button"],
+      "attributes": ["progress", "result"]
+    },
+    {
+      "id": "sales-against-target",
+      "requirement": "Monthly sales as columns with the target drawn across them as a line",
+      "expect": ["bar-chart"],
+      "tags": ["c2-bar-chart"]
+    },
+    {
+      "id": "mention-in-comment",
+      "requirement": "In a comment box, typing @ offers the people on the project",
+      "expect": ["mention-textarea", "rich-text-editor"],
+      "tags": ["c2-mention-textarea"],
+      "attributes": ["suggestions"]
+    },
+    {
       "id": "arrow-icon",
       "requirement": "An arrow-right icon at the end of a 'Continue' button",
       "expect": ["feather-icons", "phosphor-icons", "button"],
@@ -376,6 +402,12 @@
       "requirement": "Render a settings form directly from a JSON Schema",
       "expect": ["json-form"],
       "tags": ["c2-json-form"]
+    },
+    {
+      "id": "design-a-survey",
+      "requirement": "Our customers build their own survey: they add questions, reorder them, write the choices and make one appear only after a given answer",
+      "expect": ["form-builder"],
+      "tags": ["c2-form-builder"]
     },
     {
       "id": "snackbar",
@@ -512,8 +544,8 @@
     {
       "id": "volume",
       "requirement": "Range control for picking a minimum and maximum price",
-      "expect": ["slider"],
-      "tags": ["c2-slider"]
+      "expect": ["range-slider"],
+      "tags": ["c2-range-slider"]
     },
     {
       "id": "search",

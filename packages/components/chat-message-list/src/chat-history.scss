@@ -1,0 +1,34 @@
+@use '@c2n/sass/css-variable' as css with (
+  $prefix: c2-chat-message-list,
+  $theme: (
+    background: transparent,
+    loading--color: #71717a,
+    loading--font-size: 12px,
+  )
+);
+
+.history {
+  flex: none;
+  position: relative;
+  overflow: clip;
+}
+
+.history-row {
+  position: absolute;
+  inset-inline: 0;
+  display: flow-root;
+  overflow-wrap: anywhere;
+}
+
+.history-notice {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  text-align: center;
+  background: css.cssVar(background);
+}
+
+.history-notice[part='loading'] {
+  color: css.cssVar(loading--color);
+  font-size: css.cssVar(loading--font-size);
+}

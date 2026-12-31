@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>c2-password-field</title>
     <script type="module" src="/src/password-field.ts"></script>
+    <script type="module" src="/src/new-password-field.ts"></script>
     <style>
       body {
         display: grid;
@@ -13,7 +14,8 @@
         padding: 24px;
         font-family: system-ui, sans-serif;
       }
-      c2-password-field {
+      c2-password-field,
+      c2-new-password-field {
         width: 100%;
       }
       .brand {
@@ -30,17 +32,11 @@
     </section>
     <section>
       <h3>New password: meter and requirements</h3>
-      <c2-password-field
-        placeholder="New password"
-        autocomplete="new-password"
-        meter
-        requirements="length;lowercase;uppercase;number;symbol"
-        minlength="10"
-      ></c2-password-field>
+      <c2-new-password-field placeholder="New password" meter requirements="length;lowercase;uppercase;number;symbol" minlength="10"></c2-new-password-field>
     </section>
     <section>
       <h3>Password generator</h3>
-      <c2-password-field placeholder="New password" autocomplete="new-password" generator meter requirements="length;number" minlength="12"></c2-password-field>
+      <c2-new-password-field placeholder="New password" generator meter requirements="length;number" minlength="12"></c2-new-password-field>
     </section>
     <section>
       <h3>Error</h3>
@@ -52,7 +48,7 @@
     </section>
     <section>
       <h3>Themed</h3>
-      <c2-password-field class="brand" placeholder="Passphrase" autocomplete="new-password" meter help="Four or more words work well."></c2-password-field>
+      <c2-new-password-field class="brand" placeholder="Passphrase" meter help="Four or more words work well."></c2-new-password-field>
     </section>
   </body>
 </html>

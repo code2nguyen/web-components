@@ -52,7 +52,7 @@ export default defineConfig({
   // a server of its own. The built umbrella stays watched: its own suite loads it.
   server: {
     host: '127.0.0.1',
-    port: 4175,
+    port: Number(process.env.C2N_TEST_PORT) || 4175,
     strictPort: true,
     watch: { ignored: ['**/apps/**', '**/lab/**', '**/packages/components/*/dist/**', '**/packages/icons/*/dist/**', '**/types/**', '**/.turbo/**'] },
   },
