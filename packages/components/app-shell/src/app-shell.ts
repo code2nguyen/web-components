@@ -4,6 +4,7 @@ import { classMap } from 'lit/directives/class-map.js'
 import { provide } from '@lit/context'
 import { property, SlotReplayController } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
+import { containOverscroll } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { DrawerController } from '@c2n/core/controllers/drawer-controller.js'
 import { appShellContext, type AppShellBreakpoint, type AppShellContext, type AppShellMode } from '@c2n/core/contexts/app-shell.js'
@@ -589,7 +590,7 @@ export class AppShell extends LitElement {
           aria-modal=${drawerOpen ? 'true' : nothing}
           aria-label=${over ? navigationName : nothing}
         >
-          <div class="navigation-inner">
+          <div class="navigation-inner" @pointerenter=${containOverscroll} @focusin=${containOverscroll}>
             <div class="navigation-header ${this.emptySlots.has('navigation-header') ? 'empty' : ''}">
               <slot name="navigation-header" @slotchange=${this.handleSlotChange}></slot>
             </div>
@@ -599,7 +600,7 @@ export class AppShell extends LitElement {
             </div>
           </div>
         </div>
-        <main class="main" part="main" data-region="main" tabindex="-1"><slot></slot></main>
+        <main class="main" part="main" data-region="main" tabindex="-1" @pointerenter=${containOverscroll} @focusin=${containOverscroll}><slot></slot></main>
         <aside
           class="aside"
           part="aside"
@@ -609,7 +610,7 @@ export class AppShell extends LitElement {
           aria-modal=${sheetOpen ? 'true' : nothing}
           role=${sheetOpen ? 'dialog' : nothing}
         >
-          <div class="aside-inner"><slot name="aside"></slot></div>
+          <div class="aside-inner" @pointerenter=${containOverscroll} @focusin=${containOverscroll}><slot name="aside"></slot></div>
         </aside>
         <div class="footer" part="footer" data-region="footer"><slot name="footer" @slotchange=${this.handleFooterChange}></slot></div>
         <div class="backdrop" part="backdrop" @click=${() => (drawerOpen ? this.setNavigation(false) : this.setAside(false))}></div>

@@ -1,4 +1,4 @@
-import { test, expect, watch, accessible } from '../../../../tests/component-fixture'
+import { test, expect, watch, accessible, wheelOver } from '../../../../tests/component-fixture'
 import type { Locator } from '@playwright/test'
 
 const shell = (attributes = '', frame = '', extra = '') => `
@@ -361,7 +361,7 @@ test('with an absolute position the drawer and the aside sheet have their width,
   await expect(host).toHaveState('over')
   const frame = (await host.boundingBox())!
   // The closed sheet waits at the side without making the page wider.
-  expect(await host.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+  await expect.poll(() => host.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
   const settled = (part: string) =>
     host.locator(`[data-region="${part}"]`).evaluate(async (element) => {
       await Promise.all(element.getAnimations().map((animation) => animation.finished))
@@ -381,4 +381,20 @@ test('with an absolute position the drawer and the aside sheet have their width,
   expect(sheet.width).toBeGreaterThan(200)
   expect(sheet.y).toBeCloseTo(frame.y, 0)
   expect(sheet.x + sheet.width).toBeCloseTo(frame.x + frame.width, 0)
+})
+
+test('the wheel over it moves the page while it has nothing to scroll', async ({ page, renderScenario }) => {
+  await renderScenario(shell('scrolling="main"'))
+  const host = page.locator('c2-app-shell')
+  for (const part of ['.main', '.navigation-inner']) expect(await wheelOver(page, host.locator(part)), part).toBeGreaterThan(0)
+})
+
+test('on a phone, content wider than the shell can still be scrolled to', async ({ page, renderScenario }) => {
+  for (const position of ['fixed', 'absolute']) {
+    await renderScenario(shell(`style="--c2-app-shell__over--position: ${position}"`, 'phone', '<pre id="wide" style="width: 900px">Wide</pre>'))
+    const host = page.locator('c2-app-shell')
+    await expect(host).toHaveState('over')
+    expect(await host.evaluate((element) => getComputedStyle(element.shadowRoot!.querySelector('.c2-app-shell')!).overflowX), position).toBe('visible')
+    expect(await host.evaluate((element) => element.scrollWidth), position).toBeGreaterThanOrEqual(900)
+  }
 })

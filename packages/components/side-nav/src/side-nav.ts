@@ -6,7 +6,7 @@ import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/
 import { classMap } from 'lit/directives/class-map.js'
 import styles from './side-nav.scss?inline'
 import { BreakpointsObserver } from '@c2n/core/controllers/breakpoints-observer.js'
-import { Breakpoints } from '@c2n/core/dom-helper.js'
+import { Breakpoints, containOverscroll } from '@c2n/core/dom-helper.js'
 import { DrawerController } from '@c2n/core/controllers/drawer-controller.js'
 
 export type DisplayMode = 'over' | 'side'
@@ -250,7 +250,7 @@ export class SideNav extends LitElement {
           aria-hidden=${!this.opened && over ? 'true' : nothing}
           tabindex="-1"
         >
-          <div class="panel" part="panel">
+          <div class="panel" part="panel" @pointerenter=${containOverscroll} @focusin=${containOverscroll}>
             <slot name="side-nav-content"></slot>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { test, expect, accessible, watch } from '../../../../tests/component-fixture'
+import { test, expect, accessible, watch, wheelOver } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 
 type Area = HTMLElement & { viewport: HTMLElement; scrollToEdge(edge: string): void }
@@ -235,4 +235,21 @@ test('content that loads later fires no scroll-edge; an area moved in the page k
     element.replaceChildren()
   })
   await expect(frame(page)).not.toHaveClass(/more-bottom/)
+})
+
+test('the wheel over it moves the page while it has nothing to scroll, and only the content otherwise', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-scroll-area label="Members">${rows(2)}</c2-scroll-area>`)
+  expect(await wheelOver(page, viewport(page))).toBeGreaterThan(0)
+  await renderScenario(`<c2-scroll-area label="Members" style="--c2-scroll-area--max-height: 200px">${rows(20)}</c2-scroll-area>`)
+  // Past the end of the content: the page stays.
+  expect(await wheelOver(page, viewport(page), 4000)).toBe(0)
+  expect(await wheelOver(page, viewport(page))).toBe(0)
+})
+
+test('an application decides what happens at the end of the content through the part', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<style>.chained::part(viewport) { overscroll-behavior: auto }</style><c2-scroll-area class="chained" label="Members" style="--c2-scroll-area--max-height: 200px">${rows(20)}</c2-scroll-area>`,
+  )
+  await viewport(page).hover()
+  await expect(viewport(page)).toHaveCSS('overscroll-behavior', 'auto')
 })

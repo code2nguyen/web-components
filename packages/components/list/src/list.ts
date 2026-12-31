@@ -7,7 +7,7 @@ import { LIST_ITEM_FOCUS_REQUEST_EVENT, selectedItemValueContext } from '@c2n/li
 import { ListItem, isFromInteractiveContent } from '@c2n/list-item'
 import { provide } from '@lit/context'
 import { property, arrayPropertyConverter, SlotReplayController } from '@c2n/core/lit-helper.js'
-import { findWrapped } from '@c2n/core/dom-helper.js'
+import { containsOverscroll, findWrapped } from '@c2n/core/dom-helper.js'
 import { SWIPE_CONTAINER_EVENT, SWIPE_REQUEST_EVENT, type SwipeContainerEventDetail, type SwipeRequestEventDetail } from '@c2n/core/contexts/swipe.js'
 
 export interface SelectionChangeEventDetail {
@@ -182,6 +182,13 @@ export class List extends LitElement {
 
   constructor() {
     super()
+    // `containOverscroll` for the host, on which nothing is written.
+    const measure = () => {
+      if (containsOverscroll(this).y) this.internals.states.add('contained')
+      else this.internals.states.delete('contained')
+    }
+    this.addEventListener('pointerenter', measure)
+    this.addEventListener('wheel', measure, { passive: true })
     // A server-rendered list (as inside a hydrating `c2-select`) had its rows assigned before the `slotchange` listener
     // existed, and no slotchange follows: the rows would never join the list's selection. A client render gets one.
     // Replayed once the first update completes: the sync updates the list again, and the hydrating render itself had to

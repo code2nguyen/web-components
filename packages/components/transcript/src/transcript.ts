@@ -3,6 +3,7 @@ import { state } from 'lit/decorators.js'
 import { styleMap } from 'lit/directives/style-map.js'
 import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
+import { containOverscroll } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import '@c2n/avatar'
@@ -703,6 +704,8 @@ export class Transcript extends LitElement {
     return html`<div
         class="scroll ${this.layout === 'compact' ? 'compact' : 'default'}"
         part="scroll"
+        @pointerenter=${containOverscroll}
+        @focusin=${containOverscroll}
         @scroll=${this.onScroll}
         @scrollend=${this.onScrollEnd}
         @wheel=${this.onUserScroll}

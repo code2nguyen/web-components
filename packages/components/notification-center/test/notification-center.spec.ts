@@ -1,4 +1,4 @@
-import { test, expect, accessible, watch } from '../../../../tests/component-fixture'
+import { test, expect, accessible, watch, wheelOver } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 // A local shape: importing the component's types would declare c2-relative-time a second time next to its own suite.
 type NotificationCenter = HTMLElement & {
@@ -236,4 +236,9 @@ test('focus goes to the pressed filter when the last item goes away', async ({ p
   await page.keyboard.press('Enter')
   await expect(center(page).locator('[part="empty"]')).toBeVisible()
   await expect(page.getByRole('button', { name: 'All', exact: true })).toBeFocused()
+})
+
+test('the wheel over it moves the page while it has nothing to scroll', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-notification-center ${ITEMS}></c2-notification-center>`)
+  expect(await wheelOver(page, center(page).locator('.scroller'))).toBeGreaterThan(0)
 })

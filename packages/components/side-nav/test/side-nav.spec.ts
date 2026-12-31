@@ -1,4 +1,4 @@
-import { test, expect, watch } from '../../../../tests/component-fixture'
+import { test, expect, watch, wheelOver } from '../../../../tests/component-fixture'
 
 const markup =
   '<c2-side-nav desktop-mode="over"><nav slot="side-nav-content" aria-label="Primary"><button>Drawer action</button></nav><button side-nav-toggle>Open navigation</button><p>Page content</p></c2-side-nav>'
@@ -56,4 +56,9 @@ test('Escape in a drawer inside an open modal closes the drawer and leaves the m
   await expect(host).toHaveJSProperty('opened', false)
   await expect(modal).toHaveJSProperty('open', true)
   expect(await modal.evaluate((el) => el.shadowRoot!.querySelector('dialog')!.matches(':modal'))).toBe(true)
+})
+
+test('the wheel over it moves the page while it has nothing to scroll', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-side-nav opened><nav slot="side-nav-content">Navigation</nav><main>Page</main></c2-side-nav>')
+  expect(await wheelOver(page, page.locator('c2-side-nav .panel'))).toBeGreaterThan(0)
 })

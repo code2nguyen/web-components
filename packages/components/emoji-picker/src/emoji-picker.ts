@@ -3,7 +3,7 @@ import { property, jsonPropertyConverter, arrayPropertyConverter } from '@c2n/co
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
-import { isComposingKey } from '@c2n/core/dom-helper.js'
+import { containOverscroll, isComposingKey } from '@c2n/core/dom-helper.js'
 import { state, query } from 'lit/decorators.js'
 import { guard } from 'lit/directives/guard.js'
 import { defaultEmojis, searchRank, type EmojiData } from './emojis'
@@ -358,6 +358,7 @@ export class EmojiPicker extends LitElement {
       }
       <div
         class="body"
+        @pointerenter=${containOverscroll}
         part="body"
         @scroll=${this.handleScroll}
         @click=${this.handleGridClick}
@@ -546,6 +547,7 @@ export class EmojiPicker extends LitElement {
   }
 
   private handleFocusIn(event: FocusEvent): void {
+    containOverscroll(event)
     const button = (event.target as Element).closest<HTMLButtonElement>('button.emoji')
     if (!button) return
     if (button.tabIndex !== 0) this.setTabStop(Number(button.dataset.index))

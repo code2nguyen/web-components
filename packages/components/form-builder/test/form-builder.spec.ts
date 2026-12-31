@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { accessible } from '../../../../tests/component-fixture'
+import { accessible, wheelOver } from '../../../../tests/component-fixture'
 import type { FormBuilder, FormBuilderChangeEventDetail } from '../src/form-builder'
 import { test, expect } from './fixture'
 
@@ -746,4 +746,10 @@ test('what is typed in the header reaches the page, in the preview too', async (
   await expect(page.locator('body')).toHaveAttribute('data-typed', '1')
   await page.getByRole('textbox', { name: 'Full name' }).fill('Ada')
   await expect(page.locator('body')).toHaveAttribute('data-typed', '1')
+})
+
+test('the wheel over it moves the page while it has nothing to scroll', async ({ page, scenario }) => {
+  await scenario('empty')
+  await host(page).evaluate((element) => (element.style.height = 'auto'))
+  expect(await wheelOver(page, host(page).locator('.canvas'))).toBeGreaterThan(0)
 })

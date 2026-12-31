@@ -373,3 +373,32 @@ export async function optsOutOfTextEnlargement(host: Locator) {
   )
   expect(['100%', 'unsupported']).toContain(value)
 }
+
+/**
+ * How far the page goes when the wheel turns over `target`. The page is made longer than the window first. For a scroll
+ * container with nothing to scroll the wheel belongs to the page.
+ */
+export async function wheelOver(page: Page, target: Locator, distance = 100): Promise<number> {
+  await page.evaluate(() => {
+    if (!document.querySelector('#page-below')) document.body.insertAdjacentHTML('beforeend', '<div id="page-below" style="height: 3000px"></div>')
+    window.scrollTo(0, 0)
+  })
+  const { x, y, width, height } = (await target.boundingBox())!
+  await page.mouse.move(0, 0)
+  await page.mouse.move(x + width / 2, y + Math.min(height / 2, 200))
+  await page.mouse.wheel(0, distance)
+  // The end of a scroll that may never start has no event: two readings that agree, a while apart.
+  let last = -1
+  await expect
+    .poll(
+      async () => {
+        const at = await page.evaluate(() => window.scrollY)
+        const settled = at === last
+        last = at
+        return settled
+      },
+      { intervals: [300] },
+    )
+    .toBe(true)
+  return last
+}

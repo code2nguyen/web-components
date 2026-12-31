@@ -131,7 +131,7 @@ input {
   min-height: 0;
   max-height: css.cssVar(list--max-height);
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: var(--_overscroll, auto);
   scroll-padding-top: css.cssVar(list--padding-top);
   scroll-padding-bottom: css.cssVar(list--padding-bottom);
   gap: css.cssVar(list--gap);

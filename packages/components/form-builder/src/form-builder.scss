@@ -170,7 +170,7 @@ c2-icon-button {
   box-sizing: border-box;
   min-width: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: var(--_overscroll, auto);
 }
 
 .title {
@@ -248,7 +248,7 @@ c2-sheet {
   box-sizing: border-box;
   min-width: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: var(--_overscroll, auto);
   padding: css.cssVar(canvas--padding);
   background: css.cssVar(canvas--background);
 }

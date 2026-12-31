@@ -210,6 +210,9 @@ then `retrieve` the guide and follow its rules and fallbacks.
 - Semantics that cross a shadow boundary use element references (`ariaDescribedByElements`, `ariaLabelledByElements`),
   not ids; nothing is written on author light-DOM children (the host rule above, extended to children).
 - A layer that must show above an open modal lives in the top layer (`popover`), not `position: fixed` + `z-index`.
+- A scroll container that stands in the page (not a popup) does not set `overscroll-behavior: contain` in its styles:
+  with nothing to scroll it would stop the wheel from moving the page. It takes `@pointerenter` and
+  `@focusin` with `containOverscroll` (`@c2n/core/dom-helper.js`), which contains only an axis that scrolls.
 - A canvas has a name and a text alternative; a long list is virtualized or `content-visibility: auto`; a live feed
   pauses off-screen.
 - `formDisabledCallback` keeps a disabled ancestor fieldset in effect even when the control carries its own

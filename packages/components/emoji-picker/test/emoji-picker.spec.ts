@@ -1,4 +1,4 @@
-import { test, expect, accessible, watch, props } from '../../../../tests/component-fixture'
+import { test, expect, accessible, watch, props, wheelOver } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 
 const picker = (page: Page) => page.locator('c2-emoji-picker')
@@ -144,4 +144,13 @@ test('the search magnifier hides through ::part(search-icon) and the input start
   await page.addStyleTag({ content: 'c2-emoji-picker::part(search-icon) { display: none }' })
   await expect(icon).toBeHidden()
   expect(await inset()).toBe(0)
+})
+
+test('the wheel over a few emoji moves the page, and only the emoji when there are more', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-emoji-picker></c2-emoji-picker>`)
+  const body = page.locator('c2-emoji-picker .body')
+  expect(await wheelOver(page, body, 60000)).toBe(0)
+  await search(page).fill('pizz')
+  await expect.poll(() => body.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0)
+  expect(await wheelOver(page, body)).toBeGreaterThan(0)
 })

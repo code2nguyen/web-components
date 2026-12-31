@@ -10,7 +10,7 @@ import { provideContextMenuData } from '@c2n/core/context-menu-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { isApplePlatform } from '@c2n/core/shortcut-helper.js'
-import { isComposingKey } from '@c2n/core/dom-helper.js'
+import { isComposingKey, containOverscroll } from '@c2n/core/dom-helper.js'
 import '@c2n/overlay'
 import { spreadsheetMessages } from './messages'
 import { MENU_ICONS } from './menu-icons'
@@ -842,7 +842,7 @@ export class Spreadsheet extends LitElement {
       )
     }
 
-    const scroller = html`<div class="scroller">
+    const scroller = html`<div class="scroller" @pointerenter=${containOverscroll} @focusin=${containOverscroll}>
       <div
         class="grid"
         role="grid"

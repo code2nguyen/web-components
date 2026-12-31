@@ -42,6 +42,46 @@ export function hasSlottedContent(host: Element, name = ''): boolean {
   return false
 }
 
+/** Whether the element is in an open popover or a modal dialog, across shadow roots. */
+function inPopup(element: Element): boolean {
+  for (let node: Element | null = element; node;) {
+    if (node.matches(':popover-open, :modal')) return true
+    const root: Node = node.getRootNode()
+    node = node.assignedSlot ?? node.parentElement ?? (root instanceof ShadowRoot ? root.host : null)
+  }
+  return false
+}
+
+/**
+ * Whether each axis of a scroll container keeps its scroll to itself.
+ *
+ * `overscroll-behavior: contain` on a container with nothing to scroll stops the wheel over it from moving the page. In
+ * a popup that is right: the page behind stays. In the page it is not, so there only an axis that scrolls is contained.
+ */
+export function containsOverscroll(scroller: Element): { x: boolean; y: boolean } {
+  const popup = inPopup(scroller)
+  return { x: popup || scroller.scrollWidth > scroller.clientWidth, y: popup || scroller.scrollHeight > scroller.clientHeight }
+}
+
+const contained = new WeakSet<HTMLElement>()
+
+/**
+ * For `@pointerenter` and `@focusin` on a scroll container of a shadow root, whose styles say `overscroll-behavior: var(--_overscroll,
+ * auto)`: sets it as `containsOverscroll` says, when the pointer or the focus comes in and again at each turn of the wheel, since its
+ * content can change under the pointer. A variable, so what an application says through `::part()` still wins.
+ */
+export function containOverscroll(event: Event): void {
+  const scroller = event.currentTarget as HTMLElement
+  const measure = () => {
+    const { x, y } = containsOverscroll(scroller)
+    scroller.style.setProperty('--_overscroll', `${x ? 'contain' : 'auto'} ${y ? 'contain' : 'auto'}`)
+  }
+  measure()
+  if (contained.has(scroller)) return
+  contained.add(scroller)
+  scroller.addEventListener('wheel', measure, { passive: true })
+}
+
 export type SlotPresence = 'unknown' | 'present' | 'empty'
 
 type SlotPresenceHost = HTMLElement & ReactiveControllerHost & { readonly updateComplete: Promise<boolean> }

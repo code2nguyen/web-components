@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { accessible, expect as componentExpect } from '../../../../tests/component-fixture'
+import { accessible, expect as componentExpect, wheelOver } from '../../../../tests/component-fixture'
 import { test, expect } from './fixture'
 
 /** Stops every item's animation at `ms` into the shared cycle, so positions can be read exactly. */
@@ -257,4 +257,9 @@ test('a moving strip does not take focus itself', async ({ page, scenario }) => 
 test('is accessible', async ({ page, scenario }) => {
   await scenario()
   await accessible(page)
+})
+
+test('the wheel over the strip moves the page', async ({ page, scenario }) => {
+  await scenario()
+  expect(await wheelOver(page, page.locator('c2-marquee'))).toBeGreaterThan(0)
 })

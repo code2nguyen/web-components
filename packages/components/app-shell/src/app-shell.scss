@@ -189,7 +189,7 @@ $_divider: css.cssVar(divider--width) solid css.cssVar(divider--color);
 
 .scroll-main .main {
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: var(--_overscroll, auto);
 }
 
 .footer {
@@ -242,7 +242,7 @@ $_divider: css.cssVar(divider--width) solid css.cssVar(divider--color);
   max-height: calc(100dvh - var(--_panel-top));
   overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: var(--_overscroll, auto);
   scrollbar-width: thin;
   scrollbar-color: css.cssVar(scrollbar--color) transparent;
 }
@@ -303,7 +303,7 @@ $_divider: css.cssVar(divider--width) solid css.cssVar(divider--color);
   max-height: calc(100dvh - var(--_panel-top));
   padding: css.cssVar(aside--padding);
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: var(--_overscroll, auto);
   scrollbar-width: thin;
   scrollbar-color: css.cssVar(scrollbar--color) transparent;
 }
@@ -420,8 +420,6 @@ $_divider: css.cssVar(divider--width) solid css.cssVar(divider--color);
 
 @mixin aside-sheet {
   --_aside-column: 0px;
-  // A closed sheet waits beside the shell: one kept inside it (`absolute`) would make it scroll sideways.
-  overflow-x: clip;
 
   .aside {
     // Measured against the shell: `absolute` in the grid area would be the empty column, which is 0 wide.
@@ -493,6 +491,29 @@ $_divider: css.cssVar(divider--width) solid css.cssVar(divider--color);
   &:not(.bp-desktop).aside-opened {
     @include aside-sheet-open;
   }
+}
+
+// A closed sheet waits beside the shell, and one kept inside it (`over--position: absolute`) would make it scroll
+// sideways. That one stays in its place and is uncovered from the edge instead. (The room is for its shadow.)
+:host(:state(sheet-inside)) .c2-app-shell.measured:not(.bp-desktop) .aside {
+  transform: none;
+  clip-path: inset(0 0 0 100%);
+  transition:
+    clip-path $_duration $_easing,
+    box-shadow $_duration $_easing,
+    visibility 0s linear $_duration;
+}
+
+:host(:state(sheet-inside):dir(rtl)) .c2-app-shell.measured:not(.bp-desktop) .aside {
+  clip-path: inset(0 100% 0 0);
+}
+
+:host(:state(sheet-inside)) .c2-app-shell.measured:not(.bp-desktop).aside-opened .aside {
+  clip-path: inset(0 -48px);
+  transition:
+    clip-path $_duration $_easing,
+    box-shadow $_duration $_easing,
+    visibility 0s linear 0s;
 }
 
 // Server-rendered first paint: the same states from the width alone, the mode attributes and their defaults.

@@ -1,4 +1,4 @@
-import { test, expect, accessible, props, watch } from '../../../../tests/component-fixture'
+import { test, expect, accessible, props, watch, wheelOver } from '../../../../tests/component-fixture'
 import type { Locator, Page } from '@playwright/test'
 
 const transcript = (page: Page, selector = 'c2-transcript') => page.locator(selector)
@@ -312,4 +312,10 @@ test('the Jump to current arrow hides through ::part(jump-icon), and the compact
   // The 14px arrow and the button's 4px gap.
   await expect.poll(async () => width - (await jump.boundingBox())!.width).toBeCloseTo(18, 0)
   expect(await lead()).toEqual({ display: 'none', width: 0 })
+})
+
+test('the wheel over it moves the page while it has nothing to scroll', async ({ page, renderScenario }) => {
+  await renderScenario(scenario())
+  await transcript(page).evaluate((element: HTMLElement) => (element.style.cssText += '; height: auto; max-height: none'))
+  expect(await wheelOver(page, transcript(page).locator('.scroll'))).toBeGreaterThan(0)
 })
