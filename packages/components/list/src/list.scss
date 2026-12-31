@@ -72,7 +72,11 @@
 
 // Only while there is something to scroll, or in a popup: `contain` on a list that fits stops the wheel over it from
 // moving the page.
-:host(:state(contained)) {
+:host(:state(contained-x)) {
+  overscroll-behavior-x: contain;
+}
+
+:host(:state(contained-y)) {
   overscroll-behavior-y: contain;
 }
 

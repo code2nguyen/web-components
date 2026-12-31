@@ -7,3 +7,9 @@ export const selectedItemValueContext = createContext<string[]>(Symbol('list-ite
  * tabindex, which it otherwise defers until first use so a server-rendered row hydrates unchanged.
  */
 export const LIST_ITEM_FOCUS_REQUEST_EVENT = 'c2-list-item-focus-request'
+
+/**
+ * Fired (bubbling) by a row without a `value` that gets one or loses it, or that is enabled or disabled: its list tells
+ * anew which of these rows can be told apart.
+ */
+export const LIST_ITEM_BLANK_CHANGE_EVENT = 'c2-list-item-blank-change'
