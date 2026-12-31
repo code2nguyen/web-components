@@ -1,5 +1,6 @@
 import type { LogViewer } from '../src/log-viewer'
 import { test, expect } from './fixture'
+import { optsOutOfTextEnlargement } from '../../../../tests/component-fixture'
 
 test('shows aligned attributes, multiline content and safe text without chrome or slots', async ({ page, scenario }) => {
   await scenario('entries')
@@ -445,4 +446,9 @@ test('scrollToStart jumps instantly under smooth scroll-behavior and stays pinne
   await viewer.evaluate((element) => (element as LogViewer).appendEntries({ message: 'later' }))
   await viewer.evaluate((element) => (element as LogViewer).updateComplete)
   expect(await viewer.evaluate((element) => element.shadowRoot!.querySelector('[part="viewport"]')!.scrollTop)).toBe(0)
+})
+
+test('opts out of the text enlargement of iOS', async ({ page, scenario }) => {
+  await scenario('entries')
+  await optsOutOfTextEnlargement(page.locator('c2-log-viewer [part="viewport"]'))
 })

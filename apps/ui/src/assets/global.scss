@@ -29,6 +29,9 @@ html {
   background-color: var(--site-color-surface);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  // Or Safari on an iPhone enlarges the text of a block wider than the screen, such as code that scrolls sideways.
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   // Below the header, and below the section links of a gallery or an API page. Titles add no margin of their own.
   // `--bar-focus`: while a bar stuck under the header has the focus (the section links, the filter of an API page), its
   // share of this room moves to what is linked to. Otherwise the browser takes the bar for hidden, and scrolls to show it.

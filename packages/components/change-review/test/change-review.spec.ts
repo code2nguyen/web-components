@@ -1,4 +1,4 @@
-import { test, expect, accessible, watch, props, isApple } from '../../../../tests/component-fixture'
+import { test, expect, accessible, watch, props, isApple, optsOutOfTextEnlargement } from '../../../../tests/component-fixture'
 import type { Locator, Page } from '@playwright/test'
 
 type Decision = 'accepted' | 'rejected' | null
@@ -292,4 +292,9 @@ test('the bar navigation, the gap glyph, the decision mark and the summary disc 
   await hide('done-icon')
   await expect(part('done-icon')).toBeHidden()
   await expect.poll(() => left(summary)).toBeCloseTo(discStart, 1)
+})
+
+test('opts out of the text enlargement of iOS', async ({ page, renderScenario }) => {
+  await render(page, renderScenario)
+  await optsOutOfTextEnlargement(page.locator('c2-change-review .code').first())
 })

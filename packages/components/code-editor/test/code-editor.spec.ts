@@ -1,4 +1,5 @@
 import { test, expect } from './fixture'
+import { optsOutOfTextEnlargement } from '../../../../tests/component-fixture'
 
 const content = (page: import('@playwright/test').Page) => page.locator('.cm-content')
 
@@ -225,4 +226,9 @@ test('the default name, the validation message and CodeMirror panels follow the 
   await page.locator('div[lang]').evaluate((el) => el.setAttribute('lang', 'de'))
   await expect(content(page)).toHaveAttribute('aria-label', 'Code editor')
   expect(await validation()).toBe('Please enter some code.')
+})
+
+test('opts out of the text enlargement of iOS', async ({ page, scenario }) => {
+  await scenario()
+  await optsOutOfTextEnlargement(page.locator('.c2-code-editor__surface'))
 })
