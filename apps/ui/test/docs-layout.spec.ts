@@ -1,6 +1,7 @@
 /** The shared layout of the component pages: what comes first, the links to the sections, the cards and the directory. */
 import { expect } from '@playwright/test'
 import { test } from '../../../tests/fixture'
+import { optsOutOfTextEnlargement } from '../../../tests/component-fixture'
 
 test('a Docs page opens on the live example, then the import, then the description and the sections', async ({ page }) => {
   await page.goto('./components/scheduler/')
@@ -365,4 +366,9 @@ test('a bar stuck under the header takes the focus without moving the page', asy
   await page.goto('./components/button/gallery/')
   await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Sizes' }).press('Enter')
   await expect.poll(() => page.locator('#sizes').evaluate((title) => Math.round(title.getBoundingClientRect().top))).toBe(125)
+})
+
+test('code that scrolls sideways opts out of the text enlargement of iOS', async ({ page }) => {
+  await page.goto('./components/chart/')
+  await optsOutOfTextEnlargement(page.locator('.example-code pre code').last())
 })
