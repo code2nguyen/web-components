@@ -67,48 +67,48 @@ Cumulative row offsets and binary lookup select a visible window plus overscan. 
 
 All variables have usable defaults. Change colors, typography and measured spacing through these hooks. The `--c2-log-viewer__copy--icon-size` and `--c2-log-viewer__copy--stroke-width` variables affect both the copy and success icons.
 
-| CSS custom property                                | Default                    | Purpose                                                       |
-| -------------------------------------------------- | -------------------------- | ------------------------------------------------------------- |
-| `--c2-log-viewer--height`                          | `480px`                    | Viewport height                                               |
-| `--c2-log-viewer--background`                      | `#0b1220`                  | Terminal surface                                              |
-| `--c2-log-viewer--color`                           | `#d3deee`                  | Text color                                                    |
-| `--c2-log-viewer--font-family`                     | `ui-monospace, monospace`  | Text font                                                     |
-| `--c2-log-viewer--font-size`                       | `13px`                     | Text size                                                     |
-| `--c2-log-viewer--line-height`                     | `1.65`                     | Line spacing                                                  |
-| `--c2-log-viewer--border`                          | `1px solid #263449`        | Outer edge                                                    |
-| `--c2-log-viewer--border-radius`                   | `12px`                     | Outer corners                                                 |
-| `--c2-log-viewer__message--min-width`              | `240px`                    | Minimum primary column width                                  |
-| `--c2-log-viewer__cell--padding`                   | `8px 12px`                 | Attribute cell inset included in row measurements             |
-| `--c2-log-viewer__text--inset`                     | `12px`                     | Horizontal inset for continuous text                          |
-| `--c2-log-viewer__empty--padding`                  | `24px`                     | Empty state inset                                             |
-| `--c2-log-viewer__empty--color`                    | `#94a3b8`                  | Empty state text                                              |
-| `--c2-log-viewer__viewport__focus--outline`        | `2px solid #60a5fa`        | Keyboard focus indicator                                      |
-| `--c2-log-viewer__timestamp--color`                | `#94a3b8`                  | Timestamp text                                                |
-| `--c2-log-viewer__attribute--color`                | `#a5b4cc`                  | Secondary attribute text                                      |
-| `--c2-log-viewer__level--color`                    | `#c4b5fd`                  | Unclassified level text                                       |
-| `--c2-log-viewer__level__info--color`              | `#6ee7b7`                  | Info level text                                               |
-| `--c2-log-viewer__level__warning--color`           | `#fcd34d`                  | Warn and warning level text                                   |
-| `--c2-log-viewer__level__error--color`             | `#fda4af`                  | Error and fatal level text                                    |
-| `--c2-log-viewer__entry--box-shadow`               | `inset 0 -1px 0 #1b293d`   | Subtle row divider without changing measured geometry         |
-| `--c2-log-viewer__entry__hover--background`        | `#142238`                  | Hovered row surface                                           |
-| `--c2-log-viewer__entry__highlighted--background`  | `#17304c`                  | Matching entry surface in highlight mode                      |
-| `--c2-log-viewer__entry__highlighted--box-shadow`  | `inset 3px 0 0 #60a5fa`    | Matching entry accent without changing measured geometry      |
-| `--c2-log-viewer__entry__active--background`       | `#1b2d47`                  | Active entry surface                                          |
-| `--c2-log-viewer__entry__active--box-shadow`       | `inset 0 0 0 1px #60a5fa`  | Active entry ring while the viewport has keyboard focus       |
-| `--c2-log-viewer__find-match--background`          | `rgba(250, 204, 21, 0.26)` | Find match surface                                            |
-| `--c2-log-viewer__find-match__current--background` | `#fbbf24`                  | Current find match surface                                    |
-| `--c2-log-viewer__copy--size`                      | `28px`                     | Copy button size                                              |
-| `--c2-log-viewer__copy--icon-size`                 | `55%`                      | Copy and success icon width and height                        |
-| `--c2-log-viewer__copy--stroke-width`              | `1.8`                      | Copy and success SVG stroke width                             |
-| `--c2-log-viewer__copy--inset`                     | `8px`                      | Copy button offset from viewport edges                        |
-| `--c2-log-viewer__copy--padding-top`               | `4px`                      | Space above the copy button within an entry                   |
-| `--c2-log-viewer__copy--background`                | `transparent`              | Copy button surface                                           |
-| `--c2-log-viewer__copy--color`                     | `#dbeafe`                  | Copy icon color                                               |
-| `--c2-log-viewer__copy--border`                    | `none`                     | Copy button edge                                              |
-| `--c2-log-viewer__copy--border-radius`             | `6px`                      | Copy button corners                                           |
-| `--c2-log-viewer__copy__hover--background`         | `#2a4263`                  | Hovered copy button surface                                   |
-| `--c2-log-viewer__copy__focus--outline`            | `2px solid #60a5fa`        | Copy button keyboard focus                                    |
-| `--c2-log-viewer__token--color`                    | `#93c5fd`                  | Quoted values, numbers, URLs and recognizable IDs in log text |
+| CSS custom property                                | Default                    | Purpose                                                                         |
+| -------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------- |
+| `--c2-log-viewer--height`                          | `480px`                    | Viewport height                                                                 |
+| `--c2-log-viewer--background`                      | `#0b1220`                  | Terminal surface                                                                |
+| `--c2-log-viewer--color`                           | `#d3deee`                  | Text color                                                                      |
+| `--c2-log-viewer--font-family`                     | `ui-monospace, monospace`  | Text font                                                                       |
+| `--c2-log-viewer--font-size`                       | `13px`                     | Text size                                                                       |
+| `--c2-log-viewer--line-height`                     | `1.65`                     | Line spacing                                                                    |
+| `--c2-log-viewer--border`                          | `1px solid #263449`        | Outer edge                                                                      |
+| `--c2-log-viewer--border-radius`                   | `12px`                     | Outer corners                                                                   |
+| `--c2-log-viewer__message--min-width`              | `240px`                    | Minimum primary column width; the default is less in a narrow viewer that wraps |
+| `--c2-log-viewer__cell--padding`                   | `8px 12px`                 | Attribute cell inset included in row measurements                               |
+| `--c2-log-viewer__text--inset`                     | `12px`                     | Horizontal inset for continuous text                                            |
+| `--c2-log-viewer__empty--padding`                  | `24px`                     | Empty state inset                                                               |
+| `--c2-log-viewer__empty--color`                    | `#94a3b8`                  | Empty state text                                                                |
+| `--c2-log-viewer__viewport__focus--outline`        | `2px solid #60a5fa`        | Keyboard focus indicator                                                        |
+| `--c2-log-viewer__timestamp--color`                | `#94a3b8`                  | Timestamp text                                                                  |
+| `--c2-log-viewer__attribute--color`                | `#a5b4cc`                  | Secondary attribute text                                                        |
+| `--c2-log-viewer__level--color`                    | `#c4b5fd`                  | Unclassified level text                                                         |
+| `--c2-log-viewer__level__info--color`              | `#6ee7b7`                  | Info level text                                                                 |
+| `--c2-log-viewer__level__warning--color`           | `#fcd34d`                  | Warn and warning level text                                                     |
+| `--c2-log-viewer__level__error--color`             | `#fda4af`                  | Error and fatal level text                                                      |
+| `--c2-log-viewer__entry--box-shadow`               | `inset 0 -1px 0 #1b293d`   | Subtle row divider without changing measured geometry                           |
+| `--c2-log-viewer__entry__hover--background`        | `#142238`                  | Hovered row surface                                                             |
+| `--c2-log-viewer__entry__highlighted--background`  | `#17304c`                  | Matching entry surface in highlight mode                                        |
+| `--c2-log-viewer__entry__highlighted--box-shadow`  | `inset 3px 0 0 #60a5fa`    | Matching entry accent without changing measured geometry                        |
+| `--c2-log-viewer__entry__active--background`       | `#1b2d47`                  | Active entry surface                                                            |
+| `--c2-log-viewer__entry__active--box-shadow`       | `inset 0 0 0 1px #60a5fa`  | Active entry ring while the viewport has keyboard focus                         |
+| `--c2-log-viewer__find-match--background`          | `rgba(250, 204, 21, 0.26)` | Find match surface                                                              |
+| `--c2-log-viewer__find-match__current--background` | `#fbbf24`                  | Current find match surface                                                      |
+| `--c2-log-viewer__copy--size`                      | `28px`                     | Copy button size                                                                |
+| `--c2-log-viewer__copy--icon-size`                 | `55%`                      | Copy and success icon width and height                                          |
+| `--c2-log-viewer__copy--stroke-width`              | `1.8`                      | Copy and success SVG stroke width                                               |
+| `--c2-log-viewer__copy--inset`                     | `8px`                      | Copy button offset from viewport edges                                          |
+| `--c2-log-viewer__copy--padding-top`               | `4px`                      | Space above the copy button within an entry                                     |
+| `--c2-log-viewer__copy--background`                | `transparent`              | Copy button surface                                                             |
+| `--c2-log-viewer__copy--color`                     | `#dbeafe`                  | Copy icon color                                                                 |
+| `--c2-log-viewer__copy--border`                    | `none`                     | Copy button edge                                                                |
+| `--c2-log-viewer__copy--border-radius`             | `6px`                      | Copy button corners                                                             |
+| `--c2-log-viewer__copy__hover--background`         | `#2a4263`                  | Hovered copy button surface                                                     |
+| `--c2-log-viewer__copy__focus--outline`            | `2px solid #60a5fa`        | Copy button keyboard focus                                                      |
+| `--c2-log-viewer__token--color`                    | `#93c5fd`                  | Quoted values, numbers, URLs and recognizable IDs in log text                   |
 
 ### CSS parts
 

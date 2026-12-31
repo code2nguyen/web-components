@@ -1,5 +1,7 @@
+import type { Page } from '@playwright/test'
 import { test, expect, accessible, hostAria } from '../../../../tests/component-fixture'
 import type { MindMap } from '../src/mind-map'
+import type { MindMapNode } from '../src/mind-map-types'
 import {
   box,
   childLabels,
@@ -554,4 +556,248 @@ test('speaks the language of the page', async ({ page, renderScenario }) => {
   await expect(host(page)).toHaveHostAria('aria-label', 'Carte mentale')
   await expect(host(page)).toHaveHostAria('aria-roledescription', 'carte mentale')
   await expect(topic(page, 'Alpha')).toHaveAttribute('aria-roledescription', 'sujet')
+})
+
+test.describe('on a page', () => {
+  test('the wheel scrolls the page, Ctrl + wheel zooms, and gestures="pan" gives the wheel to the map', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, `${mindMap(plan)}<div style="height: 3000px"></div>`)
+    const view = () => host(page).evaluate((map: MindMap) => map.panZoom!.view)
+    const canvas = await box(host(page).locator('c2-pan-zoom'))
+    await page.mouse.move(canvas.x + 60, canvas.y + 60)
+    const before = await view()
+    await page.mouse.wheel(0, 200)
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0)
+    expect(await view()).toEqual(before)
+    await page.evaluate(() => scrollTo(0, 0))
+    await page.keyboard.down('Control')
+    await page.mouse.wheel(0, -100)
+    await page.keyboard.up('Control')
+    await expect.poll(async () => (await view()).zoom).toBeGreaterThan(before.zoom)
+    await host(page).evaluate((map) => map.setAttribute('gestures', 'pan'))
+    await settle(page)
+    const { y } = await view()
+    await page.mouse.wheel(0, 100)
+    await expect.poll(async () => (await view()).y).toBeGreaterThan(y)
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  })
+
+  test('a map too large for a narrow box opens readable on its central topic', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, mindMap(plan, 'style="width: 340px"'))
+    const zoom = () => host(page).evaluate((map: MindMap) => map.panZoom!.zoom)
+    await expect.poll(zoom).toBe(0.75)
+    const canvas = await box(host(page).locator('c2-pan-zoom'))
+    const root = await box(topic(page, 'Q3 launch'))
+    expect(Math.abs(root.x + root.width / 2 - (canvas.x + canvas.width / 2))).toBeLessThan(2)
+    // All of it when the app asks for that.
+    await host(page).evaluate((map) => map.setAttribute('fit-min-zoom', '0'))
+    await settle(page)
+    await expect.poll(zoom).toBeLessThan(0.5)
+  })
+
+  test('the same map sent back by the app keeps the place, and another map opens on its central topic', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, mindMap(plan, 'style="width: 340px"'))
+    await host(page).evaluate((map: MindMap) => (map.panZoom!.view = { x: 0, y: 40, zoom: 1 }))
+    const view = () => host(page).evaluate((map: MindMap) => map.panZoom!.view)
+    const before = await view()
+    await host(page).evaluate((map: MindMap) => (map.data = structuredClone(map.data)))
+    await settle(page)
+    expect(await view()).toEqual(before)
+    // Another map with the same name in the middle, and nothing where this one was being read.
+    await host(page).evaluate((map: MindMap) => {
+      map.panZoom!.view = { x: 3000, y: 0, zoom: 1 }
+      map.data = { id: 'root', label: 'Q3 launch', children: [{ id: 'only', label: 'Only' }] }
+    })
+    await settle(page)
+    expect((await view()).x).toBeLessThan(500)
+    await host(page).evaluate((map: MindMap) => (map.panZoom!.view = { x: 0, y: 40, zoom: 1 }))
+    await host(page).evaluate((map: MindMap) => (map.data = { ...structuredClone(map.data)!, id: 'other', label: 'Q4 launch' }))
+    await settle(page)
+    expect(await view()).not.toEqual(before)
+    expect(await host(page).evaluate((map: MindMap) => map.panZoom!.moved)).toBe(false)
+  })
+
+  test('another map with the same title and no ids opens on its central topic', async ({ page, renderScenario }) => {
+    const untitled = (names: string[]) => ({ label: 'Untitled', children: names.map((label) => ({ label })) }) as unknown as MindMapNode
+    await render(page, renderScenario, mindMap(untitled(['Red', 'Green', 'Blue']), 'style="width: 340px"'))
+    await host(page).evaluate(
+      (map: MindMap, data) => {
+        map.panZoom!.zoomTo(3, { animate: false })
+        map.data = data
+      },
+      untitled(['North', 'East', 'South']),
+    )
+    await settle(page)
+    expect(await host(page).evaluate((map: MindMap) => map.panZoom!.moved)).toBe(false)
+    expect(await host(page).evaluate((map: MindMap) => map.panZoom!.zoom)).toBeLessThanOrEqual(1)
+  })
+
+  test('a layout the app changes does not count as a move: the map is fitted again', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, mindMap(small))
+    await host(page).evaluate((map: MindMap) => ((map.layout = 'left'), map.updateComplete))
+    await settle(page)
+    expect(await host(page).evaluate((map: MindMap) => map.panZoom!.moved)).toBe(false)
+  })
+
+  test('select() brings a topic into view, also when nothing else changes', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, mindMap(plan, 'style="width: 340px"'))
+    const inView = async () => {
+      const [canvas, item] = [await box(host(page).locator('c2-pan-zoom')), await box(topic(page, 'Speakers'))]
+      return item.x >= canvas.x && item.x + item.width <= canvas.x + canvas.width
+    }
+    expect(await inView()).toBe(false)
+    await host(page).evaluate((map: MindMap) => map.select('speakers'))
+    await expect.poll(inView).toBe(true)
+  })
+
+  // Everything on the right, so that folding the long branch narrows the board and moves nothing else.
+  const right: MindMapNode = {
+    id: 'root',
+    label: 'Q3 launch',
+    children: [
+      { id: 'first', label: 'First', children: [{ id: 'deep', label: 'A long name', children: [{ id: 'end', label: 'The far end of it' }] }] },
+      { id: 'second', label: 'Second' },
+    ],
+  }
+
+  test("an edit from the app's own button keeps the place and the zoom", async ({ page, renderScenario }) => {
+    await render(page, renderScenario, mindMap(right, 'layout="right" fit-min-zoom="0" style="width: 340px"'))
+    const before = await box(topic(page, 'Q3 launch'))
+    const zoom = () => host(page).evaluate((map: MindMap) => map.panZoom!.zoom)
+    const zoomed = await zoom()
+    await host(page).evaluate((map: MindMap) => map.fold('first'))
+    await settle(page)
+    await expect(topic(page, 'The far end of it')).toHaveCount(0)
+    expect(await zoom()).toBe(zoomed)
+    expect((await box(topic(page, 'Q3 launch'))).x).toBeCloseTo(before.x, 0)
+  })
+
+  test('a topic selected as the data arrives is in view once the map is drawn', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, '<c2-mind-map></c2-mind-map>')
+    await host(page).evaluate((map: MindMap, data) => {
+      const other = document.createElement('c2-mind-map') as MindMap
+      other.style.width = '340px'
+      other.setAttribute('layout', 'left')
+      map.replaceWith(other)
+      other.data = data
+      // At the start of the board, where a view that is not measured yet seems to be.
+      other.select('end')
+    }, right)
+    const inView = async () => {
+      const [canvas, item] = [await box(host(page).locator('c2-pan-zoom')), await box(topic(page, 'The far end of it'))]
+      return item.x >= canvas.x && item.x + item.width <= canvas.x + canvas.width
+    }
+    await expect.poll(inView).toBe(true)
+  })
+
+  const endInView = async (page: Page) => {
+    const [canvas, item] = [await box(host(page).locator('c2-pan-zoom')), await box(topic(page, 'The far end of it'))]
+    return item.x >= canvas.x && item.x + item.width <= canvas.x + canvas.width
+  }
+
+  test('a topic selected right after another map was set is in view', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, mindMap(plan, 'layout="left" style="width: 340px"'))
+    await host(page).evaluate((map: MindMap, data) => {
+      map.data = { ...data, id: 'other' }
+      map.select('end')
+    }, right)
+    await expect.poll(() => endInView(page)).toBe(true)
+  })
+
+  test('a topic selected just before the map moves in the page is in view', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, `<div>${mindMap(right, 'layout="left" style="width: 340px"')}</div>`)
+    await host(page).evaluate(async (map: MindMap) => {
+      map.select('end')
+      await map.updateComplete
+      const place = map.parentElement!
+      map.remove()
+      place.append(map)
+    })
+    await settle(page)
+    await expect.poll(() => endInView(page)).toBe(true)
+  })
+
+  test('fit() called for a map that is still to be drawn shows all of it', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, mindMap(right, 'style="width: 340px"'))
+    const zoom = () => host(page).evaluate((map: MindMap) => map.panZoom!.zoom)
+    await host(page).evaluate((map: MindMap, data) => {
+      map.data = { ...data, id: 'other', label: 'Q4 launch' }
+      map.fit()
+    }, plan)
+    await settle(page)
+    await expect.poll(zoom).toBeLessThan(0.5)
+    await host(page).evaluate((map: MindMap, data) => {
+      const other = document.createElement('c2-mind-map') as MindMap
+      other.style.width = '340px'
+      map.replaceWith(other)
+      other.data = data
+      other.fit()
+    }, plan)
+    await settle(page)
+    await expect.poll(zoom).toBeLessThan(0.5)
+  })
+
+  test('a topic selected while the view glides back to the first one is in view', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, mindMap(right, 'layout="left" style="width: 340px"'))
+    await host(page).evaluate(async (map: MindMap) => {
+      map.fit()
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      map.panZoom!.style.setProperty('--c2-pan-zoom--transition-duration', '200ms')
+      map.panZoom!.reset({ animate: true })
+      map.select('end')
+      await new Promise((resolve) => setTimeout(resolve, 600))
+    })
+    await expect.poll(() => endInView(page)).toBe(true)
+  })
+
+  test('a topic selected in a hidden map is in view when the map shows', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, `<div hidden>${mindMap(right, 'layout="left" style="width: 340px"')}</div>`)
+    await host(page).evaluate(async (map: MindMap) => {
+      map.select('end')
+      await map.updateComplete
+      map.parentElement!.hidden = false
+    })
+    await settle(page)
+    await expect.poll(() => endInView(page)).toBe(true)
+  })
+
+  test('a hidden map keeps its place when the same map comes back', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, `<div>${mindMap(right, 'style="width: 340px"')}</div>`)
+    const view = () => host(page).evaluate((map: MindMap) => map.panZoom!.view)
+    await host(page).evaluate((map: MindMap) => (map.panZoom!.view = { x: 30, y: 10, zoom: 1.5 }))
+    const before = await view()
+    await host(page).evaluate(async (map: MindMap) => {
+      map.parentElement!.hidden = true
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      map.data = structuredClone(map.data)
+      await map.updateComplete
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      map.parentElement!.hidden = false
+    })
+    await settle(page)
+    const after = await view()
+    expect(after.zoom).toBe(1.5)
+    expect(after.x).toBeCloseTo(before.x, 0)
+    expect(after.y).toBeCloseTo(before.y, 0)
+  })
+
+  test('selecting a topic in view does not count as a move', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, mindMap(small))
+    await host(page).evaluate((map: MindMap) => map.select('a'))
+    await settle(page)
+    expect(await host(page).evaluate((map: MindMap) => map.panZoom!.moved)).toBe(false)
+  })
+
+  test('a map folded before it was ever shown opens like any other', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, `<div hidden>${mindMap(plan, 'style="width: 340px"')}</div>`)
+    await host(page).evaluate(async (map: MindMap) => {
+      map.fold('sup')
+      await map.updateComplete
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      map.parentElement!.hidden = false
+    })
+    await settle(page)
+    await expect.poll(() => host(page).evaluate((map: MindMap) => map.panZoom!.zoom)).toBe(0.75)
+    const [canvas, root] = [await box(host(page).locator('c2-pan-zoom')), await box(topic(page, 'Q3 launch'))]
+    expect(Math.abs(root.x + root.width / 2 - (canvas.x + canvas.width / 2))).toBeLessThan(2)
+  })
 })

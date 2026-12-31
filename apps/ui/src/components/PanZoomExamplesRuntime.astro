@@ -2,6 +2,7 @@
 /**
  * Plays the app for the pan zoom gallery: a `[data-room]` button of a row of controls zooms the canvas under it to the
  * room, and the line below says which one is shown.
+ * `data-fit-anchor` (`x y`) is the point of the drawing a phone opens on.
  */
 import ExampleModules from './ExampleModules.astro'
 ---
@@ -11,6 +12,18 @@ import ExampleModules from './ExampleModules.astro'
 <script>
   import '@c2n/feather-icons/icons/download.js'
   import type { PanZoom } from '@c2n/components/pan-zoom'
+
+  function anchor() {
+    document.querySelectorAll<PanZoom>('c2-pan-zoom[data-fit-anchor]').forEach((panZoom) => {
+      if (panZoom.fitAnchor) return
+      const [x, y] = panZoom.dataset.fitAnchor!.split(' ').map(Number)
+      panZoom.fitAnchor = { x, y }
+    })
+  }
+  void customElements.whenDefined('c2-pan-zoom').then(() => {
+    anchor()
+    new MutationObserver(anchor).observe(document.documentElement, { childList: true, subtree: true })
+  })
 
   // On the document: a card can be drawn again (the studio's reset), and its elements start at different times.
   document.addEventListener('click', (event) => {

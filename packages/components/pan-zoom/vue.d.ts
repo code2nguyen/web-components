@@ -25,11 +25,12 @@ type EventOf<T extends EventTarget, Name extends string> = Name extends keyof Ev
 declare module 'vue' {
   interface GlobalComponents {
     'c2-pan-zoom': DefineComponent<
-      C2Props<PanZoom, 'view', 'maxZoom' | 'zoomStep' | 'zoom'> & {
+      C2Props<PanZoom, 'view', 'maxZoom' | 'zoomStep' | 'fitMinZoom' | 'zoom'> & {
         'min-zoom'?: unknown
         'max-zoom'?: unknown
         'zoom-step'?: unknown
         fit?: unknown
+        'fit-min-zoom'?: unknown
         'no-inertia'?: unknown
         'no-double-click-zoom'?: unknown
         'no-keyboard'?: unknown

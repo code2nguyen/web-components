@@ -31,6 +31,7 @@ box). The host takes its container's width and `--c2-pan-zoom--height` (400px).
 | `fit` (`fitMode`)      | `contain`     | First view and `reset()`: `contain`, `cover`, `width` (starts at the top) or `none` (100%, centred).                                                                                                  |
 | `bounds`               | `content`     | `content` keeps the content in view; `none` is a free canvas.                                                                                                                                         |
 | `gestures`             | `cooperative` | `cooperative`: a plain wheel and one finger scroll the page, a hint shows. `pan`: the wheel and one finger pan. `zoom`: the wheel zooms to the pointer, one finger pans. `none`: no pointer gestures. |
+| `fit-min-zoom`         | `0`           | Least zoom of the first view: larger content opens cut at this zoom, around the `fitAnchor` property (a content point).                                                                               |
 | `controls`             | off           | Toolbar: zoom out, zoom percent (resets to 100%), zoom in, fit.                                                                                                                                       |
 | `minimap`              | off           | Overview in the bottom-left corner while the content overflows.                                                                                                                                       |
 | `no-inertia`           | off           | A released drag stops at once.                                                                                                                                                                        |
@@ -54,7 +55,7 @@ into view. Under `prefers-reduced-motion` nothing glides or eases.
 ## Methods
 
 - `zoomIn()`, `zoomOut()`, `zoomTo(zoom, { origin?, animate? })` — `origin` is a viewport point.
-- `fit(mode?)`, `reset()`.
+- `fit(mode?)`, `reset()`; `moved` says whether the view was moved since.
 - `panBy(dx, dy, { animate? })` — `dx`, `dy` are viewport CSS pixels (positive shows content further right and down).
 - `centerOn({ x, y }, { zoom?, animate? })` — `x`, `y` are a content point, in the content's own pixels.
 - `zoomToElement(element | rect, { padding?, maxZoom?, animate? })` frames the target: it fits it with `padding` round
@@ -92,7 +93,9 @@ the pan-zoom's children there:
 
 `reveal(item)`, `zoomToElement(item)` and `centerOn(point)` take elements from that shadow root, and follow-focus
 reads the deepest element of `composedPath()`. Mark items that handle their own drag with `data-pan-zoom="ignore"`, or
-call `preventDefault()` on their `pointerdown`.
+call `preventDefault()` on their `pointerdown`. When a second finger lands on the canvas, the view
+takes both to pinch, and the item gets a `pointercancel`: end its drag there. Fingers on items, in one or in two, are
+left to them.
 
 The shared view math (`zoomAround`, `fitRect`, `clampView`, `revealRect`, inertia and pinch trackers) is in
 `@c2n/core/pan-zoom.js`.

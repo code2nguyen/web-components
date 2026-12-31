@@ -176,7 +176,8 @@ test('the editor takes its whole look from the component variables', async ({ pa
   await expect(editor).toHaveCSS('border-color', 'rgb(48, 54, 61)')
   await expect(page.locator('.c2tok-keyword').first()).toHaveCSS('color', 'rgb(255, 123, 114)')
   await expect(page.locator('.c2tok-comment').first()).toHaveCSS('color', 'rgb(139, 148, 158)')
-  await expect(page.locator('.cm-gutters')).toHaveCSS('background-color', 'rgb(22, 27, 34)')
+  // Over the background of the editor.
+  expect(await page.locator('.cm-gutters').evaluate((element) => getComputedStyle(element).backgroundImage)).toContain('rgb(22, 27, 34)')
   await expect(page.locator('.cm-lineNumbers .cm-gutterElement:not(.cm-activeLineGutter)').first()).toHaveCSS('color', 'rgb(110, 118, 129)')
 })
 
@@ -226,6 +227,15 @@ test('the default name, the validation message and CodeMirror panels follow the 
   await page.locator('div[lang]').evaluate((el) => el.setAttribute('lang', 'de'))
   await expect(content(page)).toHaveAttribute('aria-label', 'Code editor')
   expect(await validation()).toBe('Please enter some code.')
+})
+
+test('a long line scrolls under the line numbers without showing through them', async ({ page, scenario }) => {
+  await scenario('line-numbers')
+  const painted = () => page.locator('c2-code-editor .cm-gutters').evaluate((element) => getComputedStyle(element).backgroundColor)
+  expect(await painted()).toMatch(/^(rgb\(255, 255, 255\)|color\(srgb 1 1 1\))$/)
+  // A translucent background is not painted a second time, which would draw a darker column.
+  await page.locator('c2-code-editor').evaluate((element: HTMLElement) => element.style.setProperty('--c2-code-editor--background', 'rgba(0, 0, 0, 0.2)'))
+  expect(await painted()).toMatch(/(, 0\)|\/ 0\))$/)
 })
 
 test('opts out of the text enlargement of iOS', async ({ page, scenario }) => {

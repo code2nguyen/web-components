@@ -10,11 +10,12 @@ import PanZoomExamplesRuntime from '../../components/PanZoomExamplesRuntime.astr
 
 import { PanZoom } from '@c2n/components/pan-zoom'
 import { Button } from '@c2n/components/button'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 
 <GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default,bare=true
-<c2-pan-zoom label="Office floor plan, level 3" controls>
+<c2-pan-zoom label="Office floor plan, level 3" controls fit-min-zoom="0.5">
   <svg width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-label="Office floor plan, level 3">
     <use href="/web-components/images/floor-plan.svg#plan" />
   </svg>
@@ -30,7 +31,7 @@ import { Button } from '@c2n/components/button'
   <c2-button data-room="8 410 262 170">Focus room</c2-button>
   <c2-button data-room="270 410 440 342">Lounge</c2-button>
 </div>
-<c2-pan-zoom label="Office floor plan, level 3" controls>
+<c2-pan-zoom label="Office floor plan, level 3" controls fit-min-zoom="0.5" data-fit-anchor="940 560">
   <svg width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-label="Office floor plan, level 3">
     <use href="/web-components/images/floor-plan.svg#plan" />
   </svg>
@@ -42,7 +43,7 @@ import { Button } from '@c2n/components/button'
 <style>
   .pan-zoom-minimap { --c2-pan-zoom__minimap--width: 136px; }
 </style>
-<c2-pan-zoom client:only="lit" class="pan-zoom-minimap" label="Office floor plan, level 3" controls minimap view='{"x":440,"y":0,"zoom":1}'>
+<c2-pan-zoom class="pan-zoom-minimap" label="Office floor plan, level 3" controls minimap view='{"x":440,"y":0,"zoom":1}'>
   <svg width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-label="Office floor plan, level 3">
     <use href="/web-components/images/floor-plan.svg#plan" />
   </svg>
@@ -93,7 +94,7 @@ import { Button } from '@c2n/components/button'
   .pan-zoom-receipt a { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: inherit; --c2-feather-icon--size: 16px; }
   .pan-zoom-receipt a:hover { background: var(--c2-theme--color-surface-container, #f4f4f5); }
 </style>
-<c2-pan-zoom client:only="lit" class="pan-zoom-receipt" label="Receipt from Harbor Cafe" fit="width" controls>
+<c2-pan-zoom class="pan-zoom-receipt" label="Receipt from Harbor Cafe" fit="width" controls>
   <img src="/web-components/images/image-receipt.svg" alt="Receipt from Harbor Cafe, total 50.60" width="600" height="1060" />
   <a slot="controls" href="/web-components/images/image-receipt.svg" download aria-label="Download the receipt"><c2-feather-download></c2-feather-download></a>
 </c2-pan-zoom>
@@ -101,9 +102,11 @@ import { Button } from '@c2n/components/button'
 
 </GalleryGrid>
 
-Code for "Jump to a room". `data-room` holds the rectangle of the room in the drawing; `zoomToElement()` also takes an element of the content.
+Code for "Jump to a room". `data-room` holds the rectangle of the room in the drawing; `zoomToElement()` also takes an element of the content. On a phone the card opens at `fit-min-zoom` around `fitAnchor`, a point of the drawing.
 
 ```ts tag=CodeBlock
+panZoom.fitAnchor = { x: 940, y: 560 }
+
 button.addEventListener('click', () => {
   const [x, y, width, height] = button.dataset.room.split(' ').map(Number)
   panZoom.zoomToElement({ x, y, width, height })

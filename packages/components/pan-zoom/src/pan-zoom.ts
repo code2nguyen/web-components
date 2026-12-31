@@ -1,7 +1,7 @@
 import { LitElement, html, nothing, svg, unsafeCSS, type PropertyValues } from 'lit'
 import { query } from 'lit/decorators.js'
 import { classMap } from 'lit/directives/class-map.js'
-import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
+import { property, jsonPropertyConverter, SlotReplayController } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
@@ -176,6 +176,12 @@ interface Animation {
   target: PanZoomView
 }
 
+/** An equal point written again, as a framework does at each render, is no change. */
+const otherPoint = (value: PanZoomPoint | null, old: PanZoomPoint | null | undefined) => value?.x !== old?.x || value?.y !== old?.y
+
+/** How a finger that an item holds goes on. */
+const ITEM_EVENTS = ['pointermove', 'pointerup', 'pointercancel'] as const
+
 /**
  * A viewport that pans and zooms whatever is slotted in it: an image, an SVG diagram, a floor plan, a board. The
  * content is laid out at its natural size and moved with one transform; `fit` chooses the first view (`contain` shows
@@ -183,7 +189,7 @@ interface Animation {
  * `bounds="none"` makes a free canvas.
  *
  * A drag pans (not when it starts on a link, button, form control or `[data-pan-zoom="ignore"]`; Space + drag and a
- * middle-button drag pan from anywhere), Ctrl/⌘ + wheel and a pinch zoom to the pointer, a double-click zooms in one step,
+ * middle-button drag pan from anywhere, and a second finger on the canvas ends its drag with a `pointercancel` and pinches), Ctrl/⌘ + wheel and a pinch zoom to the pointer, a double-click zooms in one step,
  * and a released drag glides. `gestures` sets what the plain wheel and one finger do: `cooperative` (the default)
  * leaves them to the page and shows a hint, `pan` pans as in Figma, `zoom` zooms as in a map, `none` leaves only the
  * buttons, the minimap, the keys and the methods. The viewport is one tab stop: the arrows pan (Shift for a quarter of the view),
@@ -267,11 +273,20 @@ export class PanZoom extends LitElement {
   @property({ type: Number, attribute: 'zoom-step' }) zoomStep: number = DEFAULT_ZOOM_STEP
 
   /**
-   * The first view, and the view `reset()` and the `0` key go back to: `contain` shows the whole content, `cover` fills
+   * The first view, and the view the `0` key goes back to: `contain` shows the whole content, `cover` fills
    * the box, `width` fits the width and starts at the top, `none` starts at 100% in the centre. A fitted view never
    * zooms past 100%.
    */
   @property({ attribute: 'fit' }) fitMode: PanZoomFit = 'contain'
+
+  /**
+   * The least zoom of the first view: content that would only fit smaller opens at this zoom instead, readable and
+   * cut, around `fitAnchor`. The fit button, the `0` key and `fit()` still show all of it. `0` (the default) sets no limit.
+   */
+  @property({ type: Number, attribute: 'fit-min-zoom' }) fitMinZoom = 0
+
+  /** The content point a first view held at `fit-min-zoom` is centred on, as far as the content reaches. Its middle when unset. */
+  @property({ attribute: false, hasChanged: otherPoint }) fitAnchor: PanZoomPoint | null = null
 
   /** `content` keeps the content in view (content smaller than the box stays centred); `none` is a free canvas. */
   @property() bounds: PanZoomBounds = 'content'
@@ -365,6 +380,11 @@ export class PanZoom extends LitElement {
   private remeasure = false
   /** The view was moved since the last fit, so a resize keeps it rather than fitting again. */
   private touched = false
+  /**
+   * All of the content was asked for (the fit button, `0`, `fit()`), so a resize fits it again. Holds until `reset()`, or
+   * until the attributes that describe the first view say something else.
+   */
+  private asked: { mode: PanZoomFit; fitMode: PanZoomFit; fitMinZoom: number } | null = null
   private viewportSize: PanZoomSize = { width: 0, height: 0 }
   private contentSize: PanZoomSize = { width: 0, height: 0 }
   private padding = 24
@@ -383,6 +403,10 @@ export class PanZoom extends LitElement {
 
   private drag: Drag | null = null
   private readonly pointers = new PinchTracker()
+  /** The `pointercancel` on its way is for an item: the finger itself is still down, and the view's. */
+  private endingItemDrag = false
+  /** A finger on something that keeps its own drag: the content's, until a second finger makes it a pinch. */
+  private elsewhere: { id: number; x: number; y: number; target: EventTarget; isPrimary: boolean } | null = null
   private pinching = false
   private readonly inertia = new InertiaTracker()
   private suppressClick = false
@@ -407,6 +431,15 @@ export class PanZoom extends LitElement {
   private colorScheme?: MediaQueryList
   private focusIndex = 0
 
+  constructor() {
+    super()
+    // The content, the minimap and the extra controls of a server-rendered page were slotted before anything listened.
+    new SlotReplayController(this, () => {
+      this.syncArt()
+      this.handleExtraSlotChange()
+    })
+  }
+
   override connectedCallback(): void {
     super.connectedCallback()
     if (!this.hasUpdated) return
@@ -418,6 +451,7 @@ export class PanZoom extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback()
+    this.leaveElsewhere()
     this.resizeObserver?.disconnect()
     this.resizeObserver = undefined
     this.stopMotion()
@@ -446,7 +480,14 @@ export class PanZoom extends LitElement {
       const zoom = this.clampZoom(this.current.zoom)
       this.current = this.constrain(zoom === this.current.zoom ? this.current : zoomAround(this.current, zoom, this.centre()))
     }
-    if (changed.has('fitMode') && changed.get('fitMode') !== undefined && !this.touched) this.current = this.fitView(this.resolvedFit())
+    const refit = changed.has('fitMode') || changed.has('fitMinZoom') || changed.has('fitAnchor')
+    // A fit asked for under other attributes is over, also when they come back.
+    if (this.asked && !this.wholeAsked()) this.asked = null
+    // A `fit()` called after the change is on its way already.
+    if (refit && !this.touched && !this.wholeAsked()) {
+      this.stopMotion()
+      this.setView(this.restingView(), 'fit')
+    }
   }
 
   protected override updated(): void {
@@ -483,9 +524,17 @@ export class PanZoom extends LitElement {
     this.applyFit(mode, 'api', options)
   }
 
-  /** Goes back to the first view, the `fit` attribute's. */
+  /** Whether the view was moved since it was last fitted. One that was not is fitted again when its size or its content changes. */
+  get moved(): boolean {
+    return this.touched
+  }
+
+  /** Goes back to the first view, the `fit` attribute's, held at `fit-min-zoom`. */
   reset(options: PanZoomMoveOptions = {}): void {
-    this.fit(this.resolvedFit(), options)
+    if (this.defer(() => this.reset(options))) return
+    this.moveTo(this.firstView(), 'api', options)
+    this.touched = false
+    this.asked = null
   }
 
   /** Pans by `dx`, `dy` CSS pixels: positive values show content further right and down. Not animated by default. */
@@ -564,7 +613,7 @@ export class PanZoom extends LitElement {
     if (!this.measured) {
       this.measured = true
       let view: PanZoomView
-      if (this.initial === 'fit') view = this.fitView(this.resolvedFit())
+      if (this.initial === 'fit') view = this.restingView()
       else if (this.initial === 'zoom') {
         const zoom = this.clampZoom(this.current.zoom)
         view = this.constrain(centerView(this.current, { x: content.width / 2, y: content.height / 2 }, viewport, zoom))
@@ -583,7 +632,7 @@ export class PanZoom extends LitElement {
       this.setView(centerView(this.current, { x: content.width / 2, y: content.height / 2 }, viewport), 'resize')
     } else if (!this.touched) {
       this.stopMotion()
-      this.setView(this.fitView(this.resolvedFit()), 'resize')
+      this.setView(this.restingView(), 'resize')
     } else if (centre) {
       this.setView(this.constrain(centerView(this.current, centre, viewport)), 'resize')
     }
@@ -667,6 +716,30 @@ export class PanZoom extends LitElement {
       minZoom: this.resolvedMinZoom(),
     })
     return this.constrain(view)
+  }
+
+  /** The view the content opens with: fitted, or at `fit-min-zoom` around `fitAnchor` when it only fits smaller. */
+  private firstView(): PanZoomView {
+    const fitted = this.fitView(this.resolvedFit())
+    const least = Math.min(Number(this.fitMinZoom) || 0, 1, this.resolvedMaxZoom())
+    const { width, height } = this.contentSize
+    if (fitted.zoom >= least || !width || !height) return fitted
+    // Fitted to its width, the content starts at the top.
+    const anchor = this.fitAnchor ?? { x: width / 2, y: this.resolvedFit() === 'width' ? 0 : height / 2 }
+    const centred = centerView(fitted, anchor, this.viewportSize, least)
+    return this.constrain(clampView(centred, this.contentRect(), this.viewportSize, this.padding))
+  }
+
+  /** The mode of a fit that still holds. */
+  private wholeAsked(): PanZoomFit | null {
+    const { asked } = this
+    return asked && asked.fitMode === this.fitMode && asked.fitMinZoom === this.fitMinZoom ? asked.mode : null
+  }
+
+  /** The view of content nobody has moved: all of it once that was asked for, else the first view. */
+  private restingView(): PanZoomView {
+    const asked = this.wholeAsked()
+    return asked ? this.fitView(FIT_MODES.includes(asked) ? asked : 'contain') : this.firstView()
   }
 
   /** The view an incremental move starts from: the end of the running animation, else the current view. */
@@ -764,6 +837,7 @@ export class PanZoom extends LitElement {
   private applyFit(mode: PanZoomFit, reason: PanZoomReason, options: PanZoomMoveOptions = {}) {
     this.moveTo(this.fitView(FIT_MODES.includes(mode) ? mode : 'contain'), reason, options)
     this.touched = false
+    this.asked = { mode, fitMode: this.fitMode, fitMinZoom: this.fitMinZoom }
   }
 
   private revealInternal(rect: PanZoomRect, reason: PanZoomReason, options: PanZoomRevealOptions = {}) {
@@ -822,6 +896,7 @@ export class PanZoom extends LitElement {
   private handlePointerDown = (event: PointerEvent) => {
     this.lastPointerType = event.pointerType
     this.suppressClick = false
+    if (event.isPrimary) this.leaveElsewhere()
     const gestures = this.resolvedGestures()
     if (gestures === 'none' || !this.measured || event.defaultPrevented) return
     const forced = this.space || event.button === 1
@@ -833,7 +908,31 @@ export class PanZoom extends LitElement {
       this.startDrag(event)
       return
     }
-    if (!this.pointers.count && !forced && this.fromInteractive(event)) return
+    const item = !forced && this.fromInteractive(event)
+    if (item && !this.pointers.count) {
+      // Fingers on items are the items' own, in one of them or in two: only one on the canvas makes it a pinch.
+      if (this.elsewhere) return
+      this.elsewhere = { id: event.pointerId, x: event.clientX, y: event.clientY, target: event.composedPath()[0], isPrimary: event.isPrimary }
+      for (const type of ITEM_EVENTS) window.addEventListener(type, this.followElsewhere, { capture: true })
+      return
+    }
+    if (this.elsewhere) {
+      const { id, x, y, target, isPrimary } = this.elsewhere
+      this.leaveElsewhere()
+      this.endItemDrag(target, id, x, y, isPrimary)
+      this.pointers.down(id, x, y)
+      this.capture(id)
+    }
+    if (item) {
+      // Once this `pointerdown` has reached everyone: a framework listens at the root of the page.
+      const [target] = event.composedPath()
+      const { pointerId, clientX, clientY, isPrimary } = event
+      setTimeout(() => {
+        this.endItemDrag(target, pointerId, clientX, clientY, isPrimary)
+        // An item that took the finger lets go of it now.
+        if (this.pointers.has(pointerId)) this.capture(pointerId)
+      }, 0)
+    }
     this.pointers.down(event.pointerId, event.clientX, event.clientY)
     this.capture(event.pointerId)
     if (this.pointers.count === 2) {
@@ -846,6 +945,26 @@ export class PanZoom extends LitElement {
     } else if (this.pointers.count === 1 && gestures !== 'cooperative') {
       this.startDrag(event)
     }
+  }
+
+  /** The view takes a finger from an item, which ends its own drag as when the browser takes a finger to scroll. */
+  private endItemDrag(target: EventTarget, pointerId: number, clientX: number, clientY: number, isPrimary: boolean) {
+    this.endingItemDrag = true
+    target.dispatchEvent(new PointerEvent('pointercancel', { pointerId, pointerType: 'touch', isPrimary, clientX, clientY, bubbles: true, composed: true }))
+    this.endingItemDrag = false
+  }
+
+  /** Follows a finger an item holds, all over the page: before the item can stop its events, and when it is dropped outside. */
+  private followElsewhere = (event: PointerEvent) => {
+    if (this.elsewhere?.id !== event.pointerId) return
+    if (event.type === 'pointermove') this.elsewhere = { ...this.elsewhere, x: event.clientX, y: event.clientY }
+    else this.leaveElsewhere()
+  }
+
+  private leaveElsewhere() {
+    if (!this.elsewhere) return
+    this.elsewhere = null
+    for (const type of ITEM_EVENTS) window.removeEventListener(type, this.followElsewhere, { capture: true })
   }
 
   private startDrag(event: PointerEvent) {
@@ -903,6 +1022,7 @@ export class PanZoom extends LitElement {
   }
 
   private handlePointerUp = (event: PointerEvent) => {
+    if (this.endingItemDrag) return
     const cancelled = event.type === 'pointercancel'
     const gestures = this.resolvedGestures()
     if (this.pointers.has(event.pointerId)) {
@@ -1171,9 +1291,9 @@ export class PanZoom extends LitElement {
     this.stepZoom(factor, 'controls')
   }
 
-  private handleExtraSlotChange = (event: Event) => {
-    const slot = event.target as HTMLSlotElement
-    slot.parentElement?.classList.toggle('filled', slot.assignedElements().length > 0)
+  private handleExtraSlotChange = () => {
+    const slot = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="controls"]')
+    slot?.parentElement?.classList.toggle('filled', slot.assignedElements().length > 0)
   }
 
   // ---------------------------------------------------------------------------------------------------------------

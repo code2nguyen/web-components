@@ -10,7 +10,7 @@ import { isApplePlatform } from '@c2n/core/shortcut-helper.js'
 import { easeOutCubic, prefersReducedMotion } from '@c2n/core/pan-zoom.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import '@c2n/pan-zoom'
-import type { PanZoom } from '@c2n/pan-zoom'
+import type { PanZoom, PanZoomGestures, PanZoomPoint, PanZoomView } from '@c2n/pan-zoom'
 import { mindMapMessages } from './messages'
 import { boundsOf, layoutMindMap, resolveSides, type LayoutTopic, type TopicBox, type TopicSize } from './layout'
 import type { TopicEntry } from './entry'
@@ -77,8 +77,10 @@ function safeColour(value: unknown): string | null {
  * Folding is part of the map: it fires a cancelable `before-change`, then `change` with the new `data`, for an app that
  * saves it.
  *
- * The canvas is a `c2-pan-zoom`: a drag on empty canvas or the wheel pans, Ctrl/⌘ + wheel zooms, `controls` adds the
- * zoom toolbar and `minimap` an overview. The focused topic is always brought into view.
+ * The canvas is a `c2-pan-zoom`: a drag on empty canvas pans, Ctrl/⌘ + wheel and a pinch zoom, and the plain wheel and
+ * one finger scroll the page, unless `gestures` says otherwise. `controls` adds the zoom toolbar and `minimap` an
+ * overview. A map too large to be read in its box opens on the central topic at `fit-min-zoom`, and the fit button shows
+ * all of it. The focused topic is always brought into view.
  *
  * ### Keyboard
  *
@@ -190,6 +192,16 @@ export class MindMap extends LitElement {
   /** Draws an overview of the map in the corner while it overflows the canvas. */
   @property({ type: Boolean }) minimap = false
 
+  /**
+   * What the wheel and one finger do on the canvas. `cooperative`: they scroll the page, and Ctrl/⌘ + wheel, a pinch, two
+   * fingers or a mouse drag move the map. `pan`: the wheel and one finger pan, for a map that has the page to itself.
+   * `zoom`: the wheel zooms. `none`: only the buttons, the keys and the methods move it.
+   */
+  @property() gestures: PanZoomGestures = 'cooperative'
+
+  /** The least zoom a map opens with: one that would only fit smaller opens at this zoom on its central topic. `0` always shows all of it. */
+  @property({ type: Number, attribute: 'fit-min-zoom' }) fitMinZoom = 0.75
+
   /** The data `data` held when the map last adopted it, or the map's own last change. */
   #own: MindMapNode | null | undefined = undefined
   /** @internal */
@@ -215,13 +227,23 @@ export class MindMap extends LitElement {
   /** @internal */
   protected origin = { x: 0, y: 0 }
   #boardSize = { width: 0, height: 0 }
+  /** The middle of the central topic on the board: where a map too large for its box opens. */
+  #anchor: PanZoomPoint | null = null
   #hasLayout = false
   #motionFrame = 0
   /** A topic to bring into view once the next layout is done. */
   #revealId = ''
+  /** The frame that topic waits for. */
+  #revealFrame = 0
   /** A topic to focus once the next render is done. */
   #focusId = ''
   #refit = false
+  /** `fit()` was called for a map that is not laid out yet. */
+  #fitAll = false
+  /** New data for the map on show, which keeps its view. */
+  #updated = false
+  /** A change of the map itself waits for its layout. */
+  #changed = false
   #resizeObserver?: ResizeObserver
   #observed = new WeakSet<Element>()
 
@@ -244,6 +266,8 @@ export class MindMap extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
+    // Moved in the page: a topic asked for just before still has to come into view.
+    if (this.#revealId) this.requestUpdate()
     document.addEventListener('copy', this.#handleCopy)
   }
 
@@ -252,6 +276,8 @@ export class MindMap extends LitElement {
     document.removeEventListener('copy', this.#handleCopy)
     cancelAnimationFrame(this.#motionFrame)
     this.#motionFrame = 0
+    cancelAnimationFrame(this.#revealFrame)
+    this.#revealFrame = 0
     this.#gliding = new Map(this.boxes)
     this.#resizeObserver?.disconnect()
     this.#resizeObserver = undefined
@@ -290,22 +316,80 @@ export class MindMap extends LitElement {
 
   /** Fits the whole map in the canvas. */
   fit(): void {
+    this.sync()
+    // New data that waits for its layout is fitted whole then.
+    if (this.#refit || !this.#hasLayout) this.#fitAll = true
     this.panZoom?.fit()
   }
 
   // ---------------------------------------------------------------------------------------------------------------
   // Document
 
+  /**
+   * Whether most topics are those of the map before, with the same words. Maps can share their title and, with ids made
+   * from the place of each topic, their ids.
+   */
+  #sharesTopics(before: Map<string, string>): boolean {
+    let shared = 0
+    for (const [id, { node }] of this.entries) if (before.get(id) === node.label) shared++
+    return shared * 2 > Math.min(before.size, this.entries.size)
+  }
+
+  /** Whether the canvas shows a part of `box`, or all of it. */
+  #inView(panZoom: PanZoom, box: TopicBox, all = false): boolean {
+    const { x, y, zoom } = panZoom.view
+    const [right, bottom] = [x + panZoom.clientWidth / zoom, y + panZoom.clientHeight / zoom]
+    const [left, top] = [box.x + this.origin.x, box.y + this.origin.y]
+    if (all) return left >= x && left + box.width <= right && top >= y && top + box.height <= bottom
+    return left < right && left + box.width > x && top < bottom && top + box.height > y
+  }
+
+  /**
+   * Brings the topic asked for into view. In a hidden map it waits for the layout made when the map shows. A view nobody
+   * moved can be about to fit a new map, which the canvas measures in the next frame, or glide to its fit: the topic waits
+   * until it is at rest, and one in view then leaves the map fitted.
+   */
+  #reveal() {
+    const { panZoom } = this
+    if (!this.#revealId || !panZoom?.clientWidth) return
+    cancelAnimationFrame(this.#revealFrame)
+    this.#revealFrame = 0
+    if (panZoom.moved) return this.#revealNow(panZoom)
+    let last: PanZoomView | null = null
+    const atRest = () => {
+      const { view } = panZoom
+      if (last && view.x === last.x && view.y === last.y && view.zoom === last.zoom) {
+        this.#revealFrame = 0
+        this.#revealNow(panZoom)
+        return
+      }
+      last = view
+      this.#revealFrame = requestAnimationFrame(atRest)
+    }
+    this.#revealFrame = requestAnimationFrame(atRest)
+  }
+
+  #revealNow(panZoom: PanZoom) {
+    const box = this.boxes.get(this.#revealId)
+    this.#revealId = ''
+    if (!box || (!panZoom.moved && this.#inView(panZoom, box, true))) return
+    panZoom.reveal({ x: box.x + this.origin.x, y: box.y + this.origin.y, width: box.width, height: box.height })
+  }
+
   /** @internal Adopts `data` when the app set it, rather than the map's own change. */
   protected sync(): void {
     if (this.data === this.#own) return
     this.#own = this.data
+    const [before, topics] = [this.doc, new Map([...this.entries].map(([id, { node }]) => [id, node.label]))]
     this.doc = normalize(typeof this.data === 'string' ? safeJson(this.data) : this.data)
     this.#index()
     // New data can remove the selected topic or fold one of its ancestors: the nearest drawn ancestor takes over.
     this.selectedId = this.#nearestVisible(this.selectedId)
     this.#layoutDirty = true
-    if (this.#hasLayout) this.#refit = true
+    // The same map again, as a store or a server sends it back after an edit: whoever moved it stays where they are.
+    const same = before?.id === this.doc?.id && this.#sharesTopics(topics)
+    if (this.#hasLayout && same) this.#updated = true
+    else if (this.#hasLayout) this.#refit = true
     this.dataReplaced()
   }
 
@@ -385,6 +469,7 @@ export class MindMap extends LitElement {
     const before = new CustomEvent<MindMapBeforeChangeEventDetail>('before-change', { detail: { action }, cancelable: true, bubbles: true, composed: true })
     if (!this.dispatchEvent(before)) return false
     this.beforeCommit(action)
+    this.#changed = true
     this.doc = doc
     this.#own = doc
     this.data = doc
@@ -514,6 +599,7 @@ export class MindMap extends LitElement {
       }
     }
     if (changed) this.#relayout()
+    else if (this.#hasLayout && !this.#revealFrame) this.#reveal()
   }
 
   #relayout() {
@@ -541,26 +627,38 @@ export class MindMap extends LitElement {
     const bounds = boundsOf(boxes.values())
     const origin = { x: BOARD_PADDING - bounds.x, y: BOARD_PADDING - bounds.y }
     const panZoom = this.panZoom
-    if (this.#hasLayout && panZoom && !this.#refit && (origin.x !== this.origin.x || origin.y !== this.origin.y)) {
+    const hidden = !panZoom?.clientWidth
+    // After a change of its own the view stays where it was; else one that nobody moved, or saw, is fitted again.
+    const [updated, own] = [this.#updated, this.#changed]
+    this.#updated = updated && hidden
+    this.#changed = false
+    const [dx, dy] = [origin.x - this.origin.x, origin.y - this.origin.y]
+    if (this.#hasLayout && panZoom && !this.#refit && (panZoom.moved ? dx || dy : own && !hidden)) {
       // The board grew on the left or the top: move the view by as much, so the map stays where it was on screen.
-      const zoom = panZoom.zoom
-      panZoom.panBy((origin.x - this.origin.x) * zoom, (origin.y - this.origin.y) * zoom, { animate: false })
+      panZoom.panBy(dx * panZoom.zoom, dy * panZoom.zoom, { animate: false })
     }
     this.origin = origin
     this.#boardSize = { width: Math.ceil(bounds.width + BOARD_PADDING * 2), height: Math.ceil(bounds.height + BOARD_PADDING * 2) }
+    const centre = boxes.get(doc.id)
+    this.#anchor = centre ? { x: centre.x + origin.x + centre.width / 2, y: centre.y + origin.y + centre.height / 2 } : null
     const from = this.#gliding
     const animate = this.#hasLayout && !this.#refit
     this.boxes = boxes
     this.#hasLayout = true
     this.#startMotion(animate ? from : new Map())
-    if (this.#refit) {
+    const fitAll = this.#fitAll
+    this.#fitAll = false
+    if (this.#refit || fitAll) {
       this.#refit = false
-      panZoom?.fit(undefined, { animate: false })
+      if (fitAll) panZoom?.fit(undefined, { animate: false })
+      else panZoom?.reset({ animate: false })
+      this.#reveal()
     } else if (this.#revealId) {
-      const box = boxes.get(this.#revealId)
-      if (box && panZoom) panZoom.reveal({ x: box.x + origin.x, y: box.y + origin.y, width: box.width, height: box.height })
+      this.#reveal()
+    } else if (updated && !hidden && panZoom?.moved && ![...boxes.values()].some((box) => this.#inView(panZoom, box))) {
+      // Another map under the same central topic, with nothing where the last one was being read.
+      panZoom.reset({ animate: false })
     }
-    this.#revealId = ''
     this.requestUpdate()
   }
 
@@ -626,7 +724,9 @@ export class MindMap extends LitElement {
       <c2-pan-zoom
         class="canvas"
         part="canvas"
-        gestures="pan"
+        gestures=${this.gestures}
+        .fitMinZoom=${this.fitMinZoom}
+        .fitAnchor=${this.#anchor}
         bounds="none"
         no-keyboard
         no-double-click-zoom

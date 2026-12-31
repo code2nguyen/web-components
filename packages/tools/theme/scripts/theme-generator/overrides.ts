@@ -535,6 +535,7 @@ export const overrides: Record<string, Override> = {
   // Initials on the default event colour, the primary, which lightens in a dark theme.
   '--c2-scheduler__avatar--color': onPrimary,
   // The diff's added green is the semantic success colour, mixed with the ink so it stays readable on a dark page.
+  '--c2-change-review__code--font-family': { exclude: 'monospace font, not the UI font' },
   '--c2-change-review__stats__added--color': {
     token: 'color-on-surface',
     value: 'color-mix(in srgb, #15803d 75%, var(--c2-theme--color-on-surface, #18181b))',
@@ -1048,6 +1049,8 @@ export const overrides: Record<string, Override> = {
       { token: 'color-on-surface', value: `color-mix(in srgb, ${hue} ${strength}%, var(--c2-theme--color-on-surface, #18181b))` },
     ]),
   ),
+  '--c2-code-editor__floating--background': { token: 'color-surface' },
+  '--c2-code-editor--font-family': { exclude: 'monospace font, not the UI font' },
   '--c2-code-editor--font-size': { exclude: 'code font size, off the 12/14 text scale' },
   // The editor's three accent tints are alpha blends the colour ramp has no entries for, but they should still
   // follow the app's accent — `color-mix` expresses that without a token per opacity step.

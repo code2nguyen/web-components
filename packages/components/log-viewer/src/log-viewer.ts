@@ -74,7 +74,7 @@ export interface LogViewer {
  * @cssproperty {CSS value} [--c2-log-viewer--line-height=1.65] - Line spacing
  * @cssproperty {CSS value} [--c2-log-viewer--border=1px solid #263449] - Outer edge
  * @cssproperty {CSS value} [--c2-log-viewer--border-radius=12px] - Outer corners
- * @cssproperty {CSS value} [--c2-log-viewer__message--min-width=240px] - Minimum primary column width
+ * @cssproperty {CSS value} [--c2-log-viewer__message--min-width=240px] - Minimum primary column width. The default gives way in a narrow viewer that wraps, down to two fifths of its width, when whole lines then fit; a value of your own does not
  * @cssproperty {CSS value} [--c2-log-viewer__cell--padding=8px 12px] - Attribute cell inset included in row measurements
  * @cssproperty {CSS value} [--c2-log-viewer__text--inset=12px] - Horizontal inset for continuous text
  * @cssproperty {CSS value} [--c2-log-viewer__empty--padding=24px] - Empty state inset
@@ -531,8 +531,14 @@ export class LogViewer extends LitElement {
       }
     }
     const attributesWidth = this.keys.reduce((total, key) => total + (key === 'message' ? 0 : (this.attributeWidths.get(key) ?? horizontalPadding)), 0)
+    // Wrapped lines are meant to be read without scrolling sideways, on a phone too.
+    // Not below a width that is still easy to read, nor when the row would scroll all the same. A minimum the app chose
+    // stays what it is. Judged with the scrollbar's own width in, or the choice could bring the scrollbar that undoes it.
+    const chosen = computed.getPropertyValue('--c2-log-viewer__message--min-width').trim()
+    const { offsetWidth } = viewport
+    const minimum = this.wrap && !chosen && offsetWidth - attributesWidth >= Math.max(120, offsetWidth * 0.4) ? 0 : messageWidth
     this.widths = this.keys.map((key) =>
-      key === 'message' ? Math.max(messageWidth, viewport.clientWidth - attributesWidth) : (this.attributeWidths.get(key) ?? horizontalPadding),
+      key === 'message' ? Math.max(minimum, viewport.clientWidth - attributesWidth) : (this.attributeWidths.get(key) ?? horizontalPadding),
     )
     // Unwrapped rows do not depend on column widths, so a widening column (common in live streams) only changes the extent.
     const signature = JSON.stringify([
@@ -1280,6 +1286,7 @@ export class LogViewer extends LitElement {
       </div>
       <div
         part="viewport"
+        class=${this.wrap ? 'wrapped' : nothing}
         tabindex="0"
         role=${rows ? 'treegrid' : 'region'}
         aria-label=${this.getAttribute('aria-label') ?? this.msg.t('content')}
@@ -1340,7 +1347,7 @@ export class LogViewer extends LitElement {
                 role="gridcell"
                 part=${['text', entry.highlighted && 'highlight', active && 'active'].filter(Boolean).join(' ')}
                 data-index=${entry.source}
-                style=${`top:0;left:0;min-width:${this.textWidth}px;min-height:${sliceHeight}px`}
+                style=${`top:0;left:0;min-width:${this.textWidth}px;min-height:${sliceHeight}px;${this.wrap ? `max-width:${this.textWidth}px` : ''}`}
                 >${this.renderLogText(cell, marks[0], first, last)}</span
               >
               ${this.renderCopy(entry.source, sliceTop, sliceHeight, this.inset)}

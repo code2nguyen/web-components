@@ -35,6 +35,11 @@
   }
 }
 
+// A finger drags a topic; from anywhere else it scrolls the page.
+.topic.draggable {
+  touch-action: none;
+}
+
 // The label being typed: the text keeps its place, so the topic grows with it, and the field lies on top.
 .topic.editing .text {
   visibility: hidden;

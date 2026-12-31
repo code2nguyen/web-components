@@ -48,14 +48,16 @@ where the app saves it. Setting `data` again replaces the map and clears the edi
 
 ## Attributes
 
-| Attribute  | Default | Meaning                                                                                               |
-| ---------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `data`     | —       | The map, as JSON (or the `data` property).                                                            |
-| `label`    | —       | Accessible name of the map. Default: "Mind map".                                                      |
-| `layout`   | `both`  | `both` puts branches on both sides; `left` and `right` on one side, as a logic chart.                 |
-| `controls` | off     | The zoom toolbar of the canvas.                                                                       |
-| `minimap`  | off     | An overview while the map overflows: one box per drawn topic (not folded ones), in its branch colour. |
-| `no-drag`  | off     | `c2-mind-map-editor` only: a drag on a topic pans, like a drag on the canvas, instead of moving it.   |
+| Attribute      | Default       | Meaning                                                                                               |
+| -------------- | ------------- | ----------------------------------------------------------------------------------------------------- |
+| `data`         | —             | The map, as JSON (or the `data` property).                                                            |
+| `label`        | —             | Accessible name of the map. Default: "Mind map".                                                      |
+| `layout`       | `both`        | `both` puts branches on both sides; `left` and `right` on one side, as a logic chart.                 |
+| `gestures`     | `cooperative` | What the wheel and one finger do: scroll the page (`cooperative`), `pan`, `zoom` or `none`.           |
+| `fit-min-zoom` | `0.75`        | The least zoom a map opens with; a larger one opens on its central topic. `0` always shows all of it. |
+| `controls`     | off           | The zoom toolbar of the canvas.                                                                       |
+| `minimap`      | off           | An overview while the map overflows: one box per drawn topic (not folded ones), in its branch colour. |
+| `no-drag`      | off           | `c2-mind-map-editor` only: a drag on a topic pans, like a drag on the canvas, instead of moving it.   |
 
 ## Keyboard
 
@@ -89,7 +91,8 @@ leaving the field commits. A blank label is not saved.
 ## Pointer
 
 A click selects a topic, and a topic with subtopics shows a fold dot on its outer side, which counts the hidden topics
-while folded. A drag on empty canvas pans, the wheel pans and Ctrl/⌘ + wheel zooms.
+while folded. A drag on empty canvas pans, and Ctrl/⌘ + wheel or a pinch zooms. The plain wheel and one finger
+scroll the page; `gestures="pan"` gives them to the map.
 
 In `c2-mind-map-editor` a double-click edits a topic, and the selected topic shows a round "+" that adds a subtopic.
 Dragging a topic onto another makes it that topic's last subtopic; onto the upper or lower edge of one, it goes

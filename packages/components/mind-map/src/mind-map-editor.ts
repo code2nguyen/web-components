@@ -420,6 +420,10 @@ export class MindMapEditor extends MindMap {
     else field.setSelectionRange(field.value.length, field.value.length)
   }
 
+  #canDrag(entry: TopicEntry): boolean {
+    return !this.noDrag && entry.level > 0 && this.#editing?.id !== entry.node.id
+  }
+
   /** @internal */
   protected override stateClasses(entry: TopicEntry): ClassInfo {
     const id = entry.node.id
@@ -427,6 +431,7 @@ export class MindMapEditor extends MindMap {
     return {
       'outer-left': entry.level === 0 && this.layout === 'left',
       editing: this.#editing?.id === id,
+      draggable: this.#canDrag(entry),
       'drag-source': drag?.id === id,
       'drop-into': drag?.target?.id === id && drag.target.mode === 'into',
     }
@@ -612,7 +617,7 @@ export class MindMapEditor extends MindMap {
     const entry = this.entryOf(event)
     const topic = entry && this.topicEl(entry.node.id)
     if (!entry || !topic) return
-    const draggable = !this.noDrag && entry.level > 0 && this.#editing?.id !== entry.node.id
+    const draggable = this.#canDrag(entry)
     // The canvas pans on a drag, unless the topic itself is dragged.
     if (draggable) topic.dataset.panZoom = 'ignore'
     else delete topic.dataset.panZoom

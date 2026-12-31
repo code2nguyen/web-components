@@ -841,3 +841,250 @@ test('its interface text follows the nearest lang', async ({ page, renderScenari
   await page.mouse.wheel(0, 100)
   await expect(page.locator('c2-pan-zoom [part="hint"]')).toHaveText(/Utilisez (Ctrl|⌘) \+ défilement pour zoomer/)
 })
+
+test('fit-min-zoom opens large content readable, around its anchor, and the fit button still shows all of it', async ({ page, renderScenario }) => {
+  await render(page, renderScenario, `<c2-pan-zoom controls fit-min-zoom="0.5">${PLAN}</c2-pan-zoom>`)
+  const host = subject(page)
+  // The middle of the plan in the middle of the view: 600 × 400 at 50% shows 1200 × 800.
+  expect(await viewOf(host)).toEqual({ x: 200, y: 100, zoom: 0.5 })
+  await host.evaluate((element: PanZoom) => ((element.fitAnchor = { x: 100, y: 500 }), element.updateComplete))
+  // As far as the content reaches, with the padding round it.
+  expect(await viewOf(host)).toEqual({ x: -48, y: 100, zoom: 0.5 })
+  await page.getByRole('button', { name: 'Fit to view' }).click()
+  expect((await viewOf(host)).zoom).toBeCloseTo(CONTAIN, 5)
+  await host.evaluate((element: PanZoom) => element.reset({ animate: false }))
+  expect((await viewOf(host)).zoom).toBe(0.5)
+})
+
+test('after the fit button a resize keeps all of the content in view, and after reset() the least zoom again', async ({ page, renderScenario }) => {
+  await render(page, renderScenario, `<c2-pan-zoom controls fit-min-zoom="0.5">${PLAN}</c2-pan-zoom>`)
+  const host = subject(page)
+  const resize = async (width: number) => {
+    await host.evaluate((element: PanZoom, size) => (element.style.width = `${size}px`), width)
+    await frames(page)
+  }
+  await page.getByRole('button', { name: 'Fit to view' }).click()
+  await resize(500)
+  await expect.poll(async () => (await viewOf(host)).zoom).toBeCloseTo(452 / 1600, 4)
+  await host.evaluate((element: PanZoom) => ((element.fitAnchor = { x: 10, y: 10 }), element.updateComplete))
+  expect((await viewOf(host)).zoom).toBeCloseTo(452 / 1600, 4)
+  await host.evaluate((element: PanZoom) => element.reset({ animate: false }))
+  await resize(600)
+  await expect.poll(async () => (await viewOf(host)).zoom).toBe(0.5)
+})
+
+test('fit="width" with fit-min-zoom starts at the top', async ({ page, renderScenario }) => {
+  await render(page, renderScenario, `<c2-pan-zoom fit="width" fit-min-zoom="0.5">${PLAN}</c2-pan-zoom>`)
+  expect(await viewOf(subject(page))).toEqual({ x: 200, y: -48, zoom: 0.5 })
+})
+
+test('a pinch may start with a finger on something that keeps its own drag', async ({ page, renderScenario }) => {
+  await render(page, renderScenario, `<c2-pan-zoom>${PLAN}</c2-pan-zoom>`)
+  const before = await viewOf(subject(page))
+  const cancelled = await page.locator('#start').evaluate((start) => {
+    let cancels = 0
+    start.addEventListener('pointercancel', (event) => (cancels += (event as PointerEvent).isPrimary ? 1 : 0))
+    const viewport = start.closest('c2-pan-zoom')!.shadowRoot!.querySelector('[part="viewport"]')!
+    const fire = (target: Element, type: string, pointerId: number, x: number) =>
+      target.dispatchEvent(
+        new PointerEvent(type, { pointerId, pointerType: 'touch', isPrimary: pointerId === 1, clientX: x, clientY: 100, bubbles: true, composed: true }),
+      )
+    fire(start, 'pointerdown', 1, 100)
+    fire(viewport, 'pointerdown', 2, 200)
+    fire(viewport, 'pointermove', 2, 300)
+    fire(start, 'pointerup', 1, 100)
+    fire(viewport, 'pointerup', 2, 300)
+    return cancels
+  })
+  // It ends its own drag: the view has both fingers now.
+  expect(cancelled).toBe(1)
+  expect((await viewOf(subject(page))).zoom).toBeCloseTo(before.zoom * 2, 3)
+})
+
+test('two fingers on items are left to them, and one on the canvas and one on an item pinch', async ({ page, renderScenario }) => {
+  await render(page, renderScenario, `<c2-pan-zoom>${PLAN}</c2-pan-zoom>`)
+  const before = await viewOf(subject(page))
+  /** One finger on each element; the starts and the cancels, as a listener on the document hears them. */
+  const pinch = (first: string, second: string) =>
+    page.evaluate(
+      async ([one, two]) => {
+        const order: string[] = []
+        const items = [document.querySelector(one)!, document.querySelector(two)!]
+        const listener = (event: Event) => order.push(`${event.type.slice(7)} ${(event as PointerEvent).pointerId}`)
+        document.addEventListener('pointercancel', listener)
+        document.addEventListener('pointerdown', listener)
+        const fire = (type: string, index: number, x: number) =>
+          items[index].dispatchEvent(
+            new PointerEvent(type, { pointerId: index + 1, pointerType: 'touch', isPrimary: !index, clientX: x, clientY: 100, bubbles: true, composed: true }),
+          )
+        fire('pointerdown', 0, 100)
+        fire('pointerdown', 1, 200)
+        // The fingers of a person move later than the frame they land in.
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        fire('pointermove', 1, 300)
+        fire('pointerup', 0, 100)
+        fire('pointerup', 1, 300)
+        document.removeEventListener('pointercancel', listener)
+        document.removeEventListener('pointerdown', listener)
+        return order
+      },
+      [first, second],
+    )
+  expect(await pinch('#start', '#start')).toEqual(['down 1', 'down 2'])
+  expect(await viewOf(subject(page))).toEqual(before)
+  expect(await pinch('#start', '#far')).toEqual(['down 1', 'down 2'])
+  expect(await viewOf(subject(page))).toEqual(before)
+  // The item hears of the end after the start, at the top of the page too.
+  expect(await pinch('.plan', '#far')).toEqual(['down 1', 'down 2', 'cancel 2'])
+  expect((await viewOf(subject(page))).zoom).toBeCloseTo(before.zoom * 2, 3)
+})
+
+test('a new anchor set while reset() glides is where the view ends', async ({ page, renderScenario }) => {
+  await render(page, renderScenario, `<c2-pan-zoom fit-min-zoom="0.5">${PLAN}</c2-pan-zoom>`)
+  const host = subject(page)
+  await host.evaluate(async (element: PanZoom) => {
+    element.panBy(300, 200)
+    element.style.setProperty('--c2-pan-zoom--transition-duration', '150ms')
+    element.reset({ animate: true })
+    element.fitAnchor = { x: 100, y: 500 }
+    await element.updateComplete
+    await new Promise((resolve) => setTimeout(resolve, 300))
+  })
+  expect(await viewOf(host)).toEqual({ x: -48, y: 100, zoom: 0.5 })
+})
+
+test('a pinch goes on from where an item that stops its events left the finger', async ({ page, renderScenario }) => {
+  await render(page, renderScenario, `<c2-pan-zoom>${PLAN}</c2-pan-zoom>`)
+  const before = await viewOf(subject(page))
+  await page.locator('#start').evaluate((start) => {
+    start.addEventListener('pointermove', (event) => event.stopPropagation())
+    const viewport = start.closest('c2-pan-zoom')!.shadowRoot!.querySelector('[part="viewport"]')!
+    const fire = (target: Element, type: string, pointerId: number, x: number) =>
+      target.dispatchEvent(
+        new PointerEvent(type, { pointerId, pointerType: 'touch', isPrimary: pointerId === 1, clientX: x, clientY: 100, bubbles: true, composed: true }),
+      )
+    fire(start, 'pointerdown', 1, 400)
+    fire(start, 'pointermove', 1, 200)
+    fire(viewport, 'pointerdown', 2, 300)
+    fire(viewport, 'pointermove', 2, 400)
+    fire(viewport, 'pointerup', 1, 200)
+    fire(viewport, 'pointerup', 2, 400)
+  })
+  expect((await viewOf(subject(page))).zoom).toBeCloseTo(before.zoom * 2, 3)
+})
+
+test('fit() wins over a least zoom set just before, and an equal anchor is no change', async ({ page, renderScenario }) => {
+  await render(page, renderScenario, `<c2-pan-zoom>${PLAN}</c2-pan-zoom>`)
+  const host = subject(page)
+  await host.evaluate(async (element: PanZoom) => {
+    element.fitMinZoom = 0.5
+    element.fit('contain', { animate: false })
+    await element.updateComplete
+  })
+  expect((await viewOf(host)).zoom).toBeCloseTo(CONTAIN, 5)
+  expect(await host.evaluate((element: PanZoom) => element.moved)).toBe(false)
+  const updates = await host.evaluate(async (element: PanZoom) => {
+    element.fitAnchor = { x: 100, y: 500 }
+    await element.updateComplete
+    element.fitAnchor = { x: 100, y: 500 }
+    return element.isUpdatePending
+  })
+  expect(updates).toBe(false)
+})
+
+test('the view holds the second finger again once an item that took it has let go', async ({ page, renderScenario }) => {
+  await render(page, renderScenario, `<c2-pan-zoom>${PLAN}</c2-pan-zoom>`)
+  const order = await page.locator('#start').evaluate(async (start) => {
+    const steps: string[] = []
+    const viewport = start.closest('c2-pan-zoom')!.shadowRoot!.querySelector<HTMLElement>('[part="viewport"]')!
+    viewport.setPointerCapture = (id) => void steps.push(`capture ${id}`)
+    start.addEventListener('pointercancel', () => steps.push('cancel'))
+    const fire = (target: Element, type: string, pointerId: number) =>
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId,
+          pointerType: 'touch',
+          isPrimary: pointerId === 1,
+          clientX: 100 * pointerId,
+          clientY: 100,
+          bubbles: true,
+          composed: true,
+        }),
+      )
+    fire(viewport, 'pointerdown', 1)
+    fire(start, 'pointerdown', 2)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    fire(viewport, 'pointerup', 2)
+    fire(viewport, 'pointerup', 1)
+    return steps
+  })
+  expect(order).toEqual(['capture 1', 'capture 2', 'cancel', 'capture 2'])
+})
+
+test('a fit attribute that changes and changes back refits each time, also after the fit button', async ({ page, renderScenario }) => {
+  await render(page, renderScenario, `<c2-pan-zoom controls>${PLAN}</c2-pan-zoom>`)
+  const host = subject(page)
+  await page.getByRole('button', { name: 'Fit to view' }).click()
+  const zoomAs = (fit: string) =>
+    host.evaluate(async (element: PanZoom, mode) => {
+      element.setAttribute('fit', mode)
+      await element.updateComplete
+      return element.zoom
+    }, fit)
+  expect(await zoomAs('none')).toBe(1)
+  expect(await zoomAs('contain')).toBeCloseTo(CONTAIN, 5)
+})
+
+test('content that has the focus and grows does not refit the view', async ({ page, renderScenario }) => {
+  await render(page, renderScenario, `<c2-pan-zoom>${PLAN}</c2-pan-zoom>`)
+  const host = subject(page)
+  await page.locator('#start').focus()
+  const before = await viewOf(host)
+  await page.locator('.plan').evaluate((plan: HTMLElement) => (plan.style.width = '2000px'))
+  await frames(page)
+  expect((await viewOf(host)).zoom).toBe(before.zoom)
+})
+
+test('a view that moves to a new anchor is reported', async ({ page, renderScenario }) => {
+  await render(page, renderScenario, `<c2-pan-zoom fit-min-zoom="0.5">${PLAN}</c2-pan-zoom>`)
+  const seen = await subject(page).evaluate(async (element: PanZoom) => {
+    const views: string[] = []
+    element.addEventListener('view-change', () => views.push(`change ${element.view.x}`))
+    element.addEventListener('view-settle', () => views.push('settle'))
+    element.fitAnchor = { x: 100, y: 500 }
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    return views
+  })
+  expect(seen).toEqual(['change -48', 'settle'])
+})
+
+test('an anchor that arrives after an undefined one is taken up', async ({ page, renderScenario }) => {
+  await render(page, renderScenario, `<c2-pan-zoom fit-min-zoom="0.5">${PLAN}</c2-pan-zoom>`)
+  await subject(page).evaluate(async (element: PanZoom) => {
+    // As a framework passes a value that is still loading.
+    element.fitAnchor = undefined as unknown as null
+    await element.updateComplete
+    element.fitAnchor = { x: 100, y: 500 }
+    await element.updateComplete
+  })
+  expect(await viewOf(subject(page))).toEqual({ x: -48, y: 100, zoom: 0.5 })
+})
+
+test('a finger lifted outside the view after a drag of an item is not part of a later pinch', async ({ page, renderScenario }) => {
+  await render(page, renderScenario, `<c2-pan-zoom>${PLAN}</c2-pan-zoom>`)
+  const before = await viewOf(subject(page))
+  await page.locator('#start').evaluate((start) => {
+    const viewport = start.closest('c2-pan-zoom')!.shadowRoot!.querySelector('[part="viewport"]')!
+    const fire = (target: Element, type: string, pointerId: number, x: number) =>
+      target.dispatchEvent(
+        new PointerEvent(type, { pointerId, pointerType: 'touch', isPrimary: pointerId === 1, clientX: x, clientY: 100, bubbles: true, composed: true }),
+      )
+    fire(start, 'pointerdown', 1, 100)
+    fire(document.body, 'pointerup', 1, 900)
+    // The first finger of the next gesture is on the page, the second on the canvas.
+    fire(viewport, 'pointerdown', 2, 200)
+    fire(viewport, 'pointermove', 2, 300)
+    fire(viewport, 'pointerup', 2, 300)
+  })
+  expect(await viewOf(subject(page))).toEqual(before)
+})
