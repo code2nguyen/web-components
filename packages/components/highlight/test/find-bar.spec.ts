@@ -202,3 +202,14 @@ test('the previous and next buttons have their own parts and leave no space when
   // Two 28px buttons and their two 4px gaps are gone: no column is kept for them.
   await expect.poll(gap).toBeCloseTo(before - 64, 1)
 })
+
+test('its buttons stand beside the field where there is room, and below it where there is none', async ({ page, scenario }) => {
+  await scenario()
+  const bar = page.locator('c2-find-bar').first()
+  const input = bar.locator('input').first()
+  const close = bar.locator('button').last()
+  const apart = async () => Math.abs((await input.boundingBox())!.y - (await close.boundingBox())!.y)
+  await expect.poll(apart).toBeLessThan(12)
+  await page.locator('main').evaluate((main) => (main.style.width = '220px'))
+  await expect.poll(apart).toBeGreaterThan(20)
+})
