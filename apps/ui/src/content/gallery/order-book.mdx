@@ -1,58 +1,146 @@
+---
+title: 'Order book gallery'
+description: 'Bids and asks of one market: price steps, a live book you can pause, a price that fills the order form and both sides next to each other.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodesExamplesRuntime from '../../components/CodesExamplesRuntime.astro'
 
+import { Button } from '@c2n/components/button'
+import { FormField } from '@c2n/components/form-field'
+import { ListItem } from '@c2n/components/list-item'
 import { OrderBook } from '@c2n/components/order-book'
-
-## Presets
-
-Looks for `c2-order-book`. The bid and ask colours drive the prices, the depth bars and the flashes; the row height and font size set the density.
+import { Select } from '@c2n/components/select'
+import { TextField } from '@c2n/components/text-field'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .book-box {
-    width: 100%;
-  }
-</style>
-<c2-order-book class="book-box" depth="6" base="BTC" quote="USD" bids='[[64210.25,0.412],[64209.75,0.18],[64209.25,0.57],[64208.75,2.94],[64208.25,1.66],[64207.75,1.208]]' asks='[[64210.75,2.94],[64211.25,1.66],[64211.75,1.208],[64212.25,3.05],[64212.75,2.21],[64213.25,0.731]]'></c2-order-book>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-order-book
+  label="HBR / EUR"
+  base="HBR"
+  quote="EUR"
+  own-prices="24.21;24.15"
+  bids="[[24.17,0.412],[24.16,1.18],[24.15,2.94],[24.14,0.57],[24.13,1.66],[24.12,3.208]]"
+  asks="[[24.19,0.94],[24.2,1.66],[24.21,3.05],[24.22,1.208],[24.23,2.21],[24.24,0.731]]"
+></c2-order-book>
 ```
 
-```html tag=MdxCodeBlock,label=Dense terminal
+```html tag=MdxCodeBlock,label=Price steps,bare=true
 <style>
-  .book-dense {
-    width: 100%;
-    --c2-order-book__row--height: 18px;
-    --c2-order-book--font-size: 11px;
-    --c2-order-book--font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  .order-book-steps {
+    --c2-order-book__header--padding: 3px 12px;
+    --c2-order-book__grouping--width: 80px;
+    --c2-select__button--min-height: 28px;
+  }
+</style>
+<c2-order-book
+  class="order-book-steps"
+  label="HBR / EUR"
+  base="HBR"
+  quote="EUR"
+  depth="6"
+  group="0.05"
+  groups="0.01;0.05;0.1;0.5"
+  price-precision="2"
+  bids="[[24.17,0.3],[24.16,3.317],[24.15,1.362],[24.14,1.165],[24.13,3.317],[24.12,2.689],[24.1,1.932],[24.08,4.047],[24.05,4.275],[24.02,3.375],[23.99,4.315],[23.96,4.232],[23.92,5.501],[23.89,2.138],[23.84,3.083],[23.79,5.453],[23.73,5.586],[23.67,1.116],[23.6,5.879],[23.49,4.401],[23.37,8.179],[23.22,7.486],[23.07,1.894],[22.87,5.364],[22.67,9.209],[22.42,7.294],[22.17,7.066],[21.92,6.605],[21.67,10.12],[21.27,10.335]]"
+  asks="[[24.19,1.417],[24.2,1.415],[24.21,3.28],[24.22,1.621],[24.23,1.01],[24.24,1.69],[24.26,2.378],[24.28,1.876],[24.31,5.186],[24.34,3.451],[24.37,4.561],[24.4,5.623],[24.44,0.952],[24.47,2.334],[24.52,4.294],[24.57,4.109],[24.63,3.65],[24.69,2.124],[24.76,7.567],[24.87,1.2],[24.99,3.724],[25.14,3.664],[25.29,6.498],[25.49,8.963],[25.69,5.534],[25.94,2.456],[26.19,4.803],[26.44,3.74],[26.69,4.645],[27.09,5.37]]"
+></c2-order-book>
+```
+
+```html tag=MdxCodeBlock,label=Live,bare=true
+<style>
+  .order-book-live {
+    --c2-button__container--height: 32px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container--width: 72px;
+  }
+  .order-book-live span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-inline-end: auto;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .order-book-live span::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: light-dark(#16a34a, #4ade80);
+  }
+  .order-book-live[data-paused] span::before {
+    background: light-dark(#a1a1aa, #71717a);
+  }
+  .order-book-live-rows {
     --c2-order-book__header--display: none;
-    --c2-order-book--border-radius: 4px;
-    --c2-order-book__spread__price--font-size: 14px;
   }
 </style>
-<c2-order-book class="book-dense" depth="8" bids='[[64210.25,0.412],[64209.75,0.18],[64209.25,0.57],[64208.75,2.94],[64208.25,1.66],[64207.75,1.208],[64207.25,3.05],[64206.75,2.21]]' asks='[[64210.75,2.94],[64211.25,1.66],[64211.75,1.208],[64212.25,3.05],[64212.75,2.21],[64213.25,0.731],[64213.75,0.044],[64214.25,0.065]]' last-price="64210.75"></c2-order-book>
+<div class="order-book-live" role="toolbar" aria-label="Live book">
+  <span>HBR / EUR, live</span>
+  <c2-button data-codes-action="pause">Pause</c2-button>
+</div>
+<c2-order-book
+  class="order-book-live-rows"
+  data-codes-example="live"
+  base="HBR"
+  quote="EUR"
+  depth="7"
+  last-price="24.19"
+  bids="[[24.17,0.412],[24.16,1.18],[24.15,2.94],[24.14,0.57],[24.13,1.66],[24.12,3.208],[24.11,0.865]]"
+  asks="[[24.19,0.94],[24.2,1.66],[24.21,3.05],[24.22,1.208],[24.23,2.21],[24.24,0.731],[24.25,2.6]]"
+></c2-order-book>
 ```
 
-```html tag=MdxCodeBlock,label=Blue and orange
+```html tag=MdxCodeBlock,label=Click a price,bare=true
 <style>
-  .book-colour {
-    width: 100%;
-    --c2-order-book__bid--color: light-dark(#1d4ed8, #93c5fd);
-    --c2-order-book__ask--color: light-dark(#c2410c, #fdba74);
+  .order-book-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    box-sizing: border-box;
+    padding: 14px 16px;
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
   }
 </style>
-<c2-order-book class="book-colour" depth="6" base="ETH" quote="EUR" bids='[[64210.25,0.412],[64209.75,0.18],[64209.25,0.57],[64208.75,2.94],[64208.25,1.66],[64207.75,1.208]]' asks='[[64210.75,2.94],[64211.25,1.66],[64211.75,1.208],[64212.25,3.05],[64212.75,2.21],[64213.25,0.731]]'></c2-order-book>
-```
-
-```html tag=MdxCodeBlock,label=Grouped by 5
-<style>
-  .book-grouped {
-    width: 100%;
-    --c2-order-book__row--height: 24px;
-    --c2-order-book__grouping--width: 88px;
-  }
-</style>
-<c2-order-book class="book-grouped" depth="4" groups="0.5;1;5;10" group="5" base="BTC" quote="USD" bids='[[64210.25,0.412],[64209.75,0.18],[64209.25,0.57],[64208.75,2.94],[64208.25,1.66],[64207.75,1.208],[64207.25,3.05],[64206.75,2.21]]' asks='[[64210.75,2.94],[64211.25,1.66],[64211.75,1.208],[64212.25,3.05],[64212.75,2.21],[64213.25,0.731],[64213.75,0.044],[64214.25,0.065]]'></c2-order-book>
+<c2-order-book
+  data-codes-example="price"
+  label="HBR / EUR"
+  base="HBR"
+  quote="EUR"
+  depth="4"
+  bids="[[24.17,0.412],[24.16,1.18],[24.15,2.94],[24.14,0.57],[24.13,1.66],[24.12,3.208]]"
+  asks="[[24.19,0.94],[24.2,1.66],[24.21,3.05],[24.22,1.208],[24.23,2.21],[24.24,0.731]]"
+></c2-order-book>
+<div class="order-book-form">
+  <c2-form-field label="Side"><c2-select value="buy"><c2-list-item value="buy">Buy</c2-list-item><c2-list-item value="sell">Sell</c2-list-item></c2-select></c2-form-field>
+  <c2-form-field label="Price in euros"><c2-text-field></c2-text-field></c2-form-field>
+</div>
+<output>Click a price.</output>
 ```
 
 </GalleryGrid>
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Side by side,bare=true
+<c2-order-book
+  layout="split"
+  label="HBR / EUR"
+  base="HBR"
+  quote="EUR"
+  own-prices="24.21;24.15"
+  bids="[[24.17,0.412],[24.16,1.18],[24.15,2.94],[24.14,0.57],[24.13,1.66],[24.12,3.208],[24.11,0.865],[24.1,4.02],[24.09,1.35],[24.08,2.4]]"
+  asks="[[24.19,0.94],[24.2,1.66],[24.21,3.05],[24.22,1.208],[24.23,2.21],[24.24,0.731],[24.25,2.6],[24.26,1.044],[24.27,3.72],[24.28,1.95]]"
+></c2-order-book>
+```
+
+</GalleryGrid>
+
+<CodesExamplesRuntime />

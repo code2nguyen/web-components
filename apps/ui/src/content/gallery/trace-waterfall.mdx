@@ -1,161 +1,200 @@
+---
+title: 'Trace waterfall gallery'
+description: 'One request step by step: what failed, the details of a step, a search, a slow page that asks the same thing twenty times, and a night job.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
-import TraceWaterfallExamplesRuntime from '../../components/TraceWaterfallExamplesRuntime.astro'
+import CodesExamplesRuntime from '../../components/CodesExamplesRuntime.astro'
 
+import { Button } from '@c2n/components/button'
+import { DescriptionList, DescriptionItem } from '@c2n/components/description-list'
+import { SearchField } from '@c2n/components/search-field'
 import { TraceWaterfall } from '@c2n/components/trace-waterfall'
 
-## Presets
-
-Looks for `c2-trace-waterfall`. The series colours (`__series-1--color` … `__series-8--color`), the row and bar
-sizes (`__row--height`, `__bar--height`) and the name column (`__name--width`) do most of the work. Open any card
-in the studio to start from it.
-
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-trace-waterfall spans='[{"id":"a1","name":"POST /checkout","service":"web","start":0,"duration":842},{"id":"b1","parentId":"a1","name":"auth.verify","service":"auth","start":6,"duration":38},{"id":"b2","parentId":"a1","name":"cart.load","service":"cart","start":48,"duration":126},{"id":"c1","parentId":"b2","name":"SELECT cart_items","service":"postgres","start":56,"duration":71},{"id":"c2","parentId":"b2","name":"GET pricing","service":"cache","start":132,"duration":4},{"id":"b3","parentId":"a1","name":"payments.charge","service":"payments","start":182,"duration":512,"status":"error"},{"id":"c3","parentId":"b3","name":"POST stripe /v1/charges","service":"payments","start":196,"duration":488,"status":"error"},{"id":"b4","parentId":"a1","name":"orders.create","service":"orders","start":702,"duration":118},{"id":"c4","parentId":"b4","name":"INSERT orders","service":"postgres","start":716,"duration":42},{"id":"c5","parentId":"b4","name":"publish order.created","service":"kafka","start":764,"duration":9}]'></c2-trace-waterfall>
-```
-
-```html tag=MdxCodeBlock,label=Compact
-<style>
-  .trace-compact {
-    --c2-trace-waterfall--border: none;
-    --c2-trace-waterfall--max-height: 180px;
-    --c2-trace-waterfall__header--height: 26px;
-    --c2-trace-waterfall__name--width: 180px;
-    --c2-trace-waterfall__row--height: 22px;
-    --c2-trace-waterfall__row--border-bottom: none;
-    --c2-trace-waterfall__bar--height: 6px;
-    --c2-trace-waterfall__bar--border-radius: 999px;
-    --c2-trace-waterfall__name--indent: 12px;
-  }
-</style>
-<c2-trace-waterfall class="trace-compact" spans='[{"id":"a1","name":"POST /checkout","service":"web","start":0,"duration":842},{"id":"b1","parentId":"a1","name":"auth.verify","service":"auth","start":6,"duration":38},{"id":"b2","parentId":"a1","name":"cart.load","service":"cart","start":48,"duration":126},{"id":"c1","parentId":"b2","name":"SELECT cart_items","service":"postgres","start":56,"duration":71},{"id":"c2","parentId":"b2","name":"GET pricing","service":"cache","start":132,"duration":4},{"id":"b3","parentId":"a1","name":"payments.charge","service":"payments","start":182,"duration":512,"status":"error"},{"id":"c3","parentId":"b3","name":"POST stripe /v1/charges","service":"payments","start":196,"duration":488,"status":"error"},{"id":"b4","parentId":"a1","name":"orders.create","service":"orders","start":702,"duration":118},{"id":"c4","parentId":"b4","name":"INSERT orders","service":"postgres","start":716,"duration":42},{"id":"c5","parentId":"b4","name":"publish order.created","service":"kafka","start":764,"duration":9}]'></c2-trace-waterfall>
-```
-
-```html tag=MdxCodeBlock,label=Monochrome
-<style>
-  .trace-mono {
-    --c2-trace-waterfall__series-1--color: #0265dc;
-    --c2-trace-waterfall__series-2--color: #0265dc;
-    --c2-trace-waterfall__series-3--color: #0265dc;
-    --c2-trace-waterfall__series-4--color: #0265dc;
-    --c2-trace-waterfall__series-5--color: #0265dc;
-    --c2-trace-waterfall__series-6--color: #0265dc;
-    --c2-trace-waterfall__series-7--color: #0265dc;
-    --c2-trace-waterfall__series-8--color: #0265dc;
-    --c2-trace-waterfall__bar--height: 16px;
-    --c2-trace-waterfall__bar--border-radius: 2px;
-    --c2-trace-waterfall__row--height: 32px;
-    --c2-trace-waterfall__grid-line--color: transparent;
-  }
-</style>
-<c2-trace-waterfall class="trace-mono" spans='[{"id":"a1","name":"POST /checkout","service":"web","start":0,"duration":842},{"id":"b1","parentId":"a1","name":"auth.verify","service":"auth","start":6,"duration":38},{"id":"b2","parentId":"a1","name":"cart.load","service":"cart","start":48,"duration":126},{"id":"c1","parentId":"b2","name":"SELECT cart_items","service":"postgres","start":56,"duration":71},{"id":"c2","parentId":"b2","name":"GET pricing","service":"cache","start":132,"duration":4},{"id":"b3","parentId":"a1","name":"payments.charge","service":"payments","start":182,"duration":512,"status":"error"},{"id":"c3","parentId":"b3","name":"POST stripe /v1/charges","service":"payments","start":196,"duration":488,"status":"error"},{"id":"b4","parentId":"a1","name":"orders.create","service":"orders","start":702,"duration":118},{"id":"c4","parentId":"b4","name":"INSERT orders","service":"postgres","start":716,"duration":42},{"id":"c5","parentId":"b4","name":"publish order.created","service":"kafka","start":764,"duration":9}]'></c2-trace-waterfall>
-```
-
-```html tag=MdxCodeBlock,label=Console
-<style>
-  .trace-console {
-    --c2-trace-waterfall--background: #0b1220;
-    --c2-trace-waterfall--color: #d3deee;
-    --c2-trace-waterfall--border: 1px solid #263449;
-    --c2-trace-waterfall--border-radius: 12px;
-    --c2-trace-waterfall--font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --c2-trace-waterfall__header--background: #101a2c;
-    --c2-trace-waterfall__header--color: #7d8fab;
-    --c2-trace-waterfall__name--border-right: 1px solid #263449;
-    --c2-trace-waterfall__row--border-bottom: 1px solid #16233a;
-    --c2-trace-waterfall__row__hover--background: #16233a;
-    --c2-trace-waterfall__row__selected--background: #1c2d4a;
-    --c2-trace-waterfall__row__focus--outline: 2px solid #5aa3ff;
-    --c2-trace-waterfall__grid-line--color: #16233a;
-    --c2-trace-waterfall__service--color: #7d8fab;
-    --c2-trace-waterfall__twisty--color: #7d8fab;
-    --c2-trace-waterfall__duration--color: #9cb5da;
-    --c2-trace-waterfall__bar__error--background: #f87171;
-    --c2-trace-waterfall__error--color: #f87171;
-    --c2-trace-waterfall__series-1--color: #5aa3ff;
-    --c2-trace-waterfall__series-2--color: #fb923c;
-    --c2-trace-waterfall__series-3--color: #2dd4bf;
-    --c2-trace-waterfall__series-4--color: #f472b6;
-    --c2-trace-waterfall__series-5--color: #fbbf24;
-    --c2-trace-waterfall__series-6--color: #a78bfa;
-    --c2-trace-waterfall__series-7--color: #22d3ee;
-  }
-</style>
-<c2-trace-waterfall class="trace-console" selected="c3" spans='[{"id":"a1","name":"POST /checkout","service":"web","start":0,"duration":842},{"id":"b1","parentId":"a1","name":"auth.verify","service":"auth","start":6,"duration":38},{"id":"b2","parentId":"a1","name":"cart.load","service":"cart","start":48,"duration":126},{"id":"c1","parentId":"b2","name":"SELECT cart_items","service":"postgres","start":56,"duration":71},{"id":"c2","parentId":"b2","name":"GET pricing","service":"cache","start":132,"duration":4},{"id":"b3","parentId":"a1","name":"payments.charge","service":"payments","start":182,"duration":512,"status":"error"},{"id":"c3","parentId":"b3","name":"POST stripe /v1/charges","service":"payments","start":196,"duration":488,"status":"error"},{"id":"b4","parentId":"a1","name":"orders.create","service":"orders","start":702,"duration":118},{"id":"c4","parentId":"b4","name":"INSERT orders","service":"postgres","start":716,"duration":42},{"id":"c5","parentId":"b4","name":"publish order.created","service":"kafka","start":764,"duration":9}]'></c2-trace-waterfall>
-```
-
-```html tag=MdxCodeBlock,label=No twisty or error dot
-<style>
-  .trace-plain::part(twisty),
-  .trace-plain::part(error-mark) {
-    display: none;
-  }
-</style>
-<c2-trace-waterfall class="trace-plain" spans='[{"id":"a1","name":"POST /checkout","service":"web","start":0,"duration":842},{"id":"b1","parentId":"a1","name":"auth.verify","service":"auth","start":6,"duration":38},{"id":"b2","parentId":"a1","name":"cart.load","service":"cart","start":48,"duration":126},{"id":"c1","parentId":"b2","name":"SELECT cart_items","service":"postgres","start":56,"duration":71},{"id":"b3","parentId":"a1","name":"payments.charge","service":"payments","start":182,"duration":512,"status":"error"},{"id":"b4","parentId":"a1","name":"orders.create","service":"orders","start":702,"duration":118}]'></c2-trace-waterfall>
-```
-
-</GalleryGrid>
-
-## Slots
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Empty state
-<style>
-  .trace-waterfall-states { display: grid; gap: 12px; width: 100%; }
-</style>
-<div class="trace-waterfall-states">
-  <c2-trace-waterfall>
-    <div slot="empty">No spans recorded for this trace.</div>
-  </c2-trace-waterfall>
-</div>
-```
-
-</GalleryGrid>
-
-## Language
-
-<TraceWaterfallExamplesRuntime />
-
-The empty state, the span count, the duration units, the "at" before a span's start and the names of the span tree and of a failed span's mark are message tokens: an app translates them once with `addTranslations`, and each waterfall speaks the language of its nearest `lang`.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=En français,description=The span count, the duration units and the decimal comma in the language of the page,useWhen=The application is translated
+```html tag=MdxCodeBlock,label=Default,bare=true
 <c2-trace-waterfall
-  lang="fr"
-  client:only="lit"
-  spans='[{"id":"a","name":"POST /commande","service":"web","start":0,"duration":1250},{"id":"b","parentId":"a","name":"stock.verifier","service":"stock","start":2.5,"duration":12.4},{"id":"c","parentId":"a","name":"paiement.debiter","service":"paiement","start":20,"duration":980,"status":"error"}]'
+  label="A checkout"
+  spans='[
+    {"id":"a","name":"POST /checkout","service":"web","start":0,"duration":842},
+    {"id":"b","parentId":"a","name":"check session","service":"session","start":6,"duration":38},
+    {"id":"c","parentId":"a","name":"load basket","service":"basket","start":48,"duration":126},
+    {"id":"d","parentId":"c","name":"read basket","service":"database","start":56,"duration":71},
+    {"id":"e","parentId":"c","name":"read prices","service":"cache","start":132,"duration":4},
+    {"id":"f","parentId":"a","name":"charge card","service":"payment","start":182,"duration":512},
+    {"id":"g","parentId":"f","name":"first try","service":"payment","start":196,"duration":202,"status":"error"},
+    {"id":"h","parentId":"f","name":"second try","service":"payment","start":410,"duration":274},
+    {"id":"i","parentId":"a","name":"create order","service":"orders","start":702,"duration":118},
+    {"id":"j","parentId":"i","name":"save order","service":"database","start":716,"duration":42},
+    {"id":"k","parentId":"i","name":"queue mail","service":"queue","start":764,"duration":9}
+  ]'
 ></c2-trace-waterfall>
 ```
 
-```html tag=MdxCodeBlock,label=Vide,description=The empty state in the language of the page,useWhen=The application is translated
-<div lang="fr">
-  <c2-trace-waterfall client:only="lit" spans="[]"></c2-trace-waterfall>
+```html tag=MdxCodeBlock,label=Details of a step,bare=true
+<style>
+  .trace-waterfall-details {
+    box-sizing: border-box;
+    margin-top: -1px;
+    padding: 16px;
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-description-list__grid--columns: 4;
+    --c2-description-list__grid--min-column-width: 140px;
+  }
+  .trace-waterfall-selected {
+    --c2-trace-waterfall__row__selected--background: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  .trace-waterfall-details .failed {
+    color: var(--c2-theme--color-error, #dc2626);
+    font-weight: 500;
+  }
+</style>
+<c2-trace-waterfall
+  class="trace-waterfall-selected"
+  data-codes-example="step"
+  label="A checkout, step by step"
+  selected="g"
+  spans='[
+    {"id":"a","name":"POST /checkout","service":"web","start":0,"duration":842},
+    {"id":"b","parentId":"a","name":"check session","service":"session","start":6,"duration":38},
+    {"id":"c","parentId":"a","name":"load basket","service":"basket","start":48,"duration":126},
+    {"id":"d","parentId":"c","name":"read basket","service":"database","start":56,"duration":71},
+    {"id":"e","parentId":"c","name":"read prices","service":"cache","start":132,"duration":4},
+    {"id":"f","parentId":"a","name":"charge card","service":"payment","start":182,"duration":512,"result":"Paid on the second try"},
+    {"id":"g","parentId":"f","name":"first try","service":"payment","start":196,"duration":202,"status":"error","result":"Timed out"},
+    {"id":"h","parentId":"f","name":"second try","service":"payment","start":410,"duration":274,"result":"Paid"},
+    {"id":"i","parentId":"a","name":"create order","service":"orders","start":702,"duration":118},
+    {"id":"j","parentId":"i","name":"save order","service":"database","start":716,"duration":42},
+    {"id":"k","parentId":"i","name":"queue mail","service":"queue","start":764,"duration":9}
+  ]'
+></c2-trace-waterfall>
+<div class="trace-waterfall-details" aria-live="polite">
+  <c2-description-list aria-label="The chosen step">
+    <c2-description-item label="Service"><span data-step="service">payment</span></c2-description-item>
+    <c2-description-item label="Started"><span data-step="started">after 196 ms</span></c2-description-item>
+    <c2-description-item label="Took"><span data-step="took">202 ms (24%)</span></c2-description-item>
+    <c2-description-item label="Result"><span data-step="result" class="failed">Timed out</span></c2-description-item>
+  </c2-description-list>
 </div>
+```
+
+```html tag=MdxCodeBlock,label=Search and fold,bare=true
+<style>
+  .trace-waterfall-tools {
+    --c2-search-field--width: 280px;
+    --c2-search-field--min-height: 32px;
+    --c2-button__container--height: 32px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  .trace-waterfall-tools span {
+    display: flex;
+    gap: 8px;
+    margin-inline-start: auto;
+  }
+  @media (max-width: 600px) {
+    .trace-waterfall-tools {
+      --c2-search-field--width: 100%;
+    }
+  }
+</style>
+<div class="trace-waterfall-tools" role="toolbar" aria-label="Search and fold">
+  <c2-search-field placeholder="Search, for example database" aria-label="Search the steps"></c2-search-field>
+  <span>
+    <c2-button data-codes-action="close">Close all</c2-button>
+    <c2-button data-codes-action="open">Open all</c2-button>
+  </span>
+</div>
+<c2-trace-waterfall
+  data-codes-example="search"
+  label="A checkout to search"
+  spans='[
+    {"id":"a","name":"POST /checkout","service":"web","start":0,"duration":842},
+    {"id":"b","parentId":"a","name":"check session","service":"session","start":6,"duration":38},
+    {"id":"c","parentId":"a","name":"load basket","service":"basket","start":48,"duration":126},
+    {"id":"d","parentId":"c","name":"read basket","service":"database","start":56,"duration":71},
+    {"id":"e","parentId":"c","name":"read prices","service":"cache","start":132,"duration":4},
+    {"id":"f","parentId":"a","name":"charge card","service":"payment","start":182,"duration":512},
+    {"id":"g","parentId":"f","name":"first try","service":"payment","start":196,"duration":202,"status":"error"},
+    {"id":"h","parentId":"f","name":"second try","service":"payment","start":410,"duration":274},
+    {"id":"i","parentId":"a","name":"create order","service":"orders","start":702,"duration":118},
+    {"id":"j","parentId":"i","name":"save order","service":"database","start":716,"duration":42},
+    {"id":"k","parentId":"i","name":"queue mail","service":"queue","start":764,"duration":9}
+  ]'
+></c2-trace-waterfall>
+<output>2 of 11 steps match.</output>
+```
+
+```html tag=MdxCodeBlock,label=A long trace,bare=true
+<style>
+  .trace-waterfall-long {
+    --c2-trace-waterfall--max-height: 308px;
+    --c2-trace-waterfall__row--height: 24px;
+    --c2-trace-waterfall__bar--height: 10px;
+  }
+</style>
+<c2-trace-waterfall class="trace-waterfall-long" label="A slow list of orders" spans='[
+  {"id":"a","name":"GET /orders","service":"web","start":0,"duration":268},
+  {"id":"b","parentId":"a","name":"check session","service":"session","start":4,"duration":16},
+  {"id":"c","parentId":"a","name":"read orders","service":"database","start":22,"duration":16},
+  {"id":"q1","parentId":"a","name":"read customer","service":"database","start":40,"duration":11},
+  {"id":"q2","parentId":"a","name":"read customer","service":"database","start":51,"duration":11},
+  {"id":"q3","parentId":"a","name":"read customer","service":"database","start":62,"duration":11},
+  {"id":"q4","parentId":"a","name":"read customer","service":"database","start":73,"duration":11},
+  {"id":"q5","parentId":"a","name":"read customer","service":"database","start":84,"duration":11},
+  {"id":"q6","parentId":"a","name":"read customer","service":"database","start":95,"duration":11},
+  {"id":"q7","parentId":"a","name":"read customer","service":"database","start":106,"duration":11},
+  {"id":"q8","parentId":"a","name":"read customer","service":"database","start":117,"duration":11},
+  {"id":"q9","parentId":"a","name":"read customer","service":"database","start":128,"duration":11},
+  {"id":"q10","parentId":"a","name":"read customer","service":"database","start":139,"duration":11},
+  {"id":"q11","parentId":"a","name":"read customer","service":"database","start":150,"duration":11},
+  {"id":"q12","parentId":"a","name":"read customer","service":"database","start":161,"duration":11},
+  {"id":"q13","parentId":"a","name":"read customer","service":"database","start":172,"duration":11},
+  {"id":"q14","parentId":"a","name":"read customer","service":"database","start":183,"duration":11},
+  {"id":"q15","parentId":"a","name":"read customer","service":"database","start":194,"duration":11},
+  {"id":"q16","parentId":"a","name":"read customer","service":"database","start":205,"duration":11},
+  {"id":"q17","parentId":"a","name":"read customer","service":"database","start":216,"duration":11},
+  {"id":"q18","parentId":"a","name":"read customer","service":"database","start":227,"duration":11},
+  {"id":"q19","parentId":"a","name":"read customer","service":"database","start":238,"duration":11},
+  {"id":"q20","parentId":"a","name":"read customer","service":"database","start":249,"duration":11},
+  {"id":"d","parentId":"a","name":"write page","service":"web","start":261,"duration":6}
+]'></c2-trace-waterfall>
 ```
 
 </GalleryGrid>
 
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
+<GalleryGrid columns="2">
 
-addTranslations({
-  fr: {
-    'trace-waterfall': {
-      label: 'Trace',
-      empty: 'Aucun span',
-      error: 'Erreur',
-      spans: { one: '{1} opération', other: '{1} opérations' },
-      offset: 'à {0}',
-      microseconds: '{1} µs',
-      milliseconds: '{1} ms',
-      seconds: '{1} s',
-      minutes: { one: '{1} minute', other: '{1} minutes' },
-    },
-  },
-})
+```html tag=MdxCodeBlock,label=In half a page,bare=true
+<c2-trace-waterfall
+  label="Counting the stock at night"
+  time-unit="s"
+  spans='[
+    {"id":"a","name":"Count the stock","start":0,"duration":96},
+    {"id":"b","parentId":"a","name":"read shelves","start":0,"duration":47},
+    {"id":"c","parentId":"a","name":"compare","start":47,"duration":24},
+    {"id":"d","parentId":"a","name":"write","start":71,"duration":21},
+    {"id":"e","parentId":"a","name":"send mail","start":92,"duration":4}
+  ]'
+></c2-trace-waterfall>
 ```
+
+```html tag=MdxCodeBlock,label=Nothing yet,bare=true
+<style>
+  .trace-waterfall-waiting {
+    --c2-trace-waterfall__empty--padding: 76px 16px;
+  }
+</style>
+<c2-trace-waterfall class="trace-waterfall-waiting">
+  <span slot="empty">Waiting for the first step of this request.</span>
+</c2-trace-waterfall>
+```
+
+</GalleryGrid>
+
+<CodesExamplesRuntime />

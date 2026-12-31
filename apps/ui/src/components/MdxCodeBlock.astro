@@ -377,6 +377,9 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
         > astro-island:only-of-type > c2-search-field {
           flex: 1;
           max-width: 320px;
+          @media (max-width: 639px) {
+            max-width: none;
+          }
         }
 
         // The last steps of a job, under the component: what there is to say first, the buttons at the end.

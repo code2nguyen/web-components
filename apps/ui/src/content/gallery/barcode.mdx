@@ -1,124 +1,257 @@
+---
+title: 'Barcode gallery'
+description: 'Codes where people meet them: a parcel label, a price tag, a boarding pass, a sheet of small labels, and a form that makes one.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodesExamplesRuntime from '../../components/CodesExamplesRuntime.astro'
 
 import { Barcode } from '@c2n/components/barcode'
-
-## Presets
-
-Labels, tickets and packaging. `--c2-barcode__module--width` and `--c2-barcode--height` set the size, and the quiet zone and the text line take care of themselves.
+import { FormField } from '@c2n/components/form-field'
+import { ListItem } from '@c2n/components/list-item'
+import { Select } from '@c2n/components/select'
+import { TextField } from '@c2n/components/text-field'
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-barcode value="C2N-2026-0042"></c2-barcode>
+<c2-barcode value="A-1042"></c2-barcode>
 ```
 
-```html tag=MdxCodeBlock,label=Shipping label
+```html tag=MdxCodeBlock,label=Parcel label,tinted=true
 <style>
-  .ship-label {
+  .barcode-parcel {
     display: grid;
-    gap: 10px;
-    width: 300px;
-    padding: 16px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-    font-size: 13px;
-  }
-  .ship-label dl {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 2px 12px;
-    margin: 0;
-  }
-  .ship-label dt {
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .ship-label dd {
-    margin: 0;
-  }
-  .ship-label c2-barcode {
-    --c2-barcode__module--width: 1.5px;
-    --c2-barcode--height: 64px;
-  }
-</style>
-<div class="ship-label">
-  <strong>Ship to: Ana Ruiz, Lyon</strong>
-  <dl>
-    <dt>Order</dt>
-    <dd>#2026-00417</dd>
-    <dt>Weight</dt>
-    <dd>1.4 kg</dd>
-  </dl>
-  <c2-barcode value="SHIP-2026-00417"></c2-barcode>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Product back
-<style>
-  .product-back {
-    display: flex;
-    gap: 16px;
-    align-items: flex-end;
-    padding: 16px;
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 4%, var(--c2-theme--color-surface, #ffffff));
-    font-size: 12px;
-  }
-  .product-back p {
-    max-width: 140px;
-    margin: 0;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-</style>
-<div class="product-back">
-  <p>Oat milk, 1 L. Keep refrigerated after opening.</p>
-  <c2-barcode format="ean13" value="400638133393"></c2-barcode>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Event ticket
-<style>
-  .ticket {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 16px;
-    align-items: center;
+    grid-template-columns: 1fr 1fr;
     width: 320px;
-    padding: 16px;
-    border: 1px dashed var(--c2-theme--color-outline, #a1a1aa);
-    border-radius: 14px;
+    font-size: 13px;
+    line-height: 20px;
   }
-  .ticket strong {
+  .barcode-parcel > div {
+    padding-bottom: 12px;
+  }
+  .barcode-parcel small {
     display: block;
-    font-size: 15px;
-  }
-  .ticket span {
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
+    color: #52525b;
     font-size: 12px;
   }
-  .ticket c2-barcode {
-    --c2-barcode__module--size: 3px;
+  .barcode-parcel b {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
   }
-</style>
-<div class="ticket">
-  <div>
-    <strong>Design Systems Day</strong>
-    <span>Hall B · Row 12 · Seat 4</span>
-  </div>
-  <c2-barcode format="datamatrix" value="DSD26-B-12-04-7F2K9"></c2-barcode>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Compact asset tag
-<style>
-  .asset-tag {
-    --c2-barcode__module--width: 1px;
-    --c2-barcode--height: 36px;
-    --c2-barcode__text--font-size: 11px;
+  .barcode-parcel .facts {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    padding-block: 8px;
+    border-block: 2px solid;
+    font-weight: 600;
+  }
+  .barcode-parcel .code {
+    grid-column: 1 / -1;
+    padding: 8px 0 0;
+    text-align: center;
+  }
+  .barcode-parcel c2-barcode {
+    --c2-barcode__module--width: 1.5px;
+    --c2-barcode--height: 56px;
     --c2-barcode--padding-block: 4px;
   }
 </style>
-<c2-barcode class="asset-tag" format="code39" value="IT-00482"></c2-barcode>
+<div class="paper barcode-parcel">
+  <div><small>From</small><b>Acme</b>Quay Lane 4</div>
+  <div><small>To</small><b>Mira Olsen</b>Harbour Street 12</div>
+  <div class="facts"><span>1.4 kg</span><span>1 of 1</span></div>
+  <div class="code"><c2-barcode value="ACME-1042-01"></c2-barcode></div>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Price tag,tinted=true
+<style>
+  .barcode-tag {
+    display: grid;
+    grid-template-columns: 72px 1fr auto;
+    gap: 12px;
+    width: 304px;
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .barcode-tag img {
+    width: 72px;
+    height: 72px;
+    border-radius: 4px;
+    object-fit: cover;
+  }
+  .barcode-tag b {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+  .barcode-tag small {
+    color: #52525b;
+    font-size: 13px;
+  }
+  .barcode-tag .code {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
+  .barcode-tag c2-barcode {
+    --c2-barcode--height: 48px;
+    --c2-barcode--padding-block: 4px;
+  }
+</style>
+<div class="paper barcode-tag">
+  <img src="/web-components/images/cup-clay.svg" alt="" />
+  <div><b>Clay cup</b><small>Stoneware, 300&nbsp;ml</small></div>
+  <b>€18.00</b>
+  <div class="code"><c2-barcode format="ean13" value="200000010018"></c2-barcode></div>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Boarding pass,tinted=true
+<style>
+  .barcode-pass {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    width: 440px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .barcode-pass strong {
+    display: block;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+  .barcode-pass small {
+    display: block;
+    color: #52525b;
+    font-size: 12px;
+  }
+  .barcode-pass dl {
+    display: flex;
+    gap: 24px;
+    margin: 20px 0 0;
+  }
+  .barcode-pass dt {
+    color: #52525b;
+    font-size: 12px;
+  }
+  .barcode-pass dd {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+  .barcode-pass__stub {
+    margin-inline-start: 16px;
+    padding-inline-start: 16px;
+    border-inline-start: 2px dotted #a1a1aa;
+  }
+  .barcode-pass c2-barcode {
+    --c2-barcode__module--size: 5px;
+  }
+  @media (max-width: 600px) {
+    .barcode-pass {
+      grid-template-columns: 1fr;
+    }
+    .barcode-pass > div {
+      box-sizing: border-box;
+      width: 100%;
+    }
+    .barcode-pass__stub {
+      margin: 16px 0 0;
+      padding: 8px 0 0;
+      text-align: center;
+      border-inline-start: none;
+      border-top: 2px dotted #a1a1aa;
+    }
+  }
+</style>
+<div class="paper barcode-pass">
+  <div>
+    <small>Harbour ferry</small>
+    <strong>Quay to Skerry Island</strong>
+    <dl>
+      <div><dt>Leaves</dt><dd>09:40</dd></div>
+      <div><dt>Gate</dt><dd>2</dd></div>
+      <div><dt>Seat</dt><dd>12A</dd></div>
+    </dl>
+  </div>
+  <div class="barcode-pass__stub"><c2-barcode format="datamatrix" value="HF-0940-12A-7F2K9"></c2-barcode></div>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Small labels,tinted=true
+<style>
+  .barcode-sheet {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1px;
+    width: 440px;
+    padding: 0;
+    overflow: hidden;
+    background: #d4d4d8;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .barcode-sheet > div {
+    padding: 12px 8px 8px;
+    background: #ffffff;
+  }
+  .barcode-sheet c2-barcode {
+    --c2-barcode__module--width: 1px;
+    --c2-barcode--height: 32px;
+    --c2-barcode--padding-block: 6px;
+    --c2-barcode__text--font-size: 12px;
+  }
+</style>
+<div class="paper barcode-sheet">
+  <div>Property of Acme<br /><c2-barcode format="code39" value="KILN-01"></c2-barcode></div>
+  <div>Property of Acme<br /><c2-barcode format="code39" value="KILN-02"></c2-barcode></div>
+  <div>Property of Acme<br /><c2-barcode format="code39" value="WHEEL-01"></c2-barcode></div>
+  <div>Property of Acme<br /><c2-barcode format="code39" value="WHEEL-02"></c2-barcode></div>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Make one,bare=true
+<style>
+  .barcode-maker__fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding: 16px;
+  }
+  .barcode-maker__code {
+    display: grid;
+    place-items: center;
+    min-height: 168px;
+    padding: 8px 16px 16px;
+  }
+</style>
+<div class="barcode-maker" data-codes-example="barcode">
+  <div class="barcode-maker__fields">
+    <c2-form-field label="Text" hint="Letters, digits and signs"><c2-text-field value="MOSS-CUP"></c2-text-field></c2-form-field>
+    <c2-form-field label="Format">
+      <c2-select value="code128">
+        <c2-list-item value="code128">Code 128</c2-list-item>
+        <c2-list-item value="ean13">EAN-13</c2-list-item>
+        <c2-list-item value="ean8">EAN-8</c2-list-item>
+        <c2-list-item value="upca">UPC-A</c2-list-item>
+        <c2-list-item value="code39">Code 39</c2-list-item>
+        <c2-list-item value="datamatrix">Data Matrix</c2-list-item>
+      </c2-select>
+    </c2-form-field>
+  </div>
+  <div class="barcode-maker__code"><c2-barcode value="MOSS-CUP"></c2-barcode></div>
+</div>
 ```
 
 </GalleryGrid>
+
+<CodesExamplesRuntime />

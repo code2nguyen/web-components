@@ -1,0 +1,206 @@
+---
+/**
+ * Plays the application's part on the pages of the order book, the trace waterfall, the barcode, the QR code and the
+ * payment card, by `data-codes-example`: a live book, a price that fills a form, the details of a chosen step, a
+ * search in a trace, a code made from what is typed, and the details of a card. It listens on the document, so it also
+ * works for elements drawn later in the browser and after a client navigation. Goes at the end of the page.
+ */
+---
+
+<script>
+  import type { Barcode, BarcodeEventMap, BarcodeFormat } from '@c2n/components/barcode'
+  import type { Button } from '@c2n/components/button'
+  import type { FormField } from '@c2n/components/form-field'
+  import type { OrderBook, OrderBookEventMap } from '@c2n/components/order-book'
+  import type { PaymentCard } from '@c2n/components/payment-card'
+  import type { QrCode } from '@c2n/components/qr-code'
+  import type { SearchField } from '@c2n/components/search-field'
+  import type { Select } from '@c2n/components/select'
+  import type { TextField } from '@c2n/components/text-field'
+  import type { TraceWaterfall, TraceWaterfallEventMap } from '@c2n/components/trace-waterfall'
+
+  const targetOf = (event: Event) => event.target as Element
+  /** The card of the gallery, or the row of the Docs example, an element stands in. */
+  const frameOf = (element: Element) => element.closest<HTMLElement>('.example__canvas, [data-label]')
+  const exampleOf = (event: Event, name: string) => targetOf(event).closest?.<HTMLElement>(`[data-codes-example="${name}"]`)
+
+  /** Writes a sentence in the line under the example. */
+  function say(element: Element, text: string) {
+    const output = frameOf(element)?.querySelector('output')
+    if (output) output.textContent = text
+  }
+
+  /** The events of these components do not bubble: they are heard on their way down. */
+  const hear = (type: string, listener: (event: Event) => void) => document.addEventListener(type, listener, true)
+
+  // Order book ---------------------------------------------------------------------------------------------------------
+
+  const BEST = { bid: 24.17, ask: 24.19 }
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  let turn = 0
+
+  /** One change: every third time a trade at the best price, else a new size at one of the seven prices of a side. */
+  function change(book: OrderBook) {
+    turn += 1
+    const trade = turn % 3 === 0
+    const side = trade ? (turn % 6 === 0 ? 'ask' : 'bid') : Math.random() < 0.5 ? 'ask' : 'bid'
+    const step = trade ? 0 : 1 + Math.floor(Math.random() * 6)
+    const price = Number((BEST[side] + (side === 'ask' ? step : -step) * 0.01).toFixed(2))
+    const level = [price, Number((0.4 + Math.random() * 2.8).toFixed(3))] as [number, number]
+    book.applyDelta(side === 'ask' ? { asks: [level] } : { bids: [level] })
+    if (trade) book.lastPrice = price
+  }
+
+  /** Under reduced motion the book stands still until the reader starts it. */
+  function setPaused(book: HTMLElement, paused: boolean) {
+    book.dataset.paused = String(paused)
+    const bar = frameOf(book)?.querySelector('[role="toolbar"]')
+    if (!bar) return
+    bar.toggleAttribute('data-paused', paused)
+    bar.querySelector('span')!.textContent = paused ? 'HBR / EUR, paused' : 'HBR / EUR, live'
+    bar.querySelector('c2-button')!.textContent = paused ? 'Start' : 'Pause'
+  }
+
+  setInterval(() => {
+    if (document.hidden) return
+    for (const book of document.querySelectorAll<OrderBook>('c2-order-book[data-codes-example="live"]')) {
+      if (!book.dataset.paused) setPaused(book, still.matches)
+      if (book.dataset.paused === 'false' && book.hasUpdated) change(book)
+    }
+  }, 1200)
+
+  hear('price-select', (event) => {
+    const book = exampleOf(event, 'price')
+    if (!book) return
+    const { side, price, total } = (event as OrderBookEventMap['price-select']).detail
+    const buying = side === 'ask'
+    const form = frameOf(book)!
+    form.querySelector<Select>('c2-select')!.value = [buying ? 'buy' : 'sell']
+    form.querySelector<TextField>('c2-text-field')!.value = price.toFixed(2)
+    say(
+      book,
+      buying ? `Buy at ${price.toFixed(2)} or less: ${total.toFixed(3)} HBR on offer.` : `Sell at ${price.toFixed(2)} or more: ${total.toFixed(3)} HBR wanted.`,
+    )
+  })
+
+  // Trace waterfall ----------------------------------------------------------------------------------------------------
+
+  hear('selection-change', (event) => {
+    const trace = exampleOf(event, 'step') as TraceWaterfall | null | undefined
+    if (!trace) return
+    const { span } = (event as TraceWaterfallEventMap['selection-change']).detail
+    const whole = Math.max(...trace.spans!.map(({ start, duration }) => Number(start) + Number(duration)))
+    const share = Math.round((Number(span.duration) / whole) * 100)
+    const details: Record<string, string> = {
+      service: span.service ?? '',
+      started: Number(span.start) ? `after ${span.start} ms` : 'first',
+      took: `${span.duration} ms (${share < 1 ? 'under 1' : share}%)`,
+      result: typeof span.result === 'string' ? span.result : 'Done',
+    }
+    for (const field of frameOf(trace)!.querySelectorAll<HTMLElement>('[data-step]')) {
+      field.textContent = details[field.dataset.step!]
+      if (field.dataset.step === 'result') field.classList.toggle('failed', span.status === 'error')
+    }
+  })
+
+  /** The trace of the "Search and fold" card an event comes from. */
+  const searchedTrace = (event: Event) => frameOf(targetOf(event))?.querySelector<TraceWaterfall>('c2-trace-waterfall[data-codes-example="search"]')
+
+  function searchTrace(trace: TraceWaterfall, query: string) {
+    trace.search = query
+    const text = query.trim().toLowerCase()
+    const spans = trace.spans ?? []
+    const found = spans.filter(({ name, service }) => `${name}\n${service}`.toLowerCase().includes(text)).length
+    say(trace, text ? `${found} of ${spans.length} steps ${found === 1 ? 'matches' : 'match'}.` : `${spans.length} steps.`)
+  }
+
+  // Codes --------------------------------------------------------------------------------------------------------------
+
+  const HINTS: Record<string, string> = {
+    code128: 'Letters, digits and signs',
+    ean13: '12 digits',
+    ean8: '7 digits',
+    upca: '11 digits',
+    code39: 'Capital letters and digits',
+    datamatrix: 'Any text or link',
+  }
+
+  /** Draws the code of what the fields say. One that cannot be drawn says why under the text, where the hint was. */
+  function makeBarcode(example: HTMLElement) {
+    const code = example.querySelector<Barcode>('c2-barcode')!
+    const field = example.querySelector<FormField>('c2-form-field')!
+    const format = example.querySelector<Select>('c2-select')!.value[0] as BarcodeFormat
+    field.errorText = ''
+    field.hint = HINTS[format]
+    code.format = format
+    code.value = example.querySelector<TextField>('c2-text-field')!.value
+  }
+
+  document.addEventListener('barcode-error', (event) => {
+    const field = exampleOf(event, 'barcode')?.querySelector<FormField>('c2-form-field')
+    if (field) field.errorText = (event as BarcodeEventMap['barcode-error']).detail.error.message
+  })
+
+  hear('selection-change', (event) => {
+    const example = exampleOf(event, 'barcode')
+    if (example) makeBarcode(example)
+  })
+
+  document.addEventListener('input', (event) => {
+    const trace = searchedTrace(event)
+    if (trace) searchTrace(trace, (targetOf(event) as SearchField).value)
+
+    const barcode = exampleOf(event, 'barcode')
+    if (barcode && targetOf(event).localName === 'c2-text-field') makeBarcode(barcode)
+
+    const qr = exampleOf(event, 'qr')
+    if (qr) {
+      const { value } = targetOf(event) as TextField
+      qr.querySelector<QrCode>('c2-qr-code')!.value = value
+      say(qr, value ? 'The code holds what you wrote.' : 'Write something: the code follows.')
+    }
+  })
+
+  // Payment card -------------------------------------------------------------------------------------------------------
+
+  /** Test numbers, by their last four digits. */
+  const NUMBERS: Record<string, string> = { 4242: '4242 4242 4242 4242', 4444: '5555 5555 5555 4444' }
+
+  hear('reveal-request', (event) => {
+    const card = targetOf(event) as PaymentCard
+    const fails = exampleOf(event, 'fails')
+    if (fails) say(fails, 'Asking for the details.')
+    setTimeout(() => {
+      if (fails) {
+        card.revealFailed()
+        say(fails, 'The details did not load. Try again.')
+      } else card.details = { number: NUMBERS[card.last4] ?? NUMBERS[4242], expiry: '12/34', cvc: '567' }
+    }, 600)
+  })
+
+  // Buttons ------------------------------------------------------------------------------------------------------------
+
+  document.addEventListener('click', (event) => {
+    const button = targetOf(event).closest?.<Button>('[data-codes-action]')
+    if (!button) return
+    const frame = frameOf(button)!
+    const action = button.dataset.codesAction
+
+    if (action === 'pause') {
+      const book = frame.querySelector<OrderBook>('c2-order-book')!
+      setPaused(book, book.dataset.paused === 'false')
+    }
+    if (action === 'close') searchedTrace(event)?.collapseAll()
+    if (action === 'open') searchedTrace(event)?.expandAll()
+    if (action === 'svg' || action === 'png') {
+      const code = frame.querySelector<QrCode>('c2-qr-code')!
+      if (code.value) void code.download('qr-code', action).then(() => say(button, `Saved as qr-code.${action}.`))
+      else say(button, 'Write something first.')
+    }
+    if (action === 'freeze') {
+      const card = button.closest<PaymentCard>('c2-payment-card')!
+      card.frozen = !card.frozen
+      button.textContent = card.frozen ? 'Unfreeze' : 'Freeze'
+    }
+  })
+</script>
