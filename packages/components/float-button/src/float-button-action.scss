@@ -33,9 +33,11 @@ $delay: calc(var(--_c2-float-button-action-stagger, 0s) * var(--_c2-float-button
   // Set by the owning c2-speed-dial while its dial opens and closes; a lone action is simply shown.
   opacity: var(--_c2-float-button-action-opacity, 1);
   transform: var(--_c2-float-button-action-transform, none);
+  // One even curve for both. A steep one covers much of the way in a single frame, and the eye sees the action twice, at
+  // full size and as a small faded copy.
   transition:
     opacity var(--_c2-float-button-action-duration, 0s) ease-out $delay,
-    transform var(--_c2-float-button-action-duration, 0s) animation.$emphasized-deceleration-easing $delay;
+    transform var(--_c2-float-button-action-duration, 0s) ease-out $delay;
   position: relative;
   display: inline-flex;
   flex: none;

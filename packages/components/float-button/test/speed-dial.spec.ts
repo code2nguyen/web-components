@@ -249,6 +249,32 @@ test("staggers the opening by each action's place in the dial, ignoring icon chi
   expect(await delay('docs')).toBe('0.03s')
 })
 
+// A curve that covers much of the way in one frame shows an action twice: at full size, then as a small faded copy.
+for (const change of ['opening', 'closing']) {
+  test(`${change} moves the actions a little on every frame, and fades them in step with their size`, async ({ page, renderScenario }) => {
+    await renderScenario(dial(change === 'closing' ? 'open' : ''))
+    const frames = await action(page, 'upload').evaluate(async (element) => {
+      const host = element.closest('c2-speed-dial') as HTMLElement & { open: boolean; updateComplete: Promise<boolean> }
+      host.open = !host.open
+      await host.updateComplete
+      const animations = element.getAnimations()
+      animations.forEach((animation) => animation.pause())
+      const read = (time: number) => {
+        animations.forEach((animation) => (animation.currentTime = time))
+        const style = getComputedStyle(element)
+        return { opacity: Number(style.opacity), scale: new DOMMatrix(style.transform).a }
+      }
+      // 60 frames a second over the default 200ms.
+      return Array.from({ length: 12 }, (_, frame) => read((frame * 1000) / 60))
+    })
+    const steps = frames.slice(1).map((frame, index) => Math.abs(frame.scale - frames[index].scale))
+    expect(Math.max(...steps)).toBeGreaterThan(0)
+    expect(Math.max(...steps)).toBeLessThan(0.04)
+    const smallest = Math.min(...frames.map((frame) => frame.scale))
+    for (const { opacity, scale } of frames) expect(Math.abs(opacity - (scale - smallest) / (1 - smallest))).toBeLessThan(0.1)
+  })
+}
+
 test('the back arrow on the button of an open dial moves to the last action', async ({ page, renderScenario }) => {
   await renderScenario(dial('open'))
   await page.getByRole('button', { name: 'Create' }).focus()
