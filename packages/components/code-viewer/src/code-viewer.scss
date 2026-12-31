@@ -1,3 +1,4 @@
+@use '@c2n/sass/text-size';
 @use '@c2n/sass/pointer';
 @use '@c2n/sass/animation';
 @use '@c2n/sass/variables';
@@ -158,6 +159,7 @@ $fg-dark: css.cssVar(color, --cv-fg, --shiki-dark);
 }
 
 .c2-code-viewer-body {
+  @include text-size.fixed;
   position: relative;
   min-width: 0;
   max-height: css.cssVar(max-height);

@@ -1,3 +1,4 @@
+@use '@c2n/sass/text-size';
 @use '@c2n/sass/pointer';
 @use '@c2n/sass/css-variable' as css with (
   $prefix: c2-change-review,
@@ -115,12 +116,14 @@
   color: css.cssVar(file--color);
   font-family: css.cssVar(code--font-family);
   font-size: css.cssVar(code--font-size);
+  @include text-size.fixed;
 }
 
 .stats {
   margin-inline-start: auto;
   font-family: css.cssVar(code--font-family);
   font-size: css.cssVar(code--font-size);
+  @include text-size.fixed;
 }
 
 .plus {
@@ -362,6 +365,7 @@ button:focus-visible {
   font-family: css.cssVar(code--font-family);
   font-size: css.cssVar(code--font-size);
   line-height: css.cssVar(code--line-height);
+  @include text-size.fixed;
 }
 
 .line {

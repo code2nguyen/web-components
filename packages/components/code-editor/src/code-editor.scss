@@ -1,3 +1,4 @@
+@use '@c2n/sass/text-size';
 @use '@c2n/sass/variables';
 @use '@c2n/sass/css-variable' as css with (
   $prefix: c2-code-editor,
@@ -111,6 +112,7 @@
   font-family: css.cssVar(font-family);
   font-size: css.cssVar(font-size);
   line-height: css.cssVar(line-height);
+  @include text-size.fixed;
 
   &[hidden] {
     display: none;

@@ -51,6 +51,7 @@ A name reads `--<prefix>__<part>[__<state>]--<css-property>`: `__` separates the
 | `@c2n/sass/focus`           | `forced-colors-ring`: a focus outline that survives forced colors (Windows High Contrast)            |
 | `@c2n/sass/pointer`         | `hover`: hover styles only where a pointer can hover, so a touch does not leave a sticky hover state |
 | `@c2n/sass/scrollbar`       | `themed`: a themed scrollbar                                                                         |
+| `@c2n/sass/text-size`       | `fixed`: code wider than the screen keeps its font size on an iPhone                                 |
 | `@c2n/sass/visually-hidden` | `visually-hidden`: hidden on screen, still read by screen readers                                    |
 | `@c2n/sass/animation`       | Easing curves and durations                                                                          |
 | `@c2n/sass/variables`       | State-layer opacities and shared colour values                                                       |
