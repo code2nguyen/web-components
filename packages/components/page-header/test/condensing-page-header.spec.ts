@@ -320,9 +320,9 @@ test('accessible, open and condensed', async ({ page, renderScenario }) => {
   await accessible(page)
 })
 
-for (const [variant, attributes, narrow] of [
-  ['', '', 345],
-  ['large-title: ', 'large-title', 390],
+for (const [variant, attributes] of [
+  ['', ''],
+  ['large-title: ', 'large-title'],
 ] as const)
   test(`${variant}a narrow bar drops the badges before it cuts the title`, async ({ page, renderScenario }) => {
     await renderScenario(`
@@ -346,10 +346,25 @@ for (const [variant, attributes, narrow] of [
         return { badge: badge.bottom <= box.bottom && badge.width > 0, title: title.clientWidth / title.scrollWidth }
       })
     await expect.poll(bar).toEqual({ badge: true, title: 1 })
-    await pane.evaluate((element, width) => (element.style.width = `${width}px`), narrow)
-    await expect.poll(bar).toEqual({ badge: false, title: 1 })
-    await pane.evaluate((element) => (element.style.width = '260px'))
-    await expect.poll(async () => (await bar()).title).toBeGreaterThan(0.2)
+    // How wide the texts are depends on the fonts of the machine, so the bar is narrowed until something gives way.
+    let width = 600
+    const narrowBy = async (pixels: number) => {
+      width -= pixels
+      await pane.evaluate(async (element, width) => {
+        element.style.width = `${width}px`
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      }, width)
+      return bar()
+    }
+    let shown = await bar()
+    while (shown.badge && width > 200) shown = await narrowBy(10)
+    expect(shown).toEqual({ badge: false, title: 1 })
+    while (shown.title === 1 && width > 200) shown = await narrowBy(10)
+    // The title loses what is missing, and no more.
+    shown = await narrowBy(20)
+    expect(shown.badge).toBe(false)
+    expect(shown.title).toBeLessThan(1)
+    expect(shown.title).toBeGreaterThan(0.7)
   })
 
 test('the title in the bar lines up with the title above it when there is no back link, and the icon of the link does otherwise', async ({

@@ -441,14 +441,19 @@ test.describe('tab and focus', () => {
     await expect(host(page).getByRole('textbox')).toHaveCount(0)
     expect(await childLabels(page, 'root')).toEqual(['Alpha', 'Bravo'])
     expect(await childLabels(page, 'a')).toEqual(['One', 'Two', 'Three'])
-    await topic(page, 'Alpha').dblclick()
-    await paste(page, '- Ideas')
-    await expect(host(page).getByRole('textbox')).toHaveCount(0)
-    expect(await childLabels(page, 'a')).toEqual(['One', 'Two', 'Three'])
     await page.keyboard.press('Tab')
     await expect(page.locator('#after')).toBeFocused()
     await page.keyboard.press('Shift+Tab')
     expect(await focusedId(page)).toBe('a')
+  })
+
+  test('a double click and a pasted outline change nothing', async ({ page, renderScenario }) => {
+    await render(page, renderScenario, mindMap(small))
+    await topic(page, 'Alpha').dblclick()
+    expect(await focusedId(page)).toBe('a')
+    await paste(page, '- Ideas')
+    await expect(host(page).getByRole('textbox')).toHaveCount(0)
+    expect(await childLabels(page, 'a')).toEqual(['One', 'Two', 'Three'])
   })
 })
 
