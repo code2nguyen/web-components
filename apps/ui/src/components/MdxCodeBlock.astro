@@ -95,7 +95,7 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
   // Components with one variable for their border and one for their corners, whose frame is the card's in a bare example.
   $frameless:
     log-viewer, gantt, diff-viewer, scheduler, month-planner, week-planner, pan-zoom, master-detail, code-editor, json-viewer, terminal, change-review, flow,
-    flow-player, mind-map, file-preview, image-annotator;
+    flow-player, mind-map, file-preview, image-annotator, file-browser, order-book, trace-waterfall, image, image-compare, video-player, audio-player;
   @mixin frameless($name) {
     @each $side in top, right, bottom, left {
       --c2-#{$name}--border-#{$side}: none !important;
@@ -172,6 +172,52 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
       background: var(--site-color-surface-container-1);
     }
 
+    // A line about pointing at something means nothing to a finger.
+    @media (hover: none) {
+      .on-hover {
+        display: none;
+      }
+    }
+
+    // Rows of an application around a small component: plain markup in the example, drawn the same on every page.
+    ul.rows {
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: 14px;
+      > li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        box-sizing: border-box;
+        min-height: 52px;
+        padding: 8px 16px;
+        color: var(--site-color-on-surface);
+        > :last-child:not(:first-child),
+        > astro-island:last-child:not(:first-child) > * {
+          margin-inline-start: auto;
+        }
+        + li {
+          border-top: 1px solid var(--site-color-outline-variant);
+        }
+      }
+    }
+
+    // Something printed (a label, a ticket): white paper in both themes.
+    .paper {
+      box-sizing: border-box;
+      max-width: 100%;
+      padding: 16px;
+      border-radius: 8px;
+      color-scheme: light;
+      color: #18181b;
+      background: #ffffff;
+      box-shadow:
+        0 1px 2px rgb(0 0 0 / 12%),
+        0 4px 16px rgb(0 0 0 / 10%);
+    }
+
     // (Once a reader customizes it in the studio, it is a card like the others: the component shows its own border again.)
     &--bare:not(.is-configuring, .is-customized) .example__canvas {
       // The card draws the frame, not the component: its border goes and its corners follow the card's, over what the
@@ -233,6 +279,8 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
         @include frameless(chart);
         @include frameless(table);
         @include frameless(code-viewer);
+        --c2-google-map__container--border: none !important;
+        --c2-google-map__container--border-radius: 0 0 var(--example-radius) var(--example-radius) !important;
         @each $name in $frameless {
           --c2-#{$name}--border: none !important;
           --c2-#{$name}--border-radius: 0 0 var(--example-radius) var(--example-radius) !important;
@@ -246,12 +294,31 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
         --c2-todo-list__container--border-radius: 0 0 var(--example-radius) var(--example-radius) !important;
         --c2-todo-list__container--box-shadow: none !important;
       }
+      // Only when it is the component of the card: a list, a tree or a tile inside another component keeps its own corners.
+      @each $name, $tags in (list: c2-list, virtual-list: c2-virtual-list, tree: "c2-tree, c2-sortable-tree") {
+        > :is(#{$tags}),
+        > astro-island > :is(#{$tags}) {
+          @include frameless($name);
+        }
+      }
+      > c2-video-tile,
+      > astro-island > c2-video-tile {
+        --c2-video-tile--border-radius: 0 0 var(--example-radius) var(--example-radius) !important;
+      }
       // Something stands under it: the corners of the card are not its own.
       > :has(+ *):not(astro-island, c2-card),
       > astro-island:has(+ *) > :not(c2-card) {
         @each $name in $frameless {
           --c2-#{$name}--border-radius: 0 !important;
         }
+      }
+      > :is(c2-list, c2-virtual-list, c2-tree, c2-sortable-tree, c2-video-tile):has(+ *),
+      > astro-island:has(+ *) > :is(c2-list, c2-virtual-list, c2-tree, c2-sortable-tree, c2-video-tile) {
+        @each $name in list, virtual-list, tree {
+          --c2-#{$name}--border-bottom-left-radius: 0 !important;
+          --c2-#{$name}--border-bottom-right-radius: 0 !important;
+        }
+        --c2-video-tile--border-radius: 0 !important;
       }
       // The drawer opens in the frame of the example, not over the page around it.
       --c2-app-shell__over--position: absolute;
@@ -306,8 +373,8 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
         padding: 8px 12px;
         border-bottom: 1px solid var(--site-color-outline-variant);
 
-        > c2-search-field:only-child,
-        > astro-island:only-child > c2-search-field {
+        > c2-search-field:only-of-type,
+        > astro-island:only-of-type > c2-search-field {
           flex: 1;
           max-width: 320px;
         }
@@ -332,6 +399,10 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
         padding: 6px 12px;
         border-bottom: 1px solid var(--site-color-outline-variant);
         border-radius: 0;
+      }
+      > c2-audio-player,
+      > astro-island > c2-audio-player {
+        --c2-audio-player--padding: 16px;
       }
       // A form has no frame to lose, and keeps its distance.
       > c2-json-editor,
@@ -496,6 +567,19 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
         border-radius: 4px;
       }
     }
+  }
+
+  // Rows keep a little distance from the frame. Only a default: an example that wants them from edge to edge says so.
+  :where(.example--bare:not(.is-configuring, .is-customized) .example__canvas > :is(c2-list, c2-tree, c2-sortable-tree)),
+  :where(.example--bare:not(.is-configuring, .is-customized) .example__canvas > astro-island > :is(c2-list, c2-tree, c2-sortable-tree)) {
+    --c2-list--padding-top: 8px;
+    --c2-list--padding-right: 8px;
+    --c2-list--padding-bottom: 8px;
+    --c2-list--padding-left: 8px;
+    --c2-tree--padding-top: 8px;
+    --c2-tree--padding-right: 8px;
+    --c2-tree--padding-bottom: 8px;
+    --c2-tree--padding-left: 8px;
   }
 
   // Frames that exist only to be opened in the studio (e.g. preset cards).

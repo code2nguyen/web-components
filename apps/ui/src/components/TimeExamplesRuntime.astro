@@ -1,0 +1,33 @@
+---
+/**
+ * Once on a page whose examples say how long ago something was, or how long it still is: sets those dates from now.
+ *
+ * - `data-example-ago="4m"`: `date` is 4 minutes before the page was opened. `data-example-in="2d14h"`: 2 days and 14 hours
+ *   after. Units: `s`, `m`, `h`, `d`, together in that order from the largest.
+ *
+ * The code a reader copies keeps the plain date.
+ */
+---
+
+<script>
+  const UNITS: Record<string, number> = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 }
+  const length = (text: string) => [...text.matchAll(/(\d+)([smhd])/g)].reduce((sum, [, count, unit]) => sum + Number(count) * UNITS[unit], 0)
+  const set = new WeakSet<Element>()
+
+  async function move(element: HTMLElement & { date?: unknown; updateComplete?: Promise<unknown> }) {
+    set.add(element)
+    const { exampleAgo, exampleIn } = element.dataset
+    await customElements.whenDefined(element.localName)
+    // Once it has taken over what the server drew: that has the date as it is written.
+    await element.updateComplete
+    element.date = new Date(Date.now() + (exampleAgo ? -length(exampleAgo) : length(exampleIn!))).toISOString()
+  }
+
+  function moveAll() {
+    for (const element of document.querySelectorAll<HTMLElement>('[data-example-ago], [data-example-in]')) if (!set.has(element)) void move(element)
+  }
+
+  moveAll()
+  new MutationObserver(moveAll).observe(document.documentElement, { childList: true, subtree: true })
+  document.addEventListener('astro:page-load', moveAll)
+</script>
