@@ -1,4 +1,4 @@
-import { test, expect, accessible, props, watch } from '../../../../tests/component-fixture'
+import { test, expect, accessible, props, watch, leavesAfterPress } from '../../../../tests/component-fixture'
 import type { Locator, Page } from '@playwright/test'
 
 type Shape = { id: string; type: string; x: number; y: number; w: number; h: number; text?: string; n?: number; color: string; stroke: number }
@@ -415,4 +415,10 @@ test('a press that slips off a shape in a review still chooses it', async ({ pag
   await page.mouse.up()
   await expect(host).toHaveJSProperty('active', 'pin')
   expect(await events(host)).toHaveLength(1)
+})
+
+test('Tab and Shift+Tab leave the picture after a click on it', async ({ page, renderScenario, tab }) => {
+  await open(page, renderScenario)
+  await tool(annotator(page), 'select').click()
+  await leavesAfterPress(annotator(page).locator('.stage'), overlay(annotator(page)), tab)
 })

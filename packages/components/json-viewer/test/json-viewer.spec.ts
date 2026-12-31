@@ -1,4 +1,4 @@
-import { test, expect, props, watch, accessible, clipboard } from '../../../../tests/component-fixture'
+import { test, expect, props, watch, accessible, clipboard, leavesAfterPress } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 
 const user = {
@@ -293,4 +293,9 @@ test('the twisty and the copy buttons hide through their parts and give their sp
   await page.addStyleTag({ content: 'c2-json-viewer::part(actions) { display: none }' })
   await row.hover()
   await expect(row.locator('[part="actions"]')).toBeHidden()
+})
+
+test('Tab and Shift+Tab leave a line after a click on it', async ({ page, renderScenario, tab }) => {
+  await renderScenario(viewer())
+  await leavesAfterPress(line(page, 'age'), line(page, 'age').locator('[part="key"]'), tab)
 })

@@ -2,7 +2,7 @@ import { checkDataRequests } from '../../../../tests/data-requests'
 import { checkDataState } from '../../../../tests/data-state'
 import { checkSelectionControls } from '../../../../tests/selection-controls'
 import type { Page } from '@playwright/test'
-import { test, expect, props, watch, accessible, slotPresenceMatrix } from '../../../../tests/component-fixture'
+import { test, expect, props, watch, accessible, slotPresenceMatrix, leavesAfterPress } from '../../../../tests/component-fixture'
 
 test('toolbar presence reconciles initially and after later mutations', async ({ page, renderScenario }) => {
   const toolbar = page.locator('c2-table').locator('[part="toolbar"]')
@@ -1746,4 +1746,14 @@ test('sortModel reads a string assigned to the property, as JSON or field:direct
   await expect(page.getByRole('row').nth(1)).toContainText('Alan Turing')
   await props(host, { sortModel: 'name:desc' })
   await expect(page.getByRole('row').nth(1)).toContainText('Grace Hopper')
+})
+
+test('Tab and Shift+Tab leave a cell after a click on what a renderer drew in it', async ({ page, renderScenario, tab }) => {
+  await renderScenario(table())
+  await page.locator('c2-table-column[field="team"]').evaluate((column) => {
+    const cell = ({ value }: { value: unknown }) => Object.assign(document.createElement('strong'), { textContent: String(value) })
+    Object.assign(column, { renderCell: cell })
+  })
+  const cell = page.getByRole('gridcell').filter({ hasText: 'Compilers' })
+  await leavesAfterPress(cell, cell.locator('strong'), tab)
 })

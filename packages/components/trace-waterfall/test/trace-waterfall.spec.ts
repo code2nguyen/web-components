@@ -1,4 +1,4 @@
-import { test, expect, props, watch, accessible } from '../../../../tests/component-fixture'
+import { test, expect, props, watch, accessible, leavesAfterPress } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 
 const spans = [
@@ -251,4 +251,9 @@ test('the twisty and the error mark hide through their parts and give their spac
   await branch.focus()
   await page.keyboard.press('ArrowLeft')
   await expect(branch).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('Tab and Shift+Tab leave a span after a click on it', async ({ page, renderScenario, tab }) => {
+  await renderScenario(waterfall())
+  await leavesAfterPress(span(page, 'auth.verify'), span(page, 'auth.verify').locator('.label'), tab)
 })

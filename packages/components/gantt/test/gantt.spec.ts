@@ -1,4 +1,4 @@
-import { test, expect, props, watch, accessible, pointerClick } from '../../../../tests/component-fixture'
+import { test, expect, props, watch, accessible, pointerClick, leavesAfterPress } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 
 const plan = [
@@ -451,4 +451,9 @@ test("today's number on the day scale is written on the header, not on the red o
   const number = page.locator('c2-gantt .tick.minor', { hasText: /^\s*1\s*$/ })
   await expect(number).toHaveCSS('color', 'rgb(2, 101, 220)')
   await expect(number).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+})
+
+test('Tab and Shift+Tab leave a row after a click on it', async ({ page, renderScenario, tab }) => {
+  await renderScenario(dataChart())
+  await leavesAfterPress(rowOf(page, 'vis'), rowOf(page, 'vis').locator('.label'), tab)
 })

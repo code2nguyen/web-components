@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator } from '@playwright/test'
 import { expect as baseExpect } from '@playwright/test'
-import { hostAria } from '../../../../tests/component-fixture'
+import { hostAria, leavesAfterPress } from '../../../../tests/component-fixture'
 import { test, expect } from './fixture'
 
 // Formatted times in names and the axis follow the browser's zone; pin it so they are the same on every machine.
@@ -198,4 +198,10 @@ test('each tone writes its label in its own colour, so a dark theme can flip som
   await expect(segment(subject, /^Database: Outage/)).toHaveCSS('color', 'rgb(11, 26, 58)')
   await subject.evaluate((el) => el.style.setProperty('--c2-state-timeline__tone-warning__label--color', 'rgb(1, 2, 3)'))
   await expect(degraded).toHaveCSS('color', 'rgb(1, 2, 3)')
+})
+
+test('Tab and Shift+Tab leave a segment after a click on it', async ({ page, scenario, tab }) => {
+  await scenario()
+  const degraded = segment(page.locator('c2-state-timeline'), /API: Degraded/)
+  await leavesAfterPress(degraded, degraded.locator('.segment-label'), tab)
 })

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { test, expect, accessible } from '../../../../tests/component-fixture'
+import { test, expect, accessible, leavesAfterPress } from '../../../../tests/component-fixture'
 
 const items = [
   { id: 'a', column: 'todo', title: 'Alpha', description: 'First task' },
@@ -1214,4 +1214,9 @@ test('a pen drags a card at once', async ({ page, renderScenario }) => {
   })
   // Over a card, over the column around it, and once the pen has moved on the card.
   expect(phases).toEqual(['none', 'manipulation', 'dragging'])
+})
+
+test('Tab and Shift+Tab leave a card after a click on it', async ({ page, renderScenario, tab }) => {
+  await renderScenario(board())
+  await leavesAfterPress(card(page, 'Alpha'), card(page, 'Alpha').getByText('Alpha'), tab)
 })
