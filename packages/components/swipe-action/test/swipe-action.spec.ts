@@ -438,3 +438,19 @@ test.describe('regressions', () => {
     await expect.poll(() => page.locator('#inner').evaluate((row) => row.shadowRoot?.querySelector('.end')?.hasAttribute('inert'))).toBe(false)
   })
 })
+
+test('a wide swipe never uncovers the actions of the other side', async ({ page, scenario }) => {
+  await scenario('full-swipe')
+  const visible = (part: string) => page.locator(`c2-swipe-action [part="${part}"]`).evaluate((element) => getComputedStyle(element).opacity)
+  const box = (await subject(page).boundingBox())!
+  await page.mouse.move(box.x + box.width - 8, box.y + 10)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 20, box.y + 10, { steps: 12 })
+  await expect.poll(() => visible('start')).toBe('0')
+  expect(await visible('end')).toBe('1')
+  // Back over the middle to the other side: now the start actions show.
+  await page.mouse.move(box.x + box.width + 60, box.y + 10, { steps: 12 })
+  await expect.poll(() => visible('start')).toBe('1')
+  expect(await visible('end')).toBe('0')
+  await page.mouse.up()
+})

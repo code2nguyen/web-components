@@ -145,6 +145,8 @@ export class SwipeAction extends LitElement {
 
   /** The offset of the content while a finger or mouse drags it, in logical pixels (positive reveals `start`). */
   @state() private dragOffset: number | null = null
+  /** The side that was uncovered last. */
+  private lastSide: SwipeActionOpen = ''
 
   /** The natural widths of the two action boxes, measured while they are not stretched. */
   @state() private widths = { start: 0, end: 0 }
@@ -542,6 +544,8 @@ export class SwipeAction extends LitElement {
       return dragging && magnitude > natural ? `${magnitude}px` : undefined
     }
     const revealed: SwipeActionOpen = offset > 0 ? 'start' : offset < 0 ? 'end' : ''
+    // Kept while the content slides back over the actions.
+    if (revealed) this.lastSide = revealed
     return html`
       <div class=${classMap({ container: true, dragging, armed, moved: offset !== 0 })}>
         <!-- The content comes first so Tab reaches a row's content, then its start and end actions; z-index stacks them. -->
@@ -558,7 +562,7 @@ export class SwipeAction extends LitElement {
           <slot></slot>
         </div>
         <div
-          class=${classMap({ actions: true, start: true, revealed: revealed === 'start' })}
+          class=${classMap({ actions: true, start: true, revealed: revealed === 'start', other: this.lastSide === 'end' })}
           part="start"
           ?inert=${this.containerSwipeable === false || (this.hasShortcuts && revealed !== 'start' && this.open !== 'start')}
           style=${styleMap({ width: stretch('start') })}
@@ -567,7 +571,7 @@ export class SwipeAction extends LitElement {
           <slot name="start" @slotchange=${this.handleSlotChange}></slot>
         </div>
         <div
-          class=${classMap({ actions: true, end: true, revealed: revealed === 'end' })}
+          class=${classMap({ actions: true, end: true, revealed: revealed === 'end', other: this.lastSide === 'start' })}
           part="end"
           ?inert=${this.containerSwipeable === false || (this.hasShortcuts && revealed !== 'end' && this.open !== 'end')}
           style=${styleMap({ width: stretch('end') })}
