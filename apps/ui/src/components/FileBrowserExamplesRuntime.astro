@@ -1,0 +1,123 @@
+---
+/**
+ * Plays the application behind the file browser examples: the browser asks, and this renames, moves, deletes, downloads
+ * and adds files in `items`, then says what was done. Goes at the end of the page.
+ */
+---
+
+<script>
+  import type { Button } from '@c2n/components/button'
+  import type { FileBrowser, FileBrowserItem } from '@c2n/components/file-browser'
+
+  const namesOf = (items: FileBrowserItem[]) => (items.length === 1 ? items[0].name : `${items.length} files`)
+  const isAre = (items: FileBrowserItem[]) => (items.length === 1 ? 'is' : 'are')
+
+  /** The ids of some items, and of everything inside them. */
+  function withContents(all: FileBrowserItem[], items: FileBrowserItem[]): Set<string> {
+    const ids = new Set(items.map((item) => item.id))
+    for (let size = 0; size !== ids.size;) {
+      size = ids.size
+      for (const item of all) if (item.parent && ids.has(item.parent)) ids.add(item.id)
+    }
+    return ids
+  }
+
+  function download(item: FileBrowserItem) {
+    const link = document.createElement('a')
+    link.href = item.thumbnail!
+    link.download = item.name
+    link.click()
+  }
+
+  function setUpFiles(browser: FileBrowser) {
+    const example = browser.closest('.example')
+    const output = example?.querySelector('output')
+    const say = (text: string) => output && (output.textContent = text)
+    const nameOf = (id: string) => browser.items.find((item) => item.id === id)?.name ?? browser.rootLabel
+
+    const move = (chosen: FileBrowserItem[], target: string) => {
+      // A folder does not go into itself, or into one of its own.
+      const items = chosen.filter((item) => !withContents(browser.items, [item]).has(target))
+      if (!items.length) return say(`${namesOf(chosen)} cannot go into ${nameOf(target)}.`)
+      const ids = new Set(items.map((item) => item.id))
+      browser.items = browser.items.map((item) => (ids.has(item.id) ? { ...item, parent: target } : item))
+      browser.clearSelection()
+      say(`${namesOf(items)} ${isAre(items)} in ${nameOf(target)} now.`)
+    }
+    const add = (files: Iterable<File>, folder: string) => {
+      const added = Array.from(files, (file): FileBrowserItem => ({
+        id: crypto.randomUUID(),
+        name: file.name,
+        parent: folder,
+        kind: 'file',
+        size: file.size,
+        type: file.type,
+        modified: file.lastModified,
+      }))
+      if (!added.length) return
+      browser.items = [...browser.items, ...added]
+      say(`${namesOf(added)} ${isAre(added)} in ${nameOf(folder)} now.`)
+    }
+
+    browser.addEventListener('item-rename', ({ detail }) => {
+      browser.items = browser.items.map((item) => (item.id === detail.item.id ? { ...item, name: detail.name } : item))
+      say(`${detail.item.name} is now ${detail.name}.`)
+    })
+    browser.addEventListener('item-move', ({ detail }) => move(detail.items, detail.target))
+    browser.addEventListener('files-drop', ({ detail }) => add(detail.files, detail.folder))
+    browser.addEventListener('item-open', ({ detail: { item } }) => {
+      if (item.thumbnail) window.open(item.thumbnail, '_blank', 'noopener')
+      else say(`${item.name} is open.`)
+    })
+    browser.addEventListener('item-action', ({ detail: { action, items } }) => {
+      if (action === 'archive') move(items, 'archive')
+      if (action === 'download') {
+        // The files of the list are names only: there is nothing to save.
+        const real = items.filter((item) => item.thumbnail)
+        real.forEach(download)
+        if (!real.length) say(`Your app downloads ${namesOf(items)} here.`)
+      }
+      if (action === 'delete') {
+        const gone = withContents(browser.items, items)
+        browser.items = browser.items.filter((item) => !gone.has(item.id))
+        browser.clearSelection()
+        say(`${namesOf(items)} ${isAre(items)} deleted.`)
+      }
+    })
+
+    // Choose a file: the button waits for one.
+    const attach = example?.querySelector<Button>('c2-button[value="attach"]')
+    if (attach) {
+      browser.addEventListener('selection-change', ({ detail: { items } }) => {
+        attach.disabled = items[0]?.kind !== 'file'
+        say(items[0]?.name ?? 'Choose a file.')
+      })
+      attach.addEventListener('click', () => {
+        if (attach.disabled) return
+        attach.disabled = true
+        say(`${nameOf(browser.value[0])} is attached.`)
+      })
+      example!.querySelector('c2-button[value="cancel"]')!.addEventListener('click', () => browser.clearSelection())
+    }
+
+    // Empty folder: the button opens the file picker of the computer.
+    browser.querySelector('[slot="empty"] c2-button')?.addEventListener('click', () => {
+      const input = document.createElement('input')
+      input.type = 'file'
+      input.multiple = true
+      input.addEventListener('change', () => add(input.files!, browser.folder))
+      input.click()
+    })
+  }
+
+  const ready = new WeakSet<Element>()
+  function setUp() {
+    for (const browser of document.querySelectorAll<FileBrowser>('c2-file-browser[data-file-browser-example]')) {
+      if (ready.has(browser)) continue
+      ready.add(browser)
+      setUpFiles(browser)
+    }
+  }
+  void customElements.whenDefined('c2-file-browser').then(setUp)
+  document.addEventListener('astro:page-load', setUp)
+</script>

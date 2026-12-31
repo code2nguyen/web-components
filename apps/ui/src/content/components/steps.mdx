@@ -12,17 +12,15 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
 
 import StepsRunDemo from '../../components/StepsRunDemo.astro'
 import StepsTaskDemo from '../../components/StepsTaskDemo.astro'
 
 import { Steps } from '@c2n/components/steps'
 import { Step } from '@c2n/components/steps/step'
-import { Badge } from '@c2n/components/badge'
-import { FeatherGitBranchIcon as FeatherGitBranch } from '@c2n/feather-icons/icons/git-branch.js'
-import { FeatherPackageIcon as FeatherPackage } from '@c2n/feather-icons/icons/package.js'
-import { FeatherUploadCloudIcon as FeatherUploadCloud } from '@c2n/feather-icons/icons/upload-cloud.js'
-import { FeatherTerminalIcon as FeatherTerminal } from '@c2n/feather-icons/icons/terminal.js'
+
+Use steps for a task with a known end: what is done, and what comes next. For what happened, with its dates, see [Timeline](../timeline).
 
 `c2-steps` is a list of `c2-step` rows — vertical by default, or side by side with `orientation="horizontal"`. Each row is a marker, a label, an optional dimmed `detail` beside
 it and `trailing` text at the end — a duration, a count, a timestamp.
@@ -93,340 +91,104 @@ The examples use icons from the separate `@c2n/feather-icons` package: `npm inst
 
 ```html tag=UsageBlock,package=@c2n/steps
 <style>
-  .trace {
-    --c2-steps--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 2%, var(--c2-theme--color-surface, #ffffff));
-    --c2-steps--border: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 10%, var(--c2-theme--color-surface, #ffffff));
-    --c2-steps--border-radius: 8px;
-    --c2-steps--padding-block: 4px;
-    --c2-step__row--border-bottom: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 8%, var(--c2-theme--color-surface, #ffffff));
-    --c2-step__row__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 5%, var(--c2-theme--color-surface, #ffffff));
-    --c2-step__marker--size: 13px;
-    --c2-step__success--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 80%, var(--c2-theme--color-surface, #ffffff));
-    --c2-step__label--font-weight: 400;
-  }
-  /* A marker slot holding an icon wants room and no ring around it. */
-  .icons {
-    --c2-step__marker--size: 16px;
-    --c2-step__marker--border: 1px solid transparent;
-    --c2-feather-icon--size: 16px;
-    --c2-feather-icon--stroke-width: 2;
-  }
-  /* Slotted content sets its own type, so the row only has to make space for it. */
-  .rich {
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 13px;
-    --c2-step__row--padding-block: 5px;
-    --c2-step__marker--border: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 18%, var(--c2-theme--color-surface, #ffffff));
-  }
-  /* The chevron rotates on its own; the slot only says what to draw. */
-  .chevrons {
-    --c2-step__toggle--size: 12px;
-    --c2-step__toggle--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 38%, var(--c2-theme--color-surface, #ffffff));
-  }
-  /* The detail on its own line under the label. Nothing else to set: the gap follows the direction. */
-  .stacked {
-    --c2-step__text--flex-direction: column;
+  .usage-steps {
+    flex: 1 1 100%;
     --c2-step__label--font-family: inherit;
     --c2-step__label--font-size: 14px;
-    --c2-step__detail--font-size: 13px;
-  }
-  /* A wizard: a rail, roomier markers, and the body font instead of the trace's monospace. */
-  .wizard {
-    --c2-step__rail--width: 2px;
-    --c2-step__rail--color: var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-step__rail--gap: 6px;
-    --c2-step__marker--size: 26px;
-    --c2-step__marker--font-size: 12px;
-    --c2-step__marker--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-step__row--border-bottom: none;
-    --c2-step__row--padding-block: 6px;
     --c2-step__row--padding-inline: 0px;
-    --c2-step__row--gap: 14px;
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 14px;
-    --c2-step__label--font-weight: 600;
-    --c2-step__detail--font-size: 13px;
-    --c2-step__text--flex-direction: column;
-    --c2-step__current--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-step__success--color: #16a34a;
+    --c2-steps__header--padding-inline: 0px;
   }
-  /* A horizontal stepper: the body font, and the selected step's label in the accent colour. */
-  .stepper {
-    --c2-steps--gap: 4px;
-    --c2-step__row--border-radius: 6px;
-    --c2-step__row--padding-block: 10px;
-    --c2-step__label__selected--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-step__marker--size: 20px;
-    --c2-step__marker--font-size: 11px;
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 14px;
-    --c2-step__detail--font-size: 12px;
-    --c2-step__current--color: var(--c2-theme--color-primary, #0265dc);
+  .usage-across {
+    flex-basis: 100% !important;
   }
-  .above {
-    --c2-step__row__horizontal--grid-template-areas: 'text text text' 'trailing trailing trailing' 'marker rail rail';
-    --c2-step__row__horizontal--align-content: end;
-  }
-  .beside {
-    --c2-step__row__horizontal--grid-template-areas: 'marker text rail' '. trailing .';
+  .usage-stepper {
+    --c2-step__row__horizontal--min-width: 72px;
+    --c2-step__marker--size: 28px;
+    --c2-step__marker--font-size: 13px;
     --c2-step__rail--gap: 8px;
   }
-  /* A task list: no markers, the tasks are links, and the status is a tag at the end of the row. */
-  .tasks {
-    --c2-step__row--padding-block: 9px;
-    --c2-step__row--indent: 0px;
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 14px;
-    --c2-step__label--font-weight: 600;
-    --c2-step__label__link--color: var(--c2-theme--color-primary, #0265dc);
+  .usage-stepper c2-step:state(success) {
+    --c2-step__rail--color: var(--c2-theme--color-primary, #0265dc);
+    --c2-step__marker--background: var(--c2-theme--color-primary, #0265dc);
+    --c2-step__success--color: var(--c2-theme--color-on-primary, #ffffff);
   }
-  .tasks c2-step c2-step {
-    --c2-step__label--font-weight: 500;
+  .usage-stepper c2-step:state(last) {
+    flex: none;
   }
-  /* A lesson list: sections counting their lessons with a bar, durations at the end of each row. */
-  .lessons {
-    --c2-step__row--padding-block: 8px;
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 14px;
-    --c2-step__label--font-weight: 600;
-    --c2-step__progress__bar--width: 64px;
-    --c2-step__current--color: var(--c2-theme--color-primary, #0265dc);
+  .usage-stepper c2-feather-check {
+    width: 14px;
+    height: 14px;
+    --c2-feather-icon--size: 14px;
+    --c2-feather-icon--stroke-width: 3;
   }
-  .lessons c2-step c2-step {
-    --c2-step__label--font-weight: 400;
+  .usage-down {
+    --c2-step__rail--width: 2px;
+    --c2-step__rail--gap: 0px;
+    --c2-step__row--gap: 16px;
+    --c2-step__row--padding-block: 0px;
+    --c2-step__row--border-bottom: none;
+    --c2-step__text--flex-direction: column;
+    --c2-step__detail--font-size: 13px;
   }
-  /* A stage path: no rail, no marker, every row cut to a chevron and filled by its status. */
-  .stages {
-    --c2-steps--gap: 4px;
-    --c2-step__rail__horizontal--width: 0px;
-    --c2-step__row__horizontal--grid-template-areas: 'text text text';
-    --c2-step__row__horizontal--min-width: 56px;
-    --c2-step__row--clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
-    --c2-step__row--padding-block: 8px;
-    --c2-step__row--padding-inline: 16px;
-    --c2-step__row--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-step__row--outline: 2px solid var(--c2-theme--color-on-surface, #18181b);
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 12px;
-    --c2-step__label--color: var(--c2-theme--color-on-surface, #18181b);
-  }
-  /* Islands wrap every step, so the first one is named rather than found by its position. */
-  .stages .stage-first {
-    --c2-step__row--clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
-  }
-  .stages c2-step:state(success) {
-    --c2-step__row--background: light-dark(#dcfce7, #14532d);
-    --c2-step__label--color: light-dark(#166534, #bbf7d0);
-  }
-  .stages c2-step:state(current) {
-    --c2-step__row--background: #0265dc;
-    --c2-step__label--color: #ffffff;
-  }
-  .stages c2-step {
-    --c2-step__label__selected--color: var(--c2-step__label--color);
-    --c2-step__row__selected--box-shadow: inset 0 -3px 0 var(--c2-step__label--color);
+  .usage-down [slot='detail'] {
+    display: block;
+    padding-bottom: 20px;
   }
 </style>
-
-<div data-label="A task mid-run — every step is a row, indented under the stage it belongs to">
-  <c2-steps class="trace" aria-label="Pipeline">
-    <c2-step label="build" trailing="24 s">
-      <c2-step status="success" label="install dependencies" trailing="19 s"></c2-step>
-      <c2-step status="success" label="compile" trailing="5 s"></c2-step>
+<div data-label="A job that runs">
+  <c2-steps class="usage-steps" aria-label="Import products">
+    <c2-step status="success" label="Read the file" trailing="2 s"></c2-step>
+    <c2-step label="Create the products">
+      <c2-step status="success" label="Names and prices" trailing="8 s"></c2-step>
+      <c2-step status="running" label="Pictures" reason="140 of 240"></c2-step>
     </c2-step>
-    <c2-step label="test">
-      <c2-step status="success" label="unit" trailing="8 s"></c2-step>
-      <c2-step status="running" label="e2e"></c2-step>
-      <c2-step status="pending" label="visual"></c2-step>
-    </c2-step>
-    <c2-step label="ship">
-      <c2-step status="pending" label="upload"></c2-step>
-    </c2-step>
+    <c2-step label="Publish"></c2-step>
   </c2-steps>
 </div>
-
-<div data-label="A failure, rolled up to the stage that contains it">
-  <c2-steps class="trace" aria-label="Failed run">
-    <c2-step label="build" trailing="24 s">
-      <c2-step status="success" label="install dependencies" trailing="19 s"></c2-step>
-      <c2-step status="success" label="compile" trailing="5 s"></c2-step>
+<div data-label="A failure">
+  <c2-steps class="usage-steps" aria-label="Failed import">
+    <c2-step status="success" label="Read the file" trailing="2 s"></c2-step>
+    <c2-step label="Create the products">
+      <c2-step status="success" label="Names and prices" trailing="8 s"></c2-step>
+      <c2-step status="error" label="Pictures" reason="3 of 240 are missing" trailing="31 s"></c2-step>
     </c2-step>
-    <c2-step label="test" trailing="11 s">
-      <c2-step status="success" label="unit" trailing="8 s"></c2-step>
-      <c2-step status="error" label="e2e" detail="2 of 40 failed" trailing="3 s"></c2-step>
-    </c2-step>
-    <c2-step status="skipped" label="ship"></c2-step>
+    <c2-step status="skipped" label="Publish"></c2-step>
   </c2-steps>
 </div>
-
-<div data-label="Nested stages, numbered through the tree">
-  <c2-steps class="trace" marker="number" aria-label="Numbered trace">
-    <c2-step status="success" label="goto" detail="[0].goto" trailing="500 ms"></c2-step>
-    <c2-step label="pagination" detail="[2].pagination" trailing="1.53 s">
-      <c2-step status="success" label="collect" trailing="1 ms"></c2-step>
-      <c2-step label="page 2" trailing="620 ms">
-        <c2-step status="success" label="collect" trailing="2 ms"></c2-step>
-        <c2-step status="warning" label="append" detail="1 duplicate" trailing="1 ms"></c2-step>
-      </c2-step>
-    </c2-step>
-    <c2-step status="skipped" label="notify" detail="[5].notify"></c2-step>
-  </c2-steps>
-</div>
-
-<div data-label="An icon of your own in the marker slot">
-  <c2-steps class="trace icons" aria-label="Release">
-    <c2-step status="success" label="checkout" detail="main@8f2c1d" trailing="1.2 s">
-      <c2-feather-git-branch slot="marker"></c2-feather-git-branch>
-    </c2-step>
-    <c2-step status="success" label="build" detail="3 packages" trailing="24 s">
-      <c2-feather-package slot="marker"></c2-feather-package>
-    </c2-step>
-    <c2-step status="running" label="publish" detail="registry.npmjs.org">
-      <c2-feather-upload-cloud slot="marker"></c2-feather-upload-cloud>
-    </c2-step>
-    <c2-step status="pending" label="smoke test">
-      <c2-feather-terminal slot="marker"></c2-feather-terminal>
-    </c2-step>
-  </c2-steps>
-</div>
-
-<div data-label="Anything in the label and trailing slots — a badge, a link, a number of your own">
-  <c2-steps class="trace rich" aria-label="Pull request checks">
-    <c2-step status="success">
-      <span slot="marker">1</span>
-      <span slot="label"><a href="#usage">lint</a></span>
-      <c2-badge slot="trailing" tone="success">passed</c2-badge>
-    </c2-step>
-    <c2-step status="error">
-      <span slot="marker">2</span>
-      <span slot="label"><a href="#usage">type-check</a></span>
-      <span slot="detail">tsconfig.lib.json</span>
-      <c2-badge slot="trailing" tone="danger" count="3"></c2-badge>
-    </c2-step>
-    <c2-step status="pending">
-      <span slot="marker">3</span>
-      <span slot="label"><a href="#usage">test</a></span>
-      <c2-badge slot="trailing" tone="neutral">queued</c2-badge>
-    </c2-step>
-  </c2-steps>
-</div>
-
-<div data-label="A chevron in the toggle slot — the disclosure affordance, which is off by default">
-  <c2-steps class="trace chevrons" aria-label="Pipeline with chevrons">
-    <c2-step label="build" trailing="24 s">
-      <svg slot="toggle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
-      <c2-step status="success" label="compile" trailing="5 s"><span slot="toggle"></span></c2-step>
-      <c2-step status="success" label="bundle" trailing="19 s"><span slot="toggle"></span></c2-step>
-    </c2-step>
-    <c2-step status="running" label="test"><span slot="toggle"></span></c2-step>
-  </c2-steps>
-</div>
-
-<div data-label="Label and detail on two lines — one variable switches it">
-  <c2-steps class="trace stacked" aria-label="Deployment stages">
-    <c2-step status="success" label="Provision" detail="Three nodes in eu-west-1" trailing="1 m 12 s"></c2-step>
-    <c2-step status="running" label="Migrate" detail="Schema, then backfill 2.1 M rows"></c2-step>
-    <c2-step status="pending" label="Cut over" detail="Drain connections and promote the replica"></c2-step>
-  </c2-steps>
-</div>
-
-<div data-label="A wizard — no groups, so no chevron column">
-  <c2-steps class="wizard" marker="number" current="1" aria-label="Checkout">
-    <c2-step label="Account" detail="Signed in as ada@example.com"></c2-step>
-    <c2-step label="Plan" detail="Team, billed yearly"></c2-step>
-    <c2-step label="Payment" detail="Card or invoice"></c2-step>
-    <c2-step label="Confirm" detail="Review and place the order"></c2-step>
-  </c2-steps>
-</div>
-
-<div data-label="Horizontal — top-level steps side by side, on a rail">
-  <c2-steps class="stepper" orientation="horizontal" marker="number" current="1" aria-label="Checkout">
-    <c2-step label="Account" detail="ada@example.com"></c2-step>
-    <c2-step label="Plan" detail="Team, yearly"></c2-step>
-    <c2-step label="Payment" detail="Card or invoice"></c2-step>
-    <c2-step label="Confirm"></c2-step>
-  </c2-steps>
-</div>
-
-<div data-label="Horizontal, text over the marker">
-  <c2-steps class="stepper above" orientation="horizontal" marker="number" current="1" aria-label="Checkout, text over">
-    <c2-step label="Account" detail="ada@example.com"></c2-step>
-    <c2-step label="Plan" detail="Team, yearly"></c2-step>
+<div data-label="Steps across" class="usage-across">
+  <c2-steps client:only="lit" class="usage-steps usage-stepper" orientation="horizontal" marker="number" current="2" aria-label="Checkout">
+    <c2-step label="Basket"><c2-feather-check slot="marker"></c2-feather-check></c2-step>
+    <c2-step label="Address"><c2-feather-check slot="marker"></c2-feather-check></c2-step>
+    <c2-step label="Delivery"></c2-step>
     <c2-step label="Payment"></c2-step>
-    <c2-step label="Confirm"></c2-step>
   </c2-steps>
 </div>
-
-<div data-label="Horizontal, text beside the marker — the rail runs on after the label">
-  <c2-steps class="stepper beside" orientation="horizontal" current="1" aria-label="Checkout, text beside">
-    <c2-step label="Account"></c2-step>
-    <c2-step label="Plan"></c2-step>
-    <c2-step label="Payment"></c2-step>
-    <c2-step label="Confirm"></c2-step>
+<div data-label="Steps down">
+  <c2-steps client:only="lit" class="usage-steps usage-stepper usage-down" marker="number" current="1" aria-label="Booking">
+    <c2-step label="Dates"><c2-feather-check slot="marker"></c2-feather-check><span slot="detail">12 to 15 June</span></c2-step>
+    <c2-step label="Guests"><span slot="detail">2 adults</span></c2-step>
+    <c2-step label="Payment"><span slot="detail">€420.00, by card</span></c2-step>
+    <c2-step label="Confirmation" detail="By e-mail"></c2-step>
   </c2-steps>
 </div>
-
-<div data-label="Interactive — press a step to select it; a disabled one waits">
-  <c2-steps class="stepper" orientation="horizontal" interactive selected="process" aria-label="Task">
-    <c2-step value="process" status="running" label="Process" detail="Running"></c2-step>
-    <c2-step value="result" label="Result" detail="Waiting for the task" disabled></c2-step>
+<div data-label="A list of tasks">
+  <c2-steps class="usage-steps" summary aria-label="Open your shop">
+    <c2-step status="success" label="Add a product" href="#task-lists-and-stage-paths" trailing="12 products"></c2-step>
+    <c2-step status="success" label="Connect payments" href="#task-lists-and-stage-paths" trailing="Card, invoice"></c2-step>
+    <c2-step status="current" label="Choose a theme" href="#task-lists-and-stage-paths" trailing="About 5 min"></c2-step>
+    <c2-step status="locked" label="Publish" reason="Connect a domain first"></c2-step>
   </c2-steps>
 </div>
-
-<div data-label="A task list — sections of linked tasks, a status tag each, and how many are done">
-  <c2-steps class="tasks" summary marker="none" aria-label="Your application">
-    <c2-step label="Prepare application">
-      <c2-step status="success" label="Company details" href="#task-lists-and-stage-paths">
-        <c2-badge slot="trailing" tone="success">Completed</c2-badge>
-      </c2-step>
-      <c2-step status="current" label="Bank account" detail="Ana · due 21 Nov" href="#task-lists-and-stage-paths">
-        <c2-badge slot="trailing" tone="primary">In progress</c2-badge>
-      </c2-step>
-    </c2-step>
-    <c2-step label="Apply">
-      <c2-step label="Declarations" href="#task-lists-and-stage-paths">
-        <c2-badge slot="trailing" tone="neutral">Not started</c2-badge>
-      </c2-step>
-      <c2-step label="Submit" href="#task-lists-and-stage-paths" disabled>
-        <c2-badge slot="trailing" tone="neutral">Cannot start yet</c2-badge>
-      </c2-step>
-    </c2-step>
-  </c2-steps>
-</div>
-
-<div data-label="A lesson list — each section counts its lessons, and a locked one says why">
-  <c2-steps class="lessons" group-progress aria-label="Course content">
-    <c2-step label="Getting started">
-      <c2-step status="success" label="Welcome" href="#lesson-lists" trailing="2 min"></c2-step>
-      <c2-step status="success" label="Install the components" href="#lesson-lists" trailing="6 min"></c2-step>
-      <c2-step status="current" label="Your first form" href="#lesson-lists" trailing="12 min"></c2-step>
-    </c2-step>
-    <c2-step label="Theming">
-      <c2-step status="locked" label="Design tokens" reason="Finish Getting started to unlock" trailing="9 min"></c2-step>
-      <c2-step status="locked" label="Dark mode" trailing="7 min"></c2-step>
-    </c2-step>
-  </c2-steps>
-</div>
-
-<div data-label="A stage path — chevrons filled by status; press a stage to select it">
-  <c2-steps class="stages" orientation="horizontal" interactive marker="none" current="2" selected="propose" aria-label="Opportunity stage">
-    <c2-step class="stage-first" value="lead" label="Lead"></c2-step>
-    <c2-step value="qualify" label="Qualify"></c2-step>
-    <c2-step value="propose" label="Propose"></c2-step>
-    <c2-step value="closed" label="Closed"></c2-step>
-  </c2-steps>
-</div>
-
-<div data-label="Every status">
-  <c2-steps class="wizard" aria-label="Statuses">
+<div data-label="Every state">
+  <c2-steps class="usage-steps" aria-label="States">
+    <c2-step status="pending" label="Pending"></c2-step>
+    <c2-step status="current" label="Current"></c2-step>
+    <c2-step status="running" label="Running"></c2-step>
     <c2-step status="success" label="Completed"></c2-step>
     <c2-step status="warning" label="Completed with warnings"></c2-step>
     <c2-step status="error" label="Failed"></c2-step>
-    <c2-step status="running" label="Running"></c2-step>
-    <c2-step status="current" label="Current"></c2-step>
-    <c2-step status="pending" label="Pending"></c2-step>
     <c2-step status="skipped" label="Skipped"></c2-step>
-    <c2-step status="locked" label="Locked" reason="A reason says why, on a line of its own"></c2-step>
+    <c2-step status="locked" label="Locked"></c2-step>
   </c2-steps>
 </div>
 ```
@@ -665,3 +427,5 @@ still apply alongside it:
 trace.renderItem = ({ node }) => html`<a href=${node.href}>${node.label}</a> <c2-badge>${node.count}</c2-badge>`
 trace.renderMarker = ({ node }) => node.icon
 ```
+
+<ExampleModules />

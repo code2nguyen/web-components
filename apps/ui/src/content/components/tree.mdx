@@ -17,6 +17,8 @@ import CodeBlock from '../../components/CodeBlock.astro'
 import { Tree } from '@c2n/components/tree'
 import { TreeItem } from '@c2n/components/tree/tree-item'
 
+Use a tree to open levels and choose in them. For rows people drag, see [Sortable tree](../sortable-tree); for files with their sizes and dates, [File browser](../file-browser); for one level, [List](../list).
+
 `c2-tree` renders a hierarchy and owns its state: `value` holds the selected rows, `expanded-items` the expanded ones, and every `c2-tree-item` takes its depth, expansion, selection and roving `tabindex` from the tree. Nest the rows in markup, or hand the tree an `items` array of `{ value, label, children }` nodes and it renders the same elements for you — both modes produce identical DOM and the same events. `selection` switches between `none`, `single` and `multiple`; `checkbox-selection` adds a checkbox per row whose ticks travel to descendants and parents, leaving a partly-selected branch indeterminate. A branch marked `has-children` with no children yet calls the tree's `loadChildren` the first time it is opened, showing a spinner meanwhile. `children-outline` draws a vertical rule per level of depth, the way a file explorer marks which branch a row belongs to — off by default, and styled with `--c2-tree-item__guide--color` and `--c2-tree-item__guide--width` once on. `expand-on-click` widens the toggle's job to the whole row — and to Enter and Space — which is what a navigation tree wants, where a branch row is a heading with nothing to select. Only expanded rows render their children slot, so a collapsed subtree is not laid out and stays out of the accessibility tree. It is a `tree` with a roving `tabindex`: Arrow Up and Down walk the visible rows, Arrow Right and Left open and close branches or move to a child or parent, Home and End jump to the ends, Enter and Space select, `*` expands the focused row's siblings, and typing a few letters jumps to a row.
 
 ## Import
@@ -31,59 +33,78 @@ In multiple mode, `selectAll()` includes enabled descendants of collapsed branch
 
 ```html tag=UsageBlock,package=@c2n/tree
 <style>
-  .files {
-    width: 230px;
+  .usage-tree {
+    flex: 1 1 100%;
     --c2-tree--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-tree--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-tree--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-tree--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-tree--padding-left: 4px;
+    --c2-tree--padding-right: 4px;
   }
 </style>
-<div data-label="Basic">
-  <c2-tree client:only="lit" class="files" aria-label="Files" expanded-items="src" value="app">
-    <c2-tree-item value="src" label="src">
-      <c2-tree-item value="app" label="app.ts"></c2-tree-item>
-      <c2-tree-item value="main" label="main.ts"></c2-tree-item>
+<div data-label="One">
+  <c2-tree client:only="lit" class="usage-tree" aria-label="Categories" expanded-items="cups" value="coffee">
+    <c2-tree-item value="cups" label="Cups">
+      <c2-tree-item value="espresso" label="Espresso"></c2-tree-item>
+      <c2-tree-item value="coffee" label="Coffee"></c2-tree-item>
+      <c2-tree-item value="tea" label="Tea"></c2-tree-item>
     </c2-tree-item>
-    <c2-tree-item value="readme" label="README.md"></c2-tree-item>
+    <c2-tree-item value="textiles" label="Textiles">
+      <c2-tree-item value="cushions" label="Cushions"></c2-tree-item>
+      <c2-tree-item value="towels" label="Tea towels"></c2-tree-item>
+    </c2-tree-item>
+    <c2-tree-item value="gifts" label="Gifts"></c2-tree-item>
   </c2-tree>
 </div>
-<div data-label="Multiple selection">
-  <c2-tree client:only="lit" class="files" aria-label="Teams" selection="multiple" expanded-items="eng" value="web;design">
-    <c2-tree-item value="eng" label="Engineering">
-      <c2-tree-item value="web" label="Web"></c2-tree-item>
-      <c2-tree-item value="infra" label="Infrastructure"></c2-tree-item>
+<div data-label="Several">
+  <c2-tree client:only="lit" class="usage-tree" aria-label="Teams" selection="multiple" expanded-items="workshop" value="glaze;office">
+    <c2-tree-item value="workshop" label="Workshop">
+      <c2-tree-item value="clay" label="Clay"></c2-tree-item>
+      <c2-tree-item value="glaze" label="Glaze"></c2-tree-item>
+      <c2-tree-item value="kiln" label="Kiln"></c2-tree-item>
     </c2-tree-item>
-    <c2-tree-item value="design" label="Design"></c2-tree-item>
+    <c2-tree-item value="shop" label="Shop"></c2-tree-item>
+    <c2-tree-item value="office" label="Office"></c2-tree-item>
   </c2-tree>
 </div>
-<div data-label="Checkbox selection">
-  <c2-tree client:only="lit" class="files" aria-label="Permissions" checkbox-selection expanded-items="content" value="read">
-    <c2-tree-item value="content" label="Content">
-      <c2-tree-item value="read" label="Read"></c2-tree-item>
-      <c2-tree-item value="write" label="Write"></c2-tree-item>
-      <c2-tree-item value="audit" label="Audit log" disabled></c2-tree-item>
+<div data-label="Checkboxes">
+  <c2-tree client:only="lit" class="usage-tree" aria-label="Permissions" checkbox-selection expanded-items="orders" value="see;change">
+    <c2-tree-item value="orders" label="Orders">
+      <c2-tree-item value="see" label="See"></c2-tree-item>
+      <c2-tree-item value="change" label="Change"></c2-tree-item>
+      <c2-tree-item value="refund" label="Refund"></c2-tree-item>
+      <c2-tree-item value="delete" label="Delete" disabled></c2-tree-item>
     </c2-tree-item>
   </c2-tree>
 </div>
-<div data-label="Indent guides">
-  <c2-tree client:only="lit" class="files" children-outline aria-label="Files with guides" expanded-items="src;components" value="button">
-    <c2-tree-item value="src" label="src">
-      <c2-tree-item value="components" label="components">
-        <c2-tree-item value="button" label="button.ts"></c2-tree-item>
-        <c2-tree-item value="card" label="card.ts"></c2-tree-item>
+<div data-label="Lines">
+  <c2-tree client:only="lit" class="usage-tree" children-outline aria-label="Files" expanded-items="suppliers;invoices" value="june">
+    <c2-tree-item value="suppliers" label="Suppliers">
+      <c2-tree-item value="invoices" label="Invoices">
+        <c2-tree-item value="may" label="May.pdf"></c2-tree-item>
+        <c2-tree-item value="june" label="June.pdf"></c2-tree-item>
       </c2-tree-item>
-      <c2-tree-item value="index" label="index.ts"></c2-tree-item>
+      <c2-tree-item value="prices" label="Clay prices.pdf"></c2-tree-item>
     </c2-tree-item>
+    <c2-tree-item value="hours" label="Opening hours.txt"></c2-tree-item>
   </c2-tree>
 </div>
-<div data-label="Data-driven">
+<div data-label="From data">
   <c2-tree
     client:only="lit"
-    class="files"
-    aria-label="Regions"
-    expanded-items="emea"
-    items='[{"value":"emea","label":"EMEA","children":[{"value":"fr","label":"France"},{"value":"de","label":"Germany"}]},{"value":"apac","label":"APAC"}]'
+    class="usage-tree"
+    aria-label="Shops"
+    expanded-items="no"
+    items='[
+      { "value": "no", "label": "Norway", "children": [
+        { "value": "bergen", "label": "Bergen" },
+        { "value": "oslo", "label": "Oslo" }
+      ] },
+      { "value": "se", "label": "Sweden", "children": [
+        { "value": "malmo", "label": "Malmö" }
+      ] }
+    ]'
   ></c2-tree>
 </div>
 ```
@@ -127,4 +148,18 @@ tree.loadChildren = async ({ node }) => {
 
 When the rows are authored in markup instead, listen for `item-expand` and append the children yourself — the tree notices them and resyncs.
 
-To let people drag the rows into another order, or carry them from one tree to another, use the [sortable tree](../sortable-tree): the same tree, with that one feature.
+## Styling
+
+On a row, the `label` slot holds rich text, `icon` an icon, `actions` what stands at its end and `toggle-icon` a chevron of your own. The actions show on hover and focus: set `--c2-tree-item__actions--opacity: 1` to keep them in view, on a touch screen above all. The `empty` slot of the tree replaces its "No items" message.
+
+Hide the chevron with `c2-tree-item::part(toggle) { display: none }`, or with `c2-tree::part(item-toggle)` when the rows come from `items`; add `expand-on-click` so that a press on the row opens it.
+
+## Language
+
+The text of an empty tree is a message: an app translates it once, and each tree speaks the language of its nearest `lang`.
+
+```ts tag=CodeBlock
+import { addTranslations } from '@c2n/core/localize.js'
+
+addTranslations({ fr: { tree: { empty: 'Aucun élément' } } })
+```

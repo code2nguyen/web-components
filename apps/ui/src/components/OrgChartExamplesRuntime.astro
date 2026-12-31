@@ -1,0 +1,34 @@
+---
+/** Plays the application's part in the org chart gallery: turns the chart on a phone, and says who was chosen. */
+---
+
+<script>
+  import type { OrgChart } from '@c2n/components/org-chart'
+
+  const SINCE: Record<string, number> = { jordan: 2019, theo: 2023, lea: 2021 }
+
+  const SETUP: Record<string, (chart: OrgChart) => void> = {
+    people: (chart) => {
+      if (matchMedia('(max-width: 640px)').matches) chart.orientation = 'horizontal'
+    },
+    choose: (chart) =>
+      chart.addEventListener('selection-change', ({ detail: { node } }) => {
+        chart.closest('.example')!.querySelector('output')!.textContent =
+          node.id === 'jordan'
+            ? `Jordan Reyes leads the workshop. Here since ${SINCE.jordan}.`
+            : `${node.label}, ${node.description!.toLowerCase()}. In the workshop since ${SINCE[node.id]}.`
+      }),
+  }
+  const ready = new WeakSet<Element>()
+
+  // Drawn in the browser only, so each chart is set up as it comes into the page.
+  function setUp() {
+    for (const chart of document.querySelectorAll<OrgChart>('c2-org-chart[data-org-chart-example]')) {
+      if (ready.has(chart)) continue
+      ready.add(chart)
+      SETUP[chart.dataset.orgChartExample!]?.(chart)
+    }
+  }
+  setUp()
+  new MutationObserver(setUp).observe(document.documentElement, { childList: true, subtree: true })
+</script>

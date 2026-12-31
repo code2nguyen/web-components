@@ -1,5 +1,5 @@
 ---
-title: 'Org Chart'
+title: 'Org chart'
 description: 'A hierarchy drawn as connected cards that collapse and expand: an organization chart, a reporting line or a team structure.'
 category: 'Data display'
 intents:
@@ -14,6 +14,8 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { OrgChart } from '@c2n/components/org-chart'
 
+Use an org chart to show who reports to whom. For folders and other levels to open, see [Tree](../tree).
+
 `c2-org-chart` draws a hierarchy as cards joined by connector lines, after the org charts of Rippling, BambooHR and PrimeVue's OrganizationChart. Each card shows an avatar, a label and a description, and a manager's card carries a toggle on its connector that hides the people below it and shows how many there are. Hand it the hierarchy as `items`; `collapsed-items` lists the managers whose reports start hidden, and `orientation="horizontal"` draws reports beside their manager rather than below.
 
 ## Import
@@ -24,25 +26,72 @@ import '@c2n/components/org-chart'
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/org-chart
+```html tag=UsageBlock,package=@c2n/org-chart,columns=1
 <style>
   .usage-chart {
-    width: 100%;
-    --c2-org-chart__card--width: 140px;
+    flex: 1 1 100%;
+    min-width: 0;
+    --c2-org-chart--padding: 16px;
+    --c2-org-chart__card--width: 180px;
+    --c2-org-chart__sibling--gap: 12px;
   }
 </style>
-<div data-label="Default">
-  <c2-org-chart client:only="lit" class="usage-chart" aria-label="Leadership team" items='[{"id":"ana","label":"Ana Ruiz","description":"Chief Executive Officer","children":[{"id":"li","label":"Li Wei","description":"CTO","children":[{"id":"sam","label":"Sam Patel","description":"Platform lead"},{"id":"kim","label":"Kim Lee","description":"Design lead"}]},{"id":"maya","label":"Maya Cohen","description":"CFO","children":[{"id":"joe","label":"Joe Park","description":"Controller"}]},{"id":"omar","label":"Omar Haddad","description":"COO"}]}]'></c2-org-chart>
+<div data-label="Down">
+  <c2-org-chart
+    client:only="lit"
+    class="usage-chart"
+    aria-label="People of Acme"
+    items='[
+      { "id": "sofia", "label": "Sofia Iversen", "description": "Founder", "children": [
+        { "id": "maya", "label": "Maya Lind", "description": "Design" },
+        { "id": "jordan", "label": "Jordan Reyes", "description": "Workshop", "children": [
+          { "id": "theo", "label": "Theo Marsh", "description": "Glaze" },
+          { "id": "lea", "label": "Lea Winter", "description": "Clay" }
+        ] },
+        { "id": "priya", "label": "Priya Nair", "description": "Service" }
+      ] }
+    ]'
+  ></c2-org-chart>
 </div>
-<div data-label="Collapsed and selectable">
-  <c2-org-chart client:only="lit" class="usage-chart" selectable value="maya" collapsed-items="li;maya" aria-label="Leadership team" items='[{"id":"ana","label":"Ana Ruiz","description":"Chief Executive Officer","children":[{"id":"li","label":"Li Wei","description":"CTO","children":[{"id":"sam","label":"Sam Patel","description":"Platform lead"},{"id":"kim","label":"Kim Lee","description":"Design lead"}]},{"id":"maya","label":"Maya Cohen","description":"CFO","children":[{"id":"joe","label":"Joe Park","description":"Controller"}]},{"id":"omar","label":"Omar Haddad","description":"COO"}]}]'></c2-org-chart>
+<div data-label="Across">
+  <c2-org-chart
+    client:only="lit"
+    class="usage-chart"
+    orientation="horizontal"
+    aria-label="People of Acme"
+    items='[
+      { "id": "sofia", "label": "Sofia Iversen", "description": "Founder", "children": [
+        { "id": "maya", "label": "Maya Lind", "description": "Design" },
+        { "id": "jordan", "label": "Jordan Reyes", "description": "Workshop", "children": [
+          { "id": "theo", "label": "Theo Marsh", "description": "Glaze" },
+          { "id": "lea", "label": "Lea Winter", "description": "Clay" }
+        ] },
+        { "id": "priya", "label": "Priya Nair", "description": "Service" }
+      ] }
+    ]'
+  ></c2-org-chart>
 </div>
-<div data-label="Horizontal">
-  <c2-org-chart client:only="lit" class="usage-chart" orientation="horizontal" aria-label="Reporting line" items='[{"id":"ana","label":"Ana Ruiz","description":"CEO","children":[{"id":"li","label":"Li Wei","description":"CTO","children":[{"id":"sam","label":"Sam Patel","description":"Platform lead"},{"id":"kim","label":"Kim Lee","description":"Design lead"}]},{"id":"maya","label":"Maya Cohen","description":"CFO"}]}]'></c2-org-chart>
+<div data-label="Closed branch">
+  <c2-org-chart
+    client:only="lit"
+    class="usage-chart"
+    collapsed-items="jordan"
+    aria-label="People of Acme"
+    items='[
+      { "id": "sofia", "label": "Sofia Iversen", "description": "Founder", "children": [
+        { "id": "maya", "label": "Maya Lind", "description": "Design" },
+        { "id": "jordan", "label": "Jordan Reyes", "description": "Workshop", "children": [
+          { "id": "theo", "label": "Theo Marsh", "description": "Glaze" },
+          { "id": "lea", "label": "Lea Winter", "description": "Clay" }
+        ] },
+        { "id": "priya", "label": "Priya Nair", "description": "Service" }
+      ] }
+    ]'
+  ></c2-org-chart>
 </div>
 ```
 
-Every node is `{ id, label, description, image, children, disabled, data }`. Without an `image` the avatar shows the label's initials in a colour picked from the name; set `--c2-org-chart__avatar--display: none` for a chart of teams rather than people. The chart grows to its content, centred while it fits, and scrolls inside the host once it is wider or taller.
+Every node is `{ id, label, description, image, children, disabled, data }`. Without an `image` the avatar shows the label's initials in a colour picked from the name; set `--c2-org-chart__avatar--display: none` for a chart of teams rather than people. The chart grows to its content, centred while it fits, and scrolls inside the host once it is wider or taller; on a phone, `orientation="horizontal"` keeps the first person in view. The `empty` slot shows while there are no `items`.
 
 `item-click` fires for every card, which is where an app opens a profile or a side panel. With `selectable`, one card at a time can be selected: `value` holds its id and `selection-change` reports it. `expansion-change` fires when the user collapses or expands a card, with the new `collapsedItems`. `reveal(id)` expands the managers above a node and scrolls its card into view (the result of a people search), `focusItem(id)` also moves focus to it, and `expandAll()` and `collapseAll()` open and close the whole chart.
 
