@@ -169,6 +169,16 @@ export class Avatar extends LitElement {
     return !!this.source && !this.imageFailed
   }
 
+  protected override firstUpdated(): void {
+    // On a server-rendered page the image may have failed before this element listened. `decode()` tells a broken image
+    // from one with no size of its own (an SVG).
+    const image = this.renderRoot.querySelector<HTMLImageElement>('.c2-avatar-image')
+    if (image?.complete && !image.naturalWidth) {
+      const { source } = this
+      image.decode().catch(() => source === this.source && !this.imageFailed && this.handleImageError())
+    }
+  }
+
   private handleImageError() {
     this.imageFailed = true
     this.dispatchEvent(new Event('error'))
