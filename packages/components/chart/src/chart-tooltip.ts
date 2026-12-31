@@ -3,6 +3,7 @@ import { query } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { ChartLinkedElement, type ChartLinkTarget } from './chart-link.js'
+import { placeTooltip } from './chart-tooltip-place.js'
 import type { ChartTooltipContext } from './chart-types.js'
 import styles from './chart-tooltip.scss?inline'
 
@@ -41,7 +42,10 @@ export class ChartTooltip extends ChartLinkedElement {
   /** Whether the tooltip follows the hovered point or occupies its authored HTML position. */
   @property({ type: String, reflect: true }) position: 'floating' | 'inline' = 'floating'
 
-  /** Preferred side of the hovered point when `position="floating"`. Flips at viewport edges. */
+  /**
+   * Preferred side of the hovered point when `position="floating"`: `top`, `bottom`, `start` or `end`. Another side is
+   * taken where the window has no room.
+   */
   @property({ type: String, reflect: true }) placement: 'top' | 'bottom' | 'start' | 'end' = 'top'
 
   /** Renders the tooltip body. Property only. */
@@ -143,25 +147,8 @@ export class ChartTooltip extends ChartLinkedElement {
     if (!context || !chart || !bubble) return
 
     const plot = chart.getPlotBounds()
-    const bounds = bubble.getBoundingClientRect()
-    const anchorX = plot.left + context.px
-    const anchorY = plot.top + context.py
-    const gap = 10
-    const edge = 8
-    let placement = this.placement
-    if (placement === 'top' && anchorY - bounds.height - gap < edge) placement = 'bottom'
-    else if (placement === 'bottom' && anchorY + bounds.height + gap > window.innerHeight - edge) placement = 'top'
-    else if (placement === 'start' && anchorX - bounds.width - gap < edge) placement = 'end'
-    else if (placement === 'end' && anchorX + bounds.width + gap > window.innerWidth - edge) placement = 'start'
-
-    let left = anchorX - bounds.width / 2
-    let top = placement === 'top' ? anchorY - bounds.height - gap : anchorY + gap
-    if (placement === 'start' || placement === 'end') {
-      left = placement === 'start' ? anchorX - bounds.width - gap : anchorX + gap
-      top = anchorY - bounds.height / 2
-    }
-    left = Math.max(edge, Math.min(left, window.innerWidth - bounds.width - edge))
-    top = Math.max(edge, Math.min(top, window.innerHeight - bounds.height - edge))
+    const anchor = { x: plot.left + context.px, y: plot.top + context.py }
+    const { left, top } = placeTooltip(chart, anchor, bubble.getBoundingClientRect(), this.placement)
     bubble.style.translate = `${left}px ${top}px`
   }
 }
