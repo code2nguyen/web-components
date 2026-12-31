@@ -142,6 +142,10 @@
 
 .faces {
   --c2-avatar--size: 28px;
+  // The label beside them says how many: a second count of the faces that do not fit would contradict it.
+  &::part(overflow) {
+    display: none;
+  }
 }
 
 .more-label {

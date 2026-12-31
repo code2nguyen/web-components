@@ -309,7 +309,7 @@ export class VideoGrid extends LitElement {
         names.length
           ? html`<c2-avatar-group class="faces" max-visible="3" aria-hidden="true">
               ${repeat(
-                names.slice(0, 4),
+                names.slice(0, 3),
                 (name, index) => `${index}:${name}`,
                 (name) => html`<c2-avatar name=${name} initial-count="2" auto-color></c2-avatar>`,
               )}

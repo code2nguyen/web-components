@@ -96,7 +96,9 @@ test('max-tiles folds the rest into a "+N more" tile that keeps pinned and speak
   await expect(more).toContainText('+6 more')
   const drawn = () => boxes(page).then((laid) => laid.filter((box) => box.width > 0).map((box) => box.id))
   await expect.poll(drawn).toEqual(['t1', 't7', 't9'])
-  await expect(grid(page).locator('[part="more"] c2-avatar')).toHaveCount(4)
+  await expect(grid(page).locator('[part="more"] c2-avatar')).toHaveCount(3)
+  // One count, that of the label.
+  await expect(grid(page).locator('[part="more"] c2-avatar-group [part="overflow"]')).toBeHidden()
 
   await more.click()
   await expect.poll(async () => (await events(page)).length).toBe(1)
