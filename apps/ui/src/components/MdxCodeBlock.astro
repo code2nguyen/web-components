@@ -185,7 +185,7 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
       overflow: visible;
       overflow-x: clip;
       // A line or a bar under a component touches it, and draws its own border; a table under a table keeps its distance.
-      &:not(:has(c2-table)) {
+      &:not(:has(> c2-table, > astro-island > c2-table)) {
         row-gap: 0;
       }
       // A chart starts on the line of the card's title. Set here and not on the chart, so what an example says itself wins.
@@ -253,9 +253,15 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
           --c2-#{$name}--border-radius: 0 !important;
         }
       }
+      // The drawer opens in the frame of the example, not over the page around it.
+      --c2-app-shell__over--position: absolute;
+      > c2-header:last-child,
+      > astro-island:last-of-type > c2-header {
+        --c2-header--border-bottom: none;
+      }
       // Frames of a page have no border of their own, only corners to follow.
-      > :is(c2-app-shell, c2-split-panel, c2-dashboard, c2-backdrop, c2-scroll-area, c2-marquee, c2-video-grid):last-child,
-      > astro-island:last-of-type > :is(c2-app-shell, c2-split-panel, c2-dashboard, c2-backdrop, c2-scroll-area, c2-marquee, c2-video-grid) {
+      > :is(c2-app-shell, c2-header, c2-split-panel, c2-dashboard, c2-backdrop, c2-scroll-area, c2-marquee, c2-video-grid):last-child,
+      > astro-island:last-of-type > :is(c2-app-shell, c2-header, c2-split-panel, c2-dashboard, c2-backdrop, c2-scroll-area, c2-marquee, c2-video-grid) {
         overflow: clip;
         border-radius: 0 0 var(--example-radius) var(--example-radius);
       }

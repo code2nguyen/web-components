@@ -1,0 +1,199 @@
+---
+/**
+ * Plays the application's part in the examples of the frames of a page: app shell, header, page header, condensing page
+ * header and dashboard. Goes at the end of the page.
+ */
+---
+
+<script>
+  import type { AppShell } from '@c2n/components/app-shell'
+  import type { Table } from '@c2n/components/table'
+
+  type OrderRow = { id: string; customer: string; placed?: string; status: string; total: number }
+
+  const exampleOf = (element: Element) => element.closest('.example__canvas, [data-label]')!
+  const euro = (value: number) => `€${value.toFixed(2)}`
+
+  /** Writes a sentence in the line under the example. */
+  function say(element: Element, text: string) {
+    const output = exampleOf(element).querySelector('output')
+    if (output) output.textContent = text
+  }
+
+  /** Runs `run` when an element of the example that matches is pressed. Heard on the root: its children can come later. */
+  function onPress(root: Element, selector: string, run: (element: HTMLElement) => void) {
+    root.addEventListener('click', (event) => {
+      const element = (event.target as Element).closest<HTMLElement>(selector)
+      if (!element) return
+      event.preventDefault()
+      run(element)
+    })
+  }
+
+  /** Orders: New order adds a draft on top, Export saves the table as a file. */
+  function setUpOrders(root: HTMLElement) {
+    const table = () => root.querySelector<Table>('c2-table')!
+    onPress(root, '[data-page-frame-action="new"]', () => {
+      const rows = table().rows as OrderRow[]
+      const next = Number(rows[0].id.slice(2)) + 1
+      table().rows = [{ id: `A-${next}`, customer: 'New customer', placed: 'Now', status: 'draft', total: 0 }, ...rows]
+    })
+    onPress(root, '[data-page-frame-action="export"]', async () => {
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(new Blob([await table().toCSV()], { type: 'text/csv' }))
+      link.download = 'orders.csv'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+    })
+  }
+
+  /** What each order holds: when it was placed, and its items with their prices. */
+  const ORDERS: Record<string, { placed: string; items: [string, number][] }> = {
+    'A-1042': { placed: 'Today, 09:12', items: [['Oak side table', 129], ['Linen cushion', 34.5], ['Candle, fig', 21]] },
+    'A-1041': { placed: 'Today, 08:40', items: [['Stoneware vase', 42]] },
+    'A-1040': { placed: 'Yesterday', items: [['Floor lamp', 149], ['Wool throw', 89], ['Linen curtain', 72.2]] },
+    'A-1039': { placed: 'Yesterday', items: [['Serving bowl', 58], ['Bread board', 38]] },
+    'A-1038': { placed: 'Mon', items: [['Wall clock', 58.9]] },
+    'A-1037': { placed: 'Mon', items: [['Oak stool', 119], ['Tablecloth', 60.75], ['Stoneware vase', 42]] },
+    'A-1036': { placed: 'Sun', items: [['Table runner', 39.9], ['Linen cushion', 34.5]] },
+  }
+
+  /** Details panel: the order a reader clicks fills the panel, which opens again if it was closed. */
+  function setUpDetails(root: HTMLElement) {
+    const shell = root as AppShell
+    const part = (name: string) => shell.querySelector(`[data-order="${name}"]`)!
+    const fill = (name: string, facts: [string, string][]) =>
+      part(name).replaceChildren(
+        ...facts.flatMap(([term, value]) => {
+          const [dt, dd] = [document.createElement('dt'), document.createElement('dd')]
+          dt.textContent = term
+          dd.textContent = value
+          return [dt, dd]
+        }),
+      )
+    shell.addEventListener(
+      'row-activate',
+      (event) => {
+        const row = (event as CustomEvent<{ row: OrderRow }>).detail.row
+        const { placed, items } = ORDERS[row.id]
+        const count = items.length === 1 ? '1 item' : `${items.length} items`
+        part('title').textContent = `Order ${row.id}`
+        part('count').textContent = count
+        fill('facts', [
+          ['Customer', row.customer],
+          ['Placed', placed],
+          ['Status', row.status[0].toUpperCase() + row.status.slice(1)],
+        ])
+        fill('items', items.map(([name, price]) => [name, euro(price)]))
+        fill('total', [['Total', euro(row.total)]])
+        shell.toggleAside(true)
+        say(shell, `${row.id}: ${count}, ${euro(row.total)}.`)
+      },
+      // The event does not bubble, and the table draws itself later than this script runs.
+      { capture: true },
+    )
+  }
+
+  /** Drawer: the line under it says how to open it, then how to close it. */
+  function setUpDrawer(root: HTMLElement) {
+    root.addEventListener('navigation-opened-change', (event) =>
+      say(root, (event as CustomEvent<{ opened: boolean }>).detail.opened ? 'Choose a page, or press Escape.' : 'Press the menu button.'),
+    )
+  }
+
+  /** Hides while scrolling: the line under it says what the header just did. */
+  function setUpHides(root: HTMLElement) {
+    root.addEventListener('retract-change', (event) =>
+      say(root, (event as CustomEvent<{ retracted: boolean }>).detail.retracted ? 'Hidden while you read. Scroll up to see it.' : 'Back again.'),
+    )
+  }
+
+  /** Customers: each new one counts. */
+  function setUpCustomers(root: HTMLElement) {
+    let count = 312
+    onPress(root, 'c2-button', () => say(root, `${++count} customers. The new one still needs a name.`))
+  }
+
+  /** Tabs of a page: the link of a tab shows its text, where an application would go to its page. */
+  function setUpTabs(root: HTMLElement) {
+    onPress(root, 'c2-tab', (tab) => {
+      for (const other of root.querySelectorAll('c2-tab')) other.toggleAttribute('current', other === tab)
+      for (const text of exampleOf(root).querySelectorAll<HTMLElement>('[data-tab]')) text.hidden = text.dataset.tab !== tab.getAttribute('href')
+    })
+  }
+
+  /** Search and filters: the products that match all three controls. */
+  function setUpFilters(root: HTMLElement) {
+    const chosen = (name: string) => root.querySelector<HTMLElement & { value: string }>(`[data-filter="${name}"]`)?.value
+    const filter = () => {
+      const query = root.querySelector<HTMLElement & { value: string }>('c2-search-field')!.value.trim().toLowerCase()
+      const rows = [...exampleOf(root).querySelectorAll<HTMLElement>('c2-list-item')]
+      const [status, category] = [chosen('status'), chosen('category')]
+      for (const row of rows) {
+        row.hidden = (!!status && row.dataset.status !== status) || (!!category && row.dataset.category !== category) || !row.textContent!.toLowerCase().includes(query)
+      }
+      const count = rows.filter((row) => !row.hidden).length
+      say(root, count === 1 ? '1 product.' : count ? `${count} products.` : 'No product matches.')
+    }
+    root.addEventListener('input', filter)
+    root.addEventListener('change', filter)
+  }
+
+  /** Actions, also those folded into the menu: the line under the header says what each one did. Its tabs move too. */
+  function setUpActions(root: HTMLElement) {
+    onPress(root, '[data-result]', (button) => say(root, button.dataset.result!))
+    setUpTabs(root)
+  }
+
+  /** Panel sizes: the line under the grid tells how wide its columns are after a drag. */
+  function setUpTracks(root: HTMLElement) {
+    root.addEventListener('layout-change', () => {
+      const [first, second, third, last] = getComputedStyle(root).gridTemplateColumns.split(' ').map((width) => Math.round(parseFloat(width)))
+      if (last) say(root, `Columns: ${first}, ${second}, ${third} and ${last} pixels wide.`)
+    })
+  }
+
+  /** Expand a card: the line under the grid says which card is open, and how to close it. */
+  function setUpExpand(root: HTMLElement) {
+    const start = exampleOf(root).querySelector('output')?.textContent ?? ''
+    const places: Record<string, string> = { width: 'row', height: 'column', full: 'dashboard' }
+    root.addEventListener(
+      'expand-change',
+      (event) => {
+        const card = event.target as HTMLElement
+        const place = places[(event as CustomEvent<{ expanded: string | null }>).detail.expanded ?? '']
+        say(root, place ? `${card.querySelector('[slot="header"]')!.textContent}: over the whole ${place}. Press the arrows again to close it.` : start)
+      },
+      // It does not bubble.
+      { capture: true },
+    )
+  }
+
+  const SETUP: Record<string, (root: HTMLElement) => void> = {
+    orders: setUpOrders,
+    details: setUpDetails,
+    drawer: setUpDrawer,
+    hides: setUpHides,
+    customers: setUpCustomers,
+    tabs: setUpTabs,
+    filters: setUpFilters,
+    actions: setUpActions,
+    tracks: setUpTracks,
+    expand: setUpExpand,
+  }
+
+  const ready = new WeakSet<Element>()
+
+  function setUp() {
+    for (const root of document.querySelectorAll<HTMLElement>('[data-page-frame-example]')) {
+      if (ready.has(root)) continue
+      ready.add(root)
+      SETUP[root.dataset.pageFrameExample ?? '']?.(root)
+    }
+  }
+
+  // An example drawn in the browser only arrives after this script has run.
+  setUp()
+  new MutationObserver(setUp).observe(document.documentElement, { childList: true, subtree: true })
+  document.addEventListener('astro:page-load', setUp)
+</script>

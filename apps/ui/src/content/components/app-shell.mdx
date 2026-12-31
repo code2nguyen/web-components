@@ -1,5 +1,5 @@
 ---
-title: 'App Shell'
+title: 'App shell'
 description: 'The frame of an application: header, navigation, main, an optional details panel, banner and footer, laid out from its own width.'
 category: 'Layout'
 keywords: ['layout', 'app layout', 'header sidebar layout']
@@ -12,21 +12,31 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import PageFrameExamplesRuntime from '../../components/PageFrameExamplesRuntime.astro'
 
 import { AppShell, AppShellToggle } from '@c2n/components/app-shell'
+import { Avatar } from '@c2n/components/avatar'
+import { Button } from '@c2n/components/button'
 import { Header } from '@c2n/components/header'
+import { LinkButton } from '@c2n/components/link-button'
 import { List } from '@c2n/components/list'
 import { ListItem } from '@c2n/components/list-item'
-import { Badge } from '@c2n/components/badge'
-import { Button } from '@c2n/components/button'
+import { PageHeader } from '@c2n/components/page-header'
+import { Table } from '@c2n/components/table'
+import { FeatherBarChart2Icon as FeatherBarChart_2 } from '@c2n/feather-icons/icons/bar-chart-2.js'
 import { FeatherHomeIcon as FeatherHome } from '@c2n/feather-icons/icons/home.js'
-import { FeatherLayersIcon as FeatherLayers } from '@c2n/feather-icons/icons/layers.js'
-import { FeatherUsersIcon as FeatherUsers } from '@c2n/feather-icons/icons/users.js'
+import { FeatherPackageIcon as FeatherPackage } from '@c2n/feather-icons/icons/package.js'
+import { FeatherSearchIcon as FeatherSearch } from '@c2n/feather-icons/icons/search.js'
 import { FeatherSettingsIcon as FeatherSettings } from '@c2n/feather-icons/icons/settings.js'
+import { FeatherShoppingBagIcon as FeatherShoppingBag } from '@c2n/feather-icons/icons/shopping-bag.js'
+import { FeatherUsersIcon as FeatherUsers } from '@c2n/feather-icons/icons/users.js'
 
-`c2-app-shell` lays out a whole application: a `banner` strip, the `header` (usually a `c2-header`), a `navigation` with its own `navigation-header` and `navigation-footer`, the main content in the default slot, an `aside` details panel and a `footer`. Each region is rendered in its own landmark, and a skip link to main comes first in the tab order.
+`c2-app-shell` lays out a whole application: a `banner` strip, the `header` (usually a `c2-header`), a `navigation` with its own `navigation-header` and `navigation-footer`, the main content in the default slot, an `aside` details panel and a `footer`. Each region is rendered in its own landmark, and a skip link to main comes first in the tab order. The `skip-link` slot replaces it with a link of your own, which gets none of the built-in styles: hide it until it has focus.
 
-The layout follows the shell's **own width**, not the window's, so each frame of the example behaves like the device its width matches: the docs column is tablet-sized, so the first frame sets `tablet-mode="side"` to show a side navigation. Below 600px the navigation is a modal drawer (`over`); `tablet-mode` (600 to 959px, `rail` by default) and `desktop-mode` (960px and up, `side` by default) choose between `side`, which pushes main, `rail`, which collapses to its icons, and `over`. The aside is a column from 960px and a sheet from the end edge below. Put a `c2-app-shell-toggle` anywhere inside the shell, including in the slotted `c2-header`, to open and close the navigation; `for="aside"` does the same for the aside. A drawer traps focus, closes on Escape and on a click outside, and gives focus back to the toggle; with `close-on-navigate` a link in the drawer closes it too.
+Mark the page the reader is on with `current` on its `c2-list-item`.
+
+The layout follows the shell's **own width**, not the window's, so each frame of the example behaves like the device its width matches. Below 600px the navigation is a modal drawer (`over`); `tablet-mode` (600 to 959px, `rail` by default) and `desktop-mode` (960px and up, `side` by default) choose between `side`, which pushes main, `rail`, which collapses to its icons, and `over`. The aside is a column from 960px and a sheet from the end edge below. Put a `c2-app-shell-toggle` anywhere inside the shell, including in the slotted `c2-header`, to open and close the navigation; `for="aside"` does the same for the aside, and its `icon` slot replaces the glyph. A drawer traps focus, closes on Escape and on a click outside, and gives focus back to the toggle; with `close-on-navigate` a link in the drawer closes it too.
 
 `layout="navigation-first"` runs the navigation the full height with the header beside it, the arrangement of Linear or Stripe. Hide item labels in a collapsed rail with `c2-app-shell:state(rail):not(:state(navigation-opened)) .label { display: none }`. When the page scrolls (default) the header sticks; `scrolling="main"` gives the shell `--c2-app-shell--height` and scrolls only main. Either way `--c2-app-shell--sticky-offset` tells sticky content such as a `c2-condensing-page-header` where the header ends.
 
@@ -46,146 +56,156 @@ The frames are fixed-size containers with `scrolling="main"` and `--c2-app-shell
 
 ```html tag=UsageBlock,package=@c2n/app-shell
 <style>
-  .shell-frame {
-    width: 100%;
-    max-width: 980px;
-    height: 360px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 10px;
-    overflow: hidden;
-    background: var(--c2-theme--color-surface, #ffffff);
-    font-size: 14px;
-  }
-  .shell-frame.tablet {
-    max-width: 720px;
-  }
-  .shell-frame.phone {
-    max-width: 380px;
-  }
-  .demo-shell {
+  .shell-frame { width: 100%; height: 440px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 8px; overflow: clip; }
+  .shell-frame.short { height: 336px; }
+  .shell-frame.phone { max-width: 380px; }
+  .shop {
     --c2-app-shell--height: 100%;
     --c2-app-shell__over--position: absolute;
-    --c2-app-shell__navigation--width: 208px;
-    --c2-app-shell__aside--width: 260px;
-    --c2-app-shell__navigation--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 3%, var(--c2-theme--color-surface, #ffffff));
-    --c2-app-shell__divider--color: var(--c2-theme--color-outline-variant, #e4e4e7);
   }
-  .demo-shell:state(rail):not(:state(navigation-opened)) .label {
-    display: none;
-  }
-  .demo-header {
-    --c2-header--min-height: 52px;
-    --c2-header--padding: 6px 12px;
-    --c2-header--gap: 12px;
-    --c2-header--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-header--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-  }
-  .brand {
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .demo-nav {
+  .shop c2-header { --c2-header--min-height: 56px; --c2-header--padding: 0 16px 0 12px; }
+  .shop c2-app-shell-toggle { --c2-app-shell-toggle--size: 32px; --c2-app-shell-toggle__icon--size: 18px; --c2-app-shell-toggle--color: var(--c2-theme--color-on-surface-variant, #52525b); }
+  .shop c2-link-button { --c2-link-button__container--padding-top: 7px; --c2-link-button__container--padding-right: 7px; --c2-link-button__container--padding-bottom: 7px; --c2-link-button__container--padding-left: 7px; --c2-link-button__container--color: var(--c2-theme--color-on-surface-variant, #52525b); --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-feather-icon--size: 18px; }
+  .shop c2-page-header { --c2-page-header--padding-left: 16px; --c2-page-header--padding-right: 16px; --c2-page-header--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); }
+  .shop c2-table { --c2-table--border-top: none; --c2-table--border-right: none; --c2-table--border-left: none; --c2-table--border-top-left-radius: 0px; --c2-table--border-top-right-radius: 0px; --c2-table__cell--padding: 0 16px; --c2-table__header-cell--padding: 0 16px; }
+  .shop c2-button { --c2-button__container--height: 32px; }
+  .shop__nav {
     --c2-list--background: transparent;
     --c2-list--padding-left: 0px;
     --c2-list--padding-right: 0px;
-    --c2-list-item--padding-left: 12px;
-    --c2-list-item--padding-right: 12px;
+    --c2-list-item--padding-left: 14px;
+    --c2-list-item__current--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, transparent);
+    --c2-list-item__current--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-list-item__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 5%, transparent);
   }
-  .workspace {
-    margin: 4px 4px 0;
-    font-weight: 600;
-  }
-  .page {
-    padding: 20px 24px;
-  }
-  .page-title {
-    display: block;
-    margin: 0 0 6px;
-    font-size: 20px;
-    font-weight: 600;
-  }
-  .page p {
-    margin: 0 0 12px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .details {
-    padding: 16px;
-  }
-  .details-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
-    font-weight: 600;
+  /* Collapsed to its icons, the rail hides the labels and gives the rows its own width. */
+  .shop:state(rail):not(:state(navigation-opened)) .label { display: none; }
+  .shop:state(rail):not(:state(navigation-opened)) .shop__nav { width: 47px; }
+  .shop__rows {
+    /* The page scrolls, not the list. */
+    overflow: visible;
+    --c2-list--padding-top: 0px;
+    --c2-list--padding-right: 0px;
+    --c2-list--padding-left: 0px;
+    --c2-list-item--min-height: 56px;
+    --c2-list-item--padding-left: 16px;
+    --c2-list-item--padding-right: 16px;
+    --c2-list-item--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-list-item--border-top-left-radius: 0px;
+    --c2-list-item--border-top-right-radius: 0px;
+    --c2-list-item--border-bottom-left-radius: 0px;
+    --c2-list-item--border-bottom-right-radius: 0px;
   }
 </style>
-<div data-label="Header first · side">
+<div data-label="Default">
   <div class="shell-frame">
-    <c2-app-shell class="demo-shell" scrolling="main" tablet-mode="side" aside-label="Payout details" close-on-navigate>
-      <c2-header slot="header" class="demo-header">
+    <c2-app-shell class="shop" data-page-frame-example="orders" scrolling="main" tablet-mode="side" close-on-navigate>
+      <c2-header slot="header">
         <c2-app-shell-toggle slot="brand"></c2-app-shell-toggle>
-        <a slot="brand" class="brand" href="#usage">Ledgerline</a>
-        <c2-badge slot="actions" tone="warning">Test mode</c2-badge>
+        <svg slot="brand" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="6" fill="#2563eb"></rect></svg>
+        <strong slot="brand">Acme</strong>
+        <c2-link-button slot="actions" href="#search" aria-label="Search"><c2-feather-search></c2-feather-search></c2-link-button>
+        <c2-avatar slot="actions" name="Lea Fontaine"></c2-avatar>
       </c2-header>
-      <c2-list slot="navigation" class="demo-nav" aria-label="Sections">
-        <c2-list-item href="#usage"><c2-feather-home slot="prefix-icon"></c2-feather-home><span class="label">Overview</span></c2-list-item>
-        <c2-list-item href="#usage" selected><c2-feather-layers slot="prefix-icon"></c2-feather-layers><span class="label">Batches</span></c2-list-item>
-        <c2-list-item href="#usage"><c2-feather-users slot="prefix-icon"></c2-feather-users><span class="label">Beneficiaries</span></c2-list-item>
+      <c2-list slot="navigation" class="shop__nav" aria-label="Sections">
+        <c2-list-item href="#home"><c2-feather-home slot="prefix-icon"></c2-feather-home><span class="label">Home</span></c2-list-item>
+        <c2-list-item href="#orders" current><c2-feather-shopping-bag slot="prefix-icon"></c2-feather-shopping-bag><span class="label">Orders</span><small slot="suffix-icon" class="label">8</small></c2-list-item>
+        <c2-list-item href="#products"><c2-feather-package slot="prefix-icon"></c2-feather-package><span class="label">Products</span></c2-list-item>
+        <c2-list-item href="#customers"><c2-feather-users slot="prefix-icon"></c2-feather-users><span class="label">Customers</span></c2-list-item>
+        <c2-list-item href="#reports"><c2-feather-bar-chart-2 slot="prefix-icon"></c2-feather-bar-chart-2><span class="label">Reports</span></c2-list-item>
       </c2-list>
-      <c2-list slot="navigation-footer" class="demo-nav" aria-label="Account">
-        <c2-list-item href="#usage"><c2-feather-settings slot="prefix-icon"></c2-feather-settings><span class="label">Settings</span></c2-list-item>
+      <c2-list slot="navigation-footer" class="shop__nav" aria-label="Settings">
+        <c2-list-item href="#settings"><c2-feather-settings slot="prefix-icon"></c2-feather-settings><span class="label">Settings</span></c2-list-item>
       </c2-list>
-      <div class="page">
-        <strong class="page-title">Batches</strong>
-        <p>Two batches wait for approval before the 15:30 CET SEPA cut-off.</p>
-        <c2-button app-shell-toggle="aside">Show details</c2-button>
-      </div>
-      <section slot="aside" class="details">
-        <div class="details-head">B-0412 <c2-app-shell-toggle for="aside"></c2-app-shell-toggle></div>
-        <p>12 payouts · €1,284,300.00</p>
-      </section>
+      <c2-page-header>
+        <h1>Orders</h1>
+        <span slot="description">31 this month, 8 to pack.</span>
+        <c2-button slot="actions" primary data-page-frame-action="new">New order</c2-button>
+      </c2-page-header>
+      <c2-table client:only="lit" row-key="id" aria-label="Orders" rows='[
+        {"id":"A-1042","customer":"Mira Olsen","placed":"Today, 09:12","status":"paid","total":184.5},
+        {"id":"A-1041","customer":"Jonas Reyes","placed":"Today, 08:40","status":"packed","total":42},
+        {"id":"A-1040","customer":"Amara Lind","placed":"Yesterday","status":"sent","total":310.2},
+        {"id":"A-1039","customer":"Noor Haddad","placed":"Yesterday","status":"sent","total":96},
+        {"id":"A-1038","customer":"Elif Demir","placed":"Mon","status":"refunded","total":58.9},
+        {"id":"A-1037","customer":"Tomas Berg","placed":"Mon","status":"sent","total":221.75},
+        {"id":"A-1036","customer":"Lea Fontaine","placed":"Sun","status":"sent","total":74.4}
+      ]'>
+        <c2-table-column field="id" header="Order" width="92px"></c2-table-column>
+        <c2-table-column field="customer" header="Customer" width="minmax(136px, 1fr)"></c2-table-column>
+        <c2-table-column field="placed" header="Placed" width="140px"></c2-table-column>
+        <c2-table-column field="status" header="Status" width="120px" format="status" options='[{"value":"paid","label":"Paid","color":"#2563eb"},{"value":"packed","label":"Packed","color":"#d97706"},{"value":"sent","label":"Sent","color":"#16a34a"},{"value":"refunded","label":"Refunded","color":"#a1a1aa"},{"value":"draft","label":"Draft","color":"#a1a1aa"}]'></c2-table-column>
+        <c2-table-column field="total" header="Total" width="104px" align="end" format="currency" currency="EUR"></c2-table-column>
+      </c2-table>
     </c2-app-shell>
   </div>
 </div>
-<div data-label="Navigation first · rail">
-  <div class="shell-frame tablet">
-    <c2-app-shell class="demo-shell" layout="navigation-first" scrolling="main">
-      <c2-header slot="header" class="demo-header">
+<div data-label="Full-height navigation">
+  <div class="shell-frame short">
+    <c2-app-shell class="shop" layout="navigation-first" scrolling="main" desktop-mode="rail">
+      <c2-header slot="header">
         <c2-app-shell-toggle slot="brand"></c2-app-shell-toggle>
-        <strong slot="brand">Batches</strong>
+        <strong slot="brand">Customers</strong>
+        <c2-link-button slot="actions" href="#search" aria-label="Search"><c2-feather-search></c2-feather-search></c2-link-button>
+        <c2-avatar slot="actions" name="Lea Fontaine"></c2-avatar>
       </c2-header>
-      <div slot="navigation-header" class="workspace"><span class="label">Acme EU</span></div>
-      <c2-list slot="navigation" class="demo-nav" aria-label="Sections">
-        <c2-list-item href="#usage"><c2-feather-home slot="prefix-icon"></c2-feather-home><span class="label">Overview</span></c2-list-item>
-        <c2-list-item href="#usage" selected><c2-feather-layers slot="prefix-icon"></c2-feather-layers><span class="label">Batches</span></c2-list-item>
-        <c2-list-item href="#usage"><c2-feather-users slot="prefix-icon"></c2-feather-users><span class="label">Beneficiaries</span></c2-list-item>
+      <c2-list slot="navigation" class="shop__nav" aria-label="Sections">
+        <c2-list-item href="#home"><c2-feather-home slot="prefix-icon"></c2-feather-home><span class="label">Home</span></c2-list-item>
+        <c2-list-item href="#orders"><c2-feather-shopping-bag slot="prefix-icon"></c2-feather-shopping-bag><span class="label">Orders</span><small slot="suffix-icon" class="label">8</small></c2-list-item>
+        <c2-list-item href="#products"><c2-feather-package slot="prefix-icon"></c2-feather-package><span class="label">Products</span></c2-list-item>
+        <c2-list-item href="#customers" current><c2-feather-users slot="prefix-icon"></c2-feather-users><span class="label">Customers</span></c2-list-item>
+        <c2-list-item href="#reports"><c2-feather-bar-chart-2 slot="prefix-icon"></c2-feather-bar-chart-2><span class="label">Reports</span></c2-list-item>
       </c2-list>
-      <div class="page">
-        <strong class="page-title">Batches</strong>
-        <p>At this width the navigation is a rail: its icons stay, the toggle expands it.</p>
-      </div>
+      <c2-list slot="navigation-footer" class="shop__nav" aria-label="Settings">
+        <c2-list-item href="#settings"><c2-feather-settings slot="prefix-icon"></c2-feather-settings><span class="label">Settings</span></c2-list-item>
+      </c2-list>
+      <c2-list class="shop__rows" aria-label="Customers">
+        <c2-list-item href="#mira.olsen">Mira Olsen<span slot="description">mira.olsen@example.com</span><span slot="suffix-icon">12 orders</span></c2-list-item>
+        <c2-list-item href="#jonas.reyes">Jonas Reyes<span slot="description">jonas.reyes@example.com</span><span slot="suffix-icon">3 orders</span></c2-list-item>
+        <c2-list-item href="#amara.lind">Amara Lind<span slot="description">amara.lind@example.com</span><span slot="suffix-icon">28 orders</span></c2-list-item>
+        <c2-list-item href="#noor.haddad">Noor Haddad<span slot="description">noor.haddad@example.com</span><span slot="suffix-icon">7 orders</span></c2-list-item>
+        <c2-list-item href="#elif.demir">Elif Demir<span slot="description">elif.demir@example.com</span><span slot="suffix-icon">5 orders</span></c2-list-item>
+      </c2-list>
     </c2-app-shell>
   </div>
 </div>
-<div data-label="Phone · drawer">
+<div data-label="On a phone">
   <div class="shell-frame phone">
-    <c2-app-shell class="demo-shell" scrolling="main" close-on-navigate>
-      <c2-header slot="header" class="demo-header">
+    <c2-app-shell class="shop" scrolling="main" close-on-navigate>
+      <c2-header slot="header">
         <c2-app-shell-toggle slot="brand"></c2-app-shell-toggle>
-        <a slot="brand" class="brand" href="#usage">Ledgerline</a>
+        <svg slot="brand" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="6" fill="#2563eb"></rect></svg>
+        <strong slot="brand">Acme</strong>
+        <c2-avatar slot="actions" name="Lea Fontaine"></c2-avatar>
       </c2-header>
-      <c2-list slot="navigation" class="demo-nav" aria-label="Sections">
-        <c2-list-item href="#usage"><c2-feather-home slot="prefix-icon"></c2-feather-home><span class="label">Overview</span></c2-list-item>
-        <c2-list-item href="#usage" selected><c2-feather-layers slot="prefix-icon"></c2-feather-layers><span class="label">Batches</span></c2-list-item>
+      <c2-list slot="navigation" class="shop__nav" aria-label="Sections">
+        <c2-list-item href="#home"><c2-feather-home slot="prefix-icon"></c2-feather-home><span class="label">Home</span></c2-list-item>
+        <c2-list-item href="#orders" current><c2-feather-shopping-bag slot="prefix-icon"></c2-feather-shopping-bag><span class="label">Orders</span><small slot="suffix-icon" class="label">8</small></c2-list-item>
+        <c2-list-item href="#products"><c2-feather-package slot="prefix-icon"></c2-feather-package><span class="label">Products</span></c2-list-item>
+        <c2-list-item href="#customers"><c2-feather-users slot="prefix-icon"></c2-feather-users><span class="label">Customers</span></c2-list-item>
+        <c2-list-item href="#reports"><c2-feather-bar-chart-2 slot="prefix-icon"></c2-feather-bar-chart-2><span class="label">Reports</span></c2-list-item>
       </c2-list>
-      <div class="page">
-        <strong class="page-title">Batches</strong>
-        <p>Below 600px the navigation is a drawer over the page.</p>
-      </div>
+      <c2-list slot="navigation-footer" class="shop__nav" aria-label="Settings">
+        <c2-list-item href="#settings"><c2-feather-settings slot="prefix-icon"></c2-feather-settings><span class="label">Settings</span></c2-list-item>
+      </c2-list>
+      <c2-page-header>
+        <h1>Orders</h1>
+        <span slot="description">8 to pack today</span>
+      </c2-page-header>
+      <c2-list class="shop__rows" aria-label="Orders">
+        <c2-list-item href="#a-1042">Mira Olsen<span slot="description">A-1042</span><span slot="suffix-icon">€184.50</span></c2-list-item>
+        <c2-list-item href="#a-1041">Jonas Reyes<span slot="description">A-1041</span><span slot="suffix-icon">€42.00</span></c2-list-item>
+        <c2-list-item href="#a-1040">Amara Lind<span slot="description">A-1040</span><span slot="suffix-icon">€310.20</span></c2-list-item>
+        <c2-list-item href="#a-1039">Noor Haddad<span slot="description">A-1039</span><span slot="suffix-icon">€96.00</span></c2-list-item>
+        <c2-list-item href="#a-1038">Elif Demir<span slot="description">A-1038</span><span slot="suffix-icon">€58.90</span></c2-list-item>
+        <c2-list-item href="#a-1037">Tomas Berg<span slot="description">A-1037</span><span slot="suffix-icon">€221.75</span></c2-list-item>
+      </c2-list>
     </c2-app-shell>
   </div>
 </div>
 ```
 
 Pair the shell with `c2-page-header` at the top of main for the page's title, status and actions, or `c2-condensing-page-header` to keep them in view on a long page. `c2-side-nav` remains the lighter choice when a page only needs one drawer beside its content.
+
+<ExampleModules />
+<PageFrameExamplesRuntime />

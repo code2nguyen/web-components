@@ -1,151 +1,171 @@
+---
+description: 'What the top of a page can hold: a record with its status, tabs, a search with filters, actions that fold into a menu and a small head for a section.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import PageFrameExamplesRuntime from '../../components/PageFrameExamplesRuntime.astro'
 
 import { PageHeader } from '@c2n/components/page-header'
-import { Breadcrumb } from '@c2n/components/breadcrumb'
-import { LinkButton } from '@c2n/components/link-button'
-import { Button } from '@c2n/components/button'
-import { Badge } from '@c2n/components/badge'
 import { Avatar } from '@c2n/components/avatar'
-
-## Looks
-
-Each card resets the site's global heading styles on its `h1` (`font: inherit`) so the title takes the page header's typography. The title scale, the surface and the divider set the tone: `--c2-page-header__title--font-size`, `--c2-page-header--background-color` and `--c2-page-header--border-bottom`.
-
-For a header that stays in view as the page scrolls, see the [condensing page header](../condensing-page-header).
+import { Badge } from '@c2n/components/badge'
+import { Breadcrumb } from '@c2n/components/breadcrumb'
+import { Button } from '@c2n/components/button'
+import { LinkButton } from '@c2n/components/link-button'
+import { List } from '@c2n/components/list'
+import { ListItem } from '@c2n/components/list-item'
+import { NativeSelect } from '@c2n/components/select/native-select'
+import { SearchField } from '@c2n/components/search-field'
+import { TabNav } from '@c2n/components/tabs/tab-nav'
+import { FeatherEdit2Icon as FeatherEdit_2 } from '@c2n/feather-icons/icons/edit-2.js'
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  /* A page that styles headings globally hands the title back to the page header. */
-  .page-title {
-    margin: 0;
-    font: inherit;
-    color: inherit;
-    letter-spacing: inherit;
-  }
-</style>
-<c2-page-header>
-  <h1 class="page-title">Beneficiaries</h1>
-  <p slot="description">People and companies Acme EU pays.</p>
-  <c2-button slot="actions">Add beneficiary</c2-button>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-page-header data-page-frame-example="customers">
+  <h1>Customers</h1>
+  <span slot="description">People who bought in the last 12 months.</span>
+  <c2-link-button slot="actions" href="#import">Import</c2-link-button>
+  <c2-button slot="actions" primary>Add customer</c2-button>
 </c2-page-header>
+<output>312 customers.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Record
+```html tag=MdxCodeBlock,label=Record,bare=true
 <style>
-  .record-header {
-    --c2-page-header--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-page-header__leading--size: 48px;
-  }
-  .record-header h1 {
-    margin: 0;
-    font: inherit;
-    color: inherit;
-    letter-spacing: inherit;
-  }
+  .page-header-record { --c2-page-header--padding-left: 16px; --c2-page-header--padding-right: 16px; --c2-page-header__leading--size: 32px; }
+  .page-header-record c2-breadcrumb { margin-inline-start: -4px; }
+  .page-header-record__edit { --c2-link-button__container--padding-top: 7px; --c2-link-button__container--padding-right: 12px; --c2-link-button__container--padding-bottom: 7px; --c2-link-button__container--padding-left: 12px; --c2-link-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-link-button__container--border-radius: 6px; --c2-link-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b); --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-link-button__container__hover--text-decoration: none; }
+  .page-header-record__new { --c2-link-button__container--padding-top: 8px; --c2-link-button__container--padding-right: 12px; --c2-link-button__container--padding-bottom: 8px; --c2-link-button__container--padding-left: 12px; --c2-link-button__container--border-radius: 6px; --c2-link-button__container--color: var(--c2-theme--color-on-primary, #ffffff); --c2-link-button__container--background-color: var(--c2-theme--color-primary, #0265dc); --c2-link-button__container__hover--color: var(--c2-theme--color-on-primary, #ffffff); --c2-link-button__container__hover--text-decoration: none; }
 </style>
-<c2-page-header class="record-header">
-  <c2-breadcrumb client:only="lit" slot="breadcrumb">
-    <c2-link-button href="#">Beneficiaries</c2-link-button>
-    <c2-link-button>Northwind GmbH</c2-link-button>
+<c2-page-header client:only="lit" class="page-header-record">
+  <c2-breadcrumb slot="breadcrumb">
+    <c2-link-button href="#customers">Customers</c2-link-button>
+    <c2-link-button>Mira Olsen</c2-link-button>
   </c2-breadcrumb>
-  <c2-avatar slot="leading" name="Northwind GmbH"></c2-avatar>
-  <h1>Northwind GmbH</h1>
-  <c2-badge slot="title-suffix" tone="success">Verified</c2-badge>
-  <span slot="meta">DE89 3704 0044 0532 0130 00 · 214 payouts</span>
-  <c2-button slot="actions">Edit</c2-button>
-  <c2-button slot="actions">New payout</c2-button>
+  <c2-avatar slot="leading" name="Mira Olsen"></c2-avatar>
+  <h1>Mira Olsen</h1>
+  <c2-badge slot="title-suffix" tone="success">Regular</c2-badge>
+  <span slot="meta">12 orders · since March 2024</span>
+  <c2-link-button class="page-header-record__edit" slot="actions" href="#edit">Edit</c2-link-button>
+  <c2-link-button class="page-header-record__new" slot="actions" href="#new-order" primary>New order</c2-link-button>
 </c2-page-header>
 ```
 
-```html tag=MdxCodeBlock,label=Compact
+```html tag=MdxCodeBlock,label=Tabs,bare=true
 <style>
-  .compact-header {
-    --c2-page-header--padding-top: 12px;
-    --c2-page-header--padding-bottom: 12px;
-    --c2-page-header--gap: 6px;
-    --c2-page-header__title--font-size: 18px;
-    --c2-page-header__description--font-size: 13px;
-  }
-  .compact-header h1 {
-    margin: 0;
-    font: inherit;
-    color: inherit;
-    letter-spacing: inherit;
-  }
+  .page-header-tabs { --c2-page-header--padding-left: 16px; --c2-page-header--padding-right: 16px; --c2-page-header--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); }
+  .page-header-tabs c2-tab-nav { --c2-tab-nav--box-shadow: none; --c2-tab-nav--gap: 16px; --c2-tab-nav__tab--padding-left: 0px; --c2-tab-nav__tab--padding-right: 0px; --c2-tab-nav__tab--font-size: 14px; --c2-tab-nav__tab__current--color: var(--c2-theme--color-on-surface, #18181b); --c2-tab-nav__indicator--color: var(--c2-theme--color-on-surface, #18181b); }
+  .page-header-tabs__text { display: grid; gap: 8px; min-height: 76px; padding: 16px; font-size: 14px; line-height: 20px; }
+  .page-header-tabs__text[hidden] { display: none; }
+  .page-header-tabs__text span { display: flex; justify-content: space-between; gap: 16px; }
+  .page-header-tabs__text b { font-weight: 400; }
 </style>
-<c2-page-header class="compact-header">
-  <h1>Statements</h1>
-  <p slot="description">Monthly account statements, ready on the 2nd.</p>
-  <c2-button slot="actions">Download</c2-button>
+<c2-page-header class="page-header-tabs" data-page-frame-example="tabs">
+  <h1>Order A-1042</h1>
+  <c2-badge slot="title-suffix" tone="info">Paid</c2-badge>
+  <c2-tab-nav slot="navigation" aria-label="Order">
+    <c2-tab href="#items" current>Items</c2-tab>
+    <c2-tab href="#payment">Payment</c2-tab>
+    <c2-tab href="#history">History</c2-tab>
+  </c2-tab-nav>
 </c2-page-header>
+<div class="page-header-tabs__text" data-tab="#items">
+  <span>Oak side table <b>€129.00</b></span>
+  <span>Linen cushion <b>€34.50</b></span>
+  <span>Candle, fig <b>€21.00</b></span>
+</div>
+<div class="page-header-tabs__text" data-tab="#payment" hidden>
+  <span>Card, paid today at 09:12 <b>€184.50</b></span>
+  <span>Refunded <b>€0.00</b></span>
+</div>
+<div class="page-header-tabs__text" data-tab="#history" hidden>
+  <span>Order placed <b>Today, 09:12</b></span>
+  <span>Payment received <b>Today, 09:12</b></span>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Tinted surface
+```html tag=MdxCodeBlock,label=Search and filters,bare=true
 <style>
-  .tinted-header {
-    --c2-page-header--background-color: light-dark(#f3e8ff, #26153c);
-    --c2-page-header__title--color: light-dark(#581c87, #d8b4fe);
-    --c2-page-header__description--color: light-dark(#7e22ce, #a76cdc);
-  }
-  .tinted-header h1 {
-    margin: 0;
-    font: inherit;
-    color: inherit;
-    letter-spacing: inherit;
+  .page-header-filters { --c2-page-header--padding-left: 16px; --c2-page-header--padding-right: 16px; }
+  .page-header-filters__tools { display: flex; flex-wrap: wrap; gap: 8px; }
+  .page-header-filters__tools c2-search-field { flex: 1 1 240px; max-width: 360px; }
+  .page-header-filters__rows {
+    /* The page scrolls, not the list. */
+    overflow: visible;
+    --c2-list--padding-top: 0px;
+    --c2-list--padding-right: 0px;
+    --c2-list--padding-bottom: 0px;
+    --c2-list--padding-left: 0px;
+    --c2-list-item--min-height: 56px;
+    --c2-list-item--padding-left: 16px;
+    --c2-list-item--padding-right: 16px;
+    --c2-list-item--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-list-item--border-top-left-radius: 0px;
+    --c2-list-item--border-top-right-radius: 0px;
+    --c2-list-item--border-bottom-left-radius: 0px;
+    --c2-list-item--border-bottom-right-radius: 0px;
   }
 </style>
-<c2-page-header class="tinted-header">
-  <h1>Payout rules</h1>
-  <p slot="description">Limits and approvals that apply to every batch.</p>
-  <c2-button slot="actions">Add rule</c2-button>
+<c2-page-header class="page-header-filters" data-page-frame-example="filters">
+  <h1>Products</h1>
+  <div slot="toolbar" class="page-header-filters__tools">
+    <c2-search-field aria-label="Search products" placeholder="Search products" debounce="0"></c2-search-field>
+    <c2-native-select data-filter="status" aria-label="Status" options='[{"value":"","label":"Any status"},{"value":"In stock","label":"In stock"},{"value":"Sold out","label":"Sold out"}]'></c2-native-select>
+    <c2-native-select data-filter="category" aria-label="Category" options='[{"value":"","label":"All categories"},{"value":"Furniture","label":"Furniture"},{"value":"Textiles","label":"Textiles"},{"value":"Cups","label":"Cups"}]'></c2-native-select>
+  </div>
 </c2-page-header>
-```
-
-```html tag=MdxCodeBlock,label=Large title
-<style>
-  .large-header {
-    --c2-page-header__title--font-size: 40px;
-    --c2-page-header__title__narrow--font-size: 32px;
-    --c2-page-header__title--font-weight: 700;
-  }
-  .large-header h1 {
-    margin: 0;
-    font: inherit;
-    color: inherit;
-    letter-spacing: -0.02em;
-  }
-</style>
-<c2-page-header class="large-header">
-  <h1>Today</h1>
-  <p slot="description">Three batches need your approval.</p>
-</c2-page-header>
+<c2-list class="page-header-filters__rows" aria-label="Products">
+  <c2-list-item href="#oak-side-table" data-category="Furniture" data-status="In stock">Oak side table<span slot="description">Furniture · In stock</span><span slot="suffix-icon">€129.00</span></c2-list-item>
+  <c2-list-item href="#oak-stool" data-category="Furniture" data-status="Sold out">Oak stool<span slot="description">Furniture · Sold out</span><span slot="suffix-icon">€119.00</span></c2-list-item>
+  <c2-list-item href="#linen-cushion" data-category="Textiles" data-status="In stock">Linen cushion<span slot="description">Textiles · In stock</span><span slot="suffix-icon">€34.50</span></c2-list-item>
+  <c2-list-item href="#wool-throw" data-category="Textiles" data-status="Sold out">Wool throw<span slot="description">Textiles · Sold out</span><span slot="suffix-icon">€89.00</span></c2-list-item>
+  <c2-list-item href="#clay-cup" data-category="Cups" data-status="In stock">Clay cup<span slot="description">Cups · In stock</span><span slot="suffix-icon">€18.00</span></c2-list-item>
+</c2-list>
+<output>5 products.</output>
 ```
 
 </GalleryGrid>
 
-## Slots
+<GalleryGrid columns="2">
 
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Slotted content
+```html tag=MdxCodeBlock,label=More actions,bare=true
 <style>
-  /* A page that styles headings globally hands the title back to the page header. */
-  .page-title {
-    margin: 0;
-    font: inherit;
-    color: inherit;
-    letter-spacing: inherit;
-  }
+  .page-header-more { --c2-page-header--padding-left: 16px; --c2-page-header--padding-right: 16px; }
+  .page-header-more c2-button { --c2-button__container--height: 32px; }
+  .page-header-more c2-button:not([primary]) { --c2-button__container--background-color: transparent; --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
+  .page-header-more { --c2-page-header__more--size: 32px; --c2-page-header__more--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); }
 </style>
-<c2-page-header>
-  <h1 class="page-title">Beneficiaries</h1>
-  <p slot="description">People and companies Acme EU pays.</p>
-  <c2-button slot="actions">Add beneficiary</c2-button>
-  <a slot="parent" href="#">Projects</a>
+<c2-page-header client:only="lit" class="page-header-more" data-page-frame-example="actions">
+  <c2-breadcrumb slot="breadcrumb">
+    <c2-link-button href="#orders">Orders</c2-link-button>
+    <c2-link-button>A-1042</c2-link-button>
+  </c2-breadcrumb>
+  <h1>Order A-1042</h1>
+  <c2-button slot="actions" overflow-priority="1" data-result="Packing slip sent to the printer.">Print packing slip</c2-button>
+  <c2-button slot="actions" data-result="Copied to a new draft, A-1043.">Duplicate order</c2-button>
+  <c2-button slot="actions" data-result="Refunded €184.50 to Mira Olsen.">Refund payment</c2-button>
+  <c2-button slot="actions" data-result="Order cancelled.">Cancel order</c2-button>
+  <c2-button slot="actions" primary data-result="Order packed.">Pack</c2-button>
 </c2-page-header>
+<output>What does not fit is under the three dots.</output>
+```
+
+```html tag=MdxCodeBlock,label=Compact,bare=true
+<style>
+  .page-header-compact { --c2-page-header--padding-left: 16px; --c2-page-header--padding-right: 16px; --c2-page-header--padding-top: 12px; --c2-page-header--padding-bottom: 12px; --c2-page-header__title--font-size: 16px; --c2-page-header--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); }
+  .page-header-compact c2-link-button { --c2-link-button__container--padding-top: 7px; --c2-link-button__container--padding-right: 7px; --c2-link-button__container--padding-bottom: 7px; --c2-link-button__container--padding-left: 7px; --c2-link-button__container--color: var(--c2-theme--color-on-surface-variant, #52525b); --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-feather-icon--size: 18px; }
+  .page-header-compact__text { margin: 0; padding: 12px 16px 16px; font-size: 14px; font-style: normal; line-height: 20px; }
+</style>
+<c2-page-header class="page-header-compact">
+  <h2>Delivery address</h2>
+  <c2-link-button slot="title-suffix" href="#edit-address" aria-label="Edit the delivery address"><c2-feather-edit-2></c2-feather-edit-2></c2-link-button>
+</c2-page-header>
+<address class="page-header-compact__text">Mira Olsen<br />14 Harbour Street<br />0150 Oslo<br />Norway</address>
 ```
 
 </GalleryGrid>
+
+<ExampleModules />
+<PageFrameExamplesRuntime />

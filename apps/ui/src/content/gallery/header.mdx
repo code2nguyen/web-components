@@ -1,176 +1,161 @@
+---
+description: 'Site and application headers: a shop, a menu of rooms, a search field in the middle, a header that hides while you read and one of glass.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
-import HeaderExamplesRuntime from '../../components/HeaderExamplesRuntime.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import PageFrameExamplesRuntime from '../../components/PageFrameExamplesRuntime.astro'
+
 import { Header } from '@c2n/components/header'
-import { NavigationMenu } from '@c2n/components/navigation-menu'
+import { Avatar } from '@c2n/components/avatar'
 import { LinkButton } from '@c2n/components/link-button'
-import { Button } from '@c2n/components/button'
-import { IconButton } from '@c2n/components/icon-button'
-import { FeatherCommandIcon as FeatherCommand } from '@c2n/feather-icons/icons/command.js'
-import { FeatherSearchIcon as FeatherSearch } from '@c2n/feather-icons/icons/search.js'
-import { FeatherGithubIcon as FeatherGithub } from '@c2n/feather-icons/icons/github.js'
-
-## Presets
-
-Each example gets a full gallery row so the complete brand, navigation and action composition stays readable.
+import { NavigationMenu } from '@c2n/components/navigation-menu'
+import { SearchField } from '@c2n/components/search-field'
+import { FeatherBellIcon as FeatherBell } from '@c2n/feather-icons/icons/bell.js'
+import { FeatherHelpCircleIcon as FeatherHelpCircle } from '@c2n/feather-icons/icons/help-circle.js'
+import { FeatherShoppingBagIcon as FeatherShoppingBag } from '@c2n/feather-icons/icons/shopping-bag.js'
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .default-header { width: 100%; }
-</style>
-<c2-header class="default-header">
-  <c2-link-button slot="brand" href="#home">Northstar</c2-link-button>
-  <c2-navigation-menu client:only="lit" aria-label="Primary">
-    <c2-navigation-menu-item value="products" href="#products" current>Products</c2-navigation-menu-item>
-    <c2-navigation-menu-item value="company" href="#company">Company</c2-navigation-menu-item>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-header>
+  <c2-link-button slot="brand" href="#home"><svg slot="prefix-icon" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="6" fill="#2563eb"></rect></svg>Acme</c2-link-button>
+  <c2-navigation-menu client:only="lit" aria-label="Main" mobile-breakpoint="760">
+    <c2-navigation-menu-item value="shop" href="#shop" current>Shop</c2-navigation-menu-item>
+    <c2-navigation-menu-item value="journal" href="#journal">Journal</c2-navigation-menu-item>
+    <c2-navigation-menu-item value="about" href="#about">About</c2-navigation-menu-item>
   </c2-navigation-menu>
-  <c2-link-button slot="actions" href="#docs">Docs</c2-link-button>
-  <c2-button slot="actions">Sign in</c2-button>
+  <c2-link-button slot="actions" href="#bag" aria-label="Bag"><c2-feather-shopping-bag slot="prefix-icon"></c2-feather-shopping-bag></c2-link-button>
+  <c2-link-button slot="actions" href="#sign-in">Sign in</c2-link-button>
 </c2-header>
 ```
 
-```html tag=MdxCodeBlock,label=Product navigation
+```html tag=MdxCodeBlock,label=Product menu,bare=true
 <style>
-  .product-header { width: 100%; }
-  .product-brand {
-    --c2-link-button__container--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-link-button__container--font-weight: 700;
-    --c2-link-button__container__hover--text-decoration: none;
+  .header-product { --c2-header--border-bottom: none; }
+  .header-product__brand { --c2-link-button__container--font-size: 16px; --c2-link-button__container--font-weight: 600; --c2-link-button__icon--size: 20px; --c2-link-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b); --c2-link-button__container__hover--text-decoration: none; }
+  .header-product__sign-in { --c2-link-button__container--padding-top: 8px; --c2-link-button__container--padding-right: 12px; --c2-link-button__container--padding-bottom: 8px; --c2-link-button__container--padding-left: 12px; --c2-link-button__container--border-radius: 6px; --c2-link-button__container--color: var(--c2-theme--color-on-primary, #ffffff); --c2-link-button__container--background-color: var(--c2-theme--color-primary, #0265dc); --c2-link-button__container__hover--color: var(--c2-theme--color-on-primary, #ffffff); --c2-link-button__container__hover--text-decoration: none; }
+  .header-product__rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px; width: min(480px, 100%); }
+  @media (min-width: 900px) {
+    .header-product__rooms { width: 480px; }
   }
-  .product-brand c2-feather-command { color: var(--c2-theme--color-primary, #0265dc); }
-  .compact-action {
-    --c2-icon-button__state-layer--size: 36px;
-    --c2-icon-button__icon--width: 18px;
-    --c2-icon-button__icon--height: 18px;
-  }
-  .sign-in {
-    --c2-button__container--height: 36px;
-  }
-  .product-panel { display: grid; gap: 2px; width: 250px; }
 </style>
-<c2-header class="product-header">
-  <c2-link-button class="product-brand" slot="brand" href="#home">
-    <c2-feather-command slot="prefix-icon"></c2-feather-command>
-    Northstar
-  </c2-link-button>
-  <c2-navigation-menu client:only="lit" aria-label="Primary" mobile-breakpoint="760">
-    <c2-navigation-menu-item value="platform">
-      Platform
-      <div class="product-panel" slot="panel">
-        <c2-navigation-menu-link href="#analytics">Analytics<span slot="description">Explore live market data</span></c2-navigation-menu-link>
-        <c2-navigation-menu-link href="#api">Data API<span slot="description">Build with normalized feeds</span></c2-navigation-menu-link>
+<c2-header class="header-product">
+  <c2-link-button class="header-product__brand" slot="brand" href="#home"><svg slot="prefix-icon" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="6" fill="#2563eb"></rect></svg>Acme</c2-link-button>
+  <c2-navigation-menu client:only="lit" aria-label="Main" mobile-breakpoint="760">
+    <c2-navigation-menu-item value="shop">
+      Shop
+      <div class="header-product__rooms" slot="panel">
+        <c2-navigation-menu-link href="#living-room">Living room<span slot="description">Sofas, side tables and lamps</span></c2-navigation-menu-link>
+        <c2-navigation-menu-link href="#kitchen">Kitchen<span slot="description">Cups, bowls and boards</span></c2-navigation-menu-link>
+        <c2-navigation-menu-link href="#bedroom">Bedroom<span slot="description">Linen, throws and pillows</span></c2-navigation-menu-link>
+        <c2-navigation-menu-link href="#garden">Garden<span slot="description">Benches, planters and lanterns</span></c2-navigation-menu-link>
       </div>
     </c2-navigation-menu-item>
-    <c2-navigation-menu-item value="markets" href="#markets" current>Markets</c2-navigation-menu-item>
-    <c2-navigation-menu-item value="company" href="#company">Company</c2-navigation-menu-item>
+    <c2-navigation-menu-item value="journal" href="#journal">Journal</c2-navigation-menu-item>
+    <c2-navigation-menu-item value="stores" href="#stores">Stores</c2-navigation-menu-item>
   </c2-navigation-menu>
-  <c2-link-button slot="actions" href="#docs">Docs</c2-link-button>
-  <c2-icon-button class="compact-action" slot="actions" tooltip="Search" aria-label="Search"><c2-feather-search></c2-feather-search></c2-icon-button>
-  <c2-button class="sign-in" slot="actions">Sign in</c2-button>
+  <c2-link-button class="header-product__sign-in" slot="actions" href="#sign-in">Sign in</c2-link-button>
+</c2-header>
+<output>Open the menu to see the rooms.</output>
+```
+
+```html tag=MdxCodeBlock,label=Search in the middle,bare=true
+<style>
+  .header-search { --c2-header--padding: 0 16px; --c2-header--border-bottom: none; --c2-search-field--width: 100%; }
+  .header-search__brand { --c2-link-button__container--font-size: 16px; --c2-link-button__container--font-weight: 600; --c2-link-button__icon--size: 20px; --c2-link-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b); --c2-link-button__container__hover--text-decoration: none; }
+  .header-search__icon { --c2-link-button__container--padding-top: 7px; --c2-link-button__container--padding-right: 7px; --c2-link-button__container--padding-bottom: 7px; --c2-link-button__container--padding-left: 7px; --c2-link-button__container--color: var(--c2-theme--color-on-surface-variant, #52525b); --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-feather-icon--size: 18px; }
+  .header-search__field { width: min(420px, 100%); margin-inline: auto; }
+  @media (max-width: 640px) {
+    .header-search { --c2-header--gap: 12px; }
+    .header-search__icon { display: none; }
+  }
+</style>
+<c2-header class="header-search" navigation-label="Search">
+  <c2-link-button class="header-search__brand" slot="brand" href="#home"><svg slot="prefix-icon" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="6" fill="#2563eb"></rect></svg>Acme</c2-link-button>
+  <div class="header-search__field"><c2-search-field aria-label="Search orders" placeholder="Search orders"></c2-search-field></div>
+  <c2-link-button class="header-search__icon" slot="actions" href="#notifications" aria-label="Notifications"><c2-feather-bell></c2-feather-bell></c2-link-button>
+  <c2-link-button class="header-search__icon" slot="actions" href="#help" aria-label="Help"><c2-feather-help-circle></c2-feather-help-circle></c2-link-button>
+  <c2-avatar slot="actions" name="Lea Fontaine"></c2-avatar>
 </c2-header>
 ```
 
-```html tag=MdxCodeBlock,label=Glass documentation
+```html tag=MdxCodeBlock,label=Hides while scrolling,bare=true
 <style>
-  .glass-header {
-    width: 100%;
-    --c2-header--background: color-mix(in srgb, var(--c2-theme--color-surface, #ffffff) 72%, transparent);
-    --c2-header__blurred--background: color-mix(in srgb, var(--c2-theme--color-surface, #ffffff) 72%, transparent);
-    --c2-header--border-bottom: 1px solid rgba(124, 58, 237, 0.16);
-    --c2-header--box-shadow: 0 18px 45px rgba(76, 29, 149, 0.1);
-  }
-  .docs-brand {
-    --c2-link-button__container--color: color-mix(in srgb, #7c3aed 60%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-link-button__container--font-weight: 750;
-    --c2-link-button__container__hover--text-decoration: none;
-  }
-  .github-action {
-    --c2-icon-button__state-layer--size: 36px;
-    --c2-icon-button__icon--width: 18px;
-    --c2-icon-button__icon--height: 18px;
-  }
-  .start-action {
-    --c2-button__container--background-color: #7c3aed;
-    --c2-button__container--color: var(--c2-theme--color-on-fill, #ffffff);
-    --c2-button__container__hover--background-color: #6d28d9;
-    --c2-button__container--height: 36px;
-  }
+  .header-hides { height: 320px; overflow: auto; }
+  .header-hides__brand { --c2-link-button__container--font-size: 16px; --c2-link-button__container--font-weight: 600; --c2-link-button__icon--size: 20px; --c2-link-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b); --c2-link-button__container__hover--text-decoration: none; }
+  .header-hides__icon { --c2-link-button__container--padding-top: 7px; --c2-link-button__container--padding-right: 7px; --c2-link-button__container--padding-bottom: 7px; --c2-link-button__container--padding-left: 7px; --c2-link-button__container--color: var(--c2-theme--color-on-surface-variant, #52525b); --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-feather-icon--size: 18px; }
+  .header-hides__article { max-width: 60ch; margin: 0 auto; padding: 24px; font-size: 15px; line-height: 24px; }
+  .header-hides__article h2 { margin: 0 0 16px; font-size: 22px; line-height: 28px; }
 </style>
-<c2-header class="glass-header" sticky blurred>
-  <c2-link-button class="docs-brand" slot="brand" href="#home">C2N UI</c2-link-button>
-  <c2-navigation-menu client:only="lit" aria-label="Documentation">
-    <c2-navigation-menu-item value="components" href="#components" current>Components</c2-navigation-menu-item>
-    <c2-navigation-menu-item value="patterns" href="#patterns">Patterns</c2-navigation-menu-item>
-    <c2-navigation-menu-item value="themes" href="#themes">Themes</c2-navigation-menu-item>
-  </c2-navigation-menu>
-  <c2-link-button slot="actions" href="#changelog">Changelog</c2-link-button>
-  <c2-icon-button class="github-action" slot="actions" tooltip="GitHub" aria-label="GitHub"><c2-feather-github></c2-feather-github></c2-icon-button>
-  <c2-button class="start-action" slot="actions">Get started</c2-button>
-</c2-header>
-```
-
-</GalleryGrid>
-
-## Slots
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Slotted content
-<style>
-  .default-header { width: 100%; }
-</style>
-<c2-header class="default-header">
-  <c2-link-button slot="brand" href="#home">Northstar</c2-link-button>
-  <c2-navigation-menu client:only="lit" aria-label="Primary">
-    <c2-navigation-menu-item value="products" href="#products" current>Products</c2-navigation-menu-item>
-    <c2-navigation-menu-item value="company" href="#company">Company</c2-navigation-menu-item>
-  </c2-navigation-menu>
-  <c2-link-button slot="actions" href="#docs">Docs</c2-link-button>
-  <c2-button slot="actions">Sign in</c2-button>
-  <c2-button slot="mobile-trigger">Menu</c2-button>
-</c2-header>
-```
-
-</GalleryGrid>
-
-## Language
-
-<HeaderExamplesRuntime />
-
-The name of the navigation landmark is a message token: an app translates it once with `addTranslations`, and each header speaks the language of its nearest `lang`. `navigation-label` still overrides one instance.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=En français,description=The navigation landmark named in the language of the page,useWhen=The application is translated
-<style>
-  .header-fr,
-  .header-fr c2-header {
-    width: 100%;
-  }
-</style>
-<div lang="fr" class="header-fr">
-  <c2-header client:only="lit">
-    <c2-link-button slot="brand" href="#accueil">Northstar</c2-link-button>
-    <c2-link-button href="#produits">Produits</c2-link-button>
-    <c2-link-button href="#tarifs">Tarifs</c2-link-button>
-    <c2-button slot="actions">Se connecter</c2-button>
+<div class="header-hides" tabindex="0" role="region" aria-label="Article">
+  <c2-header data-page-frame-example="hides" sticky hide-on-scroll>
+    <c2-link-button class="header-hides__brand" slot="brand" href="#home"><svg slot="prefix-icon" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="6" fill="#2563eb"></rect></svg>Acme</c2-link-button>
+    <c2-navigation-menu client:only="lit" aria-label="Main" mobile-breakpoint="760">
+      <c2-navigation-menu-item value="shop" href="#shop">Shop</c2-navigation-menu-item>
+      <c2-navigation-menu-item value="journal" href="#journal" current>Journal</c2-navigation-menu-item>
+      <c2-navigation-menu-item value="about" href="#about">About</c2-navigation-menu-item>
+    </c2-navigation-menu>
+    <c2-link-button class="header-hides__icon" slot="actions" href="#bag" aria-label="Bag"><c2-feather-shopping-bag></c2-feather-shopping-bag></c2-link-button>
   </c2-header>
+  <article class="header-hides__article">
+    <h2>How we oil an oak table</h2>
+    <p>An oak table that is used every day needs oil about once a year. The oil keeps the wood from drying out, and a glass of water left overnight no longer leaves a ring.</p>
+    <p>Start with a dry table. Wipe off the crumbs, wash the top with a damp cloth and a drop of soap, and give it a full day to dry.</p>
+    <p>Sand lightly with fine paper, always along the grain. Two or three strokes in each place are enough: the surface should feel smooth, not new. Take the dust off with a soft brush.</p>
+    <p>Pour a spoonful of oil on a cotton cloth, not on the wood. Rub it in from one end to the other, and do not forget the edges. The colour turns darker at once, and most of that stays.</p>
+    <p>After twenty minutes, take a clean cloth and wipe away everything the wood has not taken in. This is the step people skip, and the reason some tables stay sticky for weeks.</p>
+    <p>Wait a day before you put anything on it. Dry the cloths flat outside before you throw them away: oily cloths in a heap can catch fire by themselves.</p>
+  </article>
+</div>
+<output aria-live="off">Scroll down, then up.</output>
+```
+
+```html tag=MdxCodeBlock,label=Glass,bare=true
+<style>
+  .header-glass { height: 320px; overflow: auto; border-radius: 0 0 11px 11px; }
+  .header-glass c2-header {
+    --c2-header__blurred--background: color-mix(in srgb, var(--c2-theme--color-surface, #ffffff) 64%, transparent);
+    --c2-header--border-bottom: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 12%, transparent);
+    --c2-navigation-menu-item--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-navigation-menu__mobile-trigger--border: none;
+    /* The pictures start under the glass, not below it. */
+    margin-bottom: -65px;
+  }
+  .header-glass__brand { --c2-link-button__container--font-size: 16px; --c2-link-button__container--font-weight: 600; --c2-link-button__icon--size: 20px; --c2-link-button__container__hover--color: var(--c2-theme--color-on-surface, #18181b); --c2-link-button__container__hover--text-decoration: none; }
+  .header-glass__icon { --c2-link-button__container--padding-top: 7px; --c2-link-button__container--padding-right: 7px; --c2-link-button__container--padding-bottom: 7px; --c2-link-button__container--padding-left: 7px; --c2-link-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-link-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-feather-icon--size: 18px; }
+  .header-glass__cups { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(160px, 30%), 1fr)); }
+  .header-glass__cups img { display: block; width: 100%; }
+</style>
+<div class="header-glass" tabindex="0" role="region" aria-label="Cups">
+  <c2-header sticky blurred>
+    <c2-link-button class="header-glass__brand" slot="brand" href="#home"><svg slot="prefix-icon" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="6" fill="#2563eb"></rect></svg>Acme</c2-link-button>
+    <c2-navigation-menu client:only="lit" aria-label="Main" mobile-breakpoint="760">
+      <c2-navigation-menu-item value="shop" href="#shop" current>Shop</c2-navigation-menu-item>
+      <c2-navigation-menu-item value="journal" href="#journal">Journal</c2-navigation-menu-item>
+      <c2-navigation-menu-item value="about" href="#about">About</c2-navigation-menu-item>
+    </c2-navigation-menu>
+    <c2-link-button class="header-glass__icon" slot="actions" href="#bag" aria-label="Bag"><c2-feather-shopping-bag></c2-feather-shopping-bag></c2-link-button>
+  </c2-header>
+  <div class="header-glass__cups">
+    <img src="/web-components/images/cup-clay.svg" alt="Clay cup" />
+    <img src="/web-components/images/cup-sea.svg" alt="Sea cup" />
+    <img src="/web-components/images/cup-corn.svg" alt="Corn cup" />
+    <img src="/web-components/images/cup-moss.svg" alt="Moss cup" />
+    <img src="/web-components/images/cup-plum.svg" alt="Plum cup" />
+    <img src="/web-components/images/cup-chalk.svg" alt="Chalk cup" />
+    <img src="/web-components/images/cup-corn.svg" alt="Corn cup" />
+    <img src="/web-components/images/cup-clay.svg" alt="Clay cup" />
+    <img src="/web-components/images/cup-sea.svg" alt="Sea cup" />
+    <img src="/web-components/images/cup-chalk.svg" alt="Chalk cup" />
+    <img src="/web-components/images/cup-moss.svg" alt="Moss cup" />
+    <img src="/web-components/images/cup-plum.svg" alt="Plum cup" />
+  </div>
 </div>
 ```
 
 </GalleryGrid>
 
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({
-  fr: {
-    header: {
-      navigation: 'Principale',
-    },
-  },
-})
-```
+<ExampleModules />
+<PageFrameExamplesRuntime />

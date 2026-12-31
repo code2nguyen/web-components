@@ -1,259 +1,242 @@
+---
+description: 'Dashboards with edges to drag: the orders and the sales of a shop, panel sizes with a name, cards that expand, and panels parted by hairlines.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import ExampleModules from '../../components/ExampleModules.astro'
+import PageFrameExamplesRuntime from '../../components/PageFrameExamplesRuntime.astro'
 
 import { Dashboard } from '@c2n/components/dashboard'
-
-<ExampleModules />
-
-## Presets
-
-Curated looks for `c2-dashboard`. Open any card in the studio to start from it. Almost all the work is done by four
-variables: `--c2-dashboard--background` with `--c2-dashboard--padding` turns the gutters into a frame,
-`--c2-dash-card--background` and `--c2-dash-card--border` give a pane its surface, and
-`--c2-dash-card__handle__hover--background` is the only colour the user sees while dragging. Drag any shared edge.
+import { BarChart } from '@c2n/components/chart/bar-chart'
+import { LineChart } from '@c2n/components/chart/line-chart'
+import { List } from '@c2n/components/list'
+import { ListItem } from '@c2n/components/list-item'
+import { Table } from '@c2n/components/table'
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Trading desk
+```html tag=MdxCodeBlock,label=Default,tinted=true
+<c2-dashboard client:only="lit" style="width: 100%" columns="7fr 3fr" rows="268px 268px" layouts='[{"media":"(max-width: 640px)","columns":1,"rows":"260px 270px 270px","layout":{"sales":{"col":1,"row":1,"colSpan":1,"rowSpan":1},"pack":{"col":1,"row":2,"colSpan":1,"rowSpan":1},"orders":{"col":1,"row":3,"colSpan":1,"rowSpan":1}}}]'>
+  <c2-dash-card card-id="sales" col="1" row="1" min-width="280" min-height="180" expand-full>
+    <span slot="header">Sales this month</span>
+    <c2-line-chart aria-label="Sales per day" label-field="day" y-min="0" legend="none" data='[{"day":"1 Aug","sales":118},{"day":"2 Aug","sales":246},{"day":"3 Aug","sales":173},{"day":"4 Aug","sales":305},{"day":"5 Aug","sales":96},{"day":"6 Aug","sales":264},{"day":"7 Aug","sales":282},{"day":"8 Aug","sales":201.5},{"day":"9 Aug","sales":815.8},{"day":"10 Aug","sales":280.65},{"day":"11 Aug","sales":406.2},{"day":"12 Aug","sales":226.5}]'>
+      <c2-chart-series field="sales" label="Sales in euros"></c2-chart-series>
+    </c2-line-chart>
+  </c2-dash-card>
+  <c2-dash-card card-id="pack" col="2" row="1" min-width="240" min-height="180" expand-full>
+    <span slot="header">To pack</span>
+    <c2-table row-key="id" aria-label="Orders to pack" rows='[{"id":"A-1042","customer":"Mira Olsen","items":3},{"id":"A-1034","customer":"Harbor Cafe","items":12},{"id":"A-1029","customer":"Ines Costa","items":2},{"id":"A-1027","customer":"Oskar Lind","items":1},{"id":"A-1026","customer":"Priya Shah","items":4}]'>
+      <c2-table-column field="id" header="Order" width="84px"></c2-table-column>
+      <c2-table-column field="customer" header="Customer" width="minmax(104px, 1fr)"></c2-table-column>
+      <c2-table-column field="items" header="Items" width="72px" align="end" format="number"></c2-table-column>
+    </c2-table>
+  </c2-dash-card>
+  <c2-dash-card card-id="orders" col="1" col-span="2" row="2" min-height="180" expand-full>
+    <span slot="header">Latest orders</span>
+    <c2-table row-key="id" aria-label="Latest orders" rows='[
+      {"id":"A-1042","customer":"Mira Olsen","placed":"Today, 09:12","status":"paid","total":184.5},
+      {"id":"A-1041","customer":"Jonas Reyes","placed":"Today, 08:40","status":"packed","total":42},
+      {"id":"A-1040","customer":"Amara Lind","placed":"Yesterday","status":"sent","total":310.2},
+      {"id":"A-1039","customer":"Noor Haddad","placed":"Yesterday","status":"sent","total":96},
+      {"id":"A-1038","customer":"Elif Demir","placed":"Mon","status":"refunded","total":58.9}
+    ]'>
+      <c2-table-column field="id" header="Order" width="92px"></c2-table-column>
+      <c2-table-column field="customer" header="Customer" width="minmax(136px, 1fr)"></c2-table-column>
+      <c2-table-column field="placed" header="Placed" width="140px"></c2-table-column>
+      <c2-table-column field="status" header="Status" width="120px" format="status" options='[{"value":"paid","label":"Paid","color":"#2563eb"},{"value":"packed","label":"Packed","color":"#d97706"},{"value":"sent","label":"Sent","color":"#16a34a"},{"value":"refunded","label":"Refunded","color":"#a1a1aa"},{"value":"draft","label":"Draft","color":"#a1a1aa"}]'></c2-table-column>
+      <c2-table-column field="total" header="Total" width="104px" align="end" format="currency" currency="EUR"></c2-table-column>
+    </c2-table>
+  </c2-dash-card>
+</c2-dashboard>
+```
+
+```html tag=MdxCodeBlock,label=Panel sizes,bare=true
 <style>
-  .desk {
-    height: 460px;
-    --c2-dashboard--gap: 10px;
-    --c2-dashboard--padding: 10px;
-    --c2-dashboard--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 5%, var(--c2-theme--color-surface, #ffffff));
-    --c2-dashboard--border-radius: 14px;
+  .dashboard-sizes {
+    min-height: 360px;
+    --c2-dashboard--gap: 12px;
+    --c2-dashboard--padding: 12px;
+    --c2-dashboard--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 4%, var(--c2-theme--color-surface, #ffffff));
     --c2-dash-card--background: var(--c2-theme--color-surface, #ffffff);
     --c2-dash-card--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-dash-card--border-radius: 10px;
-    --c2-dash-card__expanded--background: var(--c2-theme--color-surface, #ffffff);
+    --c2-dash-card--border-radius: 8px;
     --c2-dash-card__header--min-height: 40px;
     --c2-dash-card__header--font-size: 13px;
-    --c2-dash-card__header--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-dash-card__footer--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-  }
-
-  /* `body` is a part, so the pane's content area can be made to stretch whatever is inside it. */
-  .desk c2-dash-card::part(body) {
-    display: grid;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .desk c2-line-chart {
     --c2-chart--height: 100%;
-    --c2-chart--padding: 8px;
-    --c2-chart--background: transparent;
     --c2-chart--border-top: none;
     --c2-chart--border-right: none;
     --c2-chart--border-bottom: none;
     --c2-chart--border-left: none;
+    --c2-chart--padding: 0 12px 8px;
+    --c2-chart--background: transparent;
+    --c2-list--background: transparent;
+    --c2-list--padding-top: 0px;
+    --c2-list--padding-right: 2px;
+    --c2-list--padding-left: 2px;
+    --c2-list-item--min-height: 32px;
+    --c2-list-item--font-size: 13px;
   }
+  .dashboard-sizes__figure { display: grid; align-content: center; padding: 0 12px; color: var(--c2-theme--color-on-surface-variant, #52525b); font-size: 13px; line-height: 20px; }
+  .dashboard-sizes__figure strong { color: var(--c2-theme--color-on-surface, #18181b); font-size: 22px; font-weight: 600; line-height: 28px; }
+</style>
+<c2-dashboard
+  client:only="lit"
+  class="dashboard-sizes"
+  data-page-frame-example="tracks"
+  columns="1fr 1fr 1fr 240px"
+  rows="84px 1fr"
+  sizes='{"small":{"colSpan":1},"wide":{"colSpan":3},"tall":{"rowSpan":2}}'
+  layouts='[{"media":"(max-width: 640px)","columns":1,"rows":"72px 72px 72px 220px 280px","layout":{"orders":{"col":1,"row":1,"colSpan":1,"rowSpan":1},"sales":{"col":1,"row":2,"colSpan":1,"rowSpan":1},"returning":{"col":1,"row":3,"colSpan":1,"rowSpan":1},"chart":{"col":1,"row":4,"colSpan":1,"rowSpan":1},"best":{"col":1,"row":5,"colSpan":1,"rowSpan":1}}}]'
+>
+  <c2-dash-card card-id="orders" col="1" row="1" size="small" min-width="96" min-height="72"><div class="dashboard-sizes__figure">Orders <strong>31</strong></div></c2-dash-card>
+  <c2-dash-card card-id="sales" col="2" row="1" size="small" min-width="96" min-height="72"><div class="dashboard-sizes__figure">Sales <strong>€3,415</strong></div></c2-dash-card>
+  <c2-dash-card card-id="returning" col="3" row="1" size="small" min-width="96" min-height="72"><div class="dashboard-sizes__figure">Returning <strong>68%</strong></div></c2-dash-card>
+  <c2-dash-card card-id="chart" col="1" row="2" size="wide" min-height="160">
+    <span slot="header">Sales per day</span>
+    <c2-bar-chart aria-label="Sales per day" label-field="day" y-min="0" legend="none" data='[{"day":"1 Aug","sales":118},{"day":"2 Aug","sales":246},{"day":"3 Aug","sales":173},{"day":"4 Aug","sales":305},{"day":"5 Aug","sales":96},{"day":"6 Aug","sales":264},{"day":"7 Aug","sales":282},{"day":"8 Aug","sales":201.5},{"day":"9 Aug","sales":815.8},{"day":"10 Aug","sales":280.65},{"day":"11 Aug","sales":406.2},{"day":"12 Aug","sales":226.5}]'>
+      <c2-chart-series field="sales" label="Sales in euros"></c2-chart-series>
+    </c2-bar-chart>
+  </c2-dash-card>
+  <c2-dash-card card-id="best" col="4" row="1" size="tall" min-width="180">
+    <span slot="header">Best sellers</span>
+    <c2-list aria-label="Best sellers">
+      <c2-list-item>Clay cup<span slot="suffix-icon">24</span></c2-list-item>
+      <c2-list-item>Linen cushion<span slot="suffix-icon">18</span></c2-list-item>
+      <c2-list-item>Candle, fig<span slot="suffix-icon">15</span></c2-list-item>
+      <c2-list-item>Sea cup<span slot="suffix-icon">11</span></c2-list-item>
+      <c2-list-item>Oak stool<span slot="suffix-icon">9</span></c2-list-item>
+      <c2-list-item>Tablecloth<span slot="suffix-icon">6</span></c2-list-item>
+      <c2-list-item>Oak side table<span slot="suffix-icon">4</span></c2-list-item>
+    </c2-list>
+  </c2-dash-card>
+</c2-dashboard>
+<output aria-live="off">Drag the edge between two cards.</output>
+```
 
-  .desk c2-table {
-    width: 100%;
-    height: 100%;
+```html tag=MdxCodeBlock,label=Expand a card,bare=true
+<style>
+  .dashboard-expand {
+    --c2-dashboard--gap: 12px;
+    --c2-dashboard--padding: 12px;
+    --c2-dashboard--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 4%, var(--c2-theme--color-surface, #ffffff));
+    --c2-dash-card--background: var(--c2-theme--color-surface, #ffffff);
+    --c2-dash-card--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-dash-card--border-radius: 8px;
+    --c2-dash-card__header--min-height: 40px;
+    --c2-dash-card__header--font-size: 13px;
+    --c2-chart--height: 100%;
+    --c2-chart--border-top: none;
+    --c2-chart--border-right: none;
+    --c2-chart--border-bottom: none;
+    --c2-chart--border-left: none;
+    --c2-chart--padding: 0 12px 8px;
+    --c2-chart--background: transparent;
+    --c2-list--background: transparent;
+    --c2-list--padding-top: 0px;
+    --c2-list--padding-right: 2px;
+    --c2-list--padding-left: 2px;
+    --c2-list-item--min-height: 32px;
+    --c2-list-item--font-size: 13px;
     --c2-table--border-top: none;
     --c2-table--border-right: none;
     --c2-table--border-bottom: none;
     --c2-table--border-left: none;
-    --c2-table--font-size: 12px;
-  }
-
-  .desk c2-list {
-    height: 100%;
-    overflow: auto;
-    --c2-list--border-top: none;
-    --c2-list--border-right: none;
-    --c2-list--border-bottom: none;
-    --c2-list--border-left: none;
-    --c2-list--padding-top: 6px;
-    --c2-list--padding-bottom: 6px;
-  }
-
-  .desk-quote {
-    display: flex;
-    width: 100%;
-    justify-content: space-between;
-    gap: 12px;
-    font-size: 13px;
-  }
-
-  .desk-up {
-    color: color-mix(in srgb, #16a34a 65%, var(--c2-theme--color-on-surface, #18181b));
-  }
-
-  .desk-down {
-    color: var(--c2-theme--color-error, #dc2626);
   }
 </style>
-<c2-dashboard client:only="lit" class="desk" columns="260px 1fr" rows="1fr 1fr" storage-key="c2n-demo-desk">
-  <c2-dash-card col="1" row="1" row-span="2" min-width="200" card-id="watchlist" expand-full>
-    <span slot="header">Watchlist</span>
-    <c2-badge slot="actions" tone="success">Live</c2-badge>
-    <c2-list value="aapl">
-      <c2-list-item value="aapl"><span class="desk-quote">AAPL <span class="desk-up">+1.24%</span></span></c2-list-item>
-      <c2-list-item value="msft"><span class="desk-quote">MSFT <span class="desk-up">+0.62%</span></span></c2-list-item>
-      <c2-list-item value="nvda"><span class="desk-quote">NVDA <span class="desk-down">−2.08%</span></span></c2-list-item>
-      <c2-list-item value="amzn"><span class="desk-quote">AMZN <span class="desk-up">+0.41%</span></span></c2-list-item>
-      <c2-list-item value="tsla"><span class="desk-quote">TSLA <span class="desk-down">−1.13%</span></span></c2-list-item>
-    </c2-list>
-    <span slot="footer">5 instruments</span>
-  </c2-dash-card>
-
-  <c2-dash-card col="2" row="1" min-height="120" card-id="price" expand-full>
-    <span slot="header">AAPL · quarterly revenue</span>
-    <c2-icon-button slot="actions" aria-label="Refresh">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-    </c2-icon-button>
-    <c2-line-chart
-      x-field="date"
-      x-type="time"
-      curve="smooth"
-      points="none"
-      legend="none"
-      data='[{"date":"2023-12-30","revenue":119.575},{"date":"2024-03-30","revenue":90.753},{"date":"2024-06-29","revenue":85.777},{"date":"2024-09-28","revenue":94.93},{"date":"2024-12-28","revenue":124.3},{"date":"2025-03-29","revenue":95.359},{"date":"2025-06-28","revenue":94.036},{"date":"2025-09-27","revenue":102.466}]'
-    >
-      <c2-chart-series field="revenue" label="Revenue"></c2-chart-series>
+<c2-dashboard client:only="lit" class="dashboard-expand" data-page-frame-example="expand" columns="2" rows="190px 190px" layouts='[{"media":"(max-width: 640px)","columns":1,"rows":"200px 200px 200px 160px","layout":{"sales":{"col":1,"row":1,"colSpan":1,"rowSpan":1},"best":{"col":1,"row":2,"colSpan":1,"rowSpan":1},"orders":{"col":1,"row":3,"colSpan":1,"rowSpan":1},"messages":{"col":1,"row":4,"colSpan":1,"rowSpan":1}}}]'>
+  <c2-dash-card card-id="sales" col="1" row="1" expand-width>
+    <span slot="header">Sales</span>
+    <c2-line-chart aria-label="Sales per day" label-field="day" y-min="0" legend="none" data='[{"day":"1 Aug","sales":118},{"day":"2 Aug","sales":246},{"day":"3 Aug","sales":173},{"day":"4 Aug","sales":305},{"day":"5 Aug","sales":96},{"day":"6 Aug","sales":264},{"day":"7 Aug","sales":282},{"day":"8 Aug","sales":201.5},{"day":"9 Aug","sales":815.8},{"day":"10 Aug","sales":280.65},{"day":"11 Aug","sales":406.2},{"day":"12 Aug","sales":226.5}]'>
+      <c2-chart-series field="sales" label="Sales in euros"></c2-chart-series>
     </c2-line-chart>
-    <span slot="footer">USD billions · FY2024–25</span>
   </c2-dash-card>
-
-  <c2-dash-card col="2" row="2" card-id="orders" expand-full>
-    <span slot="header">Working orders</span>
-    <c2-icon-button slot="controls" aria-label="Order settings">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
-    </c2-icon-button>
-    <c2-table row-key="id" rows='[{"id":"1","symbol":"AAPL","side":"Buy","qty":1200,"limit":214.5,"status":"Working"},{"id":"2","symbol":"NVDA","side":"Sell","qty":400,"limit":118.2,"status":"Working"},{"id":"3","symbol":"MSFT","side":"Buy","qty":250,"limit":402.1,"status":"Partial"},{"id":"4","symbol":"TSLA","side":"Sell","qty":900,"limit":241,"status":"Working"},{"id":"5","symbol":"AMZN","side":"Buy","qty":150,"limit":186.75,"status":"Queued"}]'>
-      <c2-table-column field="symbol" header="Symbol" width="100px"></c2-table-column>
-      <c2-table-column field="side" header="Side" width="80px"></c2-table-column>
-      <c2-table-column field="qty" header="Qty" width="1fr" align="end" format="number"></c2-table-column>
-      <c2-table-column field="limit" header="Limit" width="1fr" align="end" format="number"></c2-table-column>
-      <c2-table-column field="status" header="Status" width="110px"></c2-table-column>
+  <c2-dash-card card-id="best" col="2" row="1" expand-height>
+    <span slot="header">Best sellers</span>
+    <c2-list aria-label="Best sellers">
+      <c2-list-item>Clay cup<span slot="suffix-icon">24</span></c2-list-item>
+      <c2-list-item>Linen cushion<span slot="suffix-icon">18</span></c2-list-item>
+      <c2-list-item>Candle, fig<span slot="suffix-icon">15</span></c2-list-item>
+      <c2-list-item>Sea cup<span slot="suffix-icon">11</span></c2-list-item>
+      <c2-list-item>Oak stool<span slot="suffix-icon">9</span></c2-list-item>
+      <c2-list-item>Tablecloth<span slot="suffix-icon">6</span></c2-list-item>
+      <c2-list-item>Oak side table<span slot="suffix-icon">4</span></c2-list-item>
+    </c2-list>
+  </c2-dash-card>
+  <c2-dash-card card-id="orders" col="1" row="2" expand-full>
+    <span slot="header">Latest orders</span>
+    <c2-table row-key="id" aria-label="Latest orders" rows='[
+      {"id":"A-1042","customer":"Mira Olsen","status":"paid","total":184.5},
+      {"id":"A-1041","customer":"Jonas Reyes","status":"packed","total":42},
+      {"id":"A-1040","customer":"Amara Lind","status":"sent","total":310.2},
+      {"id":"A-1039","customer":"Noor Haddad","status":"sent","total":96},
+      {"id":"A-1038","customer":"Elif Demir","status":"refunded","total":58.9},
+      {"id":"A-1037","customer":"Tomas Berg","status":"sent","total":221.75},
+      {"id":"A-1036","customer":"Lea Fontaine","status":"sent","total":74.4}
+    ]'>
+      <c2-table-column field="id" header="Order" width="84px"></c2-table-column>
+      <c2-table-column field="customer" header="Customer" width="minmax(104px, 1fr)"></c2-table-column>
+      <c2-table-column field="total" header="Total" width="96px" align="end" format="currency" currency="EUR"></c2-table-column>
     </c2-table>
-    <span slot="footer">5 orders · updated 14:32</span>
+  </c2-dash-card>
+  <c2-dash-card card-id="messages" col="2" row="2">
+    <span slot="header">Messages</span>
+    <c2-list aria-label="Messages">
+      <c2-list-item href="#jonas">Jonas Reyes<span slot="description">Can I change the address?</span></c2-list-item>
+      <c2-list-item href="#noor">Noor Haddad<span slot="description">The bowl is lovely, thank you</span></c2-list-item>
+    </c2-list>
   </c2-dash-card>
 </c2-dashboard>
+<output>Press the arrows in the corner of a card.</output>
 ```
 
-A real one: a `c2-list`, a `c2-line-chart` and a `c2-table`, one per pane. Each header carries its own controls —
-a `c2-badge` and a `c2-icon-button` in `actions`, another `c2-icon-button` in `controls` so it sits next to the
-built-in fullscreen button — and a `footer` under the content. `storage-key` keeps the sizes you drag.
-
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Hairlines,bare=true
 <style>
-  .bare {
-    height: 220px;
-    padding: 10px;
-    background: var(--c2-theme--color-surface-container, #f4f4f5);
-    border-radius: 12px;
-  }
-
-  .bare-pane {
-    display: grid;
-    height: 100%;
-    place-items: center;
-    font-size: 13px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    background: var(--c2-theme--color-surface, #ffffff);
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-  }
-</style>
-<c2-dashboard client:only="lit" class="bare" columns="2" rows="1">
-  <c2-dash-card col="1" row="1"><div class="bare-pane">Pane one</div></c2-dash-card>
-  <c2-dash-card col="2" row="1"><div class="bare-pane">Pane two</div></c2-dash-card>
-</c2-dashboard>
-```
-
-A pane is bare on purpose: nothing above sets a single `--c2-*` variable, and every surface you see belongs to the
-markup inside the panes. The cards below move that surface onto the component itself.
-
-```html tag=MdxCodeBlock,label=Seamless
-<style>
-  .seamless {
-    height: 220px;
+  .dashboard-hairlines {
+    min-height: 260px;
     --c2-dashboard--gap: 1px;
-    --c2-dashboard--padding: 1px;
-    --c2-dashboard--background: #d4d4d8;
-    --c2-dashboard--border-radius: 10px;
-    --c2-dash-card--background: #ffffff;
-    --c2-dash-card__expanded--background: #ffffff;
-    --c2-dash-card__header--color: #52525b;
-    --c2-dash-card__header--font-size: 13px;
-    --c2-dash-card__header--min-height: 34px;
-    --c2-dash-card__handle--size: 9px;
-    --c2-dash-card__handle__hover--background: #0265dc;
-  }
-</style>
-<c2-dashboard client:only="lit" class="seamless" columns="1fr 1fr 1fr" rows="1">
-  <c2-dash-card col="1" row="1"><span slot="header">Markets</span></c2-dash-card>
-  <c2-dash-card col="2" row="1"><span slot="header">Positions</span></c2-dash-card>
-  <c2-dash-card col="3" row="1"><span slot="header">Activity</span></c2-dash-card>
-</c2-dashboard>
-```
-
-```html tag=MdxCodeBlock,label=Soft
-<style>
-  .soft {
-    height: 220px;
-    --c2-dashboard--gap: 14px;
-    --c2-dashboard--padding: 14px;
-    --c2-dashboard--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 5%, var(--c2-theme--color-surface, #ffffff));
-    --c2-dashboard--border-radius: 18px;
+    --c2-dashboard--background: var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-dash-card--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-dash-card--border-radius: 14px;
-    --c2-dash-card--box-shadow: 0 1px 2px rgba(9, 9, 11, 0.06), 0 8px 24px rgba(9, 9, 11, 0.08);
-    --c2-dash-card__expanded--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-dash-card__header--font-weight: 500;
-    --c2-dash-card__handle__hover--background: rgba(9, 9, 11, 0.18);
-    --c2-dash-card__handle__active--background: rgba(9, 9, 11, 0.38);
+    --c2-dash-card__header--padding-inline: 16px;
+    --c2-dash-card__header--font-size: 13px;
+    --c2-dash-card__header--font-weight: 400;
+    --c2-dash-card__handle--size: 9px;
+    --c2-chart--height: 100%;
+    --c2-chart--border-top: none;
+    --c2-chart--border-right: none;
+    --c2-chart--border-bottom: none;
+    --c2-chart--border-left: none;
+    --c2-chart--padding: 0 16px 12px;
+    --c2-chart--background: transparent;
   }
+  .dashboard-hairlines__now { font-size: 16px; font-weight: 600; }
 </style>
-<c2-dashboard client:only="lit" class="soft" columns="1fr 1fr" rows="1">
-  <c2-dash-card col="1" row="1" expand-full><span slot="header">Revenue</span></c2-dash-card>
-  <c2-dash-card col="2" row="1" expand-full><span slot="header">Churn</span></c2-dash-card>
-</c2-dashboard>
-```
-
-</GalleryGrid>
-
-## Slots
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Custom icons
-<style>
-  .bare {
-    height: 220px;
-    padding: 10px;
-    background: var(--c2-theme--color-surface-container, #f4f4f5);
-    border-radius: 12px;
-  }
-
-  .bare-pane {
-    display: grid;
-    height: 100%;
-    place-items: center;
-    font-size: 13px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    background: var(--c2-theme--color-surface, #ffffff);
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-  }
-</style>
-<c2-dashboard client:only="lit" class="bare" columns="2" rows="1">
-  <c2-dash-card col="1" row="1">
-    <div class="bare-pane">Pane one</div>
-    <svg slot="expand-full-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-    <svg slot="collapse-full-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
-    <svg slot="expand-width-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-    <svg slot="collapse-width-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
-    <svg slot="expand-height-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-    <svg slot="collapse-height-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+<c2-dashboard client:only="lit" class="dashboard-hairlines" columns="3" rows="1" layouts='[{"media":"(max-width: 640px)","columns":1,"rows":"200px 200px 200px","layout":{"requests":{"col":1,"row":1,"colSpan":1,"rowSpan":1},"errors":{"col":1,"row":2,"colSpan":1,"rowSpan":1},"ms":{"col":1,"row":3,"colSpan":1,"rowSpan":1}}}]'>
+  <c2-dash-card card-id="requests" col="1" row="1" min-width="200">
+    <span slot="header">Requests</span>
+    <span slot="actions" class="dashboard-hairlines__now">552</span>
+    <c2-line-chart aria-label="Requests of the service web, per minute" label-field="time" y-min="0" curve="smooth" points="none" legend="none" data='[{"time":"08:00","requests":310},{"time":"09:00","requests":420},{"time":"10:00","requests":515},{"time":"11:00","requests":560},{"time":"12:00","requests":610},{"time":"13:00","requests":540},{"time":"14:00","requests":575},{"time":"15:00","requests":598},{"time":"16:00","requests":552}]'>
+      <c2-chart-series field="requests" label="Requests"></c2-chart-series>
+    </c2-line-chart>
   </c2-dash-card>
-  <c2-dash-card col="2" row="1"><div class="bare-pane">Pane two</div></c2-dash-card>
+  <c2-dash-card card-id="errors" col="2" row="1" min-width="200">
+    <span slot="header">Errors</span>
+    <span slot="actions" class="dashboard-hairlines__now">2</span>
+    <c2-line-chart aria-label="Errors of the service web, per minute" label-field="time" y-min="0" curve="smooth" points="none" legend="none" data='[{"time":"08:00","errors":1},{"time":"09:00","errors":2},{"time":"10:00","errors":1},{"time":"11:00","errors":3},{"time":"12:00","errors":9},{"time":"13:00","errors":4},{"time":"14:00","errors":2},{"time":"15:00","errors":1},{"time":"16:00","errors":2}]'>
+      <c2-chart-series field="errors" label="Errors"></c2-chart-series>
+    </c2-line-chart>
+  </c2-dash-card>
+  <c2-dash-card card-id="ms" col="3" row="1" min-width="200">
+    <span slot="header">Response time</span>
+    <span slot="actions" class="dashboard-hairlines__now">128 ms</span>
+    <c2-line-chart aria-label="Response time of the service web, ms" label-field="time" y-min="0" curve="smooth" points="none" legend="none" data='[{"time":"08:00","ms":118},{"time":"09:00","ms":124},{"time":"10:00","ms":131},{"time":"11:00","ms":140},{"time":"12:00","ms":212},{"time":"13:00","ms":168},{"time":"14:00","ms":139},{"time":"15:00","ms":133},{"time":"16:00","ms":128}]'>
+      <c2-chart-series field="ms" label="Response time"></c2-chart-series>
+    </c2-line-chart>
+  </c2-dash-card>
 </c2-dashboard>
 ```
 
 </GalleryGrid>
+
+<ExampleModules />
+<PageFrameExamplesRuntime />
