@@ -1,4 +1,5 @@
 import { test, expect } from './fixture'
+import { optsOutOfTextEnlargement } from '../../../../tests/component-fixture'
 
 const content = (page: import('@playwright/test').Page) => page.locator('.cm-content')
 
@@ -235,4 +236,9 @@ test('a long line scrolls under the line numbers without showing through them', 
   // A translucent background is not painted a second time, which would draw a darker column.
   await page.locator('c2-code-editor').evaluate((element: HTMLElement) => element.style.setProperty('--c2-code-editor--background', 'rgba(0, 0, 0, 0.2)'))
   expect(await painted()).toMatch(/(, 0\)|\/ 0\))$/)
+})
+
+test('opts out of the text enlargement of iOS', async ({ page, scenario }) => {
+  await scenario()
+  await optsOutOfTextEnlargement(page.locator('.c2-code-editor__surface'))
 })

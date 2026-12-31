@@ -1,5 +1,6 @@
 import type { LogViewer } from '../src/log-viewer'
 import { test, expect } from './fixture'
+import { optsOutOfTextEnlargement } from '../../../../tests/component-fixture'
 
 test('shows aligned attributes, multiline content and safe text without chrome or slots', async ({ page, scenario }) => {
   await scenario('entries')
@@ -551,4 +552,9 @@ test('a scrollbar that takes room does not switch the message column to its wide
     ;(element as LogViewer).columns = ['service', 'message']
   })
   await expect.poll(() => width('message')).toBeCloseTo(alone - 15, 0)
+})
+
+test('opts out of the text enlargement of iOS', async ({ page, scenario }) => {
+  await scenario('entries')
+  await optsOutOfTextEnlargement(page.locator('c2-log-viewer [part="viewport"]'))
 })

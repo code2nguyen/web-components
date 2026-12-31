@@ -215,5 +215,11 @@ then `retrieve` the guide and follow its rules and fallbacks.
 - `formDisabledCallback` keeps a disabled ancestor fieldset in effect even when the control carries its own
   `disabled` attribute; a form control implements `formStateRestoreCallback` and anchors `setValidity`.
 
+**Text size on iOS.** Safari on an iPhone enlarges the text of a block wider than the screen. In a component that lays code
+out wider than the screen (a `max-content` line), every element sized by its code `font-size` variable has
+`@include text-size.fixed` (`@use '@c2n/sass/text-size'`). Code that wraps, or overflows a block of its container's width,
+does not need it, and no other text gets it (labels, table cells, author content): it also cuts off the text size an iOS
+app sets on `body` for the person. The theming guide tells those apps to scale the variables.
+
 `node .claude/skills/modern-web-review/scripts/scan.mjs` checks the lines a branch changed for these patterns (exit 1
 on an error); a deliberate exception carries a `// modern-web-ignore: <rule> <reason>` comment.

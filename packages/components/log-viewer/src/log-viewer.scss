@@ -1,3 +1,4 @@
+@use '@c2n/sass/text-size';
 @use '@c2n/sass/pointer';
 @use '@c2n/sass/css-variable' as css with (
   $prefix: c2-log-viewer,
@@ -95,6 +96,12 @@
 }
 * {
   box-sizing: border-box;
+}
+// All the text of `--font-size`: the log, the message shown without one, and the probe that measures them.
+[part='viewport'],
+[part='empty'],
+.probe {
+  @include text-size.fixed;
 }
 [part='viewport'] {
   height: 100%;

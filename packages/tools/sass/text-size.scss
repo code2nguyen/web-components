@@ -1,0 +1,14 @@
+// Safari on an iPhone enlarges the text of a block that is wider than the screen, so code laid out at the width of its
+// longest line is drawn bigger than the text around it, whatever `font-size` says. Safari on iOS only reads the
+// prefixed name.
+//
+// This also stops the value inherited from the page, which some iOS apps set from the text size a person chose
+// (Capacitor's text zoom writes it on `body`). So include it only where code is laid out wider than the screen, on the
+// elements sized by the component's code `font-size` variable, which such an app scales instead. Code that wraps does
+// not need it, and labels, titles, buttons and slots follow the page.
+//
+//   .code { font-size: css.cssVar(font-size); @include text-size.fixed; }
+@mixin fixed {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
