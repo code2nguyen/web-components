@@ -1,4 +1,5 @@
 import { property } from '@c2n/core/lit-helper.js'
+import { numberFormat } from './chart-format.js'
 import { ChartBase } from './chart-base.js'
 import type { ChartAdapter, ChartBuildContext } from './chart-adapter.js'
 import { createEchartsAdapter, type EchartsOptions } from './engines/echarts-adapter.js'
@@ -25,12 +26,10 @@ export function dimSeries(option: Record<string, unknown>, opacity: number): Rec
  * Defines no tag and is never registered.
  */
 export abstract class EchartsChartBase extends ChartBase {
-  #tickFormats = new Map<string, Intl.NumberFormat>()
-
   /**
    * An axis tick in the chart locale, with every decimal the tick itself has: ECharts places ticks on round steps
    * (0.001, 1.0855, 2500), so their own digits are what tells neighbours apart; the tooltip's two fraction digits would
-   * write 1.0850 and 1.0855 alike. One formatter per locale and precision is reused.
+   * write 1.0850 and 1.0855 alike.
    */
   protected formatTick(tick: number): string {
     // An axis ECharts cannot settle may hand over NaN or Infinity: no digits to count.
@@ -41,13 +40,7 @@ export abstract class EchartsChartBase extends ChartBase {
     const decimals = Math.max(0, (mantissa.split('.')[1] ?? '').length - Number(exponent))
     // Past what a fixed format can write (Intl stops at 20 decimals): scientific, rather than a row of zeros.
     const options: Intl.NumberFormatOptions = decimals > 20 ? { notation: 'scientific', maximumFractionDigits: 6 } : { maximumFractionDigits: decimals }
-    const key = `${this.intlLocale ?? ''}|${decimals > 20 ? 'sci' : decimals}`
-    let format = this.#tickFormats.get(key)
-    if (!format) {
-      format = new Intl.NumberFormat(this.intlLocale, options)
-      this.#tickFormats.set(key, format)
-    }
-    return format.format(tick)
+    return numberFormat(this.intlLocale, options).format(tick)
   }
 
   protected override readonly engineName = 'echarts' as const
@@ -76,7 +69,14 @@ export abstract class EchartsChartBase extends ChartBase {
     const xType = this.xType === 'time' ? 'time' : this.xType === 'category' ? 'category' : 'value'
     return {
       grid: { left: 48, right: 16, top: 16, bottom: 32, containLabel: false },
-      xAxis: { type: xType, axisLine, axisLabel: xType === 'value' ? valueLabel : axisLabel, splitLine, data: context.labels },
+      xAxis: {
+        type: xType,
+        axisLine,
+        axisLabel: xType === 'value' ? valueLabel : axisLabel,
+        splitLine,
+        data: context.labels,
+        minInterval: xType === 'time' && this.frame?.days ? 86_400_000 : 0,
+      },
       yAxis: { type: 'value', axisLine, axisLabel: valueLabel, splitLine },
     }
   }
@@ -84,10 +84,10 @@ export abstract class EchartsChartBase extends ChartBase {
   /**
    * What the options say about the rows, for a chart that writes its own axes from them: their names, a scale. New rows go
    * to the engine without the options; when this has changed, the options go first. `undefined` for a chart whose engine
-   * reads all of it from the data.
+   * reads all of it from the data, but for a time axis of days.
    */
   protected optionsKey(): string | undefined {
-    return undefined
+    return this.xType === 'time' && this.frame?.days ? 'days' : undefined
   }
 
   /** The `optionsKey()` of the options the engine has. */
@@ -140,6 +140,8 @@ export abstract class EchartsChartBase extends ChartBase {
     const { theme, series } = context
     const animate = this.animation === 'auto' && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const options: EchartsOptions = {
+      // A time axis of days has their midnights, and not the reader's.
+      useUTC: !!this.frame?.days,
       animation: animate,
       animationDuration: animate ? 500 : 0,
       animationDurationUpdate: 0,

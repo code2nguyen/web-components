@@ -363,7 +363,10 @@ export abstract class ChartBase extends LitElement {
    */
   @property({ type: String, attribute: 'label-field' }) labelField = ''
 
-  /** How x values are interpreted, which decides the axis and the tooltip format. */
+  /**
+   * How x values are interpreted, which decides the axis and the tooltip format. On a `time` axis, days given without an hour
+   * (`"2026-01-05"`) are those days in every time zone; an x with an hour, a number or a `Date` is written in the reader's.
+   */
   @property({ type: String, attribute: 'x-type' }) xType: 'time' | 'linear' | 'category' = 'linear'
 
   /**
@@ -902,6 +905,7 @@ export abstract class ChartBase extends LitElement {
   /**
    * Appends one point across every series at a shared x. The frame grows in place, so nothing is
    * re-normalised and no Lit update is scheduled: a 10 Hz feed costs one engine redraw per tick.
+   * On a chart of days (`"2026-01-05"`), `x` is one of them when it is midnight in UTC, as `Date.parse('2026-01-06')` is.
    */
   appendPoint(x: number, values: readonly (number | null)[]): void {
     if (!this.frame) {
@@ -1639,7 +1643,11 @@ export abstract class ChartBase extends LitElement {
   /** Formats an x value for the tooltip. Time charts get a date, everything else a number. */
   protected formatX(value: number): string {
     if (this.xType === 'time') {
-      return dateTimeFormat(this.intlLocale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+      const { frame } = this
+      const date = new Date(value)
+      // An annotation may have an hour among days. So has a row without a date, by its place alone: it is written as a day.
+      const isDay = frame?.days && (date.getTime() % 86_400_000 === 0 || frame.x.includes(value))
+      return dateTimeFormat(this.intlLocale, { dateStyle: 'medium', ...(isDay ? { timeZone: 'UTC' } : { timeStyle: 'short' }) }).format(date)
     }
     return this.formatValue(value)
   }

@@ -86,7 +86,7 @@ export class ScatterChart extends PointCloudChartBase {
    */
   protected override optionsKey(): string | undefined {
     const { frame } = this
-    if (this.xType !== 'category' || !frame) return undefined
+    if (this.xType !== 'category' || !frame) return super.optionsKey()
     if (this.#names?.frame !== frame) this.#names = { frame, key: JSON.stringify(frame.labels) ?? '' }
     return this.#names.key
   }

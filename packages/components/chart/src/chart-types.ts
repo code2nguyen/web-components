@@ -54,6 +54,8 @@ export interface ChartFrame {
   revision: number
   /** Category labels, when the x axis is categorical (`x-type="category"`, pie, gauge). */
   labels?: string[]
+  /** Whether every x was given as a day or a month without an hour, such as "2026-01-05": these are midnights in UTC, and are written so. */
+  days?: boolean
   /**
    * The rows that hold no x, by index, on a chart that gives such a row a place of its own: what they hold instead, a word
    * among numbers, or an empty text. Their `x` is that place, and no date or number of the data.

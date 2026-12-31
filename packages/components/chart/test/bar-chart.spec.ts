@@ -1735,7 +1735,7 @@ test('a bar without a date is named when what makes room for its name does not l
 
 test.describe('in New York', () => {
   test.use({ timezoneId: 'America/New_York' })
-  test('a day written without an hour is the evening before, and says so', async ({ page, scenario }) => {
+  test('midnight UTC is the evening before, and says so', async ({ page, scenario }) => {
     await scenario('labelled-bars')
     await painted(page, CUSTOMERS, NAMED)
     await expect(page.locator('c2-bar-chart .a11y-table tbody th').first()).toHaveText(/^Initech, Jan 6, 2026, 7:00\sPM$/)
