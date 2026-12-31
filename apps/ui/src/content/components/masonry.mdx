@@ -196,7 +196,7 @@ import '@c2n/components/masonry'
 
 A tile can carry its own buttons, such as a menu, in its top-right corner: put them on the item with `slot="actions"`, beside its content. They show while the tile is hovered or has focus. A tile whose content is one link can then still have a menu, since the menu sits next to the link rather than inside it. Set `--c2-masonry-item__actions--opacity: 1` to keep them always visible, and `--c2-masonry-item__actions--gap` for the space between them.
 
-```html
+```html tag=CodeBlock
 <c2-masonry>
   <c2-masonry-item item-id="roadmap" label="Roadmap">
     <a href="/pages/roadmap">Roadmap</a>
@@ -207,7 +207,7 @@ A tile can carry its own buttons, such as a menu, in its top-right corner: put t
 
 Give an item `pinned` to keep it in a group at the start of the container, such as the notes a user pinned: pinned tiles always come before the others, each group in its own order, whatever order they are authored or assigned in. The attribute changes nothing about the look, so show the pin in the tile.
 
-```html
+```html tag=CodeBlock
 <c2-masonry>
   <c2-masonry-item item-id="wifi" label="Wi-Fi" pinned>…</c2-masonry-item>
   <c2-masonry-item item-id="groceries" label="Groceries">…</c2-masonry-item>

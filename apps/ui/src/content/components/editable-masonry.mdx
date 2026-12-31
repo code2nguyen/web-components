@@ -123,7 +123,7 @@ There is no resize icon: drag the highlighted right border to change the column 
 
 Set `readonly` to show the arrangement without its controls, for a dashboard with an Edit button. Remove it to edit.
 
-```html
+```html tag=CodeBlock
 <c2-editable-masonry id="overview" readonly>…</c2-editable-masonry>
 ```
 
@@ -131,7 +131,7 @@ The Conversion tile above replaces the built-in move artwork with an SVG in its 
 
 To put the move control inside the tile's own content instead, such as a button in a card's header next to its other actions, give the item `move-handle` with that element's `id`. The built-in move button is then not drawn, and pressing the element (or Enter or Space on it) starts a move as the built-in one does; the resize borders stay. The element is yours: give it an accessible name, `touch-action: none` so a touch drag moves the tile rather than scrolling, and hide it while the masonry is `readonly` if it should not show there. The example uses `c2-icon-button`, so it also imports `@c2n/components/icon-button`; a native `<button>` works as well. {/* c2n-ignore: prose naming a native element in inline code, not markup */}
 
-```html
+```html tag=CodeBlock
 <c2-editable-masonry>
   <c2-masonry-item item-id="groceries" label="Groceries" move-handle="move-groceries">
     <header>
@@ -146,7 +146,7 @@ A tile's own buttons, in `slot="actions"`, come after the move button and show w
 
 Give an item `min-rows` and `min-cols` to set the smallest size a user can resize it to, such as a card whose content needs room: the tile stops shrinking at that size while it is dragged, and the arrow keys stop there too (the live status says the smallest size was reached). Both default to 1, and anything other than a positive integer counts as 1. `min-cols` applies in every range, capped at the range's column count, so below 600 px it is always 1. The minimums only limit resizing: a `rows`, `cols` or restored layout below them is left as it is, and that tile just cannot be resized smaller.
 
-```html
+```html tag=CodeBlock
 <c2-editable-masonry>
   <c2-masonry-item item-id="calendar" label="Calendar" rows="24" cols="4" min-rows="16" min-cols="3">…</c2-masonry-item>
 </c2-editable-masonry>
