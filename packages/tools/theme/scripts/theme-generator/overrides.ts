@@ -1110,6 +1110,7 @@ export const overrides: Record<string, Override> = {
     value: 'color-mix(in srgb, var(--c2-theme--color-primary, #2563eb) 8%, transparent)',
   },
   '--c2-reorder-list__dragging-item--box-shadow': { token: 'shadow-md' },
+  '--c2-reorder-list__dragging-row--background-color': { exclude: 'the row in the hand keeps the surface it was taken from, whatever that is' },
   // Todo list: the pens follow the chart palette and the error colour, so a brand theme and dark mode recolour the
   // ink as they recolour a chart; the highlighters are hues mixed into whatever background the list has, and the
   // swipe actions are semantic colours that stay put.

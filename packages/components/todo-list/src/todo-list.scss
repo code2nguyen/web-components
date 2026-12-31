@@ -368,7 +368,6 @@ svg {
   --c2-reorder-list__placeholder--border-radius: #{css.cssVar(row--border-radius)};
   --c2-reorder-list__dragging-item--border-radius: #{css.cssVar(row--border-radius)};
   --c2-reorder-list--dragging-item-background: #{$surface};
-  --c2-reorder-list__dragging-item--padding: #{css.cssVar(row--padding)};
   --c2-reorder-list__item__focus--outline-color: #{$accent};
   --c2-reorder-list__item__focus--outline-offset: -2px;
   // The inner list draws the swipe actions; their colours are its own `--c2-reorder-list__swipe-action__*`
@@ -434,6 +433,8 @@ svg {
   color: $muted;
   opacity: 0;
   cursor: grab;
+  // Under a finger it drags at once; the rest of the row scrolls.
+  touch-action: none;
   transition: opacity $duration ease;
 
   svg {

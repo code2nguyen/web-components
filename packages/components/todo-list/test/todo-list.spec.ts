@@ -971,3 +971,22 @@ test('the tick of a finished ring hides through ::part(ring-check)', async ({ pa
   // The ring keeps its own size: the tick sat inside it.
   expect(await page.locator('c2-todo-list c2-progress.ring').boundingBox()).toEqual(ring)
 })
+
+test('a task in the hand is as large as in the list, and whole', async ({ page, scenario }) => {
+  await scenario()
+  const list = page.locator('c2-todo-list')
+  const first = list.locator('[data-reorder-key="a"]')
+  await first.hover()
+  const task = first.locator('.task')
+  const before = (await task.boundingBox())!
+  const grip = (await first.locator('.grip').boundingBox())!
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + 40, { steps: 5 })
+  const hand = list.locator('c2-reorder-list [part~="dragging-item"]').first()
+  await expect(hand).toBeVisible()
+  const [box, inHand] = await Promise.all([hand.boundingBox(), task.boundingBox()])
+  expect(Math.abs(inHand!.width - before.width)).toBeLessThan(1)
+  expect(inHand!.y + inHand!.height).toBeLessThanOrEqual(box!.y + box!.height + 1)
+  await page.mouse.up()
+})
