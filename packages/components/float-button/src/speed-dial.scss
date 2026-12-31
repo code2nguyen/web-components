@@ -134,20 +134,20 @@ $stagger: css.cssVar(actions--stagger);
 .actions {
   --_c2-float-button-action-duration: #{$duration};
   --_c2-float-button-action-opacity: 0;
-  --_c2-float-button-action-transform: scale(0.6);
+  --_c2-float-button-action-transform: scale(0.8);
 }
 
 .direction-up .actions {
-  --_c2-float-button-action-transform: translateY(12px) scale(0.6);
+  --_c2-float-button-action-transform: translateY(12px) scale(0.8);
 }
 .direction-down .actions {
-  --_c2-float-button-action-transform: translateY(-12px) scale(0.6);
+  --_c2-float-button-action-transform: translateY(-12px) scale(0.8);
 }
 .direction-left .actions {
-  --_c2-float-button-action-transform: translateX(12px) scale(0.6);
+  --_c2-float-button-action-transform: translateX(12px) scale(0.8);
 }
 .direction-right .actions {
-  --_c2-float-button-action-transform: translateX(-12px) scale(0.6);
+  --_c2-float-button-action-transform: translateX(-12px) scale(0.8);
 }
 
 .has-actions.open .actions {
