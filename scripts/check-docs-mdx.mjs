@@ -4,6 +4,8 @@
  *
  * - The page compiles as MDX. The usual slip is HTML habits in JSX: `<GalleryGrid min=360>` (an attribute value needs
  *   quotes or braces), an unclosed tag, a bare `{` or `<` in prose.
+ * - Every code fence names the component that draws it (`tag=CodeBlock` for a plain snippet). Without one the site shows
+ *   the bare highlighted text: no padding, no frame, no copy button (`plugin/mdx-codeblock-remark.mjs`).
  * - A gallery page has a `Default` card that sets no `--c2-*` variable (the rule `docs:check` enforces).
  *
  * `.claude/hooks/post-edit.sh` runs it on the page an agent just wrote. Exit 2 lists the problems on stderr; any other
@@ -36,15 +38,26 @@ const files = (named.length ? named.filter((file) => file.endsWith('.mdx') && ex
 // Astro takes the frontmatter off before it compiles a page; blank it here, keeping the line numbers.
 const withoutFrontmatter = (source) => source.replace(/^---\r?\n[\s\S]*?\r?\n---[ \t]*(?=\r?\n|$)/, (block) => block.replace(/[^\r\n]/g, ''))
 
+// The lines of the fences without a `tag=`, collected while the page compiles.
+const untaggedFences = (lines) => () => (tree) => {
+  const visit = (node) => {
+    if (node.type === 'code' && !/(^|[\s,;])tag=[^,;\s]/.test(node.meta ?? '')) lines.push(node.position.start.line)
+    node.children?.forEach(visit)
+  }
+  visit(tree)
+}
+
 for (const file of files) {
   const name = relative(root, file)
   const source = readFileSync(file, 'utf8')
+  const untagged = []
   try {
-    await compile(withoutFrontmatter(source), { jsx: true })
+    await compile(withoutFrontmatter(source), { jsx: true, remarkPlugins: [untaggedFences(untagged)] })
   } catch (error) {
     const at = error.line ? `:${error.line}:${error.column}` : ''
     problems.push(`${name}${at}: ${error.reason ?? error.message}`)
   }
+  for (const line of untagged) problems.push(`${name}:${line}: code fence without a \`tag=\` renders unstyled; use \`tag=CodeBlock\` for a plain snippet`)
   if (file.startsWith(join(contentRoot, 'gallery') + sep)) {
     const problem = galleryBaselineProblem(source)
     if (problem) problems.push(`${name}: ${problem}`)

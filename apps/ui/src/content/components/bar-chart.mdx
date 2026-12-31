@@ -99,7 +99,7 @@ the dates or numbers first, and only the tooltip names a bar between them.
 To compare the customers of each day, set the day as `x-field` and the customer as `label-field`. Each name gets a bar of its
 own, and the date is written once, under its bars:
 
-```html
+```html tag=CodeBlock
 <c2-bar-chart x-type="time" x-field="day" label-field="customer" data='[{"day":"2026-01-05","customer":"Acme","orders":10},{"day":"2026-01-05","customer":"Globex","orders":24},{"day":"2026-01-06","customer":"Acme","orders":13}]'>
   <c2-chart-series field="orders" label="Orders"></c2-chart-series>
 </c2-bar-chart>
