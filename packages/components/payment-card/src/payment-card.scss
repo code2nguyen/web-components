@@ -41,6 +41,9 @@
 
 .face {
   position: relative;
+  container-type: inline-size;
+  // What a card asks for that is as wide as its content: a container does not count its own.
+  contain-intrinsic-inline-size: 300px;
   display: grid;
   grid-template-rows: auto 1fr auto;
   aspect-ratio: css.cssVar(face--aspect-ratio);
@@ -115,6 +118,13 @@
   font-size: css.cssVar(number--font-size);
   letter-spacing: 0.08em;
   white-space: nowrap;
+}
+
+// On a card narrower than 340px the digits shrink with it, so the copy button stays on it.
+@container (inline-size < 300px) {
+  .number {
+    font-size: min(#{css.cssVar(number--font-size)}, 6.67cqi);
+  }
 }
 
 .skeleton {

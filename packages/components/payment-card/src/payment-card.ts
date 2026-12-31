@@ -79,7 +79,7 @@ export function groupCardNumber(number: string): string[] {
  * @cssproperty {padding} [--c2-payment-card__face--padding=20px]
  * @cssproperty {border-radius} [--c2-payment-card__face--border-radius=14px]
  * @cssproperty {shadow} [--c2-payment-card__face--box-shadow=0 8px 24px rgba(0, 0, 0, 0.18)]
- * @cssproperty {font-size} [--c2-payment-card__number--font-size=20px]
+ * @cssproperty {font-size} [--c2-payment-card__number--font-size=20px] - Size of the digits. On a card narrower than 340px they shrink with it.
  * @cssproperty {font-size} [--c2-payment-card__label--font-size=13px]
  * @cssproperty {font-size} [--c2-payment-card__caption--font-size=10px] - The field captions (CARDHOLDER, EXPIRES).
  * @cssproperty {font-size} [--c2-payment-card__value--font-size=14px]
