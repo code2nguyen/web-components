@@ -162,6 +162,144 @@ test('hovering a level shows its readout and marks the same distance on the othe
   await expect(tooltip).toBeHidden()
 })
 
+test('the mark on the other side follows new options while the pointer rests', async ({ page }) => {
+  await open(page)
+  const chart = page.locator('c2-depth-chart')
+  await expect(chart).toHaveState('ready')
+  const plot = (await chart.locator('.plot').boundingBox())!
+  await page.mouse.move(plot.x + plot.width * 0.3, plot.y + plot.height / 2)
+  const mirror = chart.locator('[part="mirror-marker"]')
+  const tooltip = chart.locator('.tooltip')
+  await expect(mirror).toBeVisible()
+  await expect(tooltip).toContainText('Asks at same distance')
+  const before = (await mirror.boundingBox())!
+  // Twice as high a scale: the mark stands lower on its curve.
+  await chart.evaluate((element) => Object.assign(element, { yMax: 40 }))
+  await expect.poll(async () => (await mirror.boundingBox())!.y - before.y).toBeGreaterThan(10)
+  await chart.evaluate((element) => Object.assign(element, { mirror: false }))
+  await expect(mirror).toBeHidden()
+  await expect(tooltip).toBeVisible()
+  await expect(tooltip).not.toContainText('Asks at same distance')
+})
+
+test('new options leave the tooltip on the level the keyboard is on, wherever the pointer rests', async ({ page }) => {
+  await open(page)
+  const chart = page.locator('c2-depth-chart')
+  await expect(chart).toHaveState('ready')
+  const plot = (await chart.locator('.plot').boundingBox())!
+  await page.mouse.move(plot.x + plot.width * 0.2, plot.y + plot.height / 2)
+  const tooltip = chart.locator('.tooltip')
+  await expect(tooltip).toContainText('Bid')
+  await chart.locator('.plot').focus()
+  await page.keyboard.press('End')
+  await expect(tooltip).toContainText('Ask')
+  const focus = chart.locator('[part="focus-marker"]')
+  const before = (await focus.boundingBox())!
+  await chart.evaluate((element) => Object.assign(element, { yMax: 40 }))
+  await expect.poll(async () => (await focus.boundingBox())!.y - before.y).toBeGreaterThan(10)
+  await expect(tooltip).toContainText('Ask')
+
+  // An application that writes new options each time it is told of a point is told once.
+  const told = await chart.evaluate(async (element) => {
+    let count = 0
+    element.addEventListener('point-hover', () => {
+      count += 1
+      if (count < 50) Object.assign(element, { yFormat: { maximumFractionDigits: 1 } })
+    })
+    Object.assign(element, { yFormat: { maximumFractionDigits: 1 } })
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    return count
+  })
+  expect(told).toBeLessThan(3)
+})
+
+test('a tooltip closed with Escape stays closed when the chart is built again under the mouse', async ({ page }) => {
+  await open(page)
+  const chart = page.locator('c2-depth-chart')
+  await expect(chart).toHaveState('ready')
+  const plot = (await chart.locator('.u-over').boundingBox())!
+  await page.mouse.move(plot.x + plot.width * 0.3, plot.y + plot.height / 2)
+  const tooltip = chart.locator('.tooltip')
+  await expect(tooltip).toBeVisible()
+  await chart.locator('.plot').press('ArrowRight')
+  await chart.locator('.plot').press('Escape')
+  await expect(tooltip).toBeHidden()
+  const told = await chart.evaluate(async (element) => {
+    let told = 0
+    element.addEventListener('point-hover', (event) => (told += (event as CustomEvent).detail ? 1 : 0))
+    const target = element as unknown as DepthInternals
+    Object.assign(target, { yMax: 500 })
+    await target.updateComplete
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    return told
+  })
+  expect(told).toBe(0)
+  await expect(tooltip).toBeHidden()
+})
+
+test('a tooltip at the side stays where it is while the book is live', async ({ page }) => {
+  await open(page)
+  const chart = page.locator('c2-depth-chart')
+  await expect(chart).toHaveState('ready')
+  await chart.evaluate((element) => element.setAttribute('tooltip-placement', 'end'))
+  const plot = (await chart.locator('.u-over').boundingBox())!
+  const y = plot.y + plot.height / 2
+  await page.mouse.move(plot.x + plot.width * 0.3, y)
+  const tooltip = chart.locator('.tooltip')
+  await expect(tooltip).toBeVisible()
+  const level = () => chart.evaluate((element) => (element as unknown as { getTooltipContext(): { index: number } }).getTooltipContext().index)
+  const first = await level()
+  // As far as the pointer goes within the level.
+  let x = plot.x + plot.width * 0.3
+  while ((await level()) === first && x > plot.x + 4) await page.mouse.move((x -= 3), y)
+  await page.mouse.move(x + 3, y)
+  await expect.poll(level).toBe(first)
+  const before = (await tooltip.boundingBox())!
+  await chart.evaluate(async (element) => {
+    const target = element as unknown as DepthInternals
+    Object.assign(target, { asks: [...(target.asks as unknown[]), ['103.5', '0.1']] })
+    await target.updateComplete
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  })
+  await expect(tooltip).toBeVisible()
+  expect(Math.abs((await tooltip.boundingBox())!.x - before.x)).toBeLessThan(2)
+})
+
+test('a linked tooltip goes with the level the keyboard is on, and a new book is told of at that price only', async ({ page }) => {
+  await open(page)
+  const chart = page.locator('c2-depth-chart')
+  await expect(chart).toHaveState('ready')
+  const plot = (await chart.locator('.plot').boundingBox())!
+  await page.mouse.move(plot.x + plot.width * 0.2, plot.y + plot.height / 2)
+  await chart.evaluate(async (element) => {
+    await import('/packages/components/chart/src/chart-tooltip.ts' as string)
+    element.id ||= 'book'
+    element.insertAdjacentHTML('afterend', `<c2-chart-tooltip for="${element.id}" placement="bottom"></c2-chart-tooltip>`)
+  })
+  await chart.locator('.plot').focus()
+  await page.keyboard.press('End')
+  const tooltip = page.locator('c2-chart-tooltip').locator('.bubble')
+  await expect(tooltip).toBeVisible()
+  const top = async () => (await tooltip.boundingBox())!.y
+  const before = await top()
+  await chart.evaluate((element) => Object.assign(element, { yMax: 40 }))
+  await expect.poll(async () => (await top()) - before).toBeGreaterThan(10)
+
+  const told = await chart.evaluate(async (element) => {
+    const target = element as unknown as DepthInternals
+    const prices = new Set<string>()
+    const read = () => (element as unknown as { getTooltipContext(): { formattedX: string } }).getTooltipContext().formattedX
+    const first = read()
+    element.addEventListener('point-hover', () => prices.add(read()))
+    // The deep bids go, not the best: the mid price stays, and each ask has another index.
+    Object.assign(target, { bids: (target.bids as [string, string][]).filter(([price]) => Number(price) >= 100), unit: 'quote' })
+    await target.updateComplete
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    return { first, prices: [...prices] }
+  })
+  expect(told.prices).toEqual([told.first])
+})
+
 test('a click fires price-select with the readout, and picks nothing between the sides', async ({ page }) => {
   await open(page)
   const chart = page.locator('c2-depth-chart')

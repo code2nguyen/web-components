@@ -638,3 +638,35 @@ test('a box plot shows a series nobody hid, when the hidden one left with the ol
   })
   expect(ink).toBeGreaterThan(50)
 })
+
+for (const orientation of ['vertical', 'horizontal'] as const)
+  test(`the tooltip of a ${orientation} box read with the keyboard opens beside it, not over it`, async ({ page }) => {
+    await open(page)
+    const chart = page.locator('c2-boxplot-chart').first()
+    await expect(chart).toHaveState('ready')
+    await chart.evaluate((element, orientation) => {
+      element.style.cssText += ';position:absolute;top:220px;left:300px;width:420px;height:300px'
+      element.setAttribute('orientation', orientation)
+    }, orientation)
+    const tooltip = chart.locator('.tooltip')
+    for (const side of ['top', 'bottom', 'start', 'end'] as const) {
+      await chart.evaluate((element, side) => element.setAttribute('tooltip-placement', side), side)
+      // Read again until the chart is drawn at its new size.
+      const gap = async () => {
+        await chart.locator('.plot').press('Escape')
+        await chart.locator('.plot').press('ArrowDown')
+        await expect(tooltip).toBeVisible()
+        const mark = await chart.evaluate(
+          (element) =>
+            (element as unknown as { getTooltipContext(): { mark: { x: number; y: number; width: number; height: number } } }).getTooltipContext().mark,
+        )
+        expect(Math.min(mark.width, mark.height)).toBeGreaterThan(5)
+        const plot = (await chart.locator('.plot').boundingBox())!
+        const box = (await tooltip.boundingBox())!
+        const [left, top] = [plot.x + mark.x, plot.y + mark.y]
+        const gaps = { top: top - box.y - box.height, bottom: box.y - top - mark.height, start: left - box.x - box.width, end: box.x - left - mark.width }
+        return Math.round(gaps[side])
+      }
+      await expect.poll(gap).toBe(10)
+    }
+  })

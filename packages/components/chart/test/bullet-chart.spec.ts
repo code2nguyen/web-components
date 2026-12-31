@@ -701,3 +701,27 @@ test('an unknown scenario draws the scorecard with its rows', async ({ page }) =
   await expect(chart).toHaveState('ready')
   await expect(chart.locator('table.bullet-a11y tbody tr')).toHaveCount(4)
 })
+
+test('the tooltip of a row read with the keyboard opens above or below it, not over it', async ({ page }) => {
+  await open(page)
+  const chart = page.locator('c2-bullet-chart').first()
+  await expect(chart).toHaveState('ready')
+  await chart.evaluate((element) => (element.style.cssText += ';position:absolute;top:220px;left:300px;width:420px;height:300px'))
+  const tooltip = chart.locator('.tooltip')
+  for (const side of ['top', 'bottom'] as const) {
+    await chart.evaluate((element, side) => element.setAttribute('tooltip-placement', side), side)
+    await chart.locator('.plot').press('Escape')
+    await chart.locator('.plot').press('ArrowDown')
+    await expect(tooltip).toBeVisible()
+    const gap = async () => {
+      const mark = await chart.evaluate(
+        (element) => (element as unknown as { getTooltipContext(): { mark?: { y: number; height: number } } }).getTooltipContext().mark,
+      )
+      const plot = (await chart.locator('.plot').boundingBox())!
+      const box = (await tooltip.boundingBox())!
+      expect(mark?.height).toBeGreaterThan(5)
+      return Math.round(side === 'top' ? plot.y + mark!.y - box.y - box.height : box.y - plot.y - mark!.y - mark!.height)
+    }
+    await expect.poll(gap).toBe(10)
+  }
+})

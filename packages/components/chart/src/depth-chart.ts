@@ -47,7 +47,7 @@ export interface DepthChart {
 }
 
 /** What the engine reports on hover, as `ChartBase.handleEngineHover` receives it. */
-type EngineHoverDetail = { index: number; seriesIndex: number; px: number; py: number; name?: string; component?: string; dataType?: string }
+type EngineHoverDetail = { index: number; seriesIndex: number; px: number; py: number; rowX?: number; name?: string; component?: string; dataType?: string }
 
 /** The zoom steps `+` and `-` (and ctrl or ⌘ + wheel) move between, as a share of the mid price either side. */
 /** The properties that change the drawn points. */
@@ -154,6 +154,8 @@ export class DepthChart extends UplotChartBase {
   #yMax = 1
   /** The point reached with the arrow keys, or `-1`. */
   #focused = -1
+  /** What the tooltip tells of, the pointer's point or the keyboard's. */
+  #read: EngineHoverDetail | null = null
   /** The price of the focused point, which is what keyboard focus follows when a new book shifts the points. */
   #focusedPrice?: number
   #wheelTravel = 0
@@ -401,13 +403,30 @@ export class DepthChart extends UplotChartBase {
     `
   }
 
+  protected override repeatedPoint(detail: EngineHoverDetail): EngineHoverDetail {
+    if (this.#focused < 0 || this.#read?.index !== this.#focused) return detail
+    // The points may be those of a new book.
+    this.#focused = this.#nearestTo(this.#focusedPrice)
+    return this.#detailAt(this.#focused) ?? detail
+  }
+
   protected override handleEngineHover(detail: EngineHoverDetail | null): void {
     super.handleEngineHover(detail)
-    if (detail && this.#focused >= 0 && detail.index !== this.#focused) this.#placeMarker('focus', undefined)
-    const point = detail ? this.#series.points[detail.index] : undefined
-    const readout = this.#readoutAt(point)
+    this.#read = detail
+    const readout = this.#readoutAt(detail ? this.#series.points[detail.index] : undefined)
+    if (detail && this.#focused >= 0) this.#placeMarker('focus', detail.index === this.#focused ? readout : undefined)
     const mirror = readout && this.mirror ? mirrorReadout(this.#book, readout.side, readout.price) : undefined
     this.#placeMarker('mirror', mirror)
+  }
+
+  /** What the engine would report for a point the keyboard goes to. */
+  #detailAt(index: number): EngineHoverDetail | undefined {
+    const point = this.#series.points[index]
+    if (!point) return undefined
+    const readout = this.#readoutAt(point)
+    const value = readout ? (this.unit === 'quote' ? readout.notional : readout.cumulative) : 0
+    const { x, y } = this.#position(point.price, value) ?? { x: 0, y: 0 }
+    return { index, seriesIndex: point.side === 'ask' ? 1 : 0, px: x, py: y }
   }
 
   protected override handleEngineClick(detail: { index: number; seriesIndex: number }): void {
@@ -532,16 +551,15 @@ export class DepthChart extends UplotChartBase {
     const point = this.#series.points[index]
     this.#focusedPrice = point?.price
     if (!point) {
+      // The engine lets go of the pointer too, or a redraw would tell of it again.
+      this.adapter?.leave?.()
       this.handleEngineHover(null)
       this.#placeMarker('focus', undefined)
       this.#announce('')
       return
     }
+    this.handleEngineHover(this.#detailAt(index) ?? null)
     const readout = this.#readoutAt(point)
-    const value = readout ? (this.unit === 'quote' ? readout.notional : readout.cumulative) : 0
-    const position = this.#position(point.price, value) ?? { x: 0, y: 0 }
-    this.handleEngineHover({ index, seriesIndex: point.side === 'ask' ? 1 : 0, px: position.x, py: position.y })
-    this.#placeMarker('focus', readout)
     if (!announce) return
     if (readout) {
       this.#announce(
@@ -636,17 +654,22 @@ export class DepthChart extends UplotChartBase {
     // Cleared first, or the base would keep the old tooltip for an index that did not change.
     this.hoverContext = null
     if (this.#focused >= 0 && this.#focusedPrice !== undefined) {
-      const price = this.#focusedPrice
-      let nearest = -1
-      for (let index = 0; index < points.length; index += 1) {
-        if (nearest < 0 || Math.abs(points[index].price - price) < Math.abs(points[nearest].price - price)) nearest = index
-      }
-      this.#focus(nearest, false)
+      this.#focus(this.#nearestTo(this.#focusedPrice), false)
       return
     }
-    if (!hovered) return
-    const point = points[hovered.index]
-    this.handleEngineHover(point ? { index: hovered.index, seriesIndex: point.side === 'ask' ? 1 : 0, px: hovered.px, py: hovered.py } : null)
+    const read = this.#read
+    if (!hovered || !read) return
+    const point = points[read.index]
+    this.handleEngineHover(point ? { ...read, seriesIndex: point.side === 'ask' ? 1 : 0 } : null)
+  }
+
+  /** Index of the point whose price is the closest, -1 without points. */
+  #nearestTo(price = 0): number {
+    const { points } = this.#series
+    return points.reduce(
+      (nearest, point, index) => (nearest < 0 || Math.abs(point.price - price) < Math.abs(points[nearest].price - price) ? index : nearest),
+      -1,
+    )
   }
 
   protected override renderOverlayExtras(): unknown {

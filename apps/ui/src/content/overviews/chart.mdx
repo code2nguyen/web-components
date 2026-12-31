@@ -138,7 +138,9 @@ Days written without an hour are the same days for every reader; a date with an 
 ## Place them
 
 `legend` puts the legend at the `top`, `bottom`, `start` or `end`, and `none` leaves it out. `tooltip="axis"` shows every series
-at the pointer, `item` only the point under it, and `none` nothing.
+at the pointer, `item` only the point under it, and `none` nothing. `tooltip-placement` puts it at the `top` of the point,
+its `bottom`, its `start` or its `end`, or on another side where the window has no room. `start` and `end` suit lines, columns
+and scattered points. `top` and `bottom` suit horizontal bars, which a tooltip beside the point covers.
 
 ```html tag=MdxCodeBlock,label=Legend at the top,bare=true
 <c2-line-chart
@@ -154,7 +156,7 @@ at the pointer, `item` only the point under it, and `none` nothing.
 ## Highlight or hide a series
 
 A click on a legend entry, or on a series in the plot, brings the series forward and fades the others. A second click brings them
-back. With `legend-action="toggle"`, a click in the legend hides or shows the series instead.
+back; one elsewhere on the page does not. With `legend-action="toggle"`, a click in the legend hides or shows the series instead.
 
 ```html tag=MdxCodeBlock,label=Hide a series from the legend,bare=true
 <c2-bar-chart

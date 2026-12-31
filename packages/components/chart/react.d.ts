@@ -62,10 +62,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         referenceLines?: AreaChart['referenceLines'] | string
         data?: AreaChart['data'] | string
         series?: AreaChart['series'] | string
@@ -83,10 +85,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         data?: BarChart['data'] | string
         series?: BarChart['series'] | string
         annotations?: BarChart['annotations'] | string
@@ -98,10 +102,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         referenceLines?: BoxplotChart['referenceLines'] | string
         data?: BoxplotChart['data'] | string
         series?: BoxplotChart['series'] | string
@@ -123,10 +129,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         data?: BubbleChart['data'] | string
         series?: BubbleChart['series'] | string
         annotations?: BubbleChart['annotations'] | string
@@ -144,10 +152,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         bands?: BulletChart['bands'] | string
         data?: BulletChart['data'] | string
         series?: BulletChart['series'] | string
@@ -158,10 +168,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         data?: ButterflyChart['data'] | string
         series?: ButterflyChart['series'] | string
         annotations?: ButterflyChart['annotations'] | string
@@ -175,10 +187,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         data?: CandlestickChart['data'] | string
         series?: CandlestickChart['series'] | string
         annotations?: CandlestickChart['annotations'] | string
@@ -198,10 +212,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         data?: ChordChart['data'] | string
         series?: ChordChart['series'] | string
         annotations?: ChordChart['annotations'] | string
@@ -219,10 +235,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         bids?: DepthChart['bids'] | string
         asks?: DepthChart['asks'] | string
         data?: DepthChart['data'] | string
@@ -238,10 +256,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         data?: GaugeChart['data'] | string
         series?: GaugeChart['series'] | string
         annotations?: GaugeChart['annotations'] | string
@@ -269,10 +289,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         domain?: HeatmapChart['domain'] | string
         thresholds?: HeatmapChart['thresholds'] | string
         scaleColors?: HeatmapChart['scaleColors'] | string
@@ -297,10 +319,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         percentiles?: HistogramChart['percentiles'] | string
         data?: HistogramChart['data'] | string
         series?: HistogramChart['series'] | string
@@ -316,10 +340,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         referenceLines?: LineChart['referenceLines'] | string
         data?: LineChart['data'] | string
         series?: LineChart['series'] | string
@@ -337,10 +363,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         domain?: MapChart['domain'] | string
         thresholds?: MapChart['thresholds'] | string
         scaleColors?: MapChart['scaleColors'] | string
@@ -372,10 +400,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         selected?: OverlapChart['selected'] | string
         data?: OverlapChart['data'] | string
         series?: OverlapChart['series'] | string
@@ -390,10 +420,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         data?: PieChart['data'] | string
         series?: PieChart['series'] | string
         annotations?: PieChart['annotations'] | string
@@ -404,10 +436,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         data?: PyramidChart['data'] | string
         series?: PyramidChart['series'] | string
         annotations?: PyramidChart['annotations'] | string
@@ -420,10 +454,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         data?: RadarChart['data'] | string
         series?: RadarChart['series'] | string
         annotations?: RadarChart['annotations'] | string
@@ -437,10 +473,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         data?: RadialBarChart['data'] | string
         series?: RadialBarChart['series'] | string
         annotations?: RadialBarChart['annotations'] | string
@@ -455,10 +493,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         nodes?: SankeyChart['nodes'] | string
         data?: SankeyChart['data'] | string
         series?: SankeyChart['series'] | string
@@ -471,10 +511,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         data?: ScatterChart['data'] | string
         series?: ScatterChart['series'] | string
         annotations?: ScatterChart['annotations'] | string
@@ -488,10 +530,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         data?: Sparkline['data'] | string
         series?: Sparkline['series'] | string
         annotations?: Sparkline['annotations'] | string
@@ -509,10 +553,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         root?: SunburstChart['root'] | string
         data?: SunburstChart['data'] | string
         series?: SunburstChart['series'] | string
@@ -530,10 +576,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         data?: TreemapChart['data'] | string
         series?: TreemapChart['series'] | string
         annotations?: TreemapChart['annotations'] | string
@@ -546,10 +594,12 @@ declare module 'react' {
         'label-field'?: Attribute
         'x-type'?: Attribute
         'legend-action'?: Attribute
+        'tooltip-placement'?: Attribute
         'empty-message'?: Attribute
         'max-points'?: Attribute
         'lazy-render'?: Attribute
         'area-select'?: Attribute
+        'area-select-trigger'?: Attribute
         data?: WaterfallChart['data'] | string
         series?: WaterfallChart['series'] | string
         annotations?: WaterfallChart['annotations'] | string

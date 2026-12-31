@@ -29,8 +29,14 @@
   display: none;
 }
 
+// A finger rests on the plot, and two lines show where a rectangle would start.
+:host(:state(aside)) {
+  visibility: hidden;
+}
+
 :host([position='inline']) {
   position: static;
+  visibility: inherit;
 }
 
 .bubble {

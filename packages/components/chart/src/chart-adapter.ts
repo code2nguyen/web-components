@@ -31,9 +31,13 @@ export interface ChartAdapterEvents {
   /**
    * A point is hovered, or `null` when the pointer leaves the plot. `name` and `component` are set by an engine whose
    * marks are not series data: a map region reports its region name and `component: 'geo'`. `dataType` is set by a
-   * series with two kinds of mark: a chord diagram's groups are `'node'` and its ribbons `'edge'`.
+   * series with two kinds of mark: a chord diagram's groups are `'node'` and its ribbons `'edge'`. `rowX` is where the row
+   * itself is, on a plot whose pointer finds the nearest one.
    */
-  hover(detail: { index: number; seriesIndex: number; px: number; py: number; name?: string; component?: string; dataType?: string } | null): void
+  hover(
+    detail: { index: number; seriesIndex: number; px: number; py: number; rowX?: number; name?: string; component?: string; dataType?: string } | null,
+    again?: boolean,
+  ): void
   click(detail: { index: number; seriesIndex: number; name?: string; component?: string; dataType?: string }): void
   /** The reader zoomed a chart whose engine keeps the zoom itself (ECharts). */
   rangeChange(detail: ChartRangeEventDetail): void

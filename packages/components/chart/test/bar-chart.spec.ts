@@ -1840,8 +1840,9 @@ test('a chart on show gives each name its bar when new rows have several on a da
   await expect(chart.locator('.tooltip-title')).toHaveText('Acme')
   await page.mouse.move(over.x + over.width / 2, over.y + over.height * 0.9 + 1)
   await chart.evaluate((element, rows) => Object.assign(element, { data: rows }), CUSTOMERS)
-  // What it said is of a bar that is gone.
-  await expect(chart.locator('.tooltip-title')).toHaveCount(0)
+  // What it said is of a bar that is gone: it tells of the one under the mouse now, the third of five.
+  await expect(chart.locator('.tooltip-title')).toHaveText('Acme, Jan 6, 2026')
+  await expect(chart.locator('.tooltip')).toContainText('13')
   await expect.poll(() => chart.evaluate((element) => element.shadowRoot!.querySelector('canvas')?.toDataURL())).toBe(expected)
   // It is the same chart, for an app that starts its feed when it is ready.
   await expect(chart).not.toHaveAttribute('data-ready-again')

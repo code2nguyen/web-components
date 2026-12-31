@@ -56,9 +56,11 @@ This chart draws with [ECharts 6](https://echarts.apache.org), a peer dependency
 
 ### Select points with a rectangle
 
-With `area-select`, dragging over the plot draws a rectangle and `points-select` reports the points inside it. The rectangle stays, following its data through a resize or new rows, until a click clears it. New rows do not fire the event again: call `chart.selectArea(detail.area)` for what the rectangle holds now. It works the same way on the line, area, bar, histogram, sparkline, bubble and candlestick charts; a bar or a candle is selected when the rectangle touches any part of it.
+With `area-select`, dragging over the plot draws a rectangle and `points-select` reports the points inside it. The rectangle stays, following its data through a resize or new rows, until a click on the plot clears it; one elsewhere on the page does not. New rows do not fire the event again: call `chart.selectArea(detail.area)` for what the rectangle holds now. It works the same way on the line, area, bar, histogram, sparkline, bubble and candlestick charts; a bar or a candle is selected when the rectangle touches any part of it.
 
-It is off by default, and `chart.areaSelect = false` turns it off again and removes the rectangle. On a touch screen, drag a finger to draw. A swipe up or down, or nearly so, still scrolls the page: to draw a tall, narrow rectangle, hold the finger still for a moment first.
+It is off by default, and `chart.areaSelect = false` turns it off again and removes the rectangle. On a touch screen, drag a finger to draw. A swipe up or down, or nearly so, still scrolls the page: to draw a tall, narrow rectangle, hold the finger still for a moment first, until two lines cross the plot under it.
+
+`area-select-trigger="hold"` makes that the only way to draw with a finger or a pen, and leaves every other swipe to the page: for a chart people scroll past, or one inside a carousel. A mouse draws with a plain drag either way. Nothing on the chart tells of the hold, so say it beside the chart: "Touch and hold, then drag to select". If a long press on the chart also opens a menu of your own, make it a [`c2-context-menu`](/web-components/components/context-menu), which takes the press from the chart; for any other menu, keep the default `drag`. To draw only after a press on a button, have the button set `chart.areaSelect`.
 
 ```typescript tag=CodeBlock
 const chart = document.querySelector('c2-scatter-chart')

@@ -954,6 +954,7 @@ export class HeatmapChart extends EchartsChartBase {
           : [],
         px: bar ? bar.x + bar.width / 2 : detail.px,
         py: bar ? bar.y : detail.py,
+        ...(bar ? { mark: { x: bar.x, y: bar.y, width: bar.width, height: bar.height } } : {}),
         ...(total ? { total } : {}),
       }
     }
@@ -968,6 +969,7 @@ export class HeatmapChart extends EchartsChartBase {
       entries: info ? [{ seriesIndex: CELL_SERIES, series, value: info.value, formatted: this.#formatValue(info.value), color }] : [],
       px: rect ? rect.x + rect.width / 2 : detail.px,
       py: rect ? rect.y : detail.py,
+      ...(rect ? { mark: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } } : {}),
       ...(info ? { cell: info } : {}),
     }
   }

@@ -103,6 +103,308 @@ for (const chart of CHARTS) {
   })
 }
 
+// The others have one series, which a tap has nothing to set apart from.
+for (const chart of CHARTS.slice(2, 4)) {
+  test(`a tap outside a ${chart.tag} leaves what a tap highlighted`, async ({ page, scenario }) => {
+    await scenario('empty')
+    await mount(page, chart)
+    const highlighted = () => page.locator('#one').evaluate((element) => (element as unknown as { highlighted: string | null }).highlighted)
+    const tooltip = page.locator('#one').locator('.tooltip')
+    await tap(page, '#one', chart.at)
+    await expect(tooltip).toBeVisible()
+    await expect.poll(highlighted).not.toBeNull()
+    const key = await highlighted()
+    await pressOutside(page)
+    await expect(tooltip).toBeHidden()
+    expect(await highlighted()).toBe(key)
+    // It takes a second tap on the same point.
+    await tap(page, '#one', chart.at)
+    await expect.poll(highlighted).toBeNull()
+  })
+}
+
+for (const tag of ['c2-line-chart', 'c2-area-chart', 'c2-bar-chart'])
+  test(`a tap that highlights a series of a ${tag} shows its tooltip where the finger is`, async ({ page, scenario }) => {
+    await scenario('empty')
+    const data = [3, 5, 4].map((value, index) => ({ name: 'abc'[index], value, more: value + 2 }))
+    await mount(page, { tag, attributes: { 'label-field': 'name' }, data, at: [0.5, 0.6] })
+    const tooltip = page.locator('#one').locator('.tooltip')
+    const plot = (await page.locator('#one').locator('.plot').boundingBox())!
+    const highlighted = () => page.locator('#one').evaluate((element) => (element as unknown as { highlighted: string | null }).highlighted)
+    for (const highlight of [true, false]) {
+      await tap(page, '#one', [0.5, 0.6])
+      await expect.poll(async () => (await highlighted()) !== null).toBe(highlight)
+      await expect(tooltip).toBeVisible()
+      await expect(tooltip).toContainText('b')
+      const box = (await tooltip.boundingBox())!
+      expect(Math.abs(box.x + box.width / 2 - (plot.x + plot.width / 2))).toBeLessThan(2)
+    }
+    await pressOutside(page)
+    await expect(tooltip).toBeHidden()
+  })
+
+/** A line chart of two series, whose clicks highlight. */
+const TWO_LINES: (typeof CHARTS)[number] = {
+  tag: 'c2-line-chart',
+  attributes: { 'label-field': 'name' },
+  data: [3, 5, 4].map((value, index) => ({ name: 'abc'[index], value, more: value + 2 })),
+  at: [0.5, 0.6],
+}
+
+const HISTOGRAM: (typeof CHARTS)[number] = {
+  tag: 'c2-histogram-chart',
+  attributes: {},
+  data: Array.from({ length: 40 }, (_, at) => ({ value: at % 9, more: at % 7 })),
+  at: [0.5, 0.6],
+}
+
+for (const chart of [TWO_LINES, HISTOGRAM])
+  test(`an application that sets new series for each hovered point of a ${chart.tag} is told of the point once`, async ({ page, scenario }) => {
+    await scenario('empty')
+    await mount(page, chart)
+    await watchHovers(page)
+    await page.locator('#one').evaluate((chart) => {
+      const render = () => Object.assign(chart, { series: [{ field: 'value' }, { field: 'more' }] })
+      chart.addEventListener('point-hover', render)
+    })
+    const box = (await page.locator('#one').locator('.plot').boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(page.locator('#one').locator('.tooltip')).toBeVisible()
+    // Long enough for the chart to be built again many times over.
+    const count = async () => (await hovers(page)).length
+    const before = await count()
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)))
+    expect((await count()) - before).toBeLessThan(3)
+    expect(await hovers(page)).not.toContain(null)
+    await expect(page.locator('#one').locator('.tooltip')).toBeVisible()
+  })
+
+test('new values under the pointer are told even when the chart is built again for them', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, TWO_LINES)
+  const box = (await page.locator('#one').locator('.plot').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  const tooltip = page.locator('#one').locator('.tooltip')
+  await expect(tooltip).toContainText('5')
+  await page.locator('#one').evaluate((chart) => {
+    const data = [3, 6, 4].map((value, index) => ({ name: 'abc'[index], value, more: value + 2 }))
+    Object.assign(chart, { data, series: [{ field: 'value', label: 'Renamed' }, { field: 'more' }] })
+  })
+  await expect(tooltip).toContainText('Renamed')
+  await expect(tooltip).toContainText('6')
+})
+
+test('a linked tooltip says what a chart built again under the pointer has to say', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, TWO_LINES)
+  await page.evaluate(async () => {
+    await import('/packages/components/chart/src/chart-tooltip.ts' as string)
+    document.querySelector('#outside')!.insertAdjacentHTML('beforebegin', '<c2-chart-tooltip for="one" position="inline"></c2-chart-tooltip>')
+  })
+  const box = (await page.locator('#one').locator('.plot').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  const readout = page.locator('c2-chart-tooltip').locator('.bubble')
+  await expect(readout).toContainText('More')
+  await page.locator('#one').evaluate((chart) => Object.assign(chart, { series: [{ field: 'value' }, { field: 'more', label: 'Renamed' }] }))
+  await expect(readout).toContainText('Renamed')
+})
+
+test('the crosshair stays under the pointer when new options move the plot', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, TWO_LINES)
+  const plot = page.locator('#one').locator('.u-over')
+  const box = (await plot.boundingBox())!
+  const x = Math.round(box.x + box.width * 0.6)
+  await page.mouse.move(x, box.y + box.height / 2)
+  const crosshair = page.locator('#one').locator('.u-cursor-x')
+  const off = async () => Math.abs((await crosshair.boundingBox())!.x - x)
+  await expect.poll(off).toBeLessThan(2)
+  await page.locator('#one').evaluate((chart) => Object.assign(chart, { yMax: 100_000_000, yFormat: { style: 'decimal' } }))
+  await expect.poll(async () => Math.abs((await plot.boundingBox())!.x - box.x)).toBeGreaterThan(8)
+  await expect.poll(off).toBeLessThan(2)
+})
+
+test('a click that highlights leaves the tooltip where the pointer is, however far it went within the point', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, TWO_LINES)
+  const plot = (await page.locator('#one').locator('.u-over').boundingBox())!
+  const y = plot.y + plot.height / 2
+  // The middle one of three points has half of the plot.
+  await page.mouse.move(plot.x + plot.width * 0.3, y)
+  const tooltip = page.locator('#one').locator('.tooltip')
+  await expect(tooltip).toBeVisible()
+  const x = Math.round(plot.x + plot.width * 0.65)
+  await page.mouse.move(x, y)
+  const off = async () => {
+    const box = (await tooltip.boundingBox())!
+    return Math.abs(box.x + box.width / 2 - x)
+  }
+  await expect.poll(off).toBeLessThan(2)
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect.poll(() => page.locator('#one').evaluate((chart) => (chart as unknown as { highlighted: string | null }).highlighted)).not.toBeNull()
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await expect(tooltip).toBeVisible()
+  expect(await off()).toBeLessThan(2)
+})
+
+test('a click that highlights leaves the tooltip where the pointer is on a page drawn larger', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, TWO_LINES)
+  await page.locator('#one').evaluate((chart) => Object.assign(chart.style, { transform: 'scale(1.5)', transformOrigin: '0 0' }))
+  const plot = (await page.locator('#one').locator('.u-over').boundingBox())!
+  const x = Math.round(plot.x + plot.width * 0.5)
+  await page.mouse.move(x, plot.y + plot.height / 2)
+  const tooltip = page.locator('#one').locator('.tooltip')
+  await expect(tooltip).toBeVisible()
+  const center = async () => {
+    const box = (await tooltip.boundingBox())!
+    return box.x + box.width / 2
+  }
+  const before = await center()
+  await page.locator('#one').evaluate(async (chart) => {
+    const target = chart as unknown as { highlight(field: string): void; updateComplete: Promise<unknown> }
+    target.highlight('value')
+    await target.updateComplete
+  })
+  await expect(tooltip).toBeVisible()
+  expect(Math.abs((await center()) - before)).toBeLessThan(2)
+})
+
+test('the tooltip closes when the click that highlights has the page move the chart from under the mouse', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, TWO_LINES)
+  await page.locator('#one').evaluate((chart) => {
+    chart.addEventListener('point-click', () => {
+      const panel = document.createElement('div')
+      panel.style.cssText = 'height:300px'
+      chart.before(panel)
+    })
+  })
+  const box = (await page.locator('#one').locator('.plot').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  const tooltip = page.locator('#one').locator('.tooltip')
+  await expect(tooltip).toBeVisible()
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(tooltip).toBeHidden()
+})
+
+test('the tooltip closes when the mouse leaves a chart that was just built again under it', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, TWO_LINES)
+  const box = (await page.locator('#one').locator('.plot').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  const tooltip = page.locator('#one').locator('.tooltip')
+  await expect(tooltip).toBeVisible()
+  // In one task, before the browser can tell the new plot that the mouse is over it.
+  await page.locator('#one').evaluate(
+    async (chart, [clientX, clientY]) => {
+      const target = chart as unknown as { highlight(field: string): void; updateComplete: Promise<unknown> }
+      target.highlight('value')
+      await target.updateComplete
+      // Over the plot first, on a marker of the chart that is not in it, then away.
+      for (const place of [{ clientX, clientY }, {}])
+        document.body.dispatchEvent(new PointerEvent('pointermove', { ...place, pointerType: 'mouse', bubbles: true, composed: true }))
+    },
+    [box.x + box.width / 2 + 3, box.y + box.height / 2] as const,
+  )
+  await expect(tooltip).toBeHidden()
+})
+
+test('the tooltip closes when the application turns the cursor off under the mouse', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, TWO_LINES)
+  const box = (await page.locator('#one').locator('.plot').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  const tooltip = page.locator('#one').locator('.tooltip')
+  await expect(tooltip).toBeVisible()
+  await page.locator('#one').evaluate((chart) => Object.assign(chart, { cursor: 'none' }))
+  await expect(tooltip).toBeHidden()
+})
+
+test('the tooltip stays when the mouse moves on over a chart that was just built again in a closed shadow root', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, TWO_LINES)
+  await page.locator('#one').evaluate((chart) => {
+    const around = document.createElement('div')
+    chart.replaceWith(around)
+    around.attachShadow({ mode: 'closed' }).append(chart)
+    Object.assign(window, { hiddenChart: chart })
+  })
+  const closed = await page.evaluateHandle(() => (window as unknown as { hiddenChart: HTMLElement }).hiddenChart)
+  await expect.poll(() => closed.evaluate((chart) => chart.matches(':state(ready)'))).toBe(true)
+  const box = await closed.evaluate((chart) => {
+    const { x, y, width, height } = chart.shadowRoot!.querySelector('.plot')!.getBoundingClientRect()
+    return { x, y, width, height }
+  })
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+  const told = () => closed.evaluate((chart) => (chart as unknown as { getTooltipContext(): unknown }).getTooltipContext() !== null)
+  await expect
+    .poll(async () => {
+      await page.mouse.move(x - 2, y)
+      await page.mouse.move(x, y)
+      return told()
+    })
+    .toBe(true)
+  const left = await closed.evaluate(
+    async (chart, [x, y]) => {
+      let left = 0
+      chart.addEventListener('tooltip-change', (event) => (left += (event as CustomEvent).detail ? 0 : 1))
+      const target = chart as unknown as { highlight(field: string): void; updateComplete: Promise<unknown> }
+      target.highlight('value')
+      await target.updateComplete
+      chart
+        .shadowRoot!.querySelector('.plot')!
+        .dispatchEvent(new PointerEvent('pointermove', { clientX: x + 1, clientY: y, pointerType: 'mouse', bubbles: true, composed: true }))
+      return left
+    },
+    [x, y] as const,
+  )
+  expect(left).toBe(0)
+  expect(await told()).toBe(true)
+})
+
+test('a chart that was replaced says nothing of the pointer any more', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, TWO_LINES)
+  const box = (await page.locator('#one').locator('.plot').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(page.locator('#one').locator('.tooltip')).toBeVisible()
+  const widths = await page.locator('#one').evaluate(async (chart) => {
+    const target = chart as unknown as { setSeriesVisible(index: number, visible: boolean): void; getTooltipContext(): { mark: { width: number } } | null }
+    const widths: number[] = []
+    // Hidden for good, so that the fields of the new rows show it again in the update that builds the chart again.
+    target.setSeriesVisible(1, false)
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    chart.addEventListener('tooltip-change', () => widths.push(target.getTooltipContext()?.mark.width ?? 0))
+    Object.assign(chart, { data: [3, 5, 4].map((sold, index) => ({ name: 'abc'[index], sold, kept: sold + 2 })) })
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    return widths
+  })
+  // The pointer is on the row of the middle, give or take the room of the axis.
+  for (const width of widths) expect(width).toBeLessThan(40)
+})
+
+test('the tooltip closes when the click that highlights opens something over the chart', async ({ page, scenario }) => {
+  await scenario('empty')
+  await mount(page, TWO_LINES)
+  await page.locator('#one').evaluate((chart) => {
+    chart.addEventListener('point-click', () => {
+      const cover = document.createElement('div')
+      cover.style.cssText = 'position:fixed;inset:0;z-index:10;background:white'
+      document.body.append(cover)
+    })
+  })
+  const box = (await page.locator('#one').locator('.plot').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  const tooltip = page.locator('#one').locator('.tooltip')
+  await expect(tooltip).toBeVisible()
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(tooltip).toBeHidden()
+})
+
 test('a tap outside takes the crosshair away and closes a linked tooltip', async ({ page, scenario }) => {
   await scenario('empty')
   await mount(page, CHARTS[0])
