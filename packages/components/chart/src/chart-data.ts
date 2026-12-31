@@ -56,8 +56,8 @@ function toNumber(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null
   if (typeof value === 'number') return Number.isFinite(value) ? value : null
   if (value instanceof Date) return value.getTime()
-  const parsed = typeof value === 'string' ? Date.parse(value) : Number.NaN
-  if (!Number.isNaN(parsed) && typeof value === 'string' && /[-:TZ]/.test(value)) return parsed
+  const parsed = typeof value === 'string' && /[-:TZ]/.test(value) ? Date.parse(value) : Number.NaN
+  if (!Number.isNaN(parsed)) return parsed
   const coerced = Number(value)
   return Number.isFinite(coerced) ? coerced : null
 }
@@ -76,19 +76,11 @@ export function placeGaps(values: (number | null)[], gaps: number[], only = 1): 
   }
 }
 
-/** True when every entry is a real number, which is what lets the column be a `Float64Array`. */
-function isDense(values: (number | null)[]): boolean {
-  for (let index = 0; index < values.length; index += 1) if (values[index] === null) return false
-  return true
-}
-
-/**
- * Packs one column. Dense data becomes a `Float64Array` with spare capacity; anything with a hole stays a
- * plain array, because both engines detect a gap with `== null` and `NaN` in a typed array would be read
- * as a real value and wreck the scale range.
- */
+// Packs one column. Dense data becomes a `Float64Array` with spare capacity; anything with a hole stays a
+// plain array, because both engines detect a gap with `== null` and `NaN` in a typed array would be read
+// as a real value and wreck the scale range.
 function packColumn(values: (number | null)[], capacity: number): ChartColumn {
-  if (!isDense(values)) {
+  if (values.includes(null)) {
     const column = values.slice()
     column.length = capacity
     return column
@@ -100,10 +92,6 @@ function packColumn(values: (number | null)[], capacity: number): ChartColumn {
 
 function capacityFor(length: number): number {
   return Math.max(MIN_CAPACITY, Math.ceil(length * GROWTH))
-}
-
-function readLength(column: ChartColumn): number {
-  return column.length
 }
 
 /** Reads one value out of a column, normalising the two representations to `number | null`. */
@@ -123,11 +111,14 @@ function growColumn(column: ChartColumn, capacity: number): ChartColumn {
   return next
 }
 
-/** A column that must now hold a `null` but is currently typed: widen it to a plain array. */
-function widenColumn(column: ChartColumn, length: number): (number | null)[] {
-  if (!(column instanceof Float64Array)) return column
-  const next: (number | null)[] = new Array(column.length)
-  for (let index = 0; index < length; index += 1) next[index] = column[index]
+// The column with one more value, after its first `at`. A typed one that must now hold a `null` becomes a plain array.
+function withValue(column: ChartColumn, at: number, value: number | null): ChartColumn {
+  let next = column
+  if (value === null && column instanceof Float64Array) {
+    next = new Array<number | null>(column.length)
+    for (let index = 0; index < at; index += 1) next[index] = column[index]
+  }
+  next[at] = value as number
   return next
 }
 
@@ -136,11 +127,11 @@ function widenColumn(column: ChartColumn, length: number): (number | null)[] {
  * engine consumes. One instance per chart element.
  */
 export class ChartFrameBuilder {
-  /** Keyed on the input reference: assigning the same array twice never re-reads it. */
+  // Keyed on the input reference: assigning the same array twice never re-reads it.
   #frames = new WeakMap<object, { frame: ChartFrame; signature: string }>()
-  /** uPlot views, invalidated by `frame.revision`. */
+  // uPlot views, invalidated by `frame.revision`.
   #uplot = new WeakMap<ChartFrame, { revision: number; length: number; view: unknown[] }>()
-  /** ECharts views, invalidated by `frame.revision` and the requested shape. */
+  // ECharts views, invalidated by `frame.revision` and the requested shape.
   #echarts = new WeakMap<ChartFrame, Map<string, { revision: number; length: number; view: unknown[] }>>()
 
   /**
@@ -179,7 +170,7 @@ export class ChartFrameBuilder {
     if (Array.isArray(first) || ArrayBuffer.isView(first)) {
       const columns = rows as ArrayLike<number>[]
       // Without its x column yet, there is nothing to draw.
-      const length = columns[0] ? readLength(columns[0] as unknown as ChartColumn) : 0
+      const length = columns[0]?.length ?? 0
       const capacity = capacityFor(length)
       const read = (source: ArrayLike<number>) => {
         const values: (number | null)[] = new Array(length)
@@ -210,6 +201,7 @@ export class ChartFrameBuilder {
     const xValues: (number | null)[] = new Array(length)
     const labels: string[] = []
     let hasLabels = false
+    let days = true
     const gaps: number[] = []
 
     for (let index = 0; index < length; index += 1) {
@@ -217,6 +209,7 @@ export class ChartFrameBuilder {
       const x = context.xField ? getFieldValue(row, context.xField) : index
       xValues[index] = toNumber(x)
       if (this.isMissing(x, xValues[index])) gaps.push(index)
+      else days &&= /^\d{4}-\d\d(-\d\d)?$/.test(x as string)
       if (context.labelField) {
         const label = getFieldValue(row, context.labelField)
         if (label !== undefined && label !== null) {
@@ -249,7 +242,7 @@ export class ChartFrameBuilder {
     const unplaced = gaps.length > 0 && !context.scattered ? this.placeRows(xValues, gaps, { rows, labels, context }) : undefined
     for (let index = 0; index < length; index += 1) if (xValues[index] === null) xValues[index] = index
 
-    const frame: ChartFrame = { x: packColumn(xValues, capacity), columns, length, capacity, revision: 0 }
+    const frame: ChartFrame = { x: packColumn(xValues, capacity), columns, length, capacity, revision: 0, days: days && gaps.length < length }
     if (hasLabels) frame.labels = labels
     if (unplaced) frame.unplaced = unplaced
     if (context.extraFields && context.extraFields.length > 0) {
@@ -283,27 +276,20 @@ export class ChartFrameBuilder {
     }
 
     const at = frame.length
-    writeAt(frame, 'x', at, x)
-    for (let index = 0; index < frame.columns.length; index += 1) {
-      const value = values[index] ?? null
-      if (value === null) frame.columns[index] = widenColumn(frame.columns[index], at)
-      frame.columns[index][at] = value as number
-    }
+    frame.x = withValue(frame.x, at, x)
+    // A point with an hour among days: all have theirs again.
+    frame.days &&= x % 86_400_000 === 0
+    // In place: what holds the list keeps it.
+    frame.columns.forEach((column, index) => (frame.columns[index] = withValue(column, at, values[index] ?? null)))
     // An appended point carries no extra measures: record it as a gap so the columns stay aligned with `x`.
-    if (frame.extras) {
-      for (const key of Object.keys(frame.extras)) {
-        const column = widenColumn(frame.extras[key], at)
-        column[at] = null
-        frame.extras[key] = column
-      }
-    }
+    if (frame.extras) for (const key of Object.keys(frame.extras)) frame.extras[key] = withValue(frame.extras[key], at, null)
     frame.length += 1
 
     if (maxPoints > 0 && frame.length > maxPoints) this.#trim(frame, frame.length - maxPoints)
     frame.revision += 1
   }
 
-  /** Drops `count` points off the front, keeping the buffers and their capacity. */
+  // Drops `count` points off the front, keeping the buffers and their capacity.
   #trim(frame: ChartFrame, count: number): void {
     const remaining = frame.length - count
     shiftLeft(frame.x, count, remaining)
@@ -352,12 +338,6 @@ export class ChartFrameBuilder {
     perShape.set(shape, { revision: frame.revision, length: frame.length, view })
     return view
   }
-}
-
-/** Writes into `x` through the same widening rule the y columns use. */
-function writeAt(frame: ChartFrame, key: 'x', index: number, value: number | null): void {
-  if (value === null) frame[key] = widenColumn(frame[key], index)
-  frame[key][index] = value as number
 }
 
 function shiftLeft(column: ChartColumn, count: number, remaining: number): void {

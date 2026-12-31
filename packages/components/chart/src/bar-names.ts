@@ -27,10 +27,7 @@ function cut(text: string, room: number, width: (text: string) => number): strin
 const GROUP_GAP = 0.5
 const GAPS_UP_TO = 100
 
-/**
- * Whether a date is a day, which has no hour to tell: midnight here, or where the world's days begin, as "2026-01-05" is read.
- * That one is the evening before in America, and keeps the hour that says so.
- */
+/** Whether a date is midnight, here or in UTC while it is that day here: a day, which has no hour to tell. */
 function isDay(x: number): boolean {
   const date = new Date(x)
   return date.getTime() === new Date(x).setHours(0, 0, 0, 0) || (x % 86_400_000 === 0 && date.getDate() === date.getUTCDate())
@@ -227,7 +224,10 @@ export class NamedBars {
   #fullOf(named: NamedBands, { x, held }: BarGroup): string {
     if (held !== undefined) return held || this.#missing
     if (this.#chart.xType !== 'time') return this.#host.number(x)
-    return named.days ? dateTimeFormat(this.#chart['intlLocale'], { dateStyle: 'medium' }).format(new Date(x)) : this.#chart['formatX'](x)
+    // Those that were given as days are written so in any case.
+    return named.days && !this.#chart['frame']?.days
+      ? dateTimeFormat(this.#chart['intlLocale'], { dateStyle: 'medium' }).format(new Date(x))
+      : this.#chart['formatX'](x)
   }
 
   /** What an annotation at an x is said to be at: a date or a number, or a bar that has none, by its name. */

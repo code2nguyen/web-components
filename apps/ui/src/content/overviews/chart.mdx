@@ -127,6 +127,7 @@ chart.querySelector('[field=revenue]').format = (value) => dollars.format(value)
 
 For dates, name the field with `x-field` and set `x-type="time"`: points are placed by their date, so a missing week leaves its
 space. A date is an ISO text, a `Date` or a number of milliseconds. For names, quarters or years, use `label-field`.
+Days written without an hour are the same days for every reader; a date with an hour is written in the reader's time zone.
 
 ```html tag=CodeBlock
 <c2-line-chart x-field="date" x-type="time" data='[{ "date": "2026-10-01", "visits": 412 }, …]'>
