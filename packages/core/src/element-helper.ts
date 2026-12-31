@@ -1,5 +1,6 @@
 import { customElement as litCustomElement, type CustomElementDecorator } from '@lit/reactive-element/decorators/custom-element.js'
 import { isServer } from 'lit-html/is-server.js'
+import { COMPONENT, installPressedFocus } from './pressed-focus.js'
 
 type ElementClass = Omit<typeof HTMLElement, 'new'>
 
@@ -156,6 +157,7 @@ function keepDefaultsOffTheHost(target: ElementClass): ElementClass {
     }
   }
 
+  Object.defineProperty(DefaultsOffTheHost.prototype, COMPONENT, { value: true })
   // Keep the component's own name in stack traces and devtools.
   Object.defineProperty(DefaultsOffTheHost, 'name', { value: (target as unknown as { name: string }).name })
   return DefaultsOffTheHost as unknown as ElementClass
@@ -171,13 +173,15 @@ function keepDefaultsOffTheHost(target: ElementClass): ElementClass {
  *
  * It also forwards the lowercased spelling of a camelCase attribute to the real one, with a warning (see
  * {@link installAttributeCheck}), keeps reflected properties that still hold their default off the host (see
- * {@link keepDefaultsOffTheHost}), and prepares a server-rendered shadow root for hydration (see
- * {@link restoreEmptyTexts}).
+ * {@link keepDefaultsOffTheHost}), prepares a server-rendered shadow root for hydration (see
+ * {@link restoreEmptyTexts}), and lets Tab leave a component after a click in WebKit (see
+ * {@link installPressedFocus}).
  */
 export const customElement =
   (tagName: string): CustomElementDecorator =>
   (target: ElementClass, context?: ClassDecoratorContext) => {
     installAttributeCheck(tagName, target as ReactiveElementClassLike)
+    if (!isServer) installPressedFocus()
 
     if (customElements.get(tagName)) {
       warnOnce(

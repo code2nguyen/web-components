@@ -182,6 +182,52 @@ export async function pointerClick(locator: Locator) {
   await locator.page().mouse.click(box.x + box.width / 2, box.y + box.height / 2)
 }
 
+/**
+ * Clicks `pressed`, a part of the focusable `element` in a shadow root, and checks that Tab and Shift+Tab then lead where
+ * they lead from that element, and not back to it: WebKit does that on its own (`installPressedFocus` in `@c2n/core`). The app must
+ * hear of no focus that did not move.
+ */
+export async function leavesAfterPress(element: Locator, pressed: Locator, tab: (backward?: boolean) => Promise<void>) {
+  const page = element.page()
+  const press = () => pressed.click()
+  await page.locator('main').evaluate((main) => {
+    main.insertAdjacentHTML('afterbegin', '<button data-edge="before">Before</button>')
+    main.insertAdjacentHTML('beforeend', '<button data-edge="after">After</button>')
+  })
+  /** Presses Tab, and gives whether the focus is still on the element, whether it is where it went before, and what the page heard. */
+  const move = async (backward: boolean, first: boolean) => {
+    await element.evaluate((from) => {
+      const state = window as unknown as { heard: string[]; hear?: (event: Event) => void }
+      if (!state.hear) {
+        state.hear = (event) => state.heard.push(event.type)
+        for (const type of ['focusin', 'focusout']) (from.getRootNode() as ShadowRoot).host.addEventListener(type, state.hear)
+      }
+      state.heard = []
+    })
+    await tab(backward)
+    return element.evaluate((from, first) => {
+      const state = window as unknown as { heard: string[]; reached?: Element | null }
+      let active = document.activeElement
+      while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement
+      const same = active === state.reached
+      if (first) state.reached = active
+      return { left: active !== from, same: first || same, heard: state.heard.join(' ') }
+    }, first)
+  }
+  for (const backward of [false, true]) {
+    const key = backward ? 'Shift+Tab' : 'Tab'
+    // A click can select or scroll, so that the first one settles what the next ones see.
+    await press()
+    await page.locator('[data-edge="before"]').focus()
+    await element.focus()
+    const plain = await move(backward, true)
+    expect(plain.left, `${key} leaves the focused element`).toBe(true)
+    await press()
+    await expect(element).toBeFocused()
+    expect(await move(backward, false), `${key} after a click`).toEqual(plain)
+  }
+}
+
 export async function slotPresenceMatrix(
   page: Page,
   renderScenario: (html: string) => Promise<void>,

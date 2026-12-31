@@ -422,6 +422,20 @@ test.describe('tab and focus', () => {
     await page.keyboard.press('ArrowDown')
     expect(await focusedId(page)).toBe('b')
   })
+
+  test('a clicked topic lets go of the focus, with Shift+Tab, and with Escape then Tab', async ({ page, renderScenario, tab }) => {
+    await render(page, renderScenario, mindMapEditor(small))
+    await page.locator('main').evaluate((main) => main.insertAdjacentHTML('afterbegin', '<button id="before">Before</button>'))
+    await topic(page, 'Bravo').click()
+    await tab(true)
+    await expect(page.locator('#before')).toBeFocused()
+    await topic(page, 'Bravo').click()
+    await page.keyboard.press('Escape')
+    await expect(host(page).locator('.board')).toBeFocused()
+    await tab()
+    await expect(page.locator('#after')).toBeFocused()
+    expect(await childLabels(page, 'b')).toEqual(['Four'])
+  })
 })
 
 test.describe('localization', () => {

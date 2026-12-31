@@ -1,4 +1,4 @@
-import { test, expect, accessible } from '../../../../tests/component-fixture'
+import { test, expect, accessible, leavesAfterPress } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 
 type Book = HTMLElement & { applyDelta(delta: { bids?: [number, number][]; asks?: [number, number][] }): void; group: number; lastPrice?: number }
@@ -162,4 +162,10 @@ test('deltas sent in the same task as a snapshot land on it; a removed last pric
   await book(page).evaluate((element: HTMLElement) => element.removeAttribute('last-price'))
   await expect(book(page).locator('.spread__price')).toHaveText(/^Mid price\s*100\.5$/)
   await expect(book(page).locator('.spread__price')).not.toHaveClass(/spread__price--/)
+})
+
+test('Tab and Shift+Tab leave a price after a click on it', async ({ page, renderScenario, tab }) => {
+  await renderScenario(`<c2-order-book ${BOOK}></c2-order-book>`)
+  const row = book(page).locator('.row[data-key]').first()
+  await leavesAfterPress(row, row.locator('> *').first(), tab)
 })

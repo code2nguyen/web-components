@@ -1,4 +1,4 @@
-import { test, expect, accessible, slotPresenceMatrix } from '../../../../tests/component-fixture'
+import { test, expect, accessible, slotPresenceMatrix, leavesAfterPress } from '../../../../tests/component-fixture'
 
 test('header-content presence follows assignment, insertion, removal and reassignment', async ({ page, renderScenario }) => {
   const region = page.locator('c2-details').locator('[part="header-content"]')
@@ -647,4 +647,9 @@ test('panels receive accordion context even when their parent upgrades later', a
   })
   await page.locator('c2-details').nth(1).locator('summary').click()
   await expect.poll(() => expandedStates(page)).toEqual([false, true])
+})
+
+test('Tab and Shift+Tab leave the summary after a click on its label', async ({ page, renderScenario, tab }) => {
+  await renderScenario('<c2-details label="Shipping"><p>Arrives tomorrow</p></c2-details>')
+  await leavesAfterPress(page.locator('c2-details summary'), page.getByText('Shipping'), tab)
 })

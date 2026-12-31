@@ -1,4 +1,4 @@
-import { accessible } from '../../../../tests/component-fixture'
+import { accessible, leavesAfterPress } from '../../../../tests/component-fixture'
 import type { Rate } from '../src/rate'
 import { test, expect } from './fixture'
 
@@ -139,4 +139,9 @@ test('the empty stars hide through their part: the filled ones stay and each box
   await host.locator('.item').nth(4).click()
   await expect(host).toHaveJSProperty('value', 5)
   await expect(host.locator('[part="star-filled"]').nth(4)).toBeVisible()
+})
+
+test('Tab and Shift+Tab leave the stars after a click on one', async ({ page, scenario, tab }) => {
+  await scenario()
+  await leavesAfterPress(page.locator('c2-rate').getByRole('slider'), page.locator('c2-rate [part="item"]').nth(3), tab)
 })

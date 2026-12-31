@@ -592,3 +592,14 @@ test('typing a link address is not an input of the editor; saving the link is', 
   await expect(host(page)).toHaveJSProperty('value', 'See the [plan](https://example.com/plan)')
   expect(await events(page)).toHaveLength(1)
 })
+
+test('a word selected with the pointer stays selected when Shift+Tab goes back to the toolbar', async ({ page, renderScenario, tab }) => {
+  await renderScenario('<c2-rich-text-editor label="Comment" value="First line"></c2-rich-text-editor>')
+  await text$(page)
+    .getByText('First line')
+    .dblclick({ position: { x: 8, y: 8 } })
+  await tab(true)
+  await expect(toolbar(page).locator(':focus')).toHaveCount(1)
+  await tool(page, 'Bold').press('Enter')
+  await expect(host(page)).toHaveJSProperty('value', '**First** line')
+})

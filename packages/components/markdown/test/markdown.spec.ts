@@ -9,7 +9,7 @@ type Markdown = HTMLElement & {
   urlTransform?: (url: string, kind: 'link' | 'image') => string | null | undefined
   updateComplete: Promise<boolean>
 }
-import { test, expect, props, accessible } from '../../../../tests/component-fixture'
+import { test, expect, props, accessible, leavesAfterPress } from '../../../../tests/component-fixture'
 
 const md = (page: Page) => page.locator('c2-markdown')
 
@@ -205,4 +205,24 @@ test('image-origins reads a JSON array or a list, as an attribute or assigned to
   // An origin that only begins like an allowed one stays blocked.
   await props(md(page), { imageOrigins: 'https://a.test.example https://b.test' })
   await expect.poll(loading).toEqual(['click', 'lazy'])
+})
+
+test('Tab and Shift+Tab leave a table after a click on a cell', async ({ page, renderScenario, tab }) => {
+  await renderScenario('<c2-markdown></c2-markdown>')
+  await setValue(md(page), '| Name | Role |\n| --- | --- |\n| Ada | Admin |')
+  await leavesAfterPress(md(page).locator('.table-scroll'), md(page).getByRole('cell', { name: 'Admin' }), tab)
+})
+
+test('after a click on a cell between links, Tab goes to the next link and Shift+Tab to the one before', async ({ page, renderScenario, tab, browserName }) => {
+  test.skip(browserName !== 'webkit', 'the others start from the table, on a page without components too')
+  await renderScenario('<c2-markdown></c2-markdown>')
+  const link = (name: string) => `[${name}](https://example.com/${name})`
+  await setValue(md(page), `| Name | Role |\n| --- | --- |\n| ${link('one')} ${link('two')} | a |\n| Ada | Admin |\n| ${link('three')} | b |`)
+  const cell = md(page).getByRole('cell', { name: 'Admin' })
+  await cell.click()
+  await tab()
+  await expect(md(page).getByRole('link', { name: 'three' })).toBeFocused()
+  await cell.click()
+  await tab(true)
+  await expect(md(page).getByRole('link', { name: 'two' })).toBeFocused()
 })

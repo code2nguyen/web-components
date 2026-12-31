@@ -449,6 +449,75 @@ test.describe('tab and focus', () => {
     expect(await focusedId(page)).toBe('a')
   })
 
+  test('Tab and Shift+Tab leave after a click, a double click and a fold, and the app hears of no other focus', async ({ page, renderScenario, tab }) => {
+    await render(page, renderScenario, mindMap(small))
+    await page.locator('main').evaluate((main) => main.insertAdjacentHTML('afterbegin', '<button id="before">Before</button>'))
+    await host(page).evaluate((map) => {
+      const heard: string[] = []
+      Object.assign(window, { heard })
+      for (const type of ['focusin', 'focusout', 'focus', 'blur']) map.addEventListener(type, () => heard.push(type))
+    })
+    const presses = {
+      click: () => topic(page, 'Alpha').click(),
+      'double click': () => topic(page, 'Alpha').dblclick(),
+      fold: () => topic(page, 'Alpha').locator('.toggle').click(),
+    }
+    for (const [name, press] of Object.entries(presses))
+      for (const [backward, next] of [
+        [false, '#after'],
+        [true, '#before'],
+      ] as const) {
+        await press()
+        expect(await focusedId(page), name).toBe('a')
+        await page.evaluate(() => (window as unknown as { heard: string[] }).heard.splice(0))
+        await tab(backward)
+        await expect(page.locator(next), `after a ${name}`).toBeFocused()
+        expect((await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).sort()).toEqual(['blur', 'focusout'])
+      }
+  })
+
+  test('Tab leaves after a click when the app stops the key, and after a first Tab the app used', async ({ page, renderScenario, tab }) => {
+    await render(page, renderScenario, mindMap(small))
+    await page.locator('main').evaluate((main: HTMLElement) => {
+      let used = false
+      main.addEventListener('keydown', (event) => {
+        event.stopPropagation()
+        if (event.code !== 'Tab' || used) return
+        used = true
+        event.preventDefault()
+      })
+    })
+    await topic(page, 'Alpha').click()
+    await tab()
+    expect(await focusedId(page)).toBe('a')
+    await tab()
+    await expect(page.locator('#after')).toBeFocused()
+  })
+
+  test('a map shown only while it has the focus says so when Tab takes it away after a click', async ({ page, renderScenario, tab }) => {
+    await render(page, renderScenario, mindMap(small))
+    await topic(page, 'Alpha').click()
+    expect(await focusedId(page)).toBe('a')
+    await page.addStyleTag({ content: 'c2-mind-map:not(:focus-within) { visibility: hidden }' })
+    await host(page).evaluate((map) => {
+      map.addEventListener('focusout', () => (map.dataset.left = String(Number(map.dataset.left ?? 0) + 1)))
+    })
+    await tab()
+    await expect(host(page)).toHaveAttribute('data-left', '1')
+    await expect(host(page)).toBeHidden()
+  })
+
+  test('after a click, Tab starts from where a handler of the key moved the focus', async ({ page, renderScenario, tab }) => {
+    await render(page, renderScenario, mindMap(small))
+    await page.locator('main').evaluate((main: HTMLElement) => {
+      main.insertAdjacentHTML('beforeend', '<button id="moved">Moved</button><button id="last">Last</button>')
+      main.addEventListener('keydown', (event) => event.code === 'Tab' && main.querySelector<HTMLElement>('#moved')!.focus())
+    })
+    await topic(page, 'Alpha').click()
+    await tab()
+    await expect(page.locator('#last')).toBeFocused()
+  })
+
   test('a double click and a pasted outline change nothing', async ({ page, renderScenario }) => {
     await render(page, renderScenario, mindMap(small))
     await topic(page, 'Alpha').dblclick()

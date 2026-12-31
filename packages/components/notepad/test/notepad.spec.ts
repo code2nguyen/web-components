@@ -1,5 +1,5 @@
 import { CLIPBOARDS } from '../../../../tests/clipboard-samples'
-import { test, expect, props, watch, accessible, selectBack } from '../../../../tests/component-fixture'
+import { test, expect, props, watch, accessible, selectBack, leavesAfterPress } from '../../../../tests/component-fixture'
 import type { Page } from '@playwright/test'
 
 const surface = (page: Page) => page.getByRole('textbox', { name: 'Notes' })
@@ -2664,4 +2664,9 @@ test('one Backspace in the indentation of a numbered line leaves the items after
   await expect(host).toHaveJSProperty('value', '- a\n  1. b\n  - d')
   await surface(page).evaluate((element) => (element as HTMLElement).blur())
   await expect(last).toHaveAttribute('data-indent', '1')
+})
+
+test('Tab and Shift+Tab leave the text after a click in it', async ({ page, renderScenario, tab }) => {
+  await renderScenario('<c2-notepad label="Notes" value="First line&#10;Second line"></c2-notepad>')
+  await leavesAfterPress(page.getByRole('textbox', { name: 'Notes' }), page.getByText('Second line'), tab)
 })

@@ -1,4 +1,4 @@
-import { test, expect, accessible, props, watch } from '../../../../tests/component-fixture'
+import { test, expect, accessible, props, watch, leavesAfterPress } from '../../../../tests/component-fixture'
 import type { Locator, Page } from '@playwright/test'
 import type { OrgChart } from '../src/org-chart'
 
@@ -260,4 +260,9 @@ test('its name and toggle text follow the nearest lang', async ({ page, renderSc
   await expect(host).toHaveHostAria('aria-label', 'Organigramme')
   await expect(toggle(item(page, 'Li Wei'))).toHaveAttribute('title', 'Déplier (2)')
   await expect(toggle(item(page, 'Maya Cohen'))).toHaveAttribute('title', 'Replier')
+})
+
+test('Tab and Shift+Tab leave a person after a click on their card', async ({ page, renderScenario, tab }) => {
+  await renderScenario(chart())
+  await leavesAfterPress(item(page, 'Li Wei'), card(item(page, 'Li Wei')).getByText('Li Wei'), tab)
 })
