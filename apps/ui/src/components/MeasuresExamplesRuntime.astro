@@ -1,0 +1,85 @@
+---
+/**
+ * Plays the application's part in the galleries of the bar list, the comparison bar and the distribution bar, by
+ * `data-measures-example`: the country that was pressed, a vote and the orders of one status. It listens on the
+ * document, so it also works for elements drawn later in the browser and after a client navigation. Goes at the end of
+ * the page.
+ */
+---
+
+<script>
+  import type { BarList, BarListEventMap } from '@c2n/components/bar-list'
+  import type { Button } from '@c2n/components/button'
+  import type { ComparisonBar } from '@c2n/components/comparison-bar'
+  import type { DistributionBar, DistributionBarEventMap } from '@c2n/components/distribution-bar'
+
+  const exampleOf = (event: Event, name: string) => (event.target as Element).closest?.<HTMLElement>(`[data-measures-example="${name}"]`)
+  const percent = (part: number, whole: number) => `${Math.round((part / whole) * 100)}%`
+
+  /** Writes a sentence in the line under the example, or in it. */
+  function say(example: Element, text: string) {
+    const output = (example.closest('.example__canvas') ?? example).querySelector('output')
+    if (output) output.textContent = text
+  }
+
+  // The events of these components do not bubble: they are heard on their way down.
+  document.addEventListener(
+    'item-select',
+    (event) => {
+      const example = exampleOf(event, 'countries')
+      if (!example) return
+      const { item } = (event as BarListEventMap['item-select']).detail
+      const total = (event.target as BarList).items.reduce((sum, { value }) => sum + value, 0)
+      say(example, `${item.label}: ${item.value} of ${total} orders, ${percent(item.value, total)}.`)
+    },
+    true,
+  )
+
+  /** Shows the orders of one status, or all of them. */
+  function showOrders(example: HTMLElement, status: string) {
+    example.dataset.status = status
+    const rows = [...example.querySelectorAll<HTMLElement>('li[data-status]')]
+    for (const row of rows) row.hidden = !!status && row.dataset.status !== status
+    const count = rows.filter((row) => !row.hidden).length
+    example.querySelector<Button>('c2-button')!.hidden = !status
+    say(example, status ? `${count} of ${rows.length} orders: ${status}.` : 'Press a status.')
+  }
+
+  document.addEventListener(
+    'item-click',
+    (event) => {
+      const example = exampleOf(event, 'orders')
+      if (!example) return
+      const { key } = (event as DistributionBarEventMap['item-click']).detail
+      showOrders(example, example.dataset.status === key ? '' : key)
+    },
+    true,
+  )
+
+  document.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest?.<Button>('c2-button')
+    if (!button) return
+
+    const orders = exampleOf(event, 'orders')
+    if (orders) {
+      showOrders(orders, '')
+      // The button is gone: the keyboard goes on from the bar it belongs to.
+      orders.querySelector<DistributionBar>('c2-distribution-bar')?.shadowRoot?.querySelector<HTMLElement>('button')?.focus()
+    }
+
+    // One vote each: a second press on the other side moves it.
+    const vote = exampleOf(event, 'vote')
+    if (vote) {
+      const bar = vote.querySelector<ComparisonBar>('c2-comparison-bar')!
+      for (const other of vote.querySelectorAll<Button>('c2-button')) other.selected = other === button
+      const lemon = button.dataset.vote === 'Lemon'
+      bar.startValue = lemon ? 13 : 12
+      bar.endValue = lemon ? 8 : 9
+      bar.querySelector('[slot="start"]')!.textContent = `Lemon ${bar.startValue}`
+      bar.querySelector('[slot="end"]')!.textContent = `Slate ${bar.endValue}`
+      const votes = lemon ? bar.startValue : bar.endValue
+      const total = bar.startValue + bar.endValue
+      say(vote, `${votes} of ${total} votes for ${button.dataset.vote}, ${percent(votes, total)}.`)
+    }
+  })
+</script>

@@ -1,87 +1,230 @@
 ---
-title: 'Distribution Bar gallery'
-description: 'A repository language bar, an error tag breakdown, a project status bar, a storage split and a thick labelled bar.'
+title: 'Distribution bar gallery'
+description: 'What it is made of: orders by status, the languages of a project, tasks, ways to pay, a list filtered by the part you press and the stars of three cups.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import MeasuresExamplesRuntime from '../../components/MeasuresExamplesRuntime.astro'
 
+import { Button } from '@c2n/components/button'
 import { DistributionBar } from '@c2n/components/distribution-bar'
 
 <GalleryGrid>
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-distribution-bar label="Languages" items='[{"label":"TypeScript","value":820},{"label":"SCSS","value":120},{"label":"Astro","value":50},{"label":"Shell","value":10}]'></c2-distribution-bar>
+<c2-distribution-bar label="Orders by status in June" items='[
+  {"label":"Delivered","value":142},
+  {"label":"On the way","value":23},
+  {"label":"Packed","value":9},
+  {"label":"New","value":8},
+  {"label":"Returned","value":4}
+]'></c2-distribution-bar>
 ```
 
-```html tag=MdxCodeBlock,label=Language bar
+```html tag=MdxCodeBlock,label=Languages
 <style>
-  .distribution-languages {
+  .distribution-bar-languages {
     --c2-distribution-bar__segment--gap: 0px;
-    --c2-distribution-bar__legend--column-gap: 12px;
-    --c2-distribution-bar__swatch--size: 10px;
+  }
+  .distribution-bar-languages span {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
   }
 </style>
-<c2-distribution-bar class="distribution-languages" label="Languages" items='[{"label":"TypeScript","value":812400,"color":"#3178c6"},{"label":"SCSS","value":96200,"color":"#c6538c"},{"label":"Astro","value":51800,"color":"#ff5a03"},{"label":"JavaScript","value":24100,"color":"#f1e05a"},{"label":"Shell","value":3100,"color":"#89e051"}]'></c2-distribution-bar>
+<c2-distribution-bar class="distribution-bar-languages" label="Languages" items='[
+  {"label":"TypeScript","value":6240},
+  {"label":"CSS","value":1980},
+  {"label":"HTML","value":940},
+  {"label":"SQL","value":610},
+  {"label":"Shell","value":230}
+]'><span slot="header-end">10,000 lines</span></c2-distribution-bar>
 ```
 
-```html tag=MdxCodeBlock,label=Tag breakdown
+```html tag=MdxCodeBlock,label=Shares and counts
 <style>
-  .distribution-tags {
-    --c2-distribution-bar__bar--height: 6px;
-    --c2-distribution-bar__bar--border-radius: 2px;
-    --c2-distribution-bar__label--font-size: 12px;
-    --c2-distribution-bar__label--font-weight: 500;
-    --c2-distribution-bar__label--color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-distribution-bar__segment-1--color: #7c3aed;
-    --c2-distribution-bar__segment-2--color: #a78bfa;
-    --c2-distribution-bar__segment-3--color: #c4b5fd;
-  }
-</style>
-<c2-distribution-bar class="distribution-tags" label="browser" max-items="4" interactive items='[{"label":"Chrome 131","value":4120},{"label":"Safari 18","value":1830},{"label":"Firefox 133","value":760},{"label":"Edge 131","value":410},{"label":"Opera","value":60}]'></c2-distribution-bar>
-```
-
-```html tag=MdxCodeBlock,label=Project status
-<style>
-  .distribution-status {
+  .distribution-bar-tasks {
     --c2-distribution-bar__bar--height: 12px;
-    --c2-distribution-bar__bar--border-radius: 4px;
-    --c2-distribution-bar__segment--gap: 3px;
-    --c2-distribution-bar__segment-1--color: #16a34a;
-    --c2-distribution-bar__segment-2--color: #f59e0b;
-    --c2-distribution-bar__segment-3--color: #dc2626;
-    --c2-distribution-bar__segment-4--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 25%, var(--c2-theme--color-surface, #ffffff));
+    --c2-distribution-bar__segment-1--color: light-dark(#16a34a, #4ade80);
+    --c2-distribution-bar__segment-2--color: light-dark(#d97706, #fbbf24);
+    --c2-distribution-bar__segment-3--color: light-dark(#dc2626, #f87171);
+    --c2-distribution-bar__segment-4--color: light-dark(#d4d4d8, #52525b);
   }
 </style>
-<c2-distribution-bar class="distribution-status" label="Sprint 42" legend-content="both" precision="0" items='[{"label":"Done","value":21},{"label":"In review","value":6},{"label":"Blocked","value":2},{"label":"Todo","value":9}]'></c2-distribution-bar>
+<c2-distribution-bar class="distribution-bar-tasks" label="Tasks of the new shop" legend-content="both" precision="0" items='[
+  {"label":"Done","value":21},
+  {"label":"In review","value":6},
+  {"label":"Blocked","value":2},
+  {"label":"To do","value":9}
+]'></c2-distribution-bar>
 ```
 
-```html tag=MdxCodeBlock,label=Storage split
+```html tag=MdxCodeBlock,label=The rest as Other
 <style>
-  .distribution-storage {
-    --c2-distribution-bar__bar--height: 10px;
-    --c2-distribution-bar__legend--font-size: 13px;
-    --c2-distribution-bar__segment-1--color: #0891b2;
-    --c2-distribution-bar__segment-2--color: #22d3ee;
-    --c2-distribution-bar__segment-3--color: #a5f3fc;
+  .distribution-bar-paid span {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
   }
 </style>
-<c2-distribution-bar class="distribution-storage" label="Workspace storage" legend-content="value" items='[{"label":"Files (GB)","value":182},{"label":"Backups (GB)","value":64},{"label":"Logs (GB)","value":21}]'></c2-distribution-bar>
-```
-
-```html tag=MdxCodeBlock,label=Thick with gaps
-<style>
-  .distribution-thick {
-    --c2-distribution-bar__bar--height: 24px;
-    --c2-distribution-bar__bar--border-radius: 6px;
-    --c2-distribution-bar__segment--gap: 4px;
-    --c2-distribution-bar__segment--min-width: 6px;
-    --c2-distribution-bar__label--font-size: 16px;
-    --c2-distribution-bar__legend--font-size: 13px;
-    --c2-distribution-bar__swatch--border-radius: 3px;
-  }
-</style>
-<c2-distribution-bar class="distribution-thick" label="Revenue by region" sort="descending" items='[{"label":"Americas","value":48},{"label":"Europe","value":31},{"label":"Asia Pacific","value":17},{"label":"Middle East & Africa","value":4}]'></c2-distribution-bar>
+<c2-distribution-bar class="distribution-bar-paid" label="Paid with" max-items="4" items='[
+  {"label":"Card","value":97},
+  {"label":"Bank transfer","value":40},
+  {"label":"Phone wallet","value":33},
+  {"label":"Invoice","value":9},
+  {"label":"Gift card","value":5},
+  {"label":"On pick-up","value":2}
+]'><span slot="header-end">186 orders</span></c2-distribution-bar>
 ```
 
 </GalleryGrid>
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Press a part,bare=true
+<style>
+  .distribution-bar-orders > div {
+    padding: 20px 16px;
+    --c2-distribution-bar__legend--font-size: 13px;
+  }
+  .distribution-bar-orders li:first-child {
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .distribution-bar-orders .rows > [hidden] {
+    display: none;
+  }
+  .distribution-bar-orders li > :nth-child(1) {
+    flex: 0 0 52px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .distribution-bar-orders li > :nth-child(2) {
+    flex: 1;
+  }
+  .distribution-bar-orders li > :nth-child(3) {
+    flex: 0 0 64px;
+  }
+  .distribution-bar-orders li > :nth-child(4) {
+    flex: 0 0 64px;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 400px) {
+    .distribution-bar-orders .rows {
+      font-size: 13px;
+    }
+    .distribution-bar-orders li > :nth-child(3) {
+      flex-basis: 60px;
+    }
+    .distribution-bar-orders li > :nth-child(4) {
+      flex-basis: 54px;
+    }
+  }
+  .distribution-bar-orders c2-button {
+    --c2-button__container--height: 20px;
+    --c2-button__container--padding-left: 0px;
+    --c2-button__container--padding-right: 0px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-primary, #2563eb);
+    --c2-button__container--font-size: 13px;
+    --c2-button__container__hover--background-color: transparent;
+    --c2-button__container__active--background-color: transparent;
+  }
+</style>
+<div class="distribution-bar-orders" data-measures-example="orders">
+  <div>
+    <c2-distribution-bar label="Latest orders" interactive legend-content="value" items='[
+      {"label":"Sent","value":4},
+      {"label":"Paid","value":1},
+      {"label":"Packed","value":1},
+      {"label":"Refunded","value":1}
+    ]'><c2-button slot="header-end" hidden>Show all</c2-button></c2-distribution-bar>
+  </div>
+  <ul class="rows">
+    <li data-status="Paid"><span>A-1042</span><span>Mira Olsen</span><span>Paid</span><span>€184.50</span></li>
+    <li data-status="Packed"><span>A-1041</span><span>Jonas Reyes</span><span>Packed</span><span>€42.00</span></li>
+    <li data-status="Sent"><span>A-1040</span><span>Amara Lind</span><span>Sent</span><span>€310.20</span></li>
+    <li data-status="Sent"><span>A-1039</span><span>Noor Haddad</span><span>Sent</span><span>€96.00</span></li>
+    <li data-status="Refunded"><span>A-1038</span><span>Elif Demir</span><span>Refunded</span><span>€58.90</span></li>
+    <li data-status="Sent"><span>A-1037</span><span>Tomas Berg</span><span>Sent</span><span>€221.75</span></li>
+    <li data-status="Sent"><span>A-1036</span><span>Lea Fontaine</span><span>Sent</span><span>€74.40</span></li>
+  </ul>
+</div>
+<output>Press a status.</output>
+```
+
+```html tag=MdxCodeBlock,label=Reviews,bare=true
+<style>
+  .distribution-bar-reviews {
+    --c2-distribution-bar__legend--display: none;
+    --c2-distribution-bar__segment-1--color: light-dark(#1e3a8a, #bfdbfe);
+    --c2-distribution-bar__segment-2--color: light-dark(#1d4ed8, #60a5fa);
+    --c2-distribution-bar__segment-3--color: #3b82f6;
+    --c2-distribution-bar__segment-4--color: light-dark(#93c5fd, #1d4ed8);
+    --c2-distribution-bar__segment-5--color: light-dark(#bfdbfe, #1e3a8a);
+  }
+  .distribution-bar-reviews.rows > li {
+    min-height: 64px;
+  }
+  .distribution-bar-reviews c2-distribution-bar::part(header) {
+    display: none;
+  }
+  .distribution-bar-reviews img {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+  .distribution-bar-reviews b {
+    flex: 0 0 40px;
+    font-weight: 500;
+  }
+  .distribution-bar-reviews b ~ span {
+    flex: 0 0 76px;
+    text-align: end;
+  }
+  .distribution-bar-reviews small {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .distribution-bar-reviews i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-inline-end: 6px;
+    border-radius: 50%;
+  }
+  .distribution-bar-reviews span:nth-child(1) i { background: var(--c2-distribution-bar__segment-1--color); }
+  .distribution-bar-reviews span:nth-child(2) i { background: var(--c2-distribution-bar__segment-2--color); }
+  .distribution-bar-reviews span:nth-child(3) i { background: var(--c2-distribution-bar__segment-3--color); }
+  .distribution-bar-reviews span:nth-child(4) i { background: var(--c2-distribution-bar__segment-4--color); }
+  .distribution-bar-reviews span:nth-child(5) i { background: var(--c2-distribution-bar__segment-5--color); }
+</style>
+<ul class="rows distribution-bar-reviews">
+  <li><img src="/web-components/images/cup-clay.svg" alt="" /><b>Clay</b><c2-distribution-bar label="Clay" items='[
+    {"label":"5 stars","value":22},
+    {"label":"4 stars","value":6},
+    {"label":"3 stars","value":2},
+    {"label":"2 stars","value":1}
+  ]'></c2-distribution-bar><span>31 reviews</span></li>
+  <li><img src="/web-components/images/cup-moss.svg" alt="" /><b>Moss</b><c2-distribution-bar label="Moss" items='[
+    {"label":"5 stars","value":15},
+    {"label":"4 stars","value":6},
+    {"label":"3 stars","value":2},
+    {"label":"1 star","value":1,"color":"var(--c2-distribution-bar__segment-5--color)"}
+  ]'></c2-distribution-bar><span>24 reviews</span></li>
+  <li><img src="/web-components/images/cup-sea.svg" alt="" /><b>Sea</b><c2-distribution-bar label="Sea" items='[
+    {"label":"5 stars","value":9},
+    {"label":"4 stars","value":6},
+    {"label":"3 stars","value":3},
+    {"label":"2 stars","value":1}
+  ]'></c2-distribution-bar><span>19 reviews</span></li>
+  <li><small><span><i></i>5 stars</span><span><i></i>4 stars</span><span><i></i>3 stars</span><span><i></i>2 stars</span><span><i></i>1 star</span></small></li>
+</ul>
+```
+
+</GalleryGrid>
+
+<MeasuresExamplesRuntime />

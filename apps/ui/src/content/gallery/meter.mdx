@@ -1,152 +1,147 @@
+---
+title: 'Meter gallery'
+description: 'One amount against its limit: storage and what fills it, seats over the plan, the stock of a shop and the batteries of a house.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 
-import MeterExamplesRuntime from '../../components/MeterExamplesRuntime.astro'
-
 import { Meter } from '@c2n/components/meter'
+import { FeatherDiscIcon as FeatherDisc } from '@c2n/feather-icons/icons/disc.js'
+import { FeatherDropletIcon as FeatherDroplet } from '@c2n/feather-icons/icons/droplet.js'
+import { FeatherLockIcon as FeatherLock } from '@c2n/feather-icons/icons/lock.js'
+import { FeatherWindIcon as FeatherWind } from '@c2n/feather-icons/icons/wind.js'
 
-<MeterExamplesRuntime />
-
-## Presets
-
-Meters for quotas, storage and strength. The track height and radius set the shape, and the three
-`__indicator` colours (optimum, `__suboptimum`, `__critical`) carry the meaning.
-
-<GalleryGrid columns="2">
+<GalleryGrid>
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-meter value="64">Usage</c2-meter>
+<c2-meter value="9.6" max="15" value-text="9.6 GB of 15 GB">Storage</c2-meter>
 ```
 
-```html tag=MdxCodeBlock,label=Storage breakdown
+```html tag=MdxCodeBlock,label=Storage by type
 <style>
-  .storage {
-    width: 280px;
+  .meter-types {
+    --c2-meter--gap: 10px;
     --c2-meter__track--height: 12px;
     --c2-meter__segment--gap: 0px;
-    --c2-meter__label--font-weight: 600;
   }
 </style>
-<c2-meter class="storage" max="15" value-text="11.2 GB of 15 GB" segments='[{"label":"Photos","value":5.4},{"label":"Drive","value":3.1},{"label":"Mail","value":1.9},{"label":"Backups","value":0.8}]'>Storage</c2-meter>
+<c2-meter class="meter-types" max="15" value-text="9.6 of 15" segments='[{"label":"Photos","value":5.2},{"label":"Documents","value":2.6},{"label":"Mail","value":1.1},{"label":"Backups","value":0.7}]'>GB used</c2-meter>
 ```
 
-```html tag=MdxCodeBlock,label=Thin quota line
+```html tag=MdxCodeBlock,label=Over the limit
 <style>
-  .quota {
-    width: 240px;
-    --c2-meter__track--height: 4px;
-    --c2-meter--gap: 6px;
-    --c2-meter__label--font-size: 12px;
-    --c2-meter__label--font-weight: 400;
-    --c2-meter__label--color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-meter__value--font-size: 12px;
-    --c2-meter__value--color: var(--c2-theme--color-on-surface, #18181b);
+  .meter-seats {
+    width: 100%;
   }
-</style>
-<c2-meter class="quota" value="8" max="10" value-text="8 of 10 seats" low="7" high="9" optimum="0">Team seats</c2-meter>
-```
-
-```html tag=MdxCodeBlock,label=Password strength
-<style>
-  .strength {
-    width: 240px;
-    --c2-meter__track--height: 6px;
-    --c2-meter__label--font-size: 12px;
-    --c2-meter__value--font-size: 12px;
-    --c2-meter__value--font-weight: 600;
-    --c2-meter__indicator--background-color: #16a34a;
-  }
-  .strength:state(critical) {
-    --c2-meter__value--color: var(--c2-theme--color-error, #dc2626);
-  }
-</style>
-<c2-meter class="strength" value="1" max="4" low="2" high="3" optimum="4" value-text="Weak">Password strength</c2-meter>
-<c2-meter class="strength" value="4" max="4" low="2" high="3" optimum="4" value-text="Strong">Password strength</c2-meter>
-```
-
-```html tag=MdxCodeBlock,label=Square blocks
-<style>
-  .blocks {
-    width: 260px;
-    --c2-meter__track--height: 16px;
-    --c2-meter__track--border-radius: 4px;
-    --c2-meter__segment--gap: 3px;
-    --c2-meter__swatch--border-radius: 2px;
-    --c2-meter__track--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
-  }
-</style>
-<c2-meter class="blocks" max="100" segments='[{"label":"Done","value":48,"color":"#16a34a"},{"label":"In review","value":22,"color":"#d97706"},{"label":"Blocked","value":9,"color":"#dc2626"}]'>Sprint scope</c2-meter>
-```
-
-```html tag=MdxCodeBlock,label=Large figure
-<style>
-  .figure {
-    width: 260px;
-    --c2-meter--gap: 10px;
-    --c2-meter__track--height: 10px;
-    --c2-meter__label--font-size: 12px;
-    --c2-meter__label--font-weight: 600;
-    --c2-meter__label--color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-meter__value--font-size: 24px;
-    --c2-meter__value--font-weight: 600;
-    --c2-meter__value--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-meter__indicator--background-color: #7c3aed;
-  }
-</style>
-<c2-meter class="figure" value="73" value-text="73%">CPU</c2-meter>
-```
-
-```html tag=MdxCodeBlock,label=Seat meter
-<style>
-  .seats {
-    width: 280px;
-    --c2-meter__segment-2--background-color: #d97706;
-  }
-  .seats:state(overage) {
+  .meter-seats c2-meter:state(overage) {
     --c2-meter__value--color: var(--c2-theme--color-error, #dc2626);
     --c2-meter__value--font-weight: 600;
   }
-</style>
-<c2-meter class="seats" max="50" overage segments='[{"label":"Assigned","value":48},{"label":"Pending invites","value":8}]'>Licensed seats</c2-meter>
-```
-
-```html tag=MdxCodeBlock,label=Quota with soft overage
-<style>
-  .soft-overage {
-    width: 280px;
-    --c2-meter__track--height: 12px;
-    --c2-meter__track--border-radius: 4px;
-    --c2-meter__segment--gap: 4px;
-    --c2-meter__limit--width: 3px;
-    --c2-meter__swatch--border-radius: 2px;
-    --c2-meter__overage--background-color: #db2777;
+  .meter-seats p {
+    margin: 12px 0 0;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    line-height: 20px;
   }
 </style>
-<c2-meter class="soft-overage" max="1000" overage value-text="1,140 of 1,000 GB · billed as overage" segments='[{"label":"Production","value":780},{"label":"Staging","value":360}]'>Storage this month</c2-meter>
-```
-
-```html tag=MdxCodeBlock,label=En français
-<style>
-  .french {
-    width: 260px;
-  }
-</style>
-<div lang="fr" class="french">
-  <c2-meter max="25" overage segments='[{"label":"Attribués","value":24},{"label":"En attente","value":3}]'>Licences</c2-meter>
+<div class="meter-seats">
+  <c2-meter max="20" overage segments='[{"label":"Members","value":18},{"label":"Invited","value":5}]'>Seats</c2-meter>
+  <p>3 more than your plan: €12 a month.</p>
 </div>
 ```
 
 </GalleryGrid>
 
-## Slots
-
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Slotted content
-<c2-meter value="64">
-  Usage
-  <span slot="value">68 of 100 GB</span>
-</c2-meter>
+```html tag=MdxCodeBlock,label=Stock,bare=true
+<style>
+  .meter-stock.rows > li {
+    min-height: 72px;
+    gap: 16px;
+  }
+  .meter-stock img {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+  .meter-stock c2-meter {
+    --c2-meter--gap: 6px;
+    --c2-meter__track--height: 6px;
+  }
+  .meter-stock c2-meter:state(critical) {
+    --c2-meter__value--color: var(--c2-theme--color-error, #dc2626);
+    --c2-meter__value--font-weight: 500;
+  }
+</style>
+<ul class="rows meter-stock">
+  <li><img src="/web-components/images/cup-clay.svg" alt="" /><c2-meter value="38" max="40" low="6" high="12" optimum="40" value-text="38 of 40">Clay cup</c2-meter></li>
+  <li><img src="/web-components/images/cup-moss.svg" alt="" /><c2-meter value="22" max="40" low="6" high="12" optimum="40" value-text="22 of 40">Moss cup</c2-meter></li>
+  <li><img src="/web-components/images/cup-corn.svg" alt="" /><c2-meter value="9" max="40" low="6" high="12" optimum="40" value-text="9 of 40, running low">Corn cup</c2-meter></li>
+  <li><img src="/web-components/images/cup-plum.svg" alt="" /><c2-meter value="4" max="40" low="6" high="12" optimum="40" value-text="4 of 40, order more">Plum cup</c2-meter></li>
+</ul>
+```
+
+```html tag=MdxCodeBlock,label=Batteries,bare=true
+<style>
+  .meter-batteries.rows > li {
+    min-height: 72px;
+    line-height: 20px;
+  }
+  .meter-batteries span {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--c2-theme--color-surface-container, #f4f4f5);
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-feather-icon--size: 18px;
+  }
+  .meter-batteries div {
+    flex: 1;
+  }
+  .meter-batteries b {
+    display: block;
+    font-weight: 500;
+  }
+  .meter-batteries small {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+  }
+  .meter-batteries c2-meter {
+    --c2-meter--width: 96px;
+    --c2-meter--gap: 0px;
+    --c2-meter__track--height: 6px;
+  }
+  .meter-batteries c2-meter::part(header) {
+    display: none;
+  }
+  .meter-batteries data {
+    width: 40px;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  .meter-batteries li:has(:state(critical)) data {
+    color: var(--c2-theme--color-error, #dc2626);
+    font-weight: 500;
+  }
+  @media (max-width: 600px) {
+    .meter-batteries c2-meter {
+      --c2-meter--width: 64px;
+    }
+  }
+</style>
+<ul class="rows meter-batteries" aria-label="Batteries in Quay House">
+  <li><span><c2-feather-lock></c2-feather-lock></span><div><b>Front door lock</b><small>Hall</small></div><c2-meter label="Front door lock" value="84" low="20" high="30" optimum="100"></c2-meter><data value="84">84%</data></li>
+  <li><span><c2-feather-wind></c2-feather-wind></span><div><b>Weather station</b><small>Balcony</small></div><c2-meter label="Weather station" value="67" low="20" high="30" optimum="100"></c2-meter><data value="67">67%</data></li>
+  <li><span><c2-feather-disc></c2-feather-disc></span><div><b>Smoke alarm</b><small>Kitchen</small></div><c2-meter label="Smoke alarm" value="41" low="20" high="30" optimum="100"></c2-meter><data value="41">41%</data></li>
+  <li><span><c2-feather-droplet></c2-feather-droplet></span><div><b>Rain sensor</b><small>Garden, replace soon</small></div><c2-meter label="Rain sensor" value="12" low="20" high="30" optimum="100"></c2-meter><data value="12">12%</data></li>
+</ul>
 ```
 
 </GalleryGrid>

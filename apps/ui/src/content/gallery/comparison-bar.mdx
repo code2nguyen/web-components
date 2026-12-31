@@ -1,94 +1,206 @@
+---
+title: 'Comparison bar gallery'
+description: 'This side or that one: a vote, new and returning customers, a season won and lost, a ballot that counts your vote and two cups side by side.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import MeasuresExamplesRuntime from '../../components/MeasuresExamplesRuntime.astro'
 
+import { Button } from '@c2n/components/button'
 import { ComparisonBar } from '@c2n/components/comparison-bar'
 
-## Presets
-
-Curated looks for `c2-comparison-bar`. Open any card in the studio to start from it. The two segment colours and the
-two value colours do most of the work; height and radius set the shape, and a track gap with a segment radius splits the bar into separate pills.
-
-<GalleryGrid columns="2">
+<GalleryGrid>
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-comparison-bar start-value="22.43" end-value="77.57" start-label="Bid" end-label="Ask" show-value></c2-comparison-bar>
-```
-
-```html tag=MdxCodeBlock,label=Order book
-<style>
-  .order-book {
-    width: 280px;
-    --c2-comparison-bar__start-segment--background-color: #2ebd85;
-    --c2-comparison-bar__start-value--color: color-mix(in srgb, #2ebd85 60%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-comparison-bar__end-segment--background-color: #f6465d;
-    --c2-comparison-bar__end-value--color: color-mix(in srgb, #f6465d 60%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-comparison-bar__value--font-size: 13px;
-  }
-</style>
-<c2-comparison-bar class="order-book" start-value="22.43" end-value="77.57" start-label="Bid" end-label="Ask" show-value></c2-comparison-bar>
-```
-
-```html tag=MdxCodeBlock,label=Solid block
-<style>
-  .solid-block {
-    width: 280px;
-    --c2-comparison-bar--height: 14px;
-    --c2-comparison-bar--border-radius: 0;
-    --c2-comparison-bar__start-segment--background-color: #7c3aed;
-    --c2-comparison-bar__start-value--color: color-mix(in srgb, #7c3aed 75%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-comparison-bar__end-segment--background-color: #f59e0b;
-    --c2-comparison-bar__end-value--color: color-mix(in srgb, #b45309 75%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-comparison-bar__value--font-weight: 600;
-  }
-</style>
-<c2-comparison-bar class="solid-block" start-value="64" end-value="36" precision="0" start-label="Team A" end-label="Team B" show-value></c2-comparison-bar>
-```
-
-```html tag=MdxCodeBlock,label=Win draw loss
-<style>
-  .win-draw-loss {
-    width: 280px;
-    --c2-comparison-bar--height: 8px;
-    --c2-comparison-bar__track--gap: 3px;
-    --c2-comparison-bar__segment--border-radius: 999px;
-    --c2-comparison-bar__start-segment--background-color: #16a34a;
-    --c2-comparison-bar__start-value--color: color-mix(in srgb, #15803d 75%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-comparison-bar__end-segment--background-color: #dc2626;
-    --c2-comparison-bar__end-value--color: color-mix(in srgb, #b91c1c 75%, var(--c2-theme--color-on-surface, #18181b));
-  }
-</style>
-<c2-comparison-bar
-  class="win-draw-loss"
-  start-value="18"
-  middle-value="7"
-  end-value="11"
-  precision="0"
-  start-label="Win"
-  middle-label="Draw"
-  end-label="Loss"
-  show-value
-></c2-comparison-bar>
-```
-
-</GalleryGrid>
-
-## Slots
-
-`start`, `middle` and `end` replace a segment's percentage with the app's own text, a count for instance. `middle` only renders with `middle-value`. A filled slot shows without `show-value`.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Counts instead of percentages
-<style>
-  .match-record {
-    width: 280px;
-  }
-</style>
-<c2-comparison-bar class="match-record" start-value="18" middle-value="7" end-value="11" start-label="Win" middle-label="Draw" end-label="Loss">
-  <span slot="start">18 won</span>
-  <span slot="middle">7 drawn</span>
-  <span slot="end">11 lost</span>
+<c2-comparison-bar start-value="14" end-value="6" start-label="Yes" end-label="No">
+  <span slot="start">Yes 14</span>
+  <span slot="end">No 6</span>
 </c2-comparison-bar>
 ```
 
+```html tag=MdxCodeBlock,label=New and returning
+<style>
+  .comparison-bar-customers {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    width: 100%;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .comparison-bar-customers b {
+    display: block;
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 32px;
+  }
+  .comparison-bar-customers span + span {
+    text-align: end;
+  }
+  .comparison-bar-customers c2-comparison-bar {
+    grid-column: 1 / -1;
+    --c2-comparison-bar--height: 10px;
+    --c2-comparison-bar__end-segment--background-color: light-dark(#d4d4d8, #52525b);
+  }
+  .comparison-bar-customers p {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+</style>
+<div class="comparison-bar-customers">
+  <span><b>114</b>New customers</span>
+  <span><b>72</b>Returning</span>
+  <c2-comparison-bar start-value="114" end-value="72" start-label="New customers" end-label="Returning" precision="0"></c2-comparison-bar>
+  <p>61% of the orders in June came from new customers.</p>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=A season
+<style>
+  .comparison-bar-season {
+    --c2-comparison-bar--height: 8px;
+    --c2-comparison-bar__track--gap: 4px;
+    --c2-comparison-bar__segment--border-radius: 999px;
+    --c2-comparison-bar__start-segment--background-color: light-dark(#16a34a, #4ade80);
+    --c2-comparison-bar__start-value--color: light-dark(#15803d, #4ade80);
+  }
+</style>
+<c2-comparison-bar class="comparison-bar-season" start-value="9" middle-value="2" end-value="5" start-label="Won" middle-label="Drawn" end-label="Lost">
+  <span slot="start">9 won</span>
+  <span slot="middle">2 drawn</span>
+  <span slot="end">5 lost</span>
+</c2-comparison-bar>
+```
+
+```html tag=MdxCodeBlock,label=Vote
+<style>
+  .comparison-bar-vote {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 8px;
+    width: 100%;
+    font-size: 14px;
+  }
+  .comparison-bar-vote strong {
+    flex: 1;
+    font-weight: 600;
+  }
+  .comparison-bar-vote output {
+    flex: 1 0 100%;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .comparison-bar-vote c2-comparison-bar {
+    --c2-comparison-bar__start-segment--background-color: #eab308;
+    --c2-comparison-bar__start-value--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-comparison-bar__end-segment--background-color: #64748b;
+    --c2-comparison-bar__end-value--color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .comparison-bar-vote c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__selected--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__selected--color: var(--c2-theme--color-on-surface, #18181b);
+  }
+</style>
+<div class="comparison-bar-vote" data-measures-example="vote">
+  <strong>Which colour next?</strong>
+  <c2-button toggle data-vote="Lemon">Lemon</c2-button>
+  <c2-button toggle data-vote="Slate">Slate</c2-button>
+  <c2-comparison-bar start-value="12" end-value="8" start-label="Lemon" end-label="Slate" precision="0">
+    <span slot="start">Lemon 12</span>
+    <span slot="end">Slate 8</span>
+  </c2-comparison-bar>
+  <output>12 of 20 votes for Lemon, 60%.</output>
+</div>
+```
+
 </GalleryGrid>
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Side by side
+<style>
+  .comparison-bar-cups {
+    display: grid;
+    grid-template-columns: 96px 1fr 96px;
+    align-items: center;
+    gap: 16px 32px;
+    width: 100%;
+    font-size: 14px;
+    line-height: 20px;
+    --c2-comparison-bar__start-segment--background-color: light-dark(#c2573a, #e07a5c);
+    --c2-comparison-bar__end-segment--background-color: light-dark(#2f6f62, #4fa391);
+  }
+  .comparison-bar-cups figure {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    margin: 0;
+    font-weight: 600;
+  }
+  .comparison-bar-cups img {
+    width: 72px;
+    height: 72px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+  .comparison-bar-cups__rows {
+    display: grid;
+    gap: 16px;
+  }
+  .comparison-bar-cups__rows > div {
+    display: grid;
+    grid-template-columns: 40px 1fr 40px;
+    gap: 4px 0;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .comparison-bar-cups__rows span {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .comparison-bar-cups__rows b {
+    font-weight: 600;
+    text-align: start;
+  }
+  .comparison-bar-cups__rows span + b {
+    text-align: end;
+  }
+  .comparison-bar-cups__rows c2-comparison-bar {
+    grid-column: 1 / -1;
+  }
+  @media (max-width: 600px) {
+    .comparison-bar-cups {
+      grid-template-columns: 1fr 1fr;
+    }
+    .comparison-bar-cups__rows {
+      grid-area: 2 / 1 / auto / -1;
+    }
+  }
+</style>
+<div class="comparison-bar-cups">
+  <figure><img src="/web-components/images/cup-clay.svg" alt="" /><figcaption>Clay cup</figcaption></figure>
+  <div class="comparison-bar-cups__rows">
+    <div><b>74</b><span>Sold in June</span><b>52</b><c2-comparison-bar start-value="74" end-value="52" start-label="Clay cup" end-label="Moss cup" precision="0"></c2-comparison-bar></div>
+    <div><b>31</b><span>Reviews</span><b>24</b><c2-comparison-bar start-value="31" end-value="24" start-label="Clay cup" end-label="Moss cup" precision="0"></c2-comparison-bar></div>
+    <div><b>22</b><span>Bought again</span><b>19</b><c2-comparison-bar start-value="22" end-value="19" start-label="Clay cup" end-label="Moss cup" precision="0"></c2-comparison-bar></div>
+    <div><b>38</b><span>In stock</span><b>22</b><c2-comparison-bar start-value="38" end-value="22" start-label="Clay cup" end-label="Moss cup" precision="0"></c2-comparison-bar></div>
+  </div>
+  <figure><img src="/web-components/images/cup-moss.svg" alt="" /><figcaption>Moss cup</figcaption></figure>
+</div>
+```
+
+</GalleryGrid>
+
+<MeasuresExamplesRuntime />
