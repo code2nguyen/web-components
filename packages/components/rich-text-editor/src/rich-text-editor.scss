@@ -353,6 +353,7 @@ strong .merge-field {
   height: 1lh;
   display: flex;
   align-items: center;
+  -webkit-user-select: none;
   user-select: none;
   font-variant-numeric: tabular-nums;
 }

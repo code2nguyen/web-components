@@ -428,6 +428,7 @@ mark {
   line-height: 20px;
   vertical-align: 2px;
   white-space: nowrap;
+  -webkit-user-select: none;
   user-select: none;
   pointer-events: none;
   animation: hint-in 160ms ease-out;
@@ -468,6 +469,7 @@ mark {
   display: flex;
   align-items: center;
   justify-content: flex-start;
+  -webkit-user-select: none;
   user-select: none;
 }
 .item[data-kind='bullet'] > .marker::before {
@@ -551,6 +553,7 @@ mark {
   color: css.cssVar(code-header--color);
   font-size: 12px;
   line-height: 1;
+  -webkit-user-select: none;
   user-select: none;
 }
 .code-language,
@@ -619,6 +622,7 @@ mark {
   text-align: right;
   white-space: pre;
   color: css.cssVar(code-header--color);
+  -webkit-user-select: none;
   user-select: none;
   .wrap & {
     display: none;
@@ -655,6 +659,7 @@ mark {
   line-height: 16px;
   white-space: nowrap;
   overflow: hidden;
+  -webkit-user-select: none;
   user-select: none;
   pointer-events: none;
   .code-block.active & {

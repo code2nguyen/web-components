@@ -65,6 +65,7 @@ summary {
   line-height: 1.4;
   list-style: none;
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
   transition: background-color 150ms ease;
 

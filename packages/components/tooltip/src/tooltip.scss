@@ -41,6 +41,7 @@
   width: max-content;
   max-width: css.cssVar(max-width);
   pointer-events: none;
+  -webkit-user-select: none;
   user-select: none;
   box-sizing: border-box;
 

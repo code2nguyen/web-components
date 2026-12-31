@@ -245,6 +245,22 @@ const rules = [
     guide: 'accessibility, natural-interactions',
   },
   {
+    id: 'unprefixed-user-select',
+    level: 'error',
+    ext: 'scss',
+    // The prefixed line has to be on the same line or next to it, with the same value.
+    file: (text) =>
+      lines(text).flatMap((l, i, all) => {
+        const value = /(?<![-\w])user-select\s*:\s*([\w-]+)/.exec(l)?.[1]
+        if (!value || /^\s*(\/\/|\*|\/\*)/.test(l)) return []
+        const prefixed = new RegExp(`-webkit-user-select\\s*:\\s*${value}(?![-\\w])`)
+        return [l, all[i - 1], all[i + 1]].some((near) => prefixed.test(near ?? '')) ? [] : [i]
+      }),
+    message:
+      'Safari, its latest version included, only knows `-webkit-user-select`: without it the text stays selectable there, and a long press on iOS selects it. Write the same value on a `-webkit-user-select` line next to this one.',
+    guide: 'caniuse.com/user-select-none',
+  },
+  {
     id: 'empty-text-child-part',
     level: 'warn',
     ext: 'ts',

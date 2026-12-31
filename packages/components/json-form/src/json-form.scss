@@ -274,6 +274,7 @@ c2-tabs .category {
     display: block;
     cursor: grab;
     touch-action: none;
+    -webkit-user-select: none;
     user-select: none;
     text-align: center;
     line-height: 32px;

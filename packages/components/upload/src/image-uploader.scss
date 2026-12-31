@@ -143,6 +143,7 @@
   height: 100%;
   border-radius: inherit;
   object-fit: css.cssVar(tile--object-fit);
+  -webkit-user-select: none;
   user-select: none;
   -webkit-user-drag: none;
 }

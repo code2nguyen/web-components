@@ -275,6 +275,7 @@ input {
   font-size: css.cssVar(picker-option--font-size);
   white-space: nowrap;
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
   scroll-snap-align: center;
   transition: animation.standard(color), animation.standard(transform);

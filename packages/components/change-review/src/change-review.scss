@@ -379,11 +379,13 @@ button:focus-visible {
   padding-inline-end: 8px;
   color: css.cssVar(line-number--color);
   text-align: end;
+  -webkit-user-select: none;
   user-select: none;
 }
 
 .sign {
   text-align: center;
+  -webkit-user-select: none;
   user-select: none;
 }
 

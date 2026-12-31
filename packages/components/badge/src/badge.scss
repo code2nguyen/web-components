@@ -60,6 +60,7 @@
   justify-content: center;
   box-sizing: border-box;
   white-space: nowrap;
+  -webkit-user-select: none;
   user-select: none;
 
   height: css.cssVar(height);

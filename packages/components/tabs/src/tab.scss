@@ -6,6 +6,7 @@
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
+  -webkit-user-select: none;
   user-select: none;
   cursor: pointer;
   white-space: nowrap;

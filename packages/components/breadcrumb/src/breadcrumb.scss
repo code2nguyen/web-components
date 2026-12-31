@@ -113,6 +113,7 @@
   color: css.cssVar(separator--color);
   font-size: css.cssVar(separator--size);
   line-height: 1;
+  -webkit-user-select: none;
   user-select: none;
 
   svg,

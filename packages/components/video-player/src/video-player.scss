@@ -44,6 +44,7 @@
   font-size: 13px;
   line-height: 1.3;
   container-type: inline-size;
+  -webkit-user-select: none;
   user-select: none;
   // The whole player is always dark (video, controls, tooltips, menus), so native widgets inside it, scrollbars and
   // form controls, are drawn for a dark surface whatever the page's scheme.

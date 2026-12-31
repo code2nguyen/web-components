@@ -13,6 +13,7 @@
   justify-content: center;
   border-radius: inherit;
   color: css.cssVar(color);
+  -webkit-user-select: none;
   user-select: none;
   font-family: 'Material Symbols Rounded', 'Material Symbols Outlined', 'Material Symbols Sharp', 'Material Icons';
   font-weight: css.cssVar(font-weight);

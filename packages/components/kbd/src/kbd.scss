@@ -60,5 +60,6 @@
   letter-spacing: css.cssVar(letter-spacing);
   text-transform: css.cssVar(text-transform);
   white-space: nowrap;
+  -webkit-user-select: none;
   user-select: none;
 }

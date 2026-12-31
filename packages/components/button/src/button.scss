@@ -76,6 +76,7 @@
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   will-change: background-color, color, border-color;

@@ -130,6 +130,7 @@
   border-radius: css.cssVar(day--border-radius);
   background: css.cssVar(day--background);
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
 
   @include pointer.hover(':not(.day--selected):not(.day--disabled)') {

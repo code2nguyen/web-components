@@ -241,6 +241,7 @@ button,
     max-height: 100%;
     margin: auto;
     object-fit: contain;
+    -webkit-user-select: none;
     user-select: none;
   }
 

@@ -66,6 +66,7 @@
   color: css.cssVar(button--color);
   box-shadow: css.cssVar(button--box-shadow);
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition: animation.standard(background-color), animation.standard(box-shadow), animation.standard(transform, 150ms);

@@ -72,6 +72,7 @@
   font-family: css.cssVar(generator-preview--font-family);
   font-size: css.cssVar(generator-preview--font-size);
   overflow-wrap: anywhere;
+  -webkit-user-select: all;
   user-select: all;
 }
 
