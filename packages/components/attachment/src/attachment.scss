@@ -123,9 +123,21 @@
     transition: animation.standard(opacity);
   }
 
+  // Over a picture, an empty region would be a dark dot.
+  .actions--empty {
+    display: none;
+  }
+
   &:hover .actions,
   .actions:focus-within {
     opacity: 1;
+  }
+
+  // A finger does not hover: the actions show.
+  @media (hover: none) {
+    .actions {
+      opacity: 1;
+    }
   }
 
   button {

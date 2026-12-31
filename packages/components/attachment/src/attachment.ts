@@ -30,6 +30,7 @@ import '@c2n/phosphor-icons/icons/file-video.js'
 import '@c2n/phosphor-icons/icons/file-vue.js'
 import '@c2n/phosphor-icons/icons/file-xls.js'
 import '@c2n/phosphor-icons/icons/file-zip.js'
+import { SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { attachmentMessages } from './messages.js'
 import styles from './attachment.scss?inline'
@@ -172,6 +173,7 @@ export class Attachment extends LitElement {
 
   @state() private imageFailed = false
   private readonly msg = new LocalizeController(this, attachmentMessages)
+  private readonly slotPresence = new SlotPresenceController(this, ['actions'])
   /** Set from opening the preview until its dialog closes. */
   private previewing = false
 
@@ -330,8 +332,16 @@ export class Attachment extends LitElement {
     return this.name || this.msg.t('unnamed')
   }
 
+  private get hasBuiltInActions(): boolean {
+    return this.status === 'error' || this.removable
+  }
+
+  private get hasActions(): boolean {
+    return this.hasBuiltInActions || this.slotPresence.state('actions') === 'present'
+  }
+
   private renderActions() {
-    if (this.status !== 'error' && !this.removable) return nothing
+    if (!this.hasBuiltInActions) return nothing
     return html`
       <div class="default-actions">
         ${
@@ -398,7 +408,9 @@ export class Attachment extends LitElement {
           }
           ${this.renderStatus()}
         </div>
-        <div part="actions" class="actions"><slot name="actions">${this.renderActions()}</slot></div>
+        <div part="actions" class=${classMap({ actions: true, 'actions--empty': !this.hasActions })}>
+          <slot name="actions" @slotchange=${this.slotPresence.handleAssignedSlotChange}>${this.renderActions()}</slot>
+        </div>
       </article>
     `
   }
