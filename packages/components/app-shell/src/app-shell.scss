@@ -369,6 +369,8 @@ $_divider: css.cssVar(divider--width) solid css.cssVar(divider--color);
   --_navigation-column: 0px;
 
   .navigation {
+    // Measured against the shell: `absolute` in the grid area would be the empty column, which is 0 wide.
+    grid-area: auto;
     position: css.cssVar(over--position);
     inset-block: 0;
     inset-inline-start: 0;
@@ -418,8 +420,12 @@ $_divider: css.cssVar(divider--width) solid css.cssVar(divider--color);
 
 @mixin aside-sheet {
   --_aside-column: 0px;
+  // A closed sheet waits beside the shell: one kept inside it (`absolute`) would make it scroll sideways.
+  overflow-x: clip;
 
   .aside {
+    // Measured against the shell: `absolute` in the grid area would be the empty column, which is 0 wide.
+    grid-area: auto;
     position: css.cssVar(over--position);
     inset-block: 0;
     inset-inline-end: 0;

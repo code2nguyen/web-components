@@ -530,6 +530,7 @@ export class AppShell extends LitElement {
     const internals = this.internals
     if (!internals) return
     const states: Record<string, boolean> = {
+      'sheet-inside': this.breakpoint !== 'desktop' && getComputedStyle(this.asideElement).position === 'absolute',
       side: mode === 'side',
       rail: mode === 'rail',
       over: mode === 'over',

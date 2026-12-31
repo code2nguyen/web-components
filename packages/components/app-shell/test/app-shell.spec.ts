@@ -354,3 +354,31 @@ test('without --c2-app-shell--min-height the shell and its navigation are as tal
   await addTallContent(host)
   expect(await bottom(settings)).toBe(before)
 })
+
+test('with an absolute position the drawer and the aside sheet have their width, and start at the top of the shell', async ({ page, renderScenario }) => {
+  await renderScenario(shell('style="--c2-app-shell__over--position: absolute"', 'phone'))
+  const host = page.locator('c2-app-shell')
+  await expect(host).toHaveState('over')
+  const frame = (await host.boundingBox())!
+  // The closed sheet waits at the side without making the page wider.
+  expect(await host.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+  const settled = (part: string) =>
+    host.locator(`[data-region="${part}"]`).evaluate(async (element) => {
+      await Promise.all(element.getAnimations().map((animation) => animation.finished))
+      const { x, y, width } = element.getBoundingClientRect()
+      return { x, y, width }
+    })
+  await page.getByRole('button', { name: 'Open navigation' }).click()
+  await expect(host).toHaveState('navigation-opened')
+  const drawer = await settled('navigation')
+  expect(drawer.width).toBeGreaterThan(200)
+  expect(drawer.y).toBeCloseTo(frame.y, 0)
+  expect(drawer.x).toBeCloseTo(frame.x, 0)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Show details' }).click()
+  await expect(page.getByRole('dialog', { name: 'Payout details' })).toBeVisible()
+  const sheet = await settled('aside')
+  expect(sheet.width).toBeGreaterThan(200)
+  expect(sheet.y).toBeCloseTo(frame.y, 0)
+  expect(sheet.x + sheet.width).toBeCloseTo(frame.x + frame.width, 0)
+})
