@@ -19,6 +19,28 @@
   transition-timing-function: css.cssVar(transition-timing-function);
 }
 
+// What is watched while the reveal moves the element: a box of the same size that undoes the move (`--_still`, its
+// inverse) and changes together with it, so it stands where the element comes to rest. The element itself, moved in and
+// out of view by its own reveal, would enter and leave for ever.
+.still {
+  display: none;
+}
+
+:host(:state(moves)) {
+  position: relative;
+}
+
+:host(:state(moves)) .still {
+  display: block;
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: var(--_still);
+  transform-origin: inherit;
+  transition: transform css.cssVar(transition-duration) css.cssVar(transition-timing-function) css.cssVar(transition-delay);
+}
+
 :host([hidden]) {
   display: none;
 }
@@ -29,10 +51,20 @@
   transform: none;
 }
 
+:host(:state(in-view)) .still,
+:host(:state(unwatched)) .still {
+  transform: none;
+}
+
 /* Without motion the content simply shows: no fade, no movement, at any scroll position. */
 @media (prefers-reduced-motion: reduce) {
   :host {
     opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  :host .still.still {
     transform: none;
     transition: none;
   }
