@@ -1,16 +1,22 @@
 name: Deploy to GitHub Pages
 
 on:
-  # Deploy on every push to `main` — merging a pull request into `main` is a push,
+  # Deploy on every push to `develop` — merging a pull request into `develop` is a push,
   # so this covers the merge-a-PR case as well.
   push:
-    branches: [main]
+    branches: [develop]
 
 # Allow this job to clone the repo and create a page deployment
 permissions:
   contents: read
   pages: write
   id-token: write
+
+# One deploy at a time, so a slow build of an earlier push never lands after a later one. A running deploy finishes; of
+# the pushes waiting behind it, only the newest runs.
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   build:
