@@ -249,10 +249,12 @@
   font-weight: 600;
 }
 
-// `area-select`: a drag is the rectangle's, sideways ones on touch too; a vertical swipe still scrolls the page.
+// `area-select`: a drag is the rectangle's. On touch a vertical swipe still scrolls the page; `chart-area-select.ts` keeps
+// the slanted ones, and those of a finger that rested first, from it.
 .plot-area--select > .plot {
   cursor: crosshair;
   touch-action: pan-y pinch-zoom;
+  -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
 }

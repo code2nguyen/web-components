@@ -467,8 +467,9 @@ export abstract class ChartBase extends LitElement {
   /**
    * Lets the reader select points by dragging a rectangle over the plot of a cartesian chart (line, area, bar,
    * histogram, sparkline, scatter, bubble, candlestick), which fires `points-select`. The rectangle stays, the rest of
-   * the plot faded, until a click clears it; Escape abandons one being drawn. On touch, start sideways: a vertical
-   * swipe scrolls the page. Off by default. The other charts ignore it.
+   * the plot faded, until a click clears it; Escape abandons one being drawn. On touch, a swipe up or down still
+   * scrolls the page: hold the finger still for a moment first to draw straight up or down. Off by default. The other
+   * charts ignore it.
    */
   @property({ type: Boolean, attribute: 'area-select' }) areaSelect = false
 
@@ -1804,6 +1805,7 @@ export abstract class ChartBase extends LitElement {
           class="plot-area ${this.areaSelect && this.selectsAreas ? 'plot-area--select' : ''}"
           part="plot-area"
           @pointerdown=${this.#areaSelect.handlePointerDown}
+          @touchmove=${this.areaSelect && this.selectsAreas ? this.#areaSelect.handleTouchMove : nothing}
           @click=${this.#areaSelect.handleClick}
         >
           <!-- No bindings inside: Lit never patches this node, so the engine's canvas survives updates. -->
