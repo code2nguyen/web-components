@@ -1,0 +1,55 @@
+---
+/**
+ * Plays the application's part in the galleries of the effects (backdrop, beam, border beam, marquee, device frame): a
+ * button that says what its press did, the one that stops a beam or a strip, and the reload of the browser window in
+ * the Docs. Goes at the end of the page.
+ */
+---
+
+<script>
+  import type { BorderBeam } from '@c2n/components/border-beam'
+  import type { Button } from '@c2n/components/button'
+  import type { IconButton } from '@c2n/components/icon-button'
+  import type { Marquee } from '@c2n/components/marquee'
+  import '@c2n/components/button'
+  import '@c2n/components/icon-button'
+
+  const wired = new WeakSet<Element>()
+
+  function setup() {
+    // `data-pressed-label`: the label once pressed. A second press takes it back.
+    for (const button of document.querySelectorAll<Button>('c2-button[data-pressed-label]')) {
+      if (wired.has(button)) continue
+      wired.add(button)
+      const { textContent: before } = button
+      button.addEventListener('click', () => {
+        const pressed = button.dataset.pressedLabel!
+        button.textContent = button.textContent === pressed ? before : pressed
+      })
+    }
+
+    // `data-pauses`: the button stops the moving elements this selector finds in its card, then starts them again.
+    for (const button of document.querySelectorAll<HTMLElement>('[data-pauses]')) {
+      if (wired.has(button)) continue
+      wired.add(button)
+      const { textContent: before } = button
+      button.addEventListener('click', () => {
+        const moving = [...button.closest('.example')!.querySelectorAll<BorderBeam | Marquee>(button.dataset.pauses!)]
+        const paused = !moving[0].paused
+        for (const element of moving) element.paused = paused
+        button.textContent = paused ? 'Continue' : before
+      })
+    }
+
+    // The browser window of the Docs: its button loads the page again, which then says when.
+    for (const button of document.querySelectorAll<IconButton>('[data-device-frame-reload]')) {
+      if (wired.has(button)) continue
+      wired.add(button)
+      const time = button.closest('c2-device-frame')!.querySelector('time')!
+      button.addEventListener('click', () => (time.textContent = new Date().toLocaleTimeString('en-GB')))
+    }
+  }
+
+  setup()
+  document.addEventListener('astro:page-load', setup)
+</script>

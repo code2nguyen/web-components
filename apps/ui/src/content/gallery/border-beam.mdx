@@ -1,139 +1,80 @@
 ---
-description: 'Moving border treatments for focused cards, premium surfaces, live states and subtle callouts.'
+title: 'Border beam gallery'
+description: 'A light around a question while its answer is written, around the step that runs, along the top of a panel that works, and in the colours of an application.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import EffectsExamplesRuntime from '../../components/EffectsExamplesRuntime.astro'
 
 import { BorderBeam } from '@c2n/components/border-beam'
-
-## Presets
-
-The container supplies the surface and resting border; `c2-border-beam` supplies the moving accent. Keep the element as a direct child so it can inherit the same radius.
+import { LinkButton } from '@c2n/components/link-button'
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
 <style>
-  .beam-panel-default {
-    position: relative;
-    box-sizing: border-box;
-    width: min(100%, 380px);
-    overflow: hidden;
-    padding: 24px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 12px;
-    background: var(--c2-theme--color-surface, #ffffff);
-  }
-  .beam-panel-default strong {
-    display: block;
-    margin-bottom: 8px;
-  }
-  .beam-panel-default p {
-    margin: 0;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 14px;
-    line-height: 1.5;
-  }
+  .border-beam-ask { position: relative; box-sizing: border-box; width: min(100%, 400px); overflow: hidden; padding: 16px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 12px; font-size: 15px; line-height: 22px; }
+  .border-beam-ask div { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
 </style>
-<div class="beam-panel-default">
-  <strong>Workspace overview</strong>
-  <p>Review tasks, deployment health, and recent automation activity.</p>
+<div class="border-beam-ask">
+  Summarise the notes from Tuesday
+  <div>
+    3 files
+    <c2-link-button data-pauses="c2-border-beam">Stop</c2-link-button>
+  </div>
   <c2-border-beam></c2-border-beam>
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=Warm signal
+```html tag=MdxCodeBlock,label=Current step
 <style>
-  .beam-panel-warm {
-    position: relative;
-    box-sizing: border-box;
-    width: min(100%, 380px);
-    overflow: hidden;
-    padding: 24px;
-    border: 1px solid #fed7aa;
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 2%, var(--c2-theme--color-surface, #ffffff));
-  }
-  .beam-panel-warm p {
-    margin: 8px 0 0;
-    color: #9a3412;
-    font-size: 14px;
-  }
-  .beam-warm {
-    --c2-border-beam__beam--radius: 12px;
-    --c2-border-beam__beam--size: 88px;
-    --c2-border-beam__beam--color-from: #f97316;
-    --c2-border-beam__beam--color-to: #facc15;
-    --c2-border-beam__beam--filter: drop-shadow(0 0 5px rgba(249, 115, 22, 0.45));
-    --c2-border-beam__beam--duration: 6s;
-  }
+  .border-beam-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; }
+  .border-beam-steps div { position: relative; box-sizing: border-box; overflow: hidden; padding: 14px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 12px; font-size: 14px; line-height: 20px; }
+  .border-beam-steps strong { display: block; font-weight: 600; }
+  .border-beam-steps span { font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
+  .border-beam-steps c2-border-beam { --c2-border-beam__beam--width: 2px; --c2-border-beam__beam--size: 90px; }
 </style>
-<div class="beam-panel-warm">
-  <strong>Deployment needs attention</strong>
-  <p>One environment is waiting for approval.</p>
-  <c2-border-beam class="beam-warm" reverse></c2-border-beam>
+<div class="border-beam-steps">
+  <div><strong>Upload</strong><span>12 photos</span></div>
+  <div aria-current="step">
+    <strong>Resize</strong><span>4 of 12</span>
+    <c2-border-beam></c2-border-beam>
+  </div>
+  <div><strong>Publish</strong><span>Waiting</span></div>
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=Dual orbit
+```html tag=MdxCodeBlock,label=Along the top
 <style>
-  .beam-panel-dual {
-    position: relative;
-    box-sizing: border-box;
-    width: min(100%, 380px);
-    overflow: hidden;
-    padding: 24px;
-    border: 1px solid light-dark(#dbeafe, #132b4d);
-    border-radius: 18px;
-    background: linear-gradient(145deg, color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 4%, var(--c2-theme--color-surface, #ffffff)), var(--c2-theme--color-surface, #ffffff));
-  }
-  .beam-panel-dual p {
-    margin: 8px 0 0;
-    color: #475569;
-    font-size: 14px;
-  }
-  .beam-dual {
-    --c2-border-beam__beam--radius: 16px;
-    --c2-border-beam__beam--size: 70px;
-    --c2-border-beam__beam--filter: drop-shadow(0 0 5px rgba(14, 165, 233, 0.5));
-    --c2-border-beam__beam--duration: 7s;
-  }
+  .border-beam-backup { position: relative; box-sizing: border-box; width: min(100%, 400px); overflow: hidden; padding: 20px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 12px; font-size: 14px; line-height: 20px; }
+  .border-beam-backup strong { display: block; margin-bottom: 4px; font-weight: 600; }
+  .border-beam-backup span { font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
+  .border-beam-backup c2-border-beam { --c2-border-beam__beam--width: 2px; --c2-border-beam__beam--size: 120px; }
 </style>
-<div class="beam-panel-dual">
-  <strong>Realtime sync</strong>
-  <p>Multiple beams can be distributed evenly around the same perimeter.</p>
-  <c2-border-beam class="beam-dual" count="2"></c2-border-beam>
+<div class="border-beam-backup">
+  <strong>Backing up your files</strong>
+  <span>412 of 1,280</span>
+  <c2-border-beam side="top"></c2-border-beam>
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=Single border
+```html tag=MdxCodeBlock,label=Your colours
 <style>
-  .beam-panel-sides {
-    position: relative;
-    box-sizing: border-box;
-    width: min(100%, 380px);
-    overflow: hidden;
-    padding: 24px;
-    border: 1px solid light-dark(#dbeafe, #132b4d);
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 2%, var(--c2-theme--color-surface, #ffffff));
-  }
-  .beam-panel-sides p {
-    margin: 8px 0 0;
-    color: #64748b;
-    font-size: 14px;
-  }
-  .beam-single {
-    --c2-border-beam__beam--size: 76px;
-    --c2-border-beam__beam--duration: 5s;
-  }
+  .border-beam-new { position: relative; box-sizing: border-box; width: min(100%, 400px); overflow: hidden; padding: 20px; border: 1px solid light-dark(#e9d5ff, #3b2a55); border-radius: 12px; font-size: 14px; line-height: 20px; }
+  .border-beam-new strong { display: block; font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
+  .border-beam-new p { margin: 4px 0 12px; font-size: 14px; line-height: 22px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
+  .border-beam-new c2-link-button { --c2-link-button__container--padding-left: 0px; --c2-link-button__container--color: light-dark(#7c3aed, #c4b5fd); --c2-link-button__container__hover--color: light-dark(#7c3aed, #c4b5fd); }
+  .border-beam-new c2-border-beam { --c2-border-beam__beam--width: 2px; --c2-border-beam__beam--size: 120px; --c2-border-beam__beam--color-from: light-dark(#7c3aed, #a78bfa); --c2-border-beam__beam--color-to: light-dark(#ec4899, #f472b6); --c2-border-beam__beam--filter: none; }
 </style>
-<div class="beam-panel-sides">
-  <strong>Selective emphasis</strong>
-  <p>This beam moves forward and backward along only the top border.</p>
-  <c2-border-beam class="beam-single" side="top"></c2-border-beam>
+<div class="border-beam-new">
+  <strong>Try the new editor</strong>
+  <p>Text, tables and pictures on one page.</p>
+  <c2-link-button href="/web-components/components/page-editor/">Open the editor</c2-link-button>
+  <c2-border-beam count="2"></c2-border-beam>
 </div>
 ```
 
 </GalleryGrid>
+
+<EffectsExamplesRuntime />

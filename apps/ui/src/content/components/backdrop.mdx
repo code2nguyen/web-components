@@ -26,35 +26,28 @@ import '@c2n/components/backdrop'
 
 ```html tag=UsageBlock,package=@c2n/backdrop
 <style>
-  .bd-box {
-    width: 100%;
-    --c2-backdrop--padding: 48px 24px;
-    border-radius: 14px;
-    text-align: center;
-  }
-  .bd-box h3 {
-    margin: 0;
-    font-size: 22px;
-  }
-  .bd-box p {
-    margin: 4px 0 0;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
+  .backdrop-usage { --c2-backdrop--padding: 48px 24px; width: 100%; border-radius: 12px; text-align: center; text-wrap: balance; }
+  .backdrop-usage strong { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; }
+  .backdrop-usage p { margin: 6px 0 0; font-size: 14px; line-height: 22px; color: var(--c2-theme--color-on-surface, #18181b); }
+  .backdrop-usage-own { --c2-backdrop__mask--image: radial-gradient(ellipse 75% 100% at center, transparent 40%, #000 72%, transparent 100%); }
 </style>
 <div data-label="Dots">
-  <c2-backdrop class="bd-box" pattern="dots"><h3>Dots</h3><p>A quiet texture</p></c2-backdrop>
-</div>
-<div data-label="Grid">
-  <c2-backdrop class="bd-box" pattern="grid"><h3>Grid</h3><p>A blueprint feel</p></c2-backdrop>
-</div>
-<div data-label="Flicker">
-  <c2-backdrop class="bd-box" pattern="flicker"><h3>Flicker</h3><p>Squares light up and fade</p></c2-backdrop>
+  <c2-backdrop class="backdrop-usage" pattern="dots">
+    <strong>Plan your week in ten minutes</strong>
+    <p>One page for tasks, meetings and notes.</p>
+  </c2-backdrop>
 </div>
 <div data-label="Aurora">
-  <c2-backdrop class="bd-box" pattern="aurora"><h3>Aurora</h3><p>Slow drifting colour</p></c2-backdrop>
+  <c2-backdrop class="backdrop-usage" pattern="aurora">
+    <strong>Version 4 is here</strong>
+    <p>Faster search, shared boards and a dark theme.</p>
+  </c2-backdrop>
 </div>
-<div data-label="Meteors">
-  <c2-backdrop class="bd-box" pattern="meteors"><h3>Meteors</h3><p>Streaks cross now and then</p></c2-backdrop>
+<div data-label="Your own fade">
+  <c2-backdrop class="backdrop-usage backdrop-usage-own" pattern="grid">
+    <strong>No projects yet</strong>
+    <p>A project keeps files, tasks and people together.</p>
+  </c2-backdrop>
 </div>
 ```
 
@@ -64,4 +57,4 @@ import '@c2n/components/backdrop'
 
 ### Styling
 
-`--c2-backdrop--color` and `--c2-backdrop--size` set the dots', lines' and squares' colour and spacing; the default grey reads in both themes. `--c2-backdrop__mask--image` fades the pattern (toward the edges by default; `none` keeps it even, a linear gradient fades it one way). The aurora's three colours, opacity, blur and drift time, the flicker colour and the meteors' colour and length are variables too, and `--c2-backdrop--padding` spaces the content.
+`--c2-backdrop--color` and `--c2-backdrop--size` set the dots', lines' and squares' colour and spacing; the default grey reads in both themes. `--c2-backdrop__mask--image` fades the pattern (toward the edges by default; `none` keeps it even, a linear gradient fades it one way). A radial gradient that starts `transparent` leaves a hole in the middle, so nothing runs behind the text: `radial-gradient(ellipse 62% 75% at center, transparent 45%, #000 100%)`. The aurora's three colours, opacity, blur and drift time, the flicker colour and the meteors' colour and length are variables too, and `--c2-backdrop--padding` spaces the content.

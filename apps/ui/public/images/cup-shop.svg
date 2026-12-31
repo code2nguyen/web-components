@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 720 450" font-family="Inter, system-ui, sans-serif">
+  <rect width="720" height="450" fill="#ffffff"/>
+  <text x="32" y="29" fill="#1c1917" font-size="17" font-weight="700">Acme</text>
+  <g fill="#57534e" font-size="12"><text x="250" y="28">Cups</text><text x="304" y="28">Plates</text><text x="362" y="28">Gifts</text><text x="414" y="28">Our studio</text></g>
+  <text x="688" y="28" fill="#1c1917" font-size="12" text-anchor="end">Basket (2)</text>
+  <rect y="46" width="720" height="214" fill="#f6ece1"/>
+  <circle cx="540" cy="150" r="92" fill="#eccfb1"/>
+  <rect x="390" y="204" width="330" height="56" fill="#dcb893"/>
+  <g transform="translate(500 176) scale(1.1)"><ellipse cx="0" cy="44" rx="46" ry="7" fill="#000000" opacity="0.12"/><path d="M28-14h10a17 17 0 0 1 0 34H26" fill="none" stroke="#25584f" stroke-width="8"/><path d="M-32-28H32V12a30 30 0 0 1-30 30H-2a30 30 0 0 1-30-30Z" fill="#2f6f64"/><ellipse cy="-28" rx="32" ry="8" fill="#25584f"/><ellipse cy="-27" rx="26" ry="5" fill="#5b3a29"/><path d="M-10-44q-8-10 0-20t0-20M10-44q-8-10 0-20t0-20" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.8"/></g>
+  <g transform="translate(606 186) scale(0.85)"><ellipse cx="0" cy="44" rx="46" ry="7" fill="#000000" opacity="0.12"/><path d="M28-14h10a17 17 0 0 1 0 34H26" fill="none" stroke="#d6dbe0" stroke-width="8"/><path d="M-32-28H32V12a30 30 0 0 1-30 30H-2a30 30 0 0 1-30-30Z" fill="#f8fafc"/><ellipse cy="-28" rx="32" ry="8" fill="#d6dbe0"/><ellipse cy="-27" rx="26" ry="5" fill="#5b3a29"/></g>
+  <text x="32" y="106" fill="#1c1917" font-size="30" font-weight="700"><tspan x="32">Cups for slow</tspan><tspan x="32" dy="36">mornings</tspan></text>
+  <text x="32" y="172" fill="#57534e" font-size="13">Thrown by hand, fired twice, made to last.</text>
+  <rect x="32" y="192" width="124" height="36" rx="18" fill="#f2c879"/>
+  <text x="94" y="215" fill="#1c1917" font-size="13" font-weight="600" text-anchor="middle">Shop the cups</text>
+  <g fill="#f5f5f4"><rect x="32" y="280" width="208" height="116" rx="8"/><rect x="256" y="280" width="208" height="116" rx="8"/><rect x="480" y="280" width="208" height="116" rx="8"/></g>
+  <g transform="translate(132 336) scale(0.9)"><ellipse cx="0" cy="44" rx="46" ry="7" fill="#000000" opacity="0.12"/><path d="M28-14h10a17 17 0 0 1 0 34H26" fill="none" stroke="#a34a33" stroke-width="8"/><path d="M-32-28H32V12a30 30 0 0 1-30 30H-2a30 30 0 0 1-30-30Z" fill="#c65f45"/><ellipse cy="-28" rx="32" ry="8" fill="#a34a33"/><ellipse cy="-27" rx="26" ry="5" fill="#5b3a29"/></g>
+  <g transform="translate(356 336) scale(0.9)"><ellipse cx="0" cy="44" rx="46" ry="7" fill="#000000" opacity="0.12"/><path d="M28-14h10a17 17 0 0 1 0 34H26" fill="none" stroke="#2c5580" stroke-width="8"/><path d="M-32-28H32V12a30 30 0 0 1-30 30H-2a30 30 0 0 1-30-30Z" fill="#3b6ea5"/><ellipse cy="-28" rx="32" ry="8" fill="#2c5580"/><ellipse cy="-27" rx="26" ry="5" fill="#5b3a29"/></g>
+  <g transform="translate(580 336) scale(0.9)"><ellipse cx="0" cy="44" rx="46" ry="7" fill="#000000" opacity="0.12"/><path d="M28-14h10a17 17 0 0 1 0 34H26" fill="none" stroke="#c39a35" stroke-width="8"/><path d="M-32-28H32V12a30 30 0 0 1-30 30H-2a30 30 0 0 1-30-30Z" fill="#e5b94e"/><ellipse cy="-28" rx="32" ry="8" fill="#c39a35"/><ellipse cy="-27" rx="26" ry="5" fill="#5b3a29"/></g>
+  <g fill="#1c1917" font-size="13"><text x="32" y="418">Clay cup</text><text x="256" y="418">Sea cup</text><text x="480" y="418">Corn cup</text></g>
+  <g fill="#1c1917" font-size="13" font-weight="600" text-anchor="end"><text x="240" y="418">€18.00</text><text x="464" y="418">€18.00</text><text x="688" y="418">€18.00</text></g>
+</svg>

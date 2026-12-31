@@ -1,93 +1,129 @@
+---
+title: 'Backdrop gallery'
+description: 'A pattern behind a hero, an empty state, a page that is on its way, an announcement, an invitation and a service status.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import EffectsExamplesRuntime from '../../components/EffectsExamplesRuntime.astro'
 
 import { Backdrop } from '@c2n/components/backdrop'
+import { Button } from '@c2n/components/button'
+import { LinkButton } from '@c2n/components/link-button'
+import { FeatherFolderIcon as FeatherFolder } from '@c2n/feather-icons/icons/folder.js'
 
-## Presets
+<GalleryGrid columns="2">
 
-Looks for `c2-backdrop`. The colour, spacing and fade do most of the work; the moving patterns take their own colours.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,bare=true,wide=true
 <style>
-  .bd-default {
-    width: 100%;
-    height: 160px;
-    display: grid;
-    place-items: center;
-  }
+  .backdrop-hero { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; box-sizing: border-box; min-height: 340px; padding: 40px 24px; text-align: center; text-wrap: balance; }
+  .backdrop-hero strong { font-size: clamp(26px, 4vw, 36px); line-height: 1.15; font-weight: 650; letter-spacing: -0.022em; }
+  .backdrop-hero p { max-width: 50ch; margin: 0; font-size: 16px; line-height: 25px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
+  .backdrop-hero div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+  .backdrop-hero c2-link-button::part(link) { padding: 7px 16px; border: 1px solid var(--c2-theme--color-outline, #d4d4d8); border-radius: 6px; background: var(--c2-theme--color-surface, #ffffff); }
 </style>
-<c2-backdrop class="bd-default"><strong>Dots</strong></c2-backdrop>
+<c2-backdrop>
+  <div class="backdrop-hero">
+    <strong>Plan your week in ten minutes</strong>
+    <p>One page for tasks, meetings and notes. Your team sees the same plan, on every device.</p>
+    <div>
+      <c2-button data-pressed-label="Your week is ready">Start free</c2-button>
+      <c2-link-button href="/web-components/components/week-planner/">See an example</c2-link-button>
+    </div>
+  </div>
+</c2-backdrop>
 ```
 
-```html tag=MdxCodeBlock,label=Blueprint grid
+```html tag=MdxCodeBlock,label=Empty state,bare=true
 <style>
-  .bd-blueprint {
-    width: 100%;
-    height: 160px;
-    border-radius: 14px;
-    --c2-backdrop--background: light-dark(#eff6ff, #0b1a33);
-    --c2-backdrop--color: light-dark(rgba(37, 99, 235, 0.25), rgba(96, 165, 250, 0.25));
-    --c2-backdrop--size: 12px;
-    --c2-backdrop__mask--image: none;
-  }
+  .backdrop-empty { --c2-backdrop--color: light-dark(rgba(24, 24, 27, 0.14), rgba(250, 250, 250, 0.15)); --c2-backdrop__mask--image: radial-gradient(ellipse 75% 100% at center, transparent 40%, #000 72%, transparent 100%); }
+  .backdrop-empty div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-height: 300px; padding: 40px 24px; text-align: center; text-wrap: balance; }
+  .backdrop-empty span { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 6px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 12px; background: var(--c2-theme--color-surface, #ffffff); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07); color: var(--c2-theme--color-on-surface-variant, #71717a); --c2-feather-icon--size: 20px; }
+  .backdrop-empty strong { font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
+  .backdrop-empty p { margin: 0 0 12px; font-size: 14px; line-height: 22px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
+  .backdrop-empty c2-button { --c2-button__container--background-color: var(--c2-theme--color-surface, #ffffff); --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
 </style>
-<c2-backdrop class="bd-blueprint" pattern="grid"></c2-backdrop>
+<c2-backdrop class="backdrop-empty" pattern="grid">
+  <div>
+    <span><c2-feather-folder></c2-feather-folder></span>
+    <strong>No projects yet</strong>
+    <p>A project keeps files, tasks and people together.</p>
+    <c2-button data-pressed-label="Project created">New project</c2-button>
+  </div>
+</c2-backdrop>
 ```
 
-```html tag=MdxCodeBlock,label=Fading stripes
+```html tag=MdxCodeBlock,label=Coming soon,bare=true
 <style>
-  .bd-stripes {
-    width: 100%;
-    height: 160px;
-    --c2-backdrop--size: 10px;
-    --c2-backdrop__mask--image: linear-gradient(to bottom, #000, transparent);
-  }
+  .backdrop-soon { --c2-backdrop--color: light-dark(rgba(24, 24, 27, 0.1), rgba(250, 250, 250, 0.1)); --c2-backdrop--size: 10px; --c2-backdrop__mask--image: radial-gradient(ellipse 62% 75% at center, transparent 45%, #000 100%); }
+  .backdrop-soon div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-height: 300px; padding: 40px 24px; text-align: center; text-wrap: balance; }
+  .backdrop-soon span { margin-bottom: 4px; padding: 3px 10px; border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7); border-radius: 99px; background: var(--c2-theme--color-surface, #ffffff); font-size: 12px; line-height: 18px; font-weight: 500; }
+  .backdrop-soon strong { font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
+  .backdrop-soon p { margin: 0 0 12px; font-size: 14px; line-height: 22px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
+  .backdrop-soon c2-button { --c2-button__container--background-color: var(--c2-theme--color-surface, #ffffff); --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b); --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8); --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5); --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5); }
 </style>
-<c2-backdrop class="bd-stripes" pattern="stripes"></c2-backdrop>
+<c2-backdrop class="backdrop-soon" pattern="stripes">
+  <div>
+    <span>March</span>
+    <strong>Reports are on their way</strong>
+    <p>Compare months and share a page with your team.</p>
+    <c2-button data-pressed-label="We will tell you">Tell me when</c2-button>
+  </div>
+</c2-backdrop>
 ```
 
-```html tag=MdxCodeBlock,label=Green flicker
+```html tag=MdxCodeBlock,label=Announcement,bare=true
 <style>
-  .bd-flicker {
-    width: 100%;
-    height: 160px;
-    --c2-backdrop__flicker--color: #10b981;
-    --c2-backdrop__flicker--opacity: 0.8;
-    --c2-backdrop--size: 12px;
-  }
+  .backdrop-news { --c2-backdrop__aurora--color-1: #60a5fa; --c2-backdrop__aurora--color-2: #a78bfa; --c2-backdrop__aurora--color-3: #5eead4; --c2-backdrop__aurora--opacity: 0.42; }
+  .backdrop-news div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-height: 300px; padding: 40px 24px; text-align: center; text-wrap: balance; }
+  .backdrop-news strong { font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em; }
+  .backdrop-news p { margin: 0 0 12px; font-size: 14px; line-height: 22px; color: var(--c2-theme--color-on-surface, #18181b); }
+  .backdrop-news c2-link-button { --c2-link-button__container--background-color: var(--c2-theme--color-on-surface, #18181b); --c2-link-button__container--color: var(--c2-theme--color-surface, #ffffff); --c2-link-button__container--border-radius: 6px; --c2-link-button__container--padding-top: 9px; --c2-link-button__container--padding-right: 16px; --c2-link-button__container--padding-bottom: 9px; --c2-link-button__container--padding-left: 16px; --c2-link-button__container__hover--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 85%, var(--c2-theme--color-surface, #ffffff)); --c2-link-button__container__hover--color: var(--c2-theme--color-surface, #ffffff); --c2-link-button__container__hover--text-decoration: none; }
 </style>
-<c2-backdrop class="bd-flicker" pattern="flicker"></c2-backdrop>
+<c2-backdrop class="backdrop-news" pattern="aurora">
+  <div>
+    <strong>Version 4 is here</strong>
+    <p>Faster search, shared boards and a dark theme.</p>
+    <c2-link-button href="/web-components/changelog/">Read what is new</c2-link-button>
+  </div>
+</c2-backdrop>
 ```
 
-```html tag=MdxCodeBlock,label=Sunset aurora
+```html tag=MdxCodeBlock,label=Event invitation,bare=true
 <style>
-  .bd-sunset {
-    width: 100%;
-    height: 160px;
-    border-radius: 14px;
-    --c2-backdrop__aurora--color-1: #f97316;
-    --c2-backdrop__aurora--color-2: #ec4899;
-    --c2-backdrop__aurora--color-3: #facc15;
-    --c2-backdrop__aurora--opacity: 0.6;
-  }
+  .backdrop-night { --c2-backdrop--background: linear-gradient(#0b1023, #1c2450); --c2-backdrop__meteor--color: #e2e8f0; --c2-backdrop__meteor--count: 30; --c2-backdrop__mask--image: radial-gradient(ellipse 60% 60% at center, transparent 50%, #000 100%); }
+  .backdrop-night div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-height: 300px; padding: 40px 24px; text-align: center; text-wrap: balance; }
+  .backdrop-night time { font-size: 13px; color: #c7cede; }
+  .backdrop-night strong { font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em; color: #f8fafc; }
+  .backdrop-night p { margin: 0 0 12px; font-size: 14px; line-height: 22px; color: #c7cede; }
+  .backdrop-night c2-button { --c2-button__container--background-color: rgba(255, 255, 255, 0.12); --c2-button__container--color: #ffffff; --c2-button__container--border: 1px solid rgba(255, 255, 255, 0.24); --c2-button__container__hover--background-color: rgba(255, 255, 255, 0.2); --c2-button__container__active--background-color: rgba(255, 255, 255, 0.26); }
 </style>
-<c2-backdrop class="bd-sunset" pattern="aurora"></c2-backdrop>
+<c2-backdrop class="backdrop-night" pattern="meteors">
+  <div>
+    <time datetime="08-12T22:00">12 August, 22:00</time>
+    <strong>Night of the meteors</strong>
+    <p>Bring a blanket. We bring the telescopes and the tea.</p>
+    <c2-button data-pressed-label="Place saved">Save a place</c2-button>
+  </div>
+</c2-backdrop>
 ```
 
-```html tag=MdxCodeBlock,label=Night meteors
+```html tag=MdxCodeBlock,label=Service status,bare=true,wide=true
 <style>
-  .bd-night {
-    width: 100%;
-    height: 160px;
-    border-radius: 14px;
-    --c2-backdrop--background: #0f172a;
-    --c2-backdrop__meteor--color: #e2e8f0;
-    --c2-backdrop__meteor--count: 18;
-  }
+  .backdrop-live { --c2-backdrop__flicker--color: #22c55e; --c2-backdrop__flicker--opacity: 0.7; --c2-backdrop--color: light-dark(rgba(24, 24, 27, 0.09), rgba(250, 250, 250, 0.09)); --c2-backdrop--size: 14px; --c2-backdrop__mask--image: radial-gradient(ellipse 55% 85% at center, transparent 45%, #000 100%); }
+  .backdrop-live div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-height: 190px; padding: 40px 24px; text-align: center; text-wrap: balance; }
+  .backdrop-live strong { display: flex; align-items: center; gap: 10px; font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
+  .backdrop-live strong::before { content: ''; width: 8px; height: 8px; border-radius: 99px; background: light-dark(#16a34a, #4ade80); }
+  .backdrop-live p { margin: 0; font-size: 14px; line-height: 22px; color: var(--c2-theme--color-on-surface-variant, #71717a); }
 </style>
-<c2-backdrop class="bd-night" pattern="meteors"></c2-backdrop>
+<c2-backdrop class="backdrop-live" pattern="flicker">
+  <div>
+    <strong>All services are running</strong>
+    <p>Checked a minute ago. No interruption in the last 90 days.</p>
+  </div>
+</c2-backdrop>
 ```
 
 </GalleryGrid>
+
+<EffectsExamplesRuntime />
