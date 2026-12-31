@@ -67,6 +67,11 @@
   min-width: 0;
 }
 
+// One button has nothing left to give up: squeezed, it would lie over what stands next to it.
+:host([mode='mobile']) {
+  min-width: min-content;
+}
+
 :host([hidden]) {
   display: none;
 }

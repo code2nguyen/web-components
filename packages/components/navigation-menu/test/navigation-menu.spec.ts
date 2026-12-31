@@ -811,3 +811,9 @@ test('the icon of the mobile button is a part an app can hide', async ({ page, r
   await expect(icon).toBeHidden()
   await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible()
 })
+
+test('the mobile button keeps its room in a row that is too narrow', async ({ page, renderScenario }) => {
+  await renderScenario(`<div style="display: flex; width: 120px">${modes('mode="mobile"')}<span id="after" style="flex: none; width: 110px">Docs</span></div>`)
+  const edge = (selector: string, side: 'left' | 'right') => page.locator(selector).evaluate((element, name) => element.getBoundingClientRect()[name], side)
+  await expect.poll(async () => (await edge('#after', 'left')) >= (await edge('c2-navigation-menu .mobile-trigger', 'right'))).toBe(true)
+})
