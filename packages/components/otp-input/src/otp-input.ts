@@ -285,7 +285,8 @@ export class OtpInput extends LitElement {
       return
     }
     this.internals.setFormValue(this.value, this.value)
-    const anchor = this.input
+    // Nothing is drawn yet when a field around it reports an error at once.
+    const anchor = this.input ?? undefined
     if (this.customValidityMessage) this.internals.setValidity({ customError: true }, this.customValidityMessage, anchor)
     else if (this.required && !this.value) this.internals.setValidity({ valueMissing: true }, this.msg.validity('valueMissing'), anchor)
     else if (this.value && !this.complete) this.internals.setValidity({ tooShort: true }, this.msg.validity('tooShort', this.cellCount), anchor)

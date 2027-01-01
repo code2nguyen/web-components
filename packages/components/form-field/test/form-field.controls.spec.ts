@@ -152,7 +152,7 @@ test("a control in another control's slot does not mark the field edited", async
 
 test('an error-text on a field that the page adds reaches every kind of control', async ({ page, renderScenario }) => {
   // An uncaught error fails the test by itself.
-  for (const control of ['select', 'cascader', 'autocomplete', 'rate']) {
+  for (const control of ['select', 'cascader', 'autocomplete', 'rate', 'otp-input']) {
     await renderScenario(`<c2-form-field label="Choice" error-text="Choose one."><c2-${control} name="choice"></c2-${control}></c2-form-field>`)
     await expect(page.locator('c2-form-field').getByText('Choose one.').first()).toBeVisible()
     expect(await page.locator(`c2-${control}`).evaluate((element) => (element as HTMLElement & { validity: ValidityState }).validity.customError)).toBe(true)
