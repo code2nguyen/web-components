@@ -47,6 +47,7 @@ export interface ColorSlider {
  * @cssproperty {border-radius} [--c2-color-slider__color-handle--border-bottom-right-radius=6px]
  *
  * @cssproperty {color} --c2-color-slider__color-handle--background-color
+ * @cssproperty {outline} [--c2-color-slider__color-handle__focus--outline=2px solid rgba(2, 101, 220, 0.4)] - Ring of the handle while the keyboard moves it.
  *
  */
 @customElement('c2-color-slider')
@@ -66,7 +67,7 @@ export class ColorSlider extends LitElement {
   /** @internal */
   @query('.color-handle') colorHandle!: HTMLElement
   /** @internal */
-  @query('.input-slider') inputSlider!: HTMLElement
+  @query('.input-slider') inputSlider!: HTMLInputElement
 
   private colorHandleRect?: DOMRect
   private inputSliderRect?: DOMRect
@@ -82,6 +83,18 @@ export class ColorSlider extends LitElement {
       })
     }
   }
+  /** The value a press started from: a finger that turns out to scroll the page gives it back. */
+  private pressedAt?: { id: number; value: number }
+
+  private handlePointerCancel(event: PointerEvent): void {
+    const { pressedAt } = this
+    this.pressedAt = undefined
+    if (pressedAt?.id !== event.pointerId || pressedAt.value === this.value) return
+    this.value = pressedAt.value
+    this.inputSlider.valueAsNumber = pressedAt.value
+    this.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
+  }
+
   private handleInput(event: Event & { target: HTMLInputElement }): void {
     this.value = event.target.valueAsNumber
     redispatchEvent(this, event)
@@ -132,6 +145,8 @@ export class ColorSlider extends LitElement {
           max=${this.max}
           step="1"
           .value=${String(this.value)}
+          @pointerdown=${(event: PointerEvent) => (this.pressedAt = { id: event.pointerId, value: this.value })}
+          @pointercancel=${this.handlePointerCancel}
           @input=${this.handleInput}
           @change=${(event: Event) => redispatchEvent(this, event)}
         />

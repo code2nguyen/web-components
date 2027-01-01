@@ -23,6 +23,7 @@
     color-handle--border-top-right-radius: 6px,
     color-handle--border-bottom-left-radius: 6px,
     color-handle--border-bottom-right-radius: 6px,
+    color-handle__focus--outline: 2px solid rgba(2, 101, 220, 0.4),
   )
 );
 
@@ -34,7 +35,8 @@
   display: block;
   position: relative;
   cursor: pointer;
-  touch-action: none;
+  // A swipe along the page scrolls it; one along the track moves the handle.
+  touch-action: pan-y;
   outline: none;
 
   .gradient {
@@ -84,6 +86,12 @@
     width: css.cssVar(width);
     height: css.cssVar(height);
   }
+  // The input is not seen: the handle shows where the keys are.
+  .input-slider:focus-visible ~ .color-handle {
+    outline: css.cssVar(color-handle__focus--outline);
+    outline-offset: 1px;
+  }
+
   .color-handle {
     position: absolute;
     pointer-events: none;
