@@ -117,6 +117,23 @@ test('an arc maps min to max along it, fills up to the handle, takes the nearer 
   await accessible(page)
 })
 
+test('on an arc the handle sits on the middle of the ring, from the start of the sweep to its end', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-angle-slider mode="arc" min="0" max="100"></c2-angle-slider>')
+  for (const [at, degrees] of [
+    [0, -135],
+    [50, 0],
+    [75, 67.5],
+    [100, 135],
+  ]) {
+    await props(slider(page), { value: at })
+    const box = (await handle(page).boundingBox())!
+    // The ring is 8px thick on a 160px dial, so its middle is 76px from the centre.
+    const expected = await pointAt(page, degrees, 76 / 80)
+    expect(Math.abs(box.x + box.width / 2 - expected.x), `across, at ${at}`).toBeLessThan(0.5)
+    expect(Math.abs(box.y + box.height / 2 - expected.y), `down, at ${at}`).toBeLessThan(0.5)
+  }
+})
+
 test('the sweep variable reshapes the arc and the values it maps to', async ({ page, renderScenario }) => {
   await renderScenario('<c2-angle-slider mode="arc" min="0" max="100" style="--c2-angle-slider__arc--sweep: 180"></c2-angle-slider>')
   await press(page, 90)
@@ -152,6 +169,33 @@ test('it is a form control: submits under its name, resets, and a disabled one n
   await press(page, 180)
   expect(await value(page)).toBe(45)
   expect(await data()).toEqual({})
+})
+
+// WebKit cut off the half of the handle that hangs over the ring while the dial, or anything around it, had an opacity.
+// Layout boxes do not show it, so this compares pixels: a strip just outside the dial, with the handle and without it.
+test('a disabled dial, or one in a faded container, draws the whole handle where it hangs over the ring', async ({ page, renderScenario }) => {
+  await renderScenario(
+    '<div style="padding: 24px"><c2-angle-slider disabled></c2-angle-slider></div><div style="padding: 24px; opacity: 0.5"><c2-angle-slider></c2-angle-slider></div>',
+  )
+  for (const dial of await page.locator('c2-angle-slider').all()) {
+    const box = (await dial.locator('[part="dial"]').boundingBox())!
+    const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    const outside = {
+      0: { x: middle.x - 4, y: box.y - 5, width: 8, height: 4 },
+      90: { x: box.x + box.width + 1, y: middle.y - 4, width: 4, height: 8 },
+      180: { x: middle.x - 4, y: box.y + box.height + 1, width: 8, height: 4 },
+      270: { x: box.x - 5, y: middle.y - 4, width: 4, height: 8 },
+    }
+    for (const [degrees, clip] of Object.entries(outside)) {
+      await props(dial, { value: Number(degrees) })
+      const drawn = await page.screenshot({ clip })
+      const thumb = dial.locator('[part="thumb"]')
+      await thumb.evaluate((element) => (element.style.visibility = 'hidden'))
+      const empty = await page.screenshot({ clip })
+      await thumb.evaluate((element) => (element.style.visibility = ''))
+      expect(drawn.equals(empty), `the handle shows past the ring at ${degrees} degrees`).toBe(false)
+    }
+  }
 })
 
 test('takes its text from the nearest lang', async ({ page, renderScenario }) => {

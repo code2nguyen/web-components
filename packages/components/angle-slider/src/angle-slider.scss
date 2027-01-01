@@ -80,19 +80,21 @@
   background: conic-gradient(from calc(var(--_sweep) * -0.5deg), css.cssVar(fill--color) 0 calc(var(--_fraction) * var(--_sweep) * 1deg), transparent 0);
 }
 
-/* Turns with the value; the handle sits at its top, on the middle of the ring. */
+/* The direction of the value, clockwise from the top. */
+.dial--angle {
+  --_angle: calc(var(--_fraction) * 360deg);
+}
+
+.dial--arc {
+  --_angle: calc((var(--_fraction) - 0.5) * var(--_sweep) * 1deg);
+}
+
+/* Turns the needle with the value. */
 .arm {
   position: absolute;
   inset: 0;
+  transform: rotate(var(--_angle));
   pointer-events: none;
-}
-
-.dial--angle .arm {
-  transform: rotate(calc(var(--_fraction) * 360deg));
-}
-
-.dial--arc .arm {
-  transform: rotate(calc((var(--_fraction) - 0.5) * var(--_sweep) * 1deg));
 }
 
 .needle {
@@ -107,12 +109,16 @@
   background: css.cssVar(needle--color);
 }
 
+/* Centred on the middle of the ring, in the direction of the value. It is placed there rather than carried by a rotated
+   box: under an opacity (a disabled dial, a fading ancestor) WebKit cuts off what a rotated box holds past the dial. */
 .thumb {
   --_thumb: #{css.cssVar(thumb--size)};
+  --_radius: calc(50% - var(--_track) / 2);
 
   position: absolute;
-  top: calc(var(--_track) / 2 - var(--_thumb) / 2);
-  left: calc(50% - var(--_thumb) / 2);
+  top: calc(50% - var(--_radius) * cos(var(--_angle)) - var(--_thumb) / 2);
+  left: calc(50% + var(--_radius) * sin(var(--_angle)) - var(--_thumb) / 2);
+  rotate: var(--_angle);
   box-sizing: border-box;
   width: var(--_thumb);
   height: var(--_thumb);

@@ -372,24 +372,22 @@ export class AngleSlider extends LitElement {
       >
         <div class="track" part="track"></div>
         ${this.isArc ? html`<div class="fill" part="fill"></div>` : nothing}
-        <div class="arm">
-          ${this.isArc ? nothing : html`<div class="needle" part="needle"></div>`}
-          <div
-            class="thumb"
-            part="thumb"
-            role="slider"
-            tabindex=${disabled ? -1 : 0}
-            aria-label=${name}
-            aria-valuemin=${this.min}
-            aria-valuemax=${this.lastValue}
-            aria-valuenow=${this.value}
-            aria-valuetext=${this.spoken()}
-            aria-disabled=${disabled ? 'true' : nothing}
-            aria-invalid=${invalid ? 'true' : nothing}
-            aria-describedby=${this.field.describedBy()}
-            @keydown=${this.handleKeydown}
-          ></div>
-        </div>
+        ${this.isArc ? nothing : html`<div class="arm"><div class="needle" part="needle"></div></div>`}
+        <div
+          class="thumb"
+          part="thumb"
+          role="slider"
+          tabindex=${disabled ? -1 : 0}
+          aria-label=${name}
+          aria-valuemin=${this.min}
+          aria-valuemax=${this.lastValue}
+          aria-valuenow=${this.value}
+          aria-valuetext=${this.spoken()}
+          aria-disabled=${disabled ? 'true' : nothing}
+          aria-invalid=${invalid ? 'true' : nothing}
+          aria-describedby=${this.field.describedBy()}
+          @keydown=${this.handleKeydown}
+        ></div>
         <div class="value" part="value" aria-hidden="true"><slot>${this.display()}</slot></div>
       </div>
       ${this.field.renderDescription()}`
