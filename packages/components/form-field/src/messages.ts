@@ -20,6 +20,9 @@ const en = {
   tooLong: (max: number) => `Use ${max} characters or fewer.`,
   rangeUnderflow: (min: string) => `Enter ${min} or more.`,
   rangeOverflow: (max: string) => `Enter ${max} or less.`,
+  /** The same for a date or a time, which is written in the language: `Choose January 12, 2027 or later.` */
+  rangeUnderflowDate: (min: string) => `Choose ${min} or later.`,
+  rangeOverflowDate: (max: string) => `Choose ${max} or earlier.`,
   stepMismatch: 'Enter a valid value.',
   badInput: 'Enter a valid value.',
 }

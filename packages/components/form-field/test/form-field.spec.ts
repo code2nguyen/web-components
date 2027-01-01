@@ -850,3 +850,22 @@ test('the label follows a control that is disabled and enabled again later', asy
   await page.locator('fieldset').evaluate((fieldset: HTMLFieldSetElement) => (fieldset.disabled = true))
   await expect(field(page).first()).toHaveState('disabled')
 })
+
+test('a limit that is a date or a time is written in the language, and named as one', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-form-field label="Arrive" lang="en-GB" validate-on="input"><c2-date-input min="2027-01-12" value="2027-01-02"></c2-date-input></c2-form-field>
+      <c2-form-field label="Until" lang="en-GB" validate-on="input"><input type="date" max="2027-01-12" value="2027-02-02" /></c2-form-field>
+      <c2-form-field label="Opens" validate-on="input"><c2-time-input min="09:00" value="08:00"></c2-time-input></c2-form-field>`,
+  )
+  const message = (index: number) =>
+    field(page)
+      .nth(index)
+      .evaluate((element) => {
+        const one = element as HTMLElement & { validate(): boolean; errorMessage: string }
+        one.validate()
+        return one.errorMessage
+      })
+  await expect.poll(() => message(0)).toBe('Choose 12 January 2027 or later.')
+  await expect.poll(() => message(1)).toBe('Choose 12 January 2027 or earlier.')
+  await expect.poll(() => message(2)).toBe('Choose 09:00 or later.')
+})

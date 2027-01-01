@@ -54,6 +54,21 @@ export interface FormFieldControl extends HTMLElement {
   updateComplete?: Promise<unknown>
 }
 
+/** A day, a month, a day with a time, or a time, as a date field takes its `min` and `max`, in the words of the language; `''` for anything else. */
+function writeMoment(value: string, locale: string): string {
+  if (/^\d{2}:\d{2}(:\d{2})?$/.test(value)) return value.slice(0, 5)
+  const [, year, month, day, hour, minute] = /^(\d{4})-(\d{2})(?:-(\d{2})(?:T(\d{2}):(\d{2}).*)?)?$/.exec(value) ?? []
+  if (!year) return ''
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day ?? 1), Number(hour ?? 0), Number(minute ?? 0)))
+  const options: Intl.DateTimeFormatOptions = day ? { dateStyle: 'long', timeStyle: hour ? 'short' : undefined } : { month: 'long', year: 'numeric' }
+  try {
+    return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(date)
+  } catch {
+    // A month that does not exist, or a `lang` that is no language tag.
+    return ''
+  }
+}
+
 let firstInvalid: FormFieldControl | null = null
 
 /**
@@ -557,12 +572,20 @@ export class FormField extends LitElement {
       case 'tooLong':
         return this.msg.t('tooLong', Number(control?.maxLength ?? 0))
       case 'rangeUnderflow':
-        return this.msg.t('rangeUnderflow', control?.formatBound?.('min') ?? String(control?.min ?? ''))
+        return this.boundMessage('rangeUnderflow', 'min')
       case 'rangeOverflow':
-        return this.msg.t('rangeOverflow', control?.formatBound?.('max') ?? String(control?.max ?? ''))
+        return this.boundMessage('rangeOverflow', 'max')
       default:
         return this.msg.t(key)
     }
+  }
+
+  private boundMessage(key: 'rangeUnderflow' | 'rangeOverflow', bound: 'min' | 'max'): string {
+    const control = this.control
+    const raw = String(control?.[bound] ?? '')
+    const moment = writeMoment(raw, this.msg.locale)
+    if (moment) return this.msg.t(`${key}Date`, moment)
+    return this.msg.t(key, control?.formatBound?.(bound) ?? raw)
   }
 
   private get shownError(): string {
