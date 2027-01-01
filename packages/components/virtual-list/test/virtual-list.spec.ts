@@ -108,6 +108,98 @@ test('single selection replaces, multiple selection toggles and extends with shi
   await expect(host).toHaveJSProperty('value', ['a', 't', 'k'])
 })
 
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true })
+
+  for (const disabled of [false, true])
+    test(`a tap on the label of a c2-checkbox${disabled ? ' that only shows the choice' : ''} chooses its row once`, async ({ page, renderScenario }) => {
+      await renderScenario(list('selection="multiple" value="g"') + '<c2-checkbox hidden></c2-checkbox>')
+      const host = page.locator('c2-virtual-list')
+      await host.evaluate((element, disabled) => {
+        const label = document.createElement('label')
+        label.append('Seen', Object.assign(document.createElement('c2-checkbox'), { disabled }))
+        element.shadowRoot!.querySelectorAll('c2-list-item')[0].append(label)
+      }, disabled)
+      await page.getByText('Seen').tap({ force: true })
+      await expect(host).toHaveJSProperty('value', ['g', 'a'])
+      await page.getByText('Seen').tap({ force: true })
+      await expect(host).toHaveJSProperty('value', ['g'])
+    })
+
+  test('each tap adds a row to several, or takes it away', async ({ page, renderScenario }) => {
+    await renderScenario(list('selection="multiple"'))
+    const host = page.locator('c2-virtual-list')
+    const row = (name: RegExp) => options(page).filter({ hasText: name })
+    await row(/Ada Lovelace/).tap()
+    await row(/Grace Hopper/).tap()
+    await expect(host).toHaveJSProperty('value', ['a', 'g'])
+    await row(/Ada Lovelace/).tap()
+    await expect(host).toHaveJSProperty('value', ['g'])
+    // A box in a row stands for the choice, also by its label, whose tap is two clicks. A button leaves the choice alone.
+    await host.evaluate((element) => {
+      const [button, label] = [document.createElement('button'), document.createElement('label')]
+      button.textContent = 'Menu'
+      label.append('Seen', Object.assign(document.createElement('input'), { type: 'checkbox' }))
+      element.shadowRoot!.querySelectorAll('c2-list-item')[1].append(button, label)
+    })
+    await page.getByRole('button', { name: 'Menu' }).tap()
+    await expect(host).toHaveJSProperty('value', ['g'])
+    await page.getByText('Seen').tap()
+    await expect(page.getByRole('checkbox', { name: 'Seen' })).toBeChecked()
+    await expect(host).toHaveJSProperty('value', [])
+    await row(/Ada Lovelace/).tap()
+    await page.getByRole('button', { name: 'Menu' }).tap()
+    await expect(host).toHaveJSProperty('value', ['a'])
+    await page.getByRole('checkbox', { name: 'Seen' }).tap()
+    await expect(host).toHaveJSProperty('value', ['a', 'g'])
+    await page.getByRole('checkbox', { name: 'Seen' }).tap()
+    await expect(host).toHaveJSProperty('value', ['a'])
+    // One that only shows the choice is off, and gets no click from its label.
+    await page.getByRole('checkbox', { name: 'Seen' }).evaluate((box: HTMLInputElement) => (box.disabled = true))
+    await page.getByText('Seen').tap({ force: true })
+    await expect(host).toHaveJSProperty('value', ['a', 'g'])
+    await page.getByText('Seen').tap({ force: true })
+    await expect(host).toHaveJSProperty('value', ['a'])
+    // A box that passes the click of its label on to a field of its own, as `c2-checkbox` does, and a switch.
+    await host.evaluate((element) => {
+      const around = document.createElement('label')
+      const box = document.createElement('span')
+      const field = Object.assign(document.createElement('input'), { type: 'checkbox' })
+      box.attachShadow({ mode: 'open' }).append(field)
+      around.append('Around', box)
+      around.addEventListener('click', (event) => event.composedPath()[0] === around && field.click())
+      const notify = Object.assign(document.createElement('input'), { type: 'checkbox', role: 'switch', ariaLabel: 'Notify' })
+      element.shadowRoot!.querySelectorAll('c2-list-item')[1].append(around, notify)
+    })
+    await page.getByRole('button', { name: 'Menu' }).tap()
+    await expect(host).toHaveJSProperty('value', ['a'])
+    await page.getByText('Around').tap()
+    await expect(host).toHaveJSProperty('value', ['a', 'g'])
+    await page.getByRole('switch', { name: 'Notify' }).tap()
+    await expect(host).toHaveJSProperty('value', ['a', 'g'])
+    await props(host, { value: ['g'] })
+    // A scroll with a finger leaves nothing behind for a click that comes without a press.
+    await row(/Ada Lovelace/).evaluate((element: HTMLElement) => {
+      const touch = { bubbles: true, composed: true, pointerType: 'touch' }
+      element.dispatchEvent(new PointerEvent('pointerdown', touch))
+      element.dispatchEvent(new PointerEvent('pointercancel', touch))
+      element.click()
+    })
+    await expect(host).toHaveJSProperty('value', ['a'])
+    // The row is a plain one again: a tap in its middle could land on the box that is off, which gets no click.
+    await host.evaluate((element) => element.shadowRoot!.querySelectorAll('c2-list-item > :is(button, label, input)').forEach((added) => added.remove()))
+    // One choice is still one.
+    await props(host, { selection: 'single', value: [] })
+    await row(/Ada Lovelace/).tap()
+    await row(/Grace Hopper/).tap()
+    await expect(host).toHaveJSProperty('value', ['g'])
+    // A mouse chooses that row alone, as ever.
+    await props(host, { selection: 'multiple', value: ['g'] })
+    await row(/Ada Lovelace/).click()
+    await expect(host).toHaveJSProperty('value', ['a'])
+  })
+})
+
 test('a disabled item cannot be selected', async ({ page, renderScenario }) => {
   await renderScenario(
     `<c2-virtual-list aria-label="People" selection="single" item-key="id" label-field="name" disabled-field="blocked"

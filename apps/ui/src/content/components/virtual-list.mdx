@@ -21,7 +21,7 @@ Use a virtual list to find a row among thousands, or to load rows as people scro
 
 Search is part of the component rather than something you bolt on: `searchable` puts a field above the list, `search` is also a plain property so an external input can drive it, `search-fields` narrows what a query is matched against, `matcher` replaces the matching outright, and `highlight` marks what matched. `sort` orders the rows. An async `dataSource` swaps the whole thing for block loading, with the query and the sort delegated to the server.
 
-Give the host a height (or `--c2-virtual-list--max-height`); the rows scroll inside it. Windowing needs a uniform row height, which comes from `--c2-virtual-list__item--height` — a list with two-line rows has to raise it. Tab moves into the list, the arrow keys, Home, End, PageUp and PageDown walk the rows, Enter or Space selects, ⌘/Ctrl-click toggles and shift-click selects a range.
+Give the host a height (or `--c2-virtual-list--max-height`); the rows scroll inside it. Windowing needs a uniform row height, which comes from `--c2-virtual-list__item--height` — a list with two-line rows has to raise it. Tab moves into the list, the arrow keys, Home, End, PageUp and PageDown walk the rows, Enter or Space selects, ⌘/Ctrl-click toggles and shift-click selects a range. On a touch screen each tap adds a row or takes it away; a button or a link in the row leaves the choice alone.
 
 ## Import
 
