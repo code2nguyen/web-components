@@ -216,3 +216,11 @@ test('the picker chevron hides through its part, and the picker padding gives it
   await expect.poll(async () => (await picker.boundingBox())!.width).toBeCloseTo(before - 20, 1)
   expect(await picker.evaluate((element) => getComputedStyle(element).paddingRight)).toBe('10px')
 })
+
+test('a field around it names the limit as an amount', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-money-input aria-label="Refund" locale="en-GB" currency="EUR" max="5890"></c2-money-input>')
+  const bound = (which: 'min' | 'max') =>
+    page.locator('c2-money-input').evaluate((input, which) => (input as HTMLElement & { formatBound(bound: string): string }).formatBound(which), which)
+  expect(await bound('max')).toBe('€58.90')
+  expect(await bound('min')).toBe('')
+})

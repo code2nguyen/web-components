@@ -281,6 +281,15 @@ export class MoneyInput extends LitElement {
     return moneyFormat(this.msg.resolve(), normalizeCurrency(this.currency), this.currencyDisplay)
   }
 
+  /**
+   * `min` or `max` written as an amount (`€58.90`), or an empty string when it is not set. A wrapping `c2-form-field`
+   * reads it for its range messages, which would otherwise show the minor units.
+   */
+  formatBound(bound: 'min' | 'max'): string {
+    const limit = normalizeMinorUnits(this[bound])
+    return limit === '' ? '' : this.displayAmount(limit)
+  }
+
   /** The value written as the currency formats it, for validation messages (`$5.00`). */
   private displayAmount(minorUnits: string) {
     const amount = Number(minorUnits) / 10 ** this.format.fractionDigits
