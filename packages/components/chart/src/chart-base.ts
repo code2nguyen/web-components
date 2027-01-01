@@ -19,7 +19,7 @@ import styles from './chart.scss?inline'
 import { ChartFrameBuilder, columnValue, type NormalizeContext } from './chart-data.js'
 import { firstEntry, humanize, inferFields } from './chart-fields.js'
 import { isChartFrame } from './chart-types.js'
-import { ChartThemeController, parentOf, PROBE_COLORS, type ChartTheme } from './chart-theme.js'
+import { ChartThemeController, PROBE_COLORS, type ChartTheme } from './chart-theme.js'
 import type { ChartAdapter, ChartBuildContext, ChartEngineName } from './chart-adapter.js'
 import { AreaSelect } from './chart-area-select.js'
 import { SERIES_CHANGE_EVENT, SERIES_TAG, type ChartSeries } from './chart-series.js'
@@ -42,6 +42,7 @@ import type {
   ChartTooltipEntry,
 } from './chart-types.js'
 import { near, saysTheSame, TooltipPlace, zoomOf } from './chart-tooltip-place.js'
+import { parentOf } from './parent-of.js'
 import { dateTimeFormat, numberFormat } from './chart-format.js'
 import type { ChartTooltipPresenter } from './chart-link.js'
 
