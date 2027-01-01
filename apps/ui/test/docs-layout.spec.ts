@@ -376,3 +376,89 @@ test('code that scrolls sideways opts out of the text enlargement of iOS', async
   await page.goto('./components/chart/')
   await optsOutOfTextEnlargement(page.locator('.example-code pre code').last())
 })
+
+test('on a phone the navigation opens on the page the reader is on', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 })
+  await page.goto('./components/shortcut/')
+  const nav = page.getByRole('navigation', { name: 'Components', exact: true })
+  const current = nav.getByRole('link', { name: 'Shortcut', exact: true })
+  const open = () => page.getByRole('button', { name: 'Browse this section' }).click()
+  const offCenter = () => current.evaluate((link) => Math.abs(link.getBoundingClientRect().top + link.clientHeight / 2 - innerHeight / 2))
+  const upgraded = () => page.evaluate(() => !!customElements.get('c2-tree'))
+
+  // The plain links first, then the tree that replaces them.
+  let load = () => {}
+  const held = new Promise<void>((resolve) => (load = resolve))
+  await page.route(/\/_astro\/tree\..*\.js/, async (route) => {
+    await held
+    await route.continue()
+  })
+  await open()
+  await expect.poll(offCenter).toBeLessThan(5)
+  expect(await upgraded()).toBe(false)
+  load()
+  await expect.poll(upgraded).toBe(true)
+  await expect(nav.getByRole('link', { name: 'Accordion', exact: true })).toBeHidden()
+  await expect.poll(offCenter).toBeLessThan(5)
+
+  // Again after the reader went elsewhere in the list.
+  await nav.getByRole('link', { name: 'All components' }).scrollIntoViewIfNeeded()
+  await expect(current).not.toBeInViewport()
+  await nav.getByRole('button', { name: 'Close navigation' }).click()
+  await expect(nav).toBeHidden()
+  await open()
+  await expect.poll(offCenter).toBeLessThan(5)
+
+  // With the keyboard, the focus is on that page too, not on a link out of sight.
+  await page.keyboard.press('Escape')
+  await expect(nav).toBeHidden()
+  await page.getByRole('button', { name: 'Browse this section' }).press('Enter')
+  await expect(current).toBeFocused()
+  await expect.poll(offCenter).toBeLessThan(5)
+  await expect(
+    nav
+      .locator('c2-tree-item', { has: page.locator('> a[aria-current="page"]') })
+      .locator('[part~="row"]')
+      .first(),
+  ).toHaveCSS('outline-style', 'solid')
+})
+
+test('Enter in the navigation of a phone follows a link, from the link and from its row', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 })
+  for (const keys of [[], ['ArrowDown', 'ArrowUp']]) {
+    await page.goto('./components/shortcut/gallery/')
+    await page.getByRole('button', { name: 'Browse this section' }).press('Enter')
+    const nav = page.getByRole('navigation', { name: 'Components', exact: true })
+    await expect(nav.getByRole('link', { name: 'Accordion', exact: true })).toBeHidden()
+    await expect(nav.getByRole('link', { name: 'Shortcut', exact: true })).toBeFocused()
+    for (const key of keys) await page.keyboard.press(key)
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/components\/shortcut\/$/)
+  }
+})
+
+for (const means of ['the Tab key', 'a screen reader, which presses no key']) {
+  test(`the navigation of a phone leaves the focus where ${means} put it before the tree loads`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 780 })
+    await page.goto('./components/shortcut/')
+    let load = () => {}
+    const held = new Promise<void>((resolve) => (load = resolve))
+    await page.route(/\/_astro\/tree\..*\.js/, async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.getByRole('button', { name: 'Browse this section' }).click()
+    const first = page.getByRole('navigation', { name: 'Components', exact: true }).getByRole('searchbox', { name: 'Filter components' })
+    await expect(first).toBeVisible()
+    // After the frame in which the drawer opens.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    if (means === 'the Tab key') await page.keyboard.press('Tab')
+    else await first.evaluate((field) => field.focus())
+    await expect(first).toBeFocused()
+    load()
+    await expect.poll(() => page.evaluate(() => !!customElements.get('c2-tree'))).toBe(true)
+    await expect(page.getByRole('link', { name: 'Accordion', exact: true })).toBeHidden()
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    await expect(first).toBeFocused()
+  })
+}

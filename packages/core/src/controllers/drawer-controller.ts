@@ -73,6 +73,8 @@ export class DrawerController implements ReactiveController {
   private open = false
   private scrollLocked = false
   private previouslyFocused: Element | null = null
+  /** Where that element was when the overlay opened. */
+  private focusedAt: DOMRect | undefined
 
   constructor(
     private readonly host: ReactiveControllerHost & HTMLElement,
@@ -99,17 +101,24 @@ export class DrawerController implements ReactiveController {
     window.removeEventListener('keydown', this.handleKeydown)
     if (open) {
       window.addEventListener('keydown', this.handleKeydown)
-      this.lockScroll(true)
       this.previouslyFocused = deepActiveElement()
+      this.focusedAt = this.previouslyFocused?.getBoundingClientRect()
+      this.lockScroll(true)
       this.focusPanel()
     } else {
       this.lockScroll(false)
       // Only while focus is still inside the host: a click elsewhere that closed the overlay keeps its own focus.
       const focused = deepActiveElement()
       if (this.previouslyFocused instanceof HTMLElement && (focused === null || focused === document.body || isWithin(focused, this.host))) {
-        this.previouslyFocused.focus()
+        // Still where it was, it needs no scroll, and a control in a sticky header would get one, to clear
+        // `scroll-padding`. It is elsewhere when the page moved under a drawer that does not lock it, or was laid out
+        // again (a phone turned on its side): then the focus brings it into view.
+        const { top, left } = this.previouslyFocused.getBoundingClientRect()
+        const moved = !this.focusedAt || Math.abs(top - this.focusedAt.top) >= 1 || Math.abs(left - this.focusedAt.left) >= 1
+        this.previouslyFocused.focus({ preventScroll: !moved })
       }
       this.previouslyFocused = null
+      this.focusedAt = undefined
     }
   }
 

@@ -119,6 +119,40 @@ test('the drawer is modal: focus moves in, the rest is inert, Escape closes it a
   await expect(host.locator('[part="main"]')).not.toHaveAttribute('inert', '')
 })
 
+test('closing the drawer leaves a scrolled page where it was', async ({ page, renderScenario }) => {
+  await renderScenario(shell('', 'phone'))
+  await page.addStyleTag({ content: 'html { scroll-padding-top: 120px } h1 { height: 4000px }' })
+  const host = page.locator('c2-app-shell')
+  const toggle = page.getByRole('button', { name: 'Open navigation' })
+  await page.evaluate(() => window.scrollTo(0, 1500))
+  await toggle.evaluate((button) => button.focus({ preventScroll: true }))
+  await page.keyboard.press('Enter')
+  await expect(host).toHaveState('navigation-opened')
+  await page.keyboard.press('Escape')
+  await expect(host).not.toHaveState('navigation-opened')
+  await expect(toggle).toBeFocused()
+  // A focus scrolls in the next frame at the latest.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  expect(await page.evaluate(() => window.scrollY)).toBe(1500)
+})
+
+test('closing the drawer brings back a button that the layout moved out of the main region', async ({ page, renderScenario }) => {
+  await page.setViewportSize({ width: 480, height: 800 })
+  await renderScenario(shell('scrolling="main"', 'phone'))
+  const host = page.locator('c2-app-shell')
+  const button = page.locator('button[app-shell-toggle]')
+  await page.addStyleTag({ content: 'h1 { height: 1200px } section { min-height: 200px }' })
+  await host.evaluate((shell) => shell.insertAdjacentHTML('beforeend', '<p style="height: 3000px">More</p>'))
+  await button.press('Enter')
+  await expect(host).toHaveState('aside-opened')
+  // As text that takes less room does: the button goes above the region, which keeps its place.
+  await page.addStyleTag({ content: 'c2-app-shell::part(main) { overflow-anchor: none } h1 { height: 100px }' })
+  await page.keyboard.press('Escape')
+  await expect(host).not.toHaveState('aside-opened')
+  await expect(button).toBeFocused()
+  await expect(button).toBeInViewport()
+})
+
 test('the backdrop closes the drawer, and close-on-navigate closes it after a link', async ({ page, renderScenario }) => {
   await renderScenario(shell('close-on-navigate', 'phone'))
   const host = page.locator('c2-app-shell')

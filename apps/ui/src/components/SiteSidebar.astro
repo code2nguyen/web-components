@@ -363,6 +363,15 @@ const treeHtml = collapsible
     }
   }
 
+  // The row clips what its link draws around itself, so the row draws the ring, as it does for the arrow keys.
+  :global(.sidebar__tree:defined c2-tree-item > a:focus-visible) {
+    outline: none;
+  }
+  :global(.sidebar__tree c2-tree-item:has(> a:focus-visible)::part(row)) {
+    outline: 2px solid var(--site-color-primary);
+    outline-offset: -2px;
+  }
+
   :global(.sidebar__tree c2-tree-item[hidden]) {
     display: none;
   }
@@ -477,6 +486,20 @@ const treeHtml = collapsible
       await tree.updateComplete
     }
 
+    // Enter follows the link of a row, from the link itself or from a row reached with the arrow keys: the tree only
+    // knows the links it draws from `href`.
+    tree.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key !== 'Enter' || !(event.target instanceof Element)) return
+        const link = event.target.closest('c2-tree-item')?.querySelector<HTMLElement>(':scope > a')
+        if (!link) return
+        event.stopPropagation()
+        if (event.target !== link) link.click()
+      },
+      { capture: true },
+    )
+
     // Filtering forces groups open, so remember the real state to put back when the query is cleared.
     let filtering = false
     let restore: string[] = []
@@ -555,8 +578,39 @@ const treeHtml = collapsible
   desktop.addEventListener('change', () => {
     if (desktop.matches) loadTree()
   })
+  // The drawer opens on the page the reader is on.
   document.querySelector('.docs-shell')?.addEventListener('opened-change', (event) => {
-    if (event.target === event.currentTarget && (event as CustomEvent<{ opened: boolean }>).detail.opened) loadTree()
+    if (!event.currentTarget || event.target !== event.currentTarget || !(event as CustomEvent<{ opened: boolean }>).detail.opened) return
+    loadTree()
+    const current = responsiveNav?.querySelector<HTMLElement>('a[aria-current="page"]')
+    if (!responsiveNav || !current) return
+
+    // Until the reader scrolls or uses the list. On the whole shell: after a tap the focus is on the drawer itself, and
+    // its scrollbar is outside the list too.
+    const used = new AbortController()
+    for (const type of ['wheel', 'pointerdown', 'keydown']) {
+      event.currentTarget.addEventListener(type, () => used.abort(), { signal: used.signal, passive: true })
+    }
+    const reveal = () => {
+      // No height: the filter or a closed group hides it.
+      if (used.signal.aborted || !current.offsetHeight) return false
+      current.scrollIntoView({ block: 'center', inline: 'nearest' })
+      return true
+    }
+    const focusInList = () => responsiveNav.contains(document.activeElement)
+
+    reveal()
+    // Opened with the keyboard, the drawer then focuses its first link, which is out of sight.
+    requestAnimationFrame(() => {
+      if (reveal() && focusInList()) current.focus({ preventScroll: true })
+    })
+    // The plain links become a tree with most groups closed, which moves the row. A screen reader may have moved the
+    // focus by then, without a key: leave it there.
+    loading?.then(() =>
+      requestAnimationFrame(() => {
+        if (!focusInList() || document.activeElement === current) reveal()
+      }),
+    )
   })
 
   // The docs site is a plain MPA — every sidebar link is a full page load — so the sidebar's own scroll offset is
