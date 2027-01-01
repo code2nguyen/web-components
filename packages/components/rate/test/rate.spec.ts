@@ -145,3 +145,17 @@ test('Tab and Shift+Tab leave the stars after a click on one', async ({ page, sc
   await scenario()
   await leavesAfterPress(page.locator('c2-rate').getByRole('slider'), page.locator('c2-rate [part="item"]').nth(3), tab)
 })
+
+test('a field that shows an error gives the empty stars an outline, not the colour of a full rating', async ({ page }) => {
+  await page.goto('/packages/components/rate/test/scenarios.html')
+  await page.locator('main').evaluate((main) => (main.innerHTML = '<c2-rate aria-label="Rating"></c2-rate>'))
+  const star = page.locator('c2-rate .star--empty').first()
+  const color = await star.evaluate((element) => getComputedStyle(element).color)
+  await page.locator('c2-rate').evaluate((rate) => {
+    const { field } = rate as unknown as { field: { value?: object } }
+    Object.defineProperty(field, 'invalid', { configurable: true, get: () => true })
+    ;(rate as HTMLElement & { requestUpdate(): void }).requestUpdate()
+  })
+  await expect(star).not.toHaveCSS('stroke', 'none')
+  await expect(star).toHaveCSS('color', color)
+})

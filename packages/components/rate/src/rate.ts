@@ -227,7 +227,7 @@ export class Rate extends LitElement {
     const missing = this.required && this.value === 0
     const flags = this.customValidityMessage ? { customError: true } : missing ? { valueMissing: true } : {}
     const message = this.customValidityMessage || (missing ? this.msg.validity('valueMissing') : '')
-    this.internals.setValidity(flags, message, this.renderRoot.querySelector('.rate') as HTMLElement | undefined)
+    this.internals.setValidity(flags, message, this.renderRoot?.querySelector<HTMLElement>('.rate') ?? undefined)
   }
 
   /** The value a screen reader says, its numbers written in the language: `2,5 sur 5`. */

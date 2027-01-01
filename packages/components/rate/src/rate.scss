@@ -66,9 +66,13 @@
   color: css.cssVar(icon--color);
 }
 
-// An enclosing c2-form-field shows an error: the empty icons take the error colour.
+// An enclosing c2-form-field shows an error: the empty icons get an outline in the error colour. Full of it, five of them
+// would look like the best rating there is.
 :host(:state(error)) .star--empty {
-  color: css.cssVar(icon__error--color);
+  stroke: css.cssVar(icon__error--color);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+  overflow: visible;
 }
 
 .fill {
