@@ -94,6 +94,16 @@ function changedSlot(event: Event): HTMLSlotElement {
   return (event.currentTarget instanceof HTMLSlotElement ? event.currentTarget : event.target) as HTMLSlotElement
 }
 
+/** Whether all a slot holds is slots of a component around this one, with nothing in them: they tell once they are filled. */
+function forwardsNothing(host: Element, name: string): boolean {
+  const held = Array.from(host.childNodes).filter((node) =>
+    node instanceof Element ? (node.getAttribute('slot') ?? '') === name : name === '' && hasMeaningfulSlotNode(node),
+  )
+  return held.every(
+    (node) => node instanceof HTMLSlotElement && node.getRootNode() instanceof ShadowRoot && !node.assignedNodes({ flatten: true }).some(hasMeaningfulSlotNode),
+  )
+}
+
 function hasMeaningfulSlotNode(node: Node): boolean {
   return node.nodeType === Node.ELEMENT_NODE || (node.textContent ?? '').trim() !== ''
 }
@@ -109,12 +119,18 @@ function hasMeaningfulSlotNode(node: Node): boolean {
 export class SlotPresenceController implements ReactiveController {
   readonly #host: SlotPresenceHost
   readonly #presence = new Map<string, SlotPresence>()
+  readonly #strict: boolean
   #hydrating = false
   #reconciled = false
   #connected = false
 
-  constructor(host: SlotPresenceHost, names: readonly string[]) {
+  /**
+   * With `strict`, an empty slot of a component around the host, forwarded into one of these, counts as empty from the
+   * start, not as content. The host then hands every `slotchange` to the controller, which tells once it is filled.
+   */
+  constructor(host: SlotPresenceHost, names: readonly string[], { strict = false } = {}) {
     this.#host = host
+    this.#strict = strict
     for (const name of names) this.#presence.set(name, 'unknown')
     host.addController(this)
   }
@@ -162,7 +178,8 @@ export class SlotPresenceController implements ReactiveController {
   }
 
   #resolveFromLightDom(notify: boolean): void {
-    for (const name of this.#presence.keys()) this.#set(name, hasSlottedContent(this.#host, name), notify)
+    for (const name of this.#presence.keys())
+      this.#set(name, hasSlottedContent(this.#host, name) && !(this.#strict && forwardsNothing(this.#host, name)), notify)
   }
 
   #set(name: string, present: boolean, notify: boolean): void {
