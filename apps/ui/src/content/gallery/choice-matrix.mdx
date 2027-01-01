@@ -1,146 +1,187 @@
+---
+title: 'Choice matrix gallery'
+description: 'Several rows that take the same answers: messages by email or phone, who may do what, how a stay was, and a return with a note on what is broken.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import ChoiceMatrixExamplesRuntime from '../../components/ChoiceMatrixExamplesRuntime.astro'
+import ChoiceExamplesRuntime from '../../components/ChoiceExamplesRuntime.astro'
 
+import { Button } from '@c2n/components/button'
 import { ChoiceMatrix } from '@c2n/components/choice-matrix'
-import { Textarea } from '@c2n/components/textarea'
-
-<ChoiceMatrixExamplesRuntime />
-
-## Presets
-
-Looks for `c2-choice-matrix`. The row borders and the cell padding set the density; the selected colour carries the accent.
+import { Form } from '@c2n/components/form'
+import { FormField } from '@c2n/components/form-field'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-choice-matrix columns='[{"value":"email","label":"Email"},{"value":"push","label":"Push"}]' rows='[{"value":"mention","label":"Mentions"},{"value":"review","label":"Reviews"}]' value='{"mention":["email"]}'></c2-choice-matrix>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-choice-matrix
+  data-choice-example="messages"
+  name="messages"
+  label="Tell me about"
+  row-header="Tell me about"
+  columns='[
+    {"value": "email", "label": "Email"},
+    {"value": "phone", "label": "Phone"},
+    {"value": "text", "label": "Text message"}
+  ]'
+  rows='[
+    {"value": "order", "label": "New order"},
+    {"value": "return", "label": "Return"},
+    {"value": "stock", "label": "Sold out"},
+    {"value": "review", "label": "New review"}
+  ]'
+  value='{"order": ["email", "phone"], "return": ["email"], "stock": ["email", "text"]}'
+></c2-choice-matrix>
+<output style="border-top: 0">No message for a new review.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Compact
+```html tag=MdxCodeBlock,label=Who may do what,bare=true
 <style>
-  .matrix-compact {
-    --c2-choice-matrix__cell--padding: 6px 8px;
-    --c2-choice-matrix__control--size: 16px;
-    --c2-choice-matrix__row-header--font-size: 13px;
+  .choice-matrix-roles {
+    --c2-choice-matrix__cell--padding: 8px 16px;
+  }
+  .choice-matrix-roles::part(column-header) {
+    width: 20%;
   }
 </style>
-<c2-choice-matrix class="matrix-compact" toggles="columns" columns='[{"value":"r","label":"Read"},{"value":"w","label":"Write"}]' rows='[{"value":"code","label":"Code"},{"value":"issues","label":"Issues"},{"value":"wiki","label":"Wiki"}]' value='{"code":["r"],"issues":["r","w"]}'></c2-choice-matrix>
-```
-
-```html tag=MdxCodeBlock,label=Soft accent
-<style>
-  .matrix-soft {
-    --c2-choice-matrix__control__selected--background-color: #9333ea;
-    --c2-choice-matrix__control__focus--outline: 2px solid #c084fc;
-    --c2-choice-matrix__control--border-radius: 6px;
-    --c2-choice-matrix__row__hover--background-color: light-dark(#faf5ff, #1f1530);
-  }
-</style>
-<c2-choice-matrix class="matrix-soft" columns='[{"value":"a","label":"Team"},{"value":"b","label":"Org"}]' rows='[{"value":"share","label":"Share"},{"value":"export","label":"Export"}]' value='{"share":["a","b"]}'></c2-choice-matrix>
-```
-
-```html tag=MdxCodeBlock,label=Scale
-<style>
-  .matrix-scale {
-    --c2-choice-matrix__row--border-bottom: 0;
-    --c2-choice-matrix__cell--padding: 8px 4px;
-    --c2-choice-matrix__row-header--font-size: 13px;
-    --c2-choice-matrix__column-header--font-size: 11px;
-  }
-</style>
-<c2-choice-matrix class="matrix-scale" type="radio" columns='[{"value":"1","label":"No"},{"value":"2","label":"Maybe"},{"value":"3","label":"Yes"}]' rows='[{"value":"a","label":"Easy to use"},{"value":"b","label":"Would recommend"}]' value='{"a":"3"}'></c2-choice-matrix>
+<c2-choice-matrix
+  class="choice-matrix-roles"
+  name="roles"
+  label="Who may do what"
+  toggles="columns"
+  columns='[
+    {"value": "owner", "label": "Owner"},
+    {"value": "editor", "label": "Editor"},
+    {"value": "guest", "label": "Guest"}
+  ]'
+  rows='[
+    {"value": "see", "label": "See orders"},
+    {"value": "change", "label": "Change orders"},
+    {"value": "refund", "label": "Refund"},
+    {"value": "sales", "label": "See sales"}
+  ]'
+  value='{"see": ["owner", "editor", "guest"], "change": ["owner", "editor"], "refund": ["owner"], "sales": ["owner"]}'
+></c2-choice-matrix>
+<output style="border-top: 0">The box under a name gives the whole column.</output>
 ```
 
 </GalleryGrid>
-
-## Cell content
-
-A cell can show what it stands for beside its control, from `cells` or from `renderCell`; the control and the content
-are one label. With `type="radio"`, `use-all` puts a "Use all" button under each column.
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Medication reconciliation
-<c2-choice-matrix type="radio" use-all label="Reconcile medications" row-header="Medication"
-  columns='[{"value":"keep","label":"Keep"},{"value":"change","label":"Change"},{"value":"stop","label":"Stop"}]'
-  rows='[{"value":"aspirin","label":"Aspirin","description":"Home list"},{"value":"statin","label":"Atorvastatin","description":"Home and hospital differ"},{"value":"ppi","label":"Omeprazole","description":"Hospital only"}]'
-  cells='{"aspirin":{"keep":"81 mg daily"},"statin":{"keep":"20 mg nightly","change":"40 mg nightly"},"ppi":{"keep":"20 mg daily","stop":"Not on home list"}}'
-  value='{"aspirin":"keep"}'></c2-choice-matrix>
-```
-
-```html tag=MdxCodeBlock,label=Plan picker (renderCell)
+```html tag=MdxCodeBlock,label=How was your stay?,bare=true
 <style>
-  .plan-matrix::part(plan-pick) {
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 60%, var(--c2-theme--color-surface, #ffffff));
+  .choice-matrix-stay {
+    --c2-choice-matrix__cell--padding: 12px 16px;
+    --c2-form--gap: 0;
+    --c2-form-field--direction: row;
   }
-</style>
-<c2-choice-matrix class="plan-matrix" data-choice-matrix-example="render-cell" type="radio" label="Plan and billing" row-header="Plan"
-  columns='[{"value":"monthly","label":"Monthly"},{"value":"yearly","label":"Yearly"}]'
-  rows='[{"value":"starter","label":"Starter"},{"value":"team","label":"Team"},{"value":"scale","label":"Scale"}]'
-  value='{"team":"yearly"}'></c2-choice-matrix>
-```
-
-```html tag=MdxCodeBlock,label=Tout prendre (French)
-<div lang="fr">
-  <c2-choice-matrix client:only="lit" type="radio" use-all label="Source par champ" row-header="Champ"
-    columns='[{"value":"crm","label":"CRM"},{"value":"erp","label":"ERP"}]'
-    rows='[{"value":"adresse","label":"Adresse"},{"value":"tva","label":"N° TVA"}]'
-    cells='{"adresse":{"crm":"12 rue Lepic","erp":"12, rue Lepic"},"tva":{"crm":"FR40303265045","erp":"—"}}'></c2-choice-matrix>
-</div>
-```
-
-</GalleryGrid>
-
-## Under a row
-
-A row's `detail-<row>` slot, or `renderRowDetail`, puts a line under it across the matrix: a comment field, a note, a
-photo. What a renderer draws sits in the shadow root, so it carries a `part` for the page to style.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Comment under a row
-<style>
-  .matrix-note {
-    width: 100%;
+  .choice-matrix-stay c2-form-field::part(supporting-text) {
+    padding: 8px 16px 0;
   }
-</style>
-<c2-choice-matrix type="radio" label="Release checklist" row-header="Check"
-  columns='[{"value":"done","label":"Done"},{"value":"blocked","label":"Blocked"},{"value":"skip","label":"Skip"}]'
-  rows='[{"value":"tests","label":"Tests green"},{"value":"docs","label":"Docs updated"},{"value":"notes","label":"Release notes"}]'
-  value='{"tests":"done","docs":"blocked"}'>
-  <c2-textarea class="matrix-note" slot="detail-docs" aria-label="Why the docs are blocked" value="Waiting on the new screenshots."></c2-textarea>
-</c2-choice-matrix>
-```
-
-```html tag=MdxCodeBlock,label=Note when blocked (renderRowDetail)
-<style>
-  .launch-matrix::part(blocked-note) {
-    color: light-dark(#9a3412, #f0a37a);
+  .choice-matrix-stay c2-choice-matrix::part(column-header) {
+    width: 13%;
+  }
+  .choice-matrix-stay-send {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 16px;
+    --c2-button__container--height: 32px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  .choice-matrix-stay-send output {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
     font-size: 13px;
   }
 </style>
-<c2-choice-matrix class="launch-matrix" data-choice-matrix-example="row-detail" type="radio" label="Launch readiness" row-header="Area"
-  columns='[{"value":"ready","label":"Ready"},{"value":"blocked","label":"Blocked"}]'
-  rows='[{"value":"legal","label":"Legal review"},{"value":"support","label":"Support trained"},{"value":"billing","label":"Billing live"}]'
-  value='{"legal":"ready","support":"blocked"}'></c2-choice-matrix>
+<c2-form class="choice-matrix-stay" data-choice-example="survey">
+  <form>
+    <c2-form-field>
+      <c2-choice-matrix
+        type="radio"
+        required
+        name="stay"
+        label="How was your stay?"
+        row-header="Your stay at Quay House"
+        columns='[
+          {"value": "1", "label": "Not at all"},
+          {"value": "2", "label": "A little"},
+          {"value": "3", "label": "Partly"},
+          {"value": "4", "label": "Mostly"},
+          {"value": "5", "label": "Very much"}
+        ]'
+        rows='[
+          {"value": "clean", "label": "The house was clean"},
+          {"value": "quiet", "label": "It was quiet"},
+          {"value": "key", "label": "The key was easy to find"},
+          {"value": "again", "label": "We would come again"}
+        ]'
+        value='{"clean": "5", "quiet": "4"}'
+      ></c2-choice-matrix>
+      <span slot="error">Please answer each line.</span>
+    </c2-form-field>
+    <div class="choice-matrix-stay-send">
+      <output>2 of 4 answered.</output>
+      <c2-button type="submit">Send</c2-button>
+    </div>
+  </form>
+</c2-form>
+```
+
+```html tag=MdxCodeBlock,label=A note on a row,bare=true
+<style>
+  .choice-matrix-return {
+    --c2-choice-matrix__cell--padding: 12px 16px;
+    --c2-choice-matrix__row-detail--padding: 0 16px 16px;
+  }
+  .choice-matrix-return::part(column-header) {
+    width: 16%;
+  }
+  @media (max-width: 640px) {
+    .choice-matrix-return {
+      --c2-choice-matrix__cell--padding: 12px 6px 12px 16px;
+    }
+  }
+</style>
+<c2-choice-matrix
+  class="choice-matrix-return"
+  data-choice-example="return"
+  type="radio"
+  name="return"
+  label="Return of order A-1038"
+  row-header="Return of order A-1038"
+  columns='[
+    {"value": "good", "label": "Good"},
+    {"value": "damaged", "label": "Damaged"},
+    {"value": "missing", "label": "Missing"}
+  ]'
+  rows='[
+    {"value": "moss", "label": "Moss cup"},
+    {"value": "sea", "label": "Sea cup"},
+    {"value": "candle", "label": "Candle"}
+  ]'
+  value='{"moss": "good", "sea": "damaged"}'
+></c2-choice-matrix>
+<output style="border-top: 0">2 of 3 checked.</output>
 ```
 
 </GalleryGrid>
 
-The note when blocked sets `renderRowDetail`:
+Code for "A note on a row": `renderRowDetail` draws a field under a row that is damaged, and nothing under the others.
 
 ```ts tag=CodeBlock
 matrix.renderRowDetail = ({ row, chosen }) =>
-  chosen.includes('blocked') ? html`<span part="blocked-note">${row.label} is blocking the launch: add an owner and a date.</span>` : undefined
+  chosen.includes('damaged')
+    ? html`<c2-text-field placeholder="What is broken?" aria-label="What is broken: ${row.label}" style="width: 100%; max-width: 400px"></c2-text-field>`
+    : undefined
 ```
 
-The plan picker sets `renderCell`:
-
-```ts tag=CodeBlock
-matrix.renderCell = ({ row, column, checked }) => {
-  const price = PRICES[row.value]?.[column.value]
-  return price === undefined ? undefined : html`<strong>${money.format(price)}</strong>${checked ? html` <span part="plan-pick">· selected</span>` : ''}`
-}
-```
+<ChoiceExamplesRuntime />

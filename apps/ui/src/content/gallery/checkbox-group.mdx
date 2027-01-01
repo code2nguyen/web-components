@@ -1,189 +1,93 @@
+---
+title: 'Checkbox group gallery'
+description: 'Several answers to one question: messages to receive, a question that needs at least one answer, two samples out of five, and extras for a stay as cards with their prices.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ChoiceExamplesRuntime from '../../components/ChoiceExamplesRuntime.astro'
 
-import { Checkbox, CheckboxGroup } from '@c2n/components/checkbox'
-
-## Presets
-
-Curated looks for `c2-checkbox-group`. Variables set on the group inherit into every `c2-checkbox`, so one class themes the whole set.
+import { CheckboxGroup } from '@c2n/components/checkbox'
+import { FormField } from '@c2n/components/form-field'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-checkbox-group client:only="lit" value="email;push">
-  <span slot="label">Notify me by</span>
-  <c2-checkbox value="email">Email</c2-checkbox>
-  <c2-checkbox value="sms">SMS</c2-checkbox>
-  <c2-checkbox value="push">Push notification</c2-checkbox>
+```html tag=MdxCodeBlock,label=Default,fields=true
+<c2-checkbox-group client:only="lit" name="messages" value="sent;delivered">
+  <span slot="label">Tell me when</span>
+  <span slot="description">You can choose several.</span>
+  <c2-checkbox value="sent">My order is sent</c2-checkbox>
+  <c2-checkbox value="delivered">It is delivered</c2-checkbox>
+  <c2-checkbox value="back">A sold-out cup is back</c2-checkbox>
 </c2-checkbox-group>
 ```
 
-```html tag=MdxCodeBlock,label=Monochrome
+```html tag=MdxCodeBlock,label=At least one,fields=true
+<c2-form-field label="What is wrong with it?" error-text="Choose at least one." data-choice-example="required">
+  <c2-checkbox-group client:only="lit" name="problem" required>
+    <c2-checkbox value="broken">Broken</c2-checkbox>
+    <c2-checkbox value="colour">Wrong colour</c2-checkbox>
+    <c2-checkbox value="small">Too small</c2-checkbox>
+    <c2-checkbox value="mind">I changed my mind</c2-checkbox>
+  </c2-checkbox-group>
+</c2-form-field>
+```
+
+```html tag=MdxCodeBlock,label=Up to two,fields=true
 <style>
-  .mono {
-    --c2-checkbox__container__selected--background-color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-checkbox__checkmark--color: var(--c2-theme--color-surface, #ffffff);
-    --c2-checkbox__container--border-top: 1px solid var(--c2-theme--color-outline-strong, #a1a1aa);
-    --c2-checkbox__container--border-right: 1px solid var(--c2-theme--color-outline-strong, #a1a1aa);
-    --c2-checkbox__container--border-bottom: 1px solid var(--c2-theme--color-outline-strong, #a1a1aa);
-    --c2-checkbox__container--border-left: 1px solid var(--c2-theme--color-outline-strong, #a1a1aa);
-    --c2-checkbox-group__label--font-weight: 600;
+  .checkbox-group-samples {
+    --c2-checkbox-group--gap: 10px;
+  }
+  .checkbox-group-samples c2-checkbox > span {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .checkbox-group-samples img {
+    width: 56px;
+    height: 40px;
+    border-radius: 6px;
+    object-fit: cover;
   }
 </style>
-<c2-checkbox-group client:only="lit" class="mono" value="design;docs">
-  <span slot="label">Areas</span>
-  <c2-checkbox value="design">Design</c2-checkbox>
-  <c2-checkbox value="engineering">Engineering</c2-checkbox>
-  <c2-checkbox value="docs">Documentation</c2-checkbox>
+<c2-checkbox-group client:only="lit" class="checkbox-group-samples" name="samples" max="2" value="sea;moss" data-choice-example="samples">
+  <span slot="label">Two samples with your order</span>
+  <output slot="description">2 of 2</output>
+  <c2-checkbox value="clay"><span><img src="/web-components/images/cup-clay.svg" alt="" />Clay</span></c2-checkbox>
+  <c2-checkbox value="sea"><span><img src="/web-components/images/cup-sea.svg" alt="" />Sea</span></c2-checkbox>
+  <c2-checkbox value="corn"><span><img src="/web-components/images/cup-corn.svg" alt="" />Corn</span></c2-checkbox>
+  <c2-checkbox value="moss"><span><img src="/web-components/images/cup-moss.svg" alt="" />Moss</span></c2-checkbox>
+  <c2-checkbox value="plum"><span><img src="/web-components/images/cup-plum.svg" alt="" />Plum</span></c2-checkbox>
 </c2-checkbox-group>
 ```
 
-```html tag=MdxCodeBlock,label=Settings list
+```html tag=MdxCodeBlock,label=As cards,fields=true
 <style>
-  .settings {
-    width: 300px;
-    --c2-checkbox-group--gap: 12px;
-    --c2-checkbox-group__label--font-size: 12px;
-    --c2-checkbox-group__label--color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-checkbox-group__header--margin-bottom: 12px;
-    --c2-checkbox__label--font-weight: 500;
-    --c2-checkbox__field--gap: 8px;
-  }
-</style>
-<c2-checkbox-group client:only="lit" class="settings" value="digest">
-  <span slot="label">EMAIL</span>
-  <c2-checkbox value="digest">Weekly digest<span slot="description">A summary of activity every Monday</span></c2-checkbox>
-  <c2-checkbox value="mentions">Mentions<span slot="description">When someone @mentions you</span></c2-checkbox>
-  <c2-checkbox value="product">Product updates<span slot="description">New features, at most once a month</span></c2-checkbox>
-</c2-checkbox-group>
-```
-
-```html tag=MdxCodeBlock,label=Filter chips row
-<style>
-  .filters {
-    --c2-checkbox-group--gap: 16px;
-    --c2-checkbox__state-layer--size: 24px;
-    --c2-checkbox__container--height: 16px;
-    --c2-checkbox__container--width: 16px;
-    --c2-checkbox__checkmark--size: 11px;
-    --c2-checkbox__label--font-size: 14px;
-  }
-</style>
-<c2-checkbox-group client:only="lit" class="filters" orientation="horizontal" aria-label="Status" value="open;review">
-  <c2-checkbox value="open">Open</c2-checkbox>
-  <c2-checkbox value="review">In review</c2-checkbox>
-  <c2-checkbox value="done">Done</c2-checkbox>
-</c2-checkbox-group>
-```
-
-```html tag=MdxCodeBlock,label=Modifier group
-<style>
-  .modifier-group {
-    width: 100%;
+  .checkbox-group-cards {
     --c2-checkbox-group--align-items: stretch;
-    --c2-checkbox-group--gap: 4px;
-    --c2-checkbox-group__label--font-size: 16px;
-    --c2-checkbox-group__label--font-weight: 600;
-    --c2-checkbox-group__header--margin-bottom: 8px;
-    --c2-checkbox__trailing--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-checkbox__trailing--font-weight: 500;
-    --c2-checkbox__label--font-size: 14px;
-  }
-</style>
-<c2-checkbox-group client:only="lit" class="modifier-group" name="toppings" min="1" max="3" value="mozzarella;basil">
-  <span slot="label">Extra toppings</span>
-  <span slot="description">Required · choose 1 to 3</span>
-  <c2-checkbox value="mozzarella">Mozzarella<span slot="trailing">+$2.00</span></c2-checkbox>
-  <c2-checkbox value="basil">Basil<span slot="trailing">+$0.50</span></c2-checkbox>
-  <c2-checkbox value="mushrooms">Mushrooms<span slot="trailing">+$1.50</span></c2-checkbox>
-  <c2-checkbox value="pepperoni">Pepperoni<span slot="trailing">+$2.50</span></c2-checkbox>
-  <c2-checkbox value="anchovies" disabled>Anchovies<span slot="trailing">Sold out</span></c2-checkbox>
-</c2-checkbox-group>
-```
-
-```html tag=MdxCodeBlock,label=Limit reached
-<style>
-  .limit-reached {
-    width: 100%;
-    --c2-checkbox-group--align-items: stretch;
-    --c2-checkbox-group--gap: 6px;
-    --c2-checkbox-group__description--color: light-dark(#b45309, #f5b066);
-  }
-</style>
-<c2-checkbox-group client:only="lit" class="limit-reached" max="2" value="design;research">
-  <span slot="label">Pick two tracks</span>
-  <span slot="description">2 of 2 chosen</span>
-  <c2-checkbox value="design">Design systems</c2-checkbox>
-  <c2-checkbox value="research">User research</c2-checkbox>
-  <c2-checkbox value="motion">Motion</c2-checkbox>
-  <c2-checkbox value="writing">UX writing</c2-checkbox>
-</c2-checkbox-group>
-```
-
-```html tag=MdxCodeBlock,label=Add-ons with prices
-<style>
-  .priced-cards {
-    width: 100%;
-    --c2-checkbox-group--align-items: stretch;
-    --c2-checkbox-group--gap: 12px;
-    --c2-checkbox__field--gap: 8px;
-    --c2-checkbox__label--font-weight: 500;
-    --c2-checkbox__trailing--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-checkbox__trailing--font-weight: 600;
-    --c2-checkbox__field--padding: 10px 12px;
-    --c2-checkbox__field--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
+    --c2-checkbox__field--padding: 8px 16px 12px 8px;
+    --c2-checkbox__field--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-checkbox__field--border-radius: 8px;
-    --c2-checkbox__field--background-color: var(--c2-theme--color-surface, #ffffff);
-    --c2-checkbox__field__checked--border: 1px solid var(--c2-theme--color-primary, #0265dc);
-    --c2-checkbox__field__checked--background-color: var(--c2-theme--color-primary-container, #edf1fe);
+    --c2-checkbox__field__checked--border: 1px solid var(--c2-theme--color-on-surface, #18181b);
+    --c2-checkbox__trailing--color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .checkbox-group-sum {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 600;
   }
 </style>
-<c2-checkbox-group client:only="lit" class="priced-cards" name="addons" value="backup">
-  <span slot="label">Add-ons</span>
-  <c2-checkbox value="backup">Backups<span slot="description">Kept 30 days</span><span slot="trailing">$5/mo</span></c2-checkbox>
-  <c2-checkbox value="domain">Domain<span slot="description">Use your own</span><span slot="trailing">$2/mo</span></c2-checkbox>
-  <c2-checkbox value="support">Support<span slot="description">4-hour replies</span><span slot="trailing">$19/mo</span></c2-checkbox>
+<c2-checkbox-group client:only="lit" class="checkbox-group-cards" name="extras" value="breakfast" data-choice-example="stay">
+  <span slot="label">With your stay at Quay House</span>
+  <span slot="description">For two guests and one night.</span>
+  <c2-checkbox value="breakfast">Breakfast<span slot="description">Until 11:00</span><span slot="trailing">€12</span></c2-checkbox>
+  <c2-checkbox value="bikes">Two bikes<span slot="description">All day</span><span slot="trailing">€15</span></c2-checkbox>
+  <c2-checkbox value="late">Late check-out<span slot="description">Until 14:00</span><span slot="trailing">€30</span></c2-checkbox>
 </c2-checkbox-group>
+<div class="checkbox-group-sum"><span>Extras</span><output>€12</output></div>
 ```
 
 </GalleryGrid>
 
-## Slots
-
-Each option takes the mark slots of `c2-checkbox`: `checkmark` for the checked box, `mixedmark` for an `indeterminate` one (here a label that only some of the selected issues carry) and `uncheckmark` for the empty box, which draws nothing by default. An `uncheckmark` needs its own `--c2-checkbox__uncheckmark--color`: the default is white, for a filled box.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Custom icons
-<c2-checkbox-group client:only="lit" value="email;push">
-  <span slot="label">Notify me by</span>
-  <c2-checkbox value="email">
-    Email
-    <svg slot="checkmark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-  </c2-checkbox>
-  <c2-checkbox value="sms">SMS</c2-checkbox>
-  <c2-checkbox value="push">Push notification</c2-checkbox>
-</c2-checkbox-group>
-```
-
-```html tag=MdxCodeBlock,label=Mixed and unchecked marks
-<style>
-  .bulk-labels c2-checkbox {
-    --c2-checkbox__uncheckmark--color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-</style>
-<c2-checkbox-group client:only="lit" class="bulk-labels" value="bug">
-  <span slot="label">Labels on the 3 selected issues</span>
-  <c2-checkbox value="bug">Bug</c2-checkbox>
-  <c2-checkbox value="urgent" indeterminate>
-    Urgent
-    <svg slot="mixedmark" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
-  </c2-checkbox>
-  <c2-checkbox value="docs">
-    Docs
-    <svg slot="uncheckmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-  </c2-checkbox>
-</c2-checkbox-group>
-```
-
-</GalleryGrid>
+<ChoiceExamplesRuntime />

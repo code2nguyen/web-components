@@ -1,5 +1,5 @@
 ---
-title: 'Native Select'
+title: 'Native select'
 description: "A field around the browser's own select, themed like the text field: the phone's own picker, the platform's keyboard and typeahead, and no popover code."
 category: 'Inputs'
 package: '@c2n/select'
@@ -16,7 +16,10 @@ intents:
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 
+import { FormField } from '@c2n/components/form-field'
 import { NativeSelect } from '@c2n/components/select/native-select'
+
+Opens the phone's own wheel. For search, pictures or several choices, use [`c2-select`](/web-components/components/select).
 
 `c2-native-select` puts the browser's own `<select>` in a field drawn like [`c2-text-field`](/web-components/components/text-field): {/* c2n-ignore: prose naming a native element in inline code, not markup */}
 same height, border, focus and error looks, and the same theme tokens. Opening it shows the operating system's picker
@@ -39,36 +42,47 @@ Write the options as `<option>` and `<optgroup>` children, exactly as in a nativ
 
 ```html tag=UsageBlock,package=@c2n/select
 <style>
-  .country {
-    width: 220px;
+  .fields {
+    display: grid;
+    gap: 16px;
   }
 </style>
-<div data-label="Default">
-  <c2-native-select aria-label="Country" value="FR" class="country">
-    <option value="US">United States</option>
-    <option value="CA">Canada</option>
-    <option value="FR">France</option>
-    <option value="DE">Germany</option>
-    <option value="VN">Vietnam</option>
-  </c2-native-select>
+<div data-label="One of a few" class="fields">
+  <c2-form-field label="Country">
+    <c2-native-select name="country" autocomplete="country" value="NO">
+      <option value="DK">Denmark</option>
+      <option value="DE">Germany</option>
+      <option value="NO">Norway</option>
+      <option value="SE">Sweden</option>
+    </c2-native-select>
+  </c2-form-field>
 </div>
-<div data-label="Placeholder">
-  <c2-native-select aria-label="Size" placeholder="Choose a size" required class="country" options='["XS","S","M","L","XL"]'></c2-native-select>
+<div data-label="Groups" class="fields">
+  <c2-form-field label="Pick up at">
+    <c2-native-select name="shop" value="bergen">
+      <optgroup label="Norway">
+        <option value="bergen">Bergen</option>
+        <option value="oslo">Oslo</option>
+      </optgroup>
+      <optgroup label="Denmark">
+        <option value="aarhus">Aarhus</option>
+        <option value="copenhagen">Copenhagen</option>
+      </optgroup>
+    </c2-native-select>
+  </c2-form-field>
 </div>
-<div data-label="Groups">
-  <c2-native-select aria-label="Time zone" value="Europe/Paris" class="country">
-    <optgroup label="Europe">
-      <option value="Europe/London">London</option>
-      <option value="Europe/Paris">Paris</option>
-    </optgroup>
-    <optgroup label="Asia">
-      <option value="Asia/Ho_Chi_Minh">Ho Chi Minh City</option>
-      <option value="Asia/Tokyo">Tokyo</option>
-    </optgroup>
-  </c2-native-select>
+<div data-label="Nothing chosen" class="fields">
+  <c2-form-field label="Size">
+    <c2-native-select name="size" placeholder="Choose a size" options='["Small, 200 ml","Medium, 300 ml","Large, 400 ml"]'></c2-native-select>
+  </c2-form-field>
 </div>
-<div data-label="Disabled">
-  <c2-native-select aria-label="Plan" disabled class="country"><option>Team</option></c2-native-select>
+<div data-label="States" class="fields">
+  <c2-form-field label="Colour" error-text="Choose a colour first.">
+    <c2-native-select name="colour" placeholder="Choose a colour" options='["Clay","Moss","Sea"]'></c2-native-select>
+  </c2-form-field>
+  <c2-form-field label="Currency">
+    <c2-native-select name="currency" disabled options='["Euro"]'></c2-native-select>
+  </c2-form-field>
 </div>
 ```
 
@@ -85,6 +99,12 @@ const country = document.querySelector('c2-native-select')!
 country.options = countries.map((c) => ({ value: c.code, label: c.name }))
 country.addEventListener('change', () => save(country.value))
 ```
+
+### Icons
+
+`prefix-icon` takes an inline SVG or an icon element, and the select keeps that room free, so the text never runs under
+it. `suffix-icon` replaces the chevron. To remove the chevron, hide `::part(suffix-icon)` with `display: none` and set
+`--c2-native-select__suffix-icon--space: 0px`, which gives its room back to the text.
 
 ### Value and placeholder
 

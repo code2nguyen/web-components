@@ -1,5 +1,5 @@
 ---
-title: 'Recent Search Field'
+title: 'Recent search field'
 description: 'A search box that offers the recent searches under it on focus, from a list you give it or a history it stores itself.'
 category: 'Inputs'
 package: '@c2n/search-field'
@@ -22,7 +22,8 @@ import { RecentSearchField } from '@c2n/components/search-field/recent-search-fi
 the ones containing the query while typing. The arrow keys move through them, and Enter or a click runs one.
 
 It is a [`c2-search-field`](../search-field): it has the same `search` event, `debounce`, `shortcut`, `loading` and icon
-slots, and the same `--c2-search-field__*` variables. Without recent searches, use that element.
+slots, and the same `--c2-search-field__*` variables. Without recent searches, use that element. To draw the
+list without its clock, hide `::part(recent-icon)` with `display: none`.
 
 ## Import
 
@@ -34,15 +35,15 @@ import '@c2n/components/search-field/recent-search-field'
 
 ```html tag=UsageBlock,package=@c2n/search-field
 <style>
-  .search {
-    width: 280px;
+  .fields {
+    display: grid;
   }
 </style>
-<div data-label="Default">
-  <c2-recent-search-field class="search" placeholder="Filter issues" recent="label:bug;assignee:me;is:open sort:updated"></c2-recent-search-field>
+<div data-label="From a list" class="fields">
+  <c2-recent-search-field aria-label="Search the shop" placeholder="Search the shop" recent="moss cup;linen cushion;side table"></c2-recent-search-field>
 </div>
-<div data-label="Stored by the field">
-  <c2-recent-search-field class="search" placeholder="Search, then press Enter" history-key="docs-demo"></c2-recent-search-field>
+<div data-label="Remembered here" class="fields">
+  <c2-recent-search-field aria-label="Search the help" placeholder="Search, then press Enter" history-key="docs-demo"></c2-recent-search-field>
 </div>
 ```
 

@@ -1,6 +1,6 @@
 ---
 title: 'Rate'
-description: 'Accessible star rating input with hover preview, keyboard control and optional half values.'
+description: 'An opinion in stars: a rating that is chosen with the mouse, a finger or the keyboard, in whole or half stars.'
 category: 'Inputs'
 keywords: ['star rating', 'stars', 'review', 'score', 'feedback']
 intents:
@@ -15,6 +15,8 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { Rate } from '@c2n/components/rate'
 
+Use it for one opinion. Several questions with the same answers are a [`c2-choice-matrix`](../choice-matrix), and points that are added up a [`c2-scorecard`](../scorecard).
+
 `c2-rate` is a form-associated rating input. Set `value` and `max`, add `allow-half` for half-star precision, and use `readonly` when the score is only for display. Pointer hover previews a score before selection; Arrow keys, Home and End provide the same control from the keyboard.
 
 ## Import
@@ -26,15 +28,18 @@ import '@c2n/components/rate'
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/rate
-<div data-label="Basic">
-  <c2-rate aria-label="Product rating"></c2-rate>
-  <c2-rate aria-label="Current rating" value="3"></c2-rate>
+<div data-label="Stars">
+  <c2-rate aria-label="The Moss cup" value="4"></c2-rate>
 </div>
-<div data-label="Half stars">
-  <c2-rate aria-label="Precise rating" value="2.5" allow-half></c2-rate>
+<div data-label="Halves">
+  <c2-rate aria-label="The Sea cup" value="2.5" allow-half></c2-rate>
 </div>
-<div data-label="States">
-  <c2-rate aria-label="Readonly rating" value="4" readonly></c2-rate>
-  <c2-rate aria-label="Disabled rating" value="2" disabled></c2-rate>
+<div data-label="Read only">
+  <c2-rate aria-label="Average of the reviews" value="4.5" allow-half readonly></c2-rate>
+</div>
+<div data-label="Disabled">
+  <c2-rate aria-label="The Chalk cup" value="3" disabled></c2-rate>
 </div>
 ```
+
+`max` sets how many stars there are. With `clearable`, a press on the star that is chosen takes the rating back. `--c2-rate__icon--size` sets their size (24px by default), and `--c2-rate__icon__filled--color` and `--c2-rate__icon__preview--color` their colour.

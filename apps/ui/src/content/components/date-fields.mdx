@@ -1,6 +1,6 @@
 ---
-title: 'Date Fields'
-description: 'A memorable date typed as three labelled fields, day, month and year, in one form control, with errors that name the wrong part.'
+title: 'Date fields'
+description: 'A date people know by heart, typed as day, month and year.'
 category: 'Inputs'
 package: '@c2n/date-input'
 tag: 'c2-date-fields'
@@ -14,14 +14,19 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import DateExamplesRuntime from '../../components/DateExamplesRuntime.astro'
 
 import { DateFields } from '@c2n/components/date-input/date-fields'
+import { FormField } from '@c2n/components/form-field'
 
 `c2-date-fields` is the companion of [`c2-date-input`](/web-components/components/date-input) for dates people know by
 heart: a date of birth, the issue date on a passport, the day a policy started. Typing three short numbers is quicker
 there than paging a calendar back forty years, so it draws a day, a month and a year field with their labels, in the
 order of the page's language (month first in American English, day first in British English and French). It is one
 form control: its `value` is the ISO date (`YYYY-MM-DD`) once the three parts make a real one, and empty until then.
+
+For a day that depends on the weekday or on what is free, see [Date input](/web-components/components/date-input),
+which opens a calendar.
 
 ## Import
 
@@ -34,15 +39,28 @@ The entry registers `c2-date-fields` only. It loads none of the date input's pic
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/date-input
-<div data-label="Date of birth">
-  <c2-date-fields aria-label="Date of birth" autocomplete="bday" help="For example, 27 3 2007" lang="en-GB"></c2-date-fields>
+<style>
+  c2-form-field {
+    width: 100%;
+  }
+</style>
+<div data-label="Empty">
+  <c2-form-field label="Date of birth" hint="For example, 27 3 1990"><c2-date-fields name="empty" autocomplete="bday" lang="en-GB"></c2-date-fields></c2-form-field>
 </div>
-<div data-label="Order and bounds">
-  <c2-date-fields aria-label="Passport issued" order="ymd" value="2019-06-14" min="2010-01-01" max="2026-12-31"></c2-date-fields>
+<div data-label="Filled">
+  <c2-form-field label="Date of birth"><c2-date-fields name="filled" value="1990-03-27" lang="en-GB"></c2-date-fields></c2-form-field>
 </div>
-<div data-label="Errors">
-  <c2-date-fields aria-label="Start date" lang="en-GB" value="2026-02-30" error></c2-date-fields>
-  <c2-date-fields aria-label="Renewal" value="2027-03-01" readonly></c2-date-fields>
+<div data-label="Error">
+  <c2-form-field label="Date of birth" data-example-error><c2-date-fields name="error" value="1990-04-31" lang="en-GB"></c2-date-fields></c2-form-field>
+</div>
+<div data-label="Year first">
+  <c2-form-field label="Passport issued"><c2-date-fields name="issued" order="ymd" value="2019-06-14" lang="en-GB"></c2-date-fields></c2-form-field>
+</div>
+<div data-label="Read only">
+  <c2-form-field label="Date of birth"><c2-date-fields name="readonly" readonly value="1990-03-27" lang="en-GB"></c2-date-fields></c2-form-field>
+</div>
+<div data-label="Disabled">
+  <c2-form-field label="Date of birth"><c2-date-fields name="disabled" disabled value="1990-03-27" lang="en-GB"></c2-date-fields></c2-form-field>
 </div>
 ```
 
@@ -58,7 +76,7 @@ language. The message replaces `help` once focus leaves a group the user has typ
 [`c2-form-field`](/web-components/components/form-field) around the fields shows the same message under its own label:
 
 ```html tag=CodeBlock
-<c2-form-field label="Date of birth" hint="For example, 27 3 2007" validate-on="blur">
+<c2-form-field label="Date of birth" hint="For example, 27 3 1990" validate-on="blur">
   <c2-date-fields name="dob" autocomplete="bday" required></c2-date-fields>
 </c2-form-field>
 ```
@@ -81,3 +99,5 @@ addTranslations({
   },
 })
 ```
+
+<DateExamplesRuntime />

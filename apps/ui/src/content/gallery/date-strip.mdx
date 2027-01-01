@@ -1,66 +1,119 @@
+---
+title: 'Date strip gallery'
+description: 'A day of this week on one line: a delivery day with closed days, what happens in a house on each day, and two weeks at once.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import DateExamplesRuntime from '../../components/DateExamplesRuntime.astro'
 
 import { DateStrip } from '@c2n/components/date-strip'
 
-## Presets
-
-Looks for `c2-date-strip`. The day's shape, border and selected colour set the style.
-
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-date-strip value="2026-10-14" start="2026-10-12"></c2-date-strip>
+```html tag=MdxCodeBlock,label=Default,fields=true
+<c2-date-strip
+  label="Day"
+  value="2027-06-10"
+  start="2027-06-08"
+  min="2027-06-08"
+  lang="en-GB"
+  data-date-example="strip"
+  data-example-today="2027-06-08"
+></c2-date-strip>
+<output>Thursday 10 June.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Closed days
-<c2-date-strip value="2026-10-14" start="2026-10-12" markers='["2026-10-13","2026-10-16"]'
-  disabled-dates='[{"date":"2026-10-15","label":"Fully booked"},{"date":"2026-10-18","label":"Closed on Sundays"}]'></c2-date-strip>
+```html tag=MdxCodeBlock,label=Delivery day,fields=true
+<c2-date-strip
+  label="Delivery day"
+  value="2027-06-11"
+  start="2027-06-08"
+  min="2027-06-08"
+  disabled-dates='[
+    {"date": "2027-06-08", "label": "Too late for today"},
+    {"date": "2027-06-10", "label": "Full"},
+    {"date": "2027-06-13", "label": "Closed on Sundays"}
+  ]'
+  lang="en-GB"
+  data-date-example="delivery-strip"
+  data-example-today="2027-06-08"
+></c2-date-strip>
+<output>Friday 11 June, 09:00 to 18:00, free.</output>
 ```
 
-```html tag=MdxCodeBlock,label=No paging buttons
+```html tag=MdxCodeBlock,label=The day at Quay House,bare=true,wide=true
 <style>
-  .strip-fixed::part(navigation) {
-    display: none;
+  .date-strip-house {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .date-strip-house c2-date-strip {
+    margin: 20px 16px;
+  }
+  .date-strip-house ul {
+    box-sizing: border-box;
+    min-height: 158px;
+    border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .date-strip-house span {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 1199px) {
+    .date-strip-house {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .date-strip-house ul {
+      border-left: 0;
+      border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    }
   }
 </style>
-<c2-date-strip class="strip-fixed" value="2026-10-14" start="2026-10-12"></c2-date-strip>
+<div class="date-strip-house">
+  <c2-date-strip
+    label="Day at Quay House"
+    value="2027-06-08"
+    start="2027-06-08"
+    markers='[
+      {"date": "2027-06-08", "label": "3 entries"},
+      {"date": "2027-06-10", "label": "2 entries"},
+      {"date": "2027-06-11", "label": "1 entry"},
+      {"date": "2027-06-13", "label": "1 entry"}
+    ]'
+    lang="en-GB"
+    data-date-example="house"
+    data-example-today="2027-06-08"
+  ></c2-date-strip>
+  <ul class="rows" aria-live="polite">
+    <li><span>11:00</span> Mira Olsen leaves <span>3 nights</span></li>
+    <li><span>11:30</span> Cleaning <span>Sofia Iversen</span></li>
+    <li><span>15:00</span> Jonas Reyes arrives <span>2 nights</span></li>
+  </ul>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Outlined
+```html tag=MdxCodeBlock,label=Two weeks,bare=true,wide=true
 <style>
-  .strip-outlined {
-    --c2-date-strip__day--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-date-strip__day--border-radius: 10px;
-    --c2-date-strip__day--min-width: 36px;
-    --c2-date-strip__date--font-size: 15px;
+  .date-strip-weeks {
+    box-sizing: border-box;
+    padding: 16px;
   }
 </style>
-<c2-date-strip class="strip-outlined" value="2026-10-15" start="2026-10-12" markers='["2026-10-13","2026-10-16"]'></c2-date-strip>
-```
-
-```html tag=MdxCodeBlock,label=Pills
-<style>
-  .strip-pills {
-    --c2-date-strip__day--border-radius: 999px;
-    --c2-date-strip__day--padding: 12px 0;
-    --c2-date-strip--gap: 6px;
-  }
-</style>
-<c2-date-strip class="strip-pills" days="5" value="2026-10-14" start="2026-10-12"></c2-date-strip>
-```
-
-```html tag=MdxCodeBlock,label=Soft accent
-<style>
-  .strip-soft {
-    --c2-date-strip__day__selected--background: light-dark(#f3e8ff, #26153c);
-    --c2-date-strip__day__selected--color: light-dark(#7e22ce, #a76cdc);
-    --c2-date-strip__day__today--color: light-dark(#9333ea, #ab63ed);
-    --c2-date-strip__marker--color: #9333ea;
-    --c2-date-strip__focus--outline: 2px solid #c084fc;
-  }
-</style>
-<c2-date-strip class="strip-soft" value="2026-10-16" start="2026-10-12" markers='["2026-10-14","2026-10-16"]'></c2-date-strip>
+<c2-date-strip
+  class="date-strip-weeks"
+  label="Day"
+  days="14"
+  value="2027-06-17"
+  start="2027-06-08"
+  min="2027-06-08"
+  lang="en-GB"
+  data-date-example="weeks"
+  data-example-today="2027-06-08"
+></c2-date-strip>
+<output>Thursday 17 June, in 9 days.</output>
 ```
 
 </GalleryGrid>
+
+<DateExamplesRuntime />

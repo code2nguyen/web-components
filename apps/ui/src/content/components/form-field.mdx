@@ -1,5 +1,5 @@
 ---
-title: 'Form Field'
+title: 'Form field'
 description: 'Label, hint, error, warning and character counter around any form control, wired for assistive technology.'
 category: 'Inputs'
 keywords: ['label', 'hint', 'error message', 'validation', 'field wrapper']
@@ -16,16 +16,16 @@ import CodeBlock from '../../components/CodeBlock.astro'
 import { FormField } from '@c2n/components/form-field'
 import { TextField } from '@c2n/components/text-field'
 import { Textarea } from '@c2n/components/textarea'
-import { Select } from '@c2n/components/select'
-import { ListItem } from '@c2n/components/list-item'
-import { Checkbox } from '@c2n/components/checkbox'
-import { Switch } from '@c2n/components/switch'
 
 `c2-form-field` wraps one form control and draws everything around it: the label with a required or "Optional" marker, a `label-action` link, the hint, the error or a non-blocking warning, and a `length / maxlength` counter. It reads `required`, `disabled`, `maxLength`, `value` and `validity` from the control, so you state those once, on the control. The `c2-*` controls receive the label and the hint or error as text and put them on their own focusable element, which `aria-labelledby` and `aria-describedby` could not reach across the shadow boundary; while a field wraps a control that draws its own hint line, the control hides it.
 
 Errors follow "reward early, punish late": nothing shows while a field is untouched or being typed in for the first time. An error shows when a submit attempt, `form.reportValidity()` or the control's own `reportValidity()` finds the control invalid (a page's own `form.checkValidity()`, run to enable its submit button, shows nothing), on `validate()`, or on blur or input with `validate-on="blur"` / `"input"`, and from then on the field re-checks on every edit, so the error clears as soon as the value is fixed. The message comes from a server error, `error-text`, a slotted `<span slot="error" data-match="valueMissing">` for that validity key, a slotted error without `data-match`, or a built-in message in the page's language. Wrap the fields in a [`c2-form`](/web-components/components/form) for an error summary, server errors and dirty tracking.
 
 Layout is CSS: `--c2-form-field--direction: row` puts the label beside the control and wraps it above once the control would be narrower than `--c2-form-field__body--min-width`. Custom properties inherit, so set them once on a form or any ancestor.
+
+Use one for every field of a form, around any control. Use a [`c2-label`](/web-components/components/label) alone in a toolbar or a settings row, and a [`c2-fieldset`](/web-components/components/fieldset) around several fields with one name.
+
+One sentence under a field is enough: the hint says why or where, and the error takes its place and says what to do ("Enter an email address, like mira@example.com.", not "Invalid"). To hide the mark of a required field or the icon of a message, use `::part(required-indicator)` and `::part(status-icon)` with `display: none`.
 
 ## Import
 
@@ -39,68 +39,45 @@ import '@c2n/components/form-field'
 <style>
   .fields {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 20px 16px;
-    align-items: start;
-    width: min(720px, 100%);
   }
   .side {
-    width: min(520px, 100%);
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
     --c2-form-field--direction: row;
-    --c2-form-field__label--width: 120px;
+    --c2-form-field__label--width: 96px;
     --c2-form-field__label--padding-top: 8px;
   }
-  .consent {
-    --c2-form-field__supporting-text--indent: 32px;
-  }
 </style>
-<div data-label="Text controls" class="fields">
-  <c2-form-field label="Email" hint="We'll send a confirmation link.">
-    <c2-text-field name="email" type="email" required placeholder="you@example.com"></c2-text-field>
-  </c2-form-field>
-  <c2-form-field label="Handle" error-text="That handle is taken. Try another one.">
-    <c2-text-field name="handle" value="admin"></c2-text-field>
-  </c2-form-field>
-  <c2-form-field label="Bio" necessity="optional" hint="Shown on your profile." counter>
-    <c2-textarea name="bio" maxlength="160" rows="2"></c2-textarea>
-  </c2-form-field>
-  <c2-form-field label="Password" warning-text="This password appeared in a known data breach.">
-    <c2-text-field name="password" type="password" value="password1"></c2-text-field>
+<div data-label="Hint" class="fields">
+  <c2-form-field label="Name" hint="As on your door bell.">
+    <c2-text-field name="name" autocomplete="name"></c2-text-field>
   </c2-form-field>
 </div>
-<div data-label="Choices" class="fields">
-  <c2-form-field label="Country" error-text="Select your country.">
-    <c2-select name="country" placeholder="Select a country">
-      <c2-list-item value="GB">United Kingdom</c2-list-item>
-      <c2-list-item value="FR">France</c2-list-item>
-      <c2-list-item value="VN">Vietnam</c2-list-item>
-    </c2-select>
-  </c2-form-field>
-  <c2-form-field class="consent" error-text="Accept the terms to continue.">
-    <c2-checkbox name="terms" required>I agree to the terms of service</c2-checkbox>
-  </c2-form-field>
-  <c2-form-field hint="A summary of your team's activity every Monday.">
-    <c2-switch name="digest" checked>Weekly digest</c2-switch>
+<div data-label="Error" class="fields">
+  <c2-form-field label="Postcode" error-text="Enter four digits, like 5003.">
+    <c2-text-field name="postcode" value="50"></c2-text-field>
   </c2-form-field>
 </div>
-<div data-label="Side labels">
-  <div class="side">
-    <c2-form-field label="Full name">
-      <c2-text-field name="fullName" required value="Ada Lovelace"></c2-text-field>
-    </c2-form-field>
-    <c2-form-field label="Email" hint="Used to sign in.">
-      <c2-text-field name="email" type="email" required value="ada@example.com"></c2-text-field>
-    </c2-form-field>
-    <c2-form-field label="Time zone">
-      <c2-select name="zone" value="london">
-        <c2-list-item value="london">Europe/London</c2-list-item>
-        <c2-list-item value="hanoi">Asia/Ho_Chi_Minh</c2-list-item>
-      </c2-select>
-    </c2-form-field>
-  </div>
+<div data-label="Warning" class="fields">
+  <c2-form-field label="House number" warning-text="We do not know this number. Check it, or go on.">
+    <c2-text-field name="house" value="14B"></c2-text-field>
+  </c2-form-field>
+</div>
+<div data-label="Optional" class="fields">
+  <c2-form-field label="Floor" necessity="optional" hint="For the driver.">
+    <c2-text-field name="floor"></c2-text-field>
+  </c2-form-field>
+</div>
+<div data-label="With a count" class="fields">
+  <c2-form-field label="Note on the parcel" hint="Printed under the address." counter>
+    <c2-textarea name="note" maxlength="80" value="Leave it with the neighbour at number 14."></c2-textarea>
+  </c2-form-field>
+</div>
+<div data-label="At the side" class="fields side">
+  <c2-form-field label="Shop name">
+    <c2-text-field name="shop" value="Acme"></c2-text-field>
+  </c2-form-field>
+  <c2-form-field label="Email" hint="Shown on every receipt.">
+    <c2-text-field name="email" type="email" value="hello@example.com"></c2-text-field>
+  </c2-form-field>
 </div>
 ```
 

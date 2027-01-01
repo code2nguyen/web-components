@@ -1,6 +1,6 @@
 ---
 title: 'Switch'
-description: 'On/off toggle on a native switch input, with label, description and thumb icons.'
+description: 'On or off, and it works at once: a toggle with a label, a second line and icons in the thumb.'
 category: 'Inputs'
 keywords: ['toggle', 'on off', 'toggle switch', 'enable disable']
 intents:
@@ -15,9 +15,10 @@ import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 
 import { Switch } from '@c2n/components/switch'
-import { Separator } from '@c2n/components/separator'
 
-`c2-switch` toggles a setting on or off. It wraps a native `<input type="checkbox" role="switch">`, so Space toggles it, the form receives `name` and `value` while on, and assistive technology announces a switch. The thumb can be clicked or dragged: it follows the pointer and settles on the side it is released. The whole row is the label: text in the default slot and an optional `description` sit beside the track and clicking them toggles it too. Small icons can ride inside the thumb for either state, and every part of the track, thumb and text is a variable. Use it for settings that apply immediately; use `c2-checkbox` for choices that are submitted later. {/* c2n-ignore: prose naming a native element in inline code, not markup */}
+Use a switch for a setting that works at once, with no Save button near it. In a form with a Send button, use [`c2-checkbox`](../checkbox).
+
+`c2-switch` toggles a setting on or off. It wraps a native `<input type="checkbox" role="switch">`, so Space toggles it, the form receives `name` and `value` while on, and assistive technology announces a switch. The thumb can be clicked or dragged: it follows the pointer and settles on the side it is released. The whole row is the label: text in the default slot and an optional `description` sit beside the track and clicking them toggles it too. Small icons can ride inside the thumb for either state, and every part of the track, thumb and text is a variable. {/* c2n-ignore: prose naming a native element in inline code, not markup */}
 
 ## Import
 
@@ -29,73 +30,30 @@ import '@c2n/components/switch'
 
 ```html tag=UsageBlock,package=@c2n/switch
 <style>
-  .settings {
-    display: grid;
-    width: 300px;
-    max-width: 100%;
-    gap: 10px;
-    padding: 14px 16px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 10px;
-    font-size: 14px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-  }
-  .settings c2-switch {
+  .label-first {
+    width: 280px;
     --c2-switch__container--flex-direction: row-reverse;
     --c2-switch__container--justify-content: space-between;
     --c2-switch__container--gap: 16px;
   }
-  .success {
-    --c2-switch__track__checked--color: #16a34a;
-    --c2-switch__track__checked__hover--color: #15803d;
-    --c2-switch__track__focus--outline: 2px solid rgba(22, 163, 74, 0.4);
-    --c2-switch__icon__checked--color: #16a34a;
-  }
-  .outlined {
-    --c2-switch__track--color: transparent;
-    --c2-switch__track--border: 1px solid var(--c2-theme--color-outline-strong, #a1a1aa);
-    --c2-switch__track__hover--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 5%, var(--c2-theme--color-surface, #ffffff));
-    --c2-switch__thumb--color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-switch__thumb--box-shadow: none;
-    --c2-switch__track__checked--border: 1px solid var(--c2-theme--color-primary, #0265dc);
-    --c2-switch__thumb__checked--color: var(--c2-theme--color-on-primary, #ffffff);
-  }
 </style>
-<div data-label="Default">
-  <c2-switch aria-label="Airplane mode"></c2-switch>
-  <c2-switch aria-label="Wi-Fi" checked></c2-switch>
-  <c2-switch checked>Notifications</c2-switch>
-  <c2-switch label="Dark mode"></c2-switch>
+<div data-label="Label">
+  <c2-switch checked>New orders</c2-switch>
+  <c2-switch>Reviews</c2-switch>
 </div>
-<div data-label="Description">
-  <c2-switch checked style="width: 280px">Email digest<span slot="description">A summary of activity every morning.</span></c2-switch>
+<div data-label="With a second line">
+  <c2-switch checked>Shop is open<span slot="description">Customers can order.</span></c2-switch>
 </div>
-<div data-label="Thumb icons">
-  <c2-switch checked><svg slot="checked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg><svg slot="unchecked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>Two-factor authentication</c2-switch>
-  <c2-switch><svg slot="checked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg><svg slot="unchecked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>Auto-save</c2-switch>
+<div data-label="Label first">
+  <c2-switch class="label-first" checked>Weekly report<span slot="description">Every Monday at 8:00.</span></c2-switch>
 </div>
-<div data-label="Sizes">
-  <c2-switch checked style="--c2-switch__track--width: 28px; --c2-switch__track--height: 16px; --c2-switch__thumb--size: 12px">Small</c2-switch>
-  <c2-switch checked>Default</c2-switch>
-  <c2-switch checked style="--c2-switch__track--width: 48px; --c2-switch__track--height: 28px; --c2-switch__thumb--size: 24px">Large</c2-switch>
+<div data-label="Icons">
+  <c2-switch checked><svg slot="checked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg><svg slot="unchecked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>Two-step sign-in</c2-switch>
+  <c2-switch><svg slot="checked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg><svg slot="unchecked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>Shared calendar</c2-switch>
 </div>
 <div data-label="Disabled">
-  <c2-switch disabled>Off</c2-switch>
-  <c2-switch checked disabled>On</c2-switch>
-</div>
-<div data-label="Colours">
-  <c2-switch class="success" checked><svg slot="checked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>Published</c2-switch>
-  <c2-switch class="outlined" checked>Outlined</c2-switch>
-  <c2-switch class="outlined">Outlined</c2-switch>
-</div>
-<div data-label="Settings list">
-  <div class="settings">
-    <c2-switch checked>Push notifications</c2-switch>
-    <c2-separator decorative></c2-separator>
-    <c2-switch>Sounds<span slot="description">Play a sound for new messages.</span></c2-switch>
-    <c2-separator decorative></c2-separator>
-    <c2-switch checked>Show previews</c2-switch>
-  </div>
+  <c2-switch disabled>Gift cards</c2-switch>
+  <c2-switch checked disabled>Secure payment</c2-switch>
 </div>
 ```
 
@@ -103,4 +61,4 @@ import '@c2n/components/switch'
 
 Name a switch with slotted text or `label`, and use `aria-label` only for a bare track. A `description` is announced through the row label as well. The pressed thumb stretches slightly towards the side it is moving to (`--c2-switch__thumb__active--stretch`, `0px` to disable) and the thumb slides over `--c2-switch--transition-duration`, which is disabled under reduced motion. Dragging works with mouse, pen and touch: after a few pixels of movement the thumb follows the pointer, and releasing it past the middle of the track changes the state (and fires `change`); a shorter press is a normal click.
 
-The label sits after the track by default; `--c2-switch__container--flex-direction: row-reverse` puts it first and, with `justify-content: space-between` and a width, pushes the track to the far edge, which is the settings-row layout above. Track and thumb are themed with `--c2-switch__track--*` and `--c2-switch__thumb--*` (an outlined switch is a transparent track with a border and a tinted thumb), and the thumb icons with `--c2-switch__icon--*`.
+The label sits after the track by default; `--c2-switch__container--flex-direction: row-reverse` puts it first and, with `justify-content: space-between` and a width, pushes the track to the far edge, which is the example “Label first”. The size comes from three variables: a large switch has `--c2-switch__track--width: 52px`, `--c2-switch__track--height: 32px` and `--c2-switch__thumb--size: 28px`. Track and thumb are themed with `--c2-switch__track--*` and `--c2-switch__thumb--*` (an outlined switch is a transparent track with a border and a tinted thumb), and the thumb icons with `--c2-switch__icon--*`.

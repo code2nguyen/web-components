@@ -1,6 +1,6 @@
 ---
 title: 'Checkbox group'
-description: 'Checkboxes grouped into one form control with a value array, a group label and an at-least-one rule.'
+description: 'Several answers to one question: checkboxes with one label, one value and a rule for how many may be chosen.'
 category: 'Inputs'
 package: '@c2n/checkbox'
 tag: 'c2-checkbox-group'
@@ -15,7 +15,9 @@ intents:
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 
-import { Checkbox, CheckboxGroup } from '@c2n/components/checkbox'
+import { CheckboxGroup } from '@c2n/components/checkbox'
+
+Use it for several of two to seven answers to one question. For exactly one of them, use [`c2-radio-group`](../radio); for a single yes or no, one [`c2-checkbox`](../checkbox).
 
 `c2-checkbox-group` turns several `c2-checkbox` options into one form-associated control, the multi-select counterpart of `c2-radio-group`. Its `value` is the array of checked option values in document order; its `name` submits each of them to `FormData`; `disabled` disables every option while keeping the ones disabled on their own; `required` means at least one option is checked; and `min` and `max` bound how many may be checked, as a menu's modifier group ("choose up to 2") or a ballot's "vote for up to 3" needs. Each option keeps its native behaviour and stays its own tab stop, so Tab moves between options and Space toggles them. Options can sit anywhere inside the group, including in wrapper elements.
 
@@ -30,22 +32,17 @@ Importing `@c2n/components/checkbox` registers both `c2-checkbox-group` and `c2-
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/checkbox
-<style>
-  .modifiers {
-    width: 300px;
-    --c2-checkbox-group--align-items: stretch;
-  }
-</style>
 <div data-label="Group">
-  <c2-checkbox-group client:only="lit" name="channels" value="email;push">
-    <span slot="label">Notify me by</span>
-    <c2-checkbox value="email">Email</c2-checkbox>
-    <c2-checkbox value="sms">SMS</c2-checkbox>
-    <c2-checkbox value="push">Push notification</c2-checkbox>
+  <c2-checkbox-group client:only="lit" name="messages" value="sent;delivered">
+    <span slot="label">Tell me when</span>
+    <c2-checkbox value="sent">My order is sent</c2-checkbox>
+    <c2-checkbox value="delivered">It is delivered</c2-checkbox>
+    <c2-checkbox value="back">A sold-out cup is back</c2-checkbox>
   </c2-checkbox-group>
 </div>
-<div data-label="Horizontal">
-  <c2-checkbox-group client:only="lit" value="mon;wed;fri" orientation="horizontal" aria-label="Days" style="--c2-checkbox-group--gap: 12px">
+<div data-label="Side by side">
+  <c2-checkbox-group client:only="lit" name="days" value="mon;wed;fri" orientation="horizontal">
+    <span slot="label">Delivery days</span>
     <c2-checkbox value="mon">Mon</c2-checkbox>
     <c2-checkbox value="tue">Tue</c2-checkbox>
     <c2-checkbox value="wed">Wed</c2-checkbox>
@@ -53,34 +50,21 @@ Importing `@c2n/components/checkbox` registers both `c2-checkbox-group` and `c2-
     <c2-checkbox value="fri">Fri</c2-checkbox>
   </c2-checkbox-group>
 </div>
-<div data-label="Descriptions">
-  <c2-checkbox-group client:only="lit" value="digest" style="width: 300px">
-    <span slot="label">Email</span>
-    <span slot="description">Choose what lands in your inbox.</span>
-    <c2-checkbox value="digest">Weekly digest<span slot="description">A summary of activity every Monday</span></c2-checkbox>
-    <c2-checkbox value="mentions">Mentions<span slot="description">When someone @mentions you</span></c2-checkbox>
-    <c2-checkbox value="product">Product updates<span slot="description">New features, at most once a month</span></c2-checkbox>
-  </c2-checkbox-group>
-</div>
 <div data-label="Up to two">
-  <c2-checkbox-group client:only="lit" name="sides" max="2" min="1" value="fries;salad" class="modifiers">
-    <span slot="label">Sides</span>
-    <span slot="description">Choose up to 2</span>
-    <c2-checkbox value="fries">Fries<span slot="trailing">+$2.50</span></c2-checkbox>
-    <c2-checkbox value="salad">Side salad<span slot="trailing">+$3.00</span></c2-checkbox>
-    <c2-checkbox value="soup">Soup of the day<span slot="trailing">+$4.00</span></c2-checkbox>
+  <c2-checkbox-group client:only="lit" name="samples" max="2" value="sea;moss">
+    <span slot="label">Samples</span>
+    <span slot="description">Choose up to two.</span>
+    <c2-checkbox value="clay">Clay</c2-checkbox>
+    <c2-checkbox value="sea">Sea</c2-checkbox>
+    <c2-checkbox value="moss">Moss</c2-checkbox>
   </c2-checkbox-group>
 </div>
 <div data-label="Disabled">
-  <c2-checkbox-group client:only="lit" value="read" orientation="horizontal" aria-label="Permissions">
-    <c2-checkbox value="read" disabled>Read (always on)</c2-checkbox>
-    <c2-checkbox value="write">Write</c2-checkbox>
-    <c2-checkbox value="admin" disabled>Admin</c2-checkbox>
-  </c2-checkbox-group>
-  <c2-checkbox-group client:only="lit" value="a" orientation="horizontal" disabled>
-    <span slot="label">Whole group disabled</span>
-    <c2-checkbox value="a">One</c2-checkbox>
-    <c2-checkbox value="b">Two</c2-checkbox>
+  <c2-checkbox-group client:only="lit" name="extras" value="wrap" disabled>
+    <span slot="label">Extras</span>
+    <span slot="description">This order is already packed.</span>
+    <c2-checkbox value="wrap">Gift wrap</c2-checkbox>
+    <c2-checkbox value="card">A card with your words</c2-checkbox>
   </c2-checkbox-group>
 </div>
 ```

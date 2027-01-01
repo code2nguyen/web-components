@@ -1,6 +1,6 @@
 ---
-title: 'Choice Matrix'
-description: 'Rows × columns of checkboxes or radio buttons in one form control: permissions, notification settings, agreement scales.'
+title: 'Choice matrix'
+description: 'Several rows that take the same answers, in one table of checkboxes or radio buttons: permissions, notification settings, agreement scales.'
 category: 'Inputs'
 intents:
   - 'Set permissions per resource and access level in one grid.'
@@ -14,6 +14,8 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { ChoiceMatrix } from '@c2n/components/choice-matrix'
 
+Use it when several rows take the same answers and nothing is added up. With points and a result, use [`c2-scorecard`](../scorecard); for one question, [`c2-radio-group`](../radio) or [`c2-checkbox-group`](../checkbox-group).
+
 `c2-choice-matrix` is the grid of choices behind a permissions page (resources × read, write, admin, as in GitHub and Okta), notification settings (events × email, push, SMS) or a survey's agreement scale. With checkboxes a row takes any number of columns; with radio buttons exactly one. Tri-state toggles check or clear a whole row, a whole column, or a column within a group of rows.
 
 ## Import
@@ -24,23 +26,67 @@ import '@c2n/components/choice-matrix'
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/choice-matrix
-<div data-label="Permissions">
-  <c2-choice-matrix name="permissions" label="Role permissions" row-header="Resource" toggles="both"
-    columns='[{"value":"read","label":"Read"},{"value":"write","label":"Write"},{"value":"admin","label":"Admin"}]'
-    rows='[{"value":"code","label":"Code","group":"Repository"},{"value":"issues","label":"Issues","group":"Repository"},{"value":"pulls","label":"Pull requests","group":"Repository"},{"value":"members","label":"Members","group":"Organization","description":"Invite and remove people"},{"value":"billing","label":"Billing","group":"Organization","description":"Invoices and plan"}]'
-    value='{"code":["read","write"],"issues":["read","write"],"pulls":["read"],"members":["read"]}'></c2-choice-matrix>
+```html tag=UsageBlock,package=@c2n/choice-matrix,columns=1
+<style>
+  c2-choice-matrix {
+    flex: 1 0 100%;
+  }
+</style>
+<div data-label="Boxes">
+  <c2-choice-matrix
+    name="messages"
+    label="Tell me about"
+    row-header="Tell me about"
+    columns='[
+      {"value": "email", "label": "Email"},
+      {"value": "phone", "label": "Phone"},
+      {"value": "text", "label": "Text message", "disabled": true}
+    ]'
+    rows='[
+      {"value": "order", "label": "New order"},
+      {"value": "return", "label": "Return"},
+      {"value": "stock", "label": "Sold out"}
+    ]'
+    value='{"order": ["email", "phone"], "return": ["email"]}'
+  ></c2-choice-matrix>
 </div>
-<div data-label="Notifications">
-  <c2-choice-matrix name="notify" label="Notifications" row-header="Event"
-    columns='[{"value":"email","label":"Email"},{"value":"push","label":"Push"},{"value":"sms","label":"SMS","disabled":true}]'
-    rows='[{"value":"mention","label":"Someone mentions you"},{"value":"review","label":"A review is requested"},{"value":"deploy","label":"A deploy fails"}]'
-    value='{"mention":["email","push"],"deploy":["push"]}'></c2-choice-matrix>
+<div data-label="One answer a row">
+  <c2-choice-matrix
+    type="radio"
+    name="stay"
+    label="How was your stay?"
+    row-header="How was your stay?"
+    columns='[
+      {"value": "1", "label": "Not at all"},
+      {"value": "2", "label": "Partly"},
+      {"value": "3", "label": "Very much"}
+    ]'
+    rows='[
+      {"value": "clean", "label": "The house was clean"},
+      {"value": "key", "label": "The key was easy to find"}
+    ]'
+    value='{"clean": "3", "key": "2"}'
+  ></c2-choice-matrix>
 </div>
-<div data-label="Agreement scale">
-  <c2-choice-matrix type="radio" required name="survey" label="How much do you agree?"
-    columns='[{"value":"1","label":"Disagree"},{"value":"2","label":"Neutral"},{"value":"3","label":"Agree"}]'
-    rows='[{"value":"docs","label":"The docs are clear"},{"value":"setup","label":"Setup was easy"}]'></c2-choice-matrix>
+<div data-label="Groups">
+  <c2-choice-matrix
+    name="permissions"
+    label="What an editor may do"
+    row-header="What an editor may do"
+    toggles="both"
+    columns='[
+      {"value": "read", "label": "See"},
+      {"value": "write", "label": "Change"},
+      {"value": "delete", "label": "Delete"}
+    ]'
+    rows='[
+      {"value": "products", "label": "Products", "group": "Shop"},
+      {"value": "orders", "label": "Orders", "group": "Shop", "description": "With names and addresses"},
+      {"value": "members", "label": "Members", "group": "Team"},
+      {"value": "invoices", "label": "Invoices", "group": "Team"}
+    ]'
+    value='{"products": ["read", "write", "delete"], "orders": ["read", "write"], "members": ["read"]}'
+  ></c2-choice-matrix>
 </div>
 ```
 

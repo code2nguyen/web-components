@@ -1,136 +1,109 @@
 ---
 title: 'Fieldset gallery'
+description: 'Groups of fields in use: an address, delivery days of which one must be chosen, an invoice address copied from the delivery, and a group that is switched on and off as one.'
 ---
 
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
-import { Fieldset } from '@c2n/components/fieldset'
+import FieldExamplesRuntime from '../../components/FieldExamplesRuntime.astro'
+
 import { Checkbox } from '@c2n/components/checkbox'
-import { TextField } from '@c2n/components/text-field'
+import { Fieldset } from '@c2n/components/fieldset'
 import { FormField } from '@c2n/components/form-field'
+import { LinkButton } from '@c2n/components/link-button'
 import { Switch } from '@c2n/components/switch'
+import { TextField } from '@c2n/components/text-field'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .notify-group { width: 320px; }
-</style>
-<c2-fieldset class="notify-group" legend="Notifications" description="Choose what we email you about.">
-  <c2-checkbox name="notify" value="mentions" checked>Mentions and replies</c2-checkbox>
-  <c2-checkbox name="notify" value="digest">Weekly digest</c2-checkbox>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-fieldset legend="Delivery address" description="Where we send the cups.">
+  <c2-form-field label="Street and number">
+    <c2-text-field name="street" autocomplete="street-address" value="14 Harbour Street"></c2-text-field>
+  </c2-form-field>
+  <div style="display: grid; grid-template-columns: 120px 1fr; gap: 12px">
+    <c2-form-field label="Postcode">
+      <c2-text-field name="postcode" autocomplete="postal-code" value="5003"></c2-text-field>
+    </c2-form-field>
+    <c2-form-field label="City">
+      <c2-text-field name="city" autocomplete="address-level2" value="Bergen"></c2-text-field>
+    </c2-form-field>
+  </div>
 </c2-fieldset>
 ```
 
-```html tag=MdxCodeBlock,label=Bare
+```html tag=MdxCodeBlock,label=A group mistake,bare=true
 <style>
-  .bare-group {
-    width: 320px;
-    --c2-fieldset--border: none;
-    --c2-fieldset--padding: 0;
-    --c2-fieldset__content--gap: 8px;
+  .fieldset-days {
+    font-size: 14px;
+    --c2-fieldset__invalid--border: none;
+    --c2-fieldset__content--gap: 4px;
   }
 </style>
-<c2-fieldset class="bare-group" legend="Privacy">
-  <c2-switch name="profile" checked>Public profile</c2-switch>
-  <c2-switch name="activity">Show activity status</c2-switch>
+<c2-fieldset class="fieldset-days" legend="Delivery days" required error-text="Choose at least one day." data-field-example="days">
+  <c2-checkbox name="days" value="week">Monday to Friday</c2-checkbox>
+  <c2-checkbox name="days" value="saturday">Saturday</c2-checkbox>
+  <c2-checkbox name="days" value="sunday">Sunday</c2-checkbox>
 </c2-fieldset>
 ```
 
-```html tag=MdxCodeBlock,label=Section card
+```html tag=MdxCodeBlock,label=Same as above,bare=true
 <style>
-  .section-group {
-    width: 340px;
-    --c2-fieldset--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 3%, var(--c2-theme--color-surface, #ffffff));
-    --c2-fieldset--border-radius: 14px;
-    --c2-fieldset--padding: 20px;
-    --c2-fieldset__legend--font-size: 16px;
-    --c2-fieldset__description--font-size: 14px;
-    --c2-fieldset__header--margin-bottom: 16px;
+  .fieldset-city {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 12px;
   }
 </style>
-<c2-fieldset class="section-group" legend="Profile" description="How you appear to your team.">
-  <c2-form-field label="Display name"><c2-text-field name="name" value="Ada Lovelace"></c2-text-field></c2-form-field>
-  <c2-form-field label="Title"><c2-text-field name="title" value="Analyst"></c2-text-field></c2-form-field>
+<c2-fieldset legend="Invoice address" data-field-example="same">
+  <c2-link-button slot="legend-action">Same as delivery</c2-link-button>
+  <c2-form-field label="Street and number">
+    <c2-text-field name="invoice-street"></c2-text-field>
+  </c2-form-field>
+  <div class="fieldset-city">
+    <c2-form-field label="Postcode">
+      <c2-text-field name="invoice-postcode"></c2-text-field>
+    </c2-form-field>
+    <c2-form-field label="City">
+      <c2-text-field name="invoice-city"></c2-text-field>
+    </c2-form-field>
+  </div>
 </c2-fieldset>
+<output>Press Same as delivery.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Accent rule
+```html tag=MdxCodeBlock,label=Switched off together,bare=true
 <style>
-  .rule-group {
-    width: 320px;
-    --c2-fieldset--border: none;
-    --c2-fieldset--border-radius: 0;
-    --c2-fieldset--padding: 4px 0 4px 16px;
-    --c2-fieldset__legend--color: light-dark(#7e22ce, #a76cdc);
+  .fieldset-gift {
+    font-size: 14px;
   }
-  .rule-group::part(fieldset) {
-    border-inline-start: 3px solid #a855f7;
+  .fieldset-gift c2-switch {
+    margin-left: 4px;
+  }
+  .fieldset-names {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
   }
 </style>
-<c2-fieldset class="rule-group" legend="Experiments" description="Try features before they ship.">
-  <c2-checkbox name="labs" value="ai">AI summaries</c2-checkbox>
-  <c2-checkbox name="labs" value="canvas">New canvas</c2-checkbox>
-</c2-fieldset>
-```
-
-```html tag=MdxCodeBlock,label=Inline options
-<style>
-  .inline-group {
-    width: 360px;
-    --c2-fieldset__content--direction: row;
-    --c2-fieldset__content--gap: 8px 20px;
-  }
-</style>
-<c2-fieldset class="inline-group" legend="Topics" required error-text="Choose at least one topic.">
-  <c2-checkbox name="topics" value="design">Design</c2-checkbox>
-  <c2-checkbox name="topics" value="engineering">Engineering</c2-checkbox>
-  <c2-checkbox name="topics" value="research">Research</c2-checkbox>
-</c2-fieldset>
-```
-
-```html tag=MdxCodeBlock,label=No error icon
-<style>
-  .plain-group { width: 360px; }
-  .plain-group::part(error-icon),
-  .plain-group::part(required-indicator) {
-    display: none;
-  }
-</style>
-<c2-fieldset class="plain-group" legend="Topics" required error-text="Choose at least one topic.">
-  <c2-checkbox name="topics" value="design">Design</c2-checkbox>
-  <c2-checkbox name="topics" value="engineering">Engineering</c2-checkbox>
-  <c2-checkbox name="topics" value="research">Research</c2-checkbox>
+<div role="toolbar" aria-label="Gift wrapping" class="fieldset-gift" data-field-example="gift">
+  <c2-switch>Gift wrapping, €3.00</c2-switch>
+</div>
+<c2-fieldset legend="Card in the parcel" disabled>
+  <div class="fieldset-names">
+    <c2-form-field label="From">
+      <c2-text-field name="from" value="Mira"></c2-text-field>
+    </c2-form-field>
+    <c2-form-field label="To">
+      <c2-text-field name="to" value="Amara"></c2-text-field>
+    </c2-form-field>
+  </div>
+  <c2-form-field label="Message">
+    <c2-text-field name="message" value="Happy birthday!"></c2-text-field>
+  </c2-form-field>
 </c2-fieldset>
 ```
 
 </GalleryGrid>
 
-## Slots
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Slotted content
-<style>
-  .notify-group { width: 320px; }
-</style>
-<c2-fieldset class="notify-group" legend="Notifications" description="Choose what we email you about.">
-  <c2-checkbox name="notify" value="mentions" checked>Mentions and replies</c2-checkbox>
-  <c2-checkbox name="notify" value="digest">Weekly digest</c2-checkbox>
-  <span slot="legend">Shipping address <small>(required)</small></span>
-  <span slot="description">We deliver Monday to Friday.</span>
-</c2-fieldset>
-```
-
-```html tag=MdxCodeBlock,label=Rich error
-<style>
-  .notify-group { width: 320px; }
-</style>
-<c2-fieldset class="notify-group" legend="Notifications" description="Choose what we email you about.">
-  <c2-checkbox name="notify" value="mentions" checked>Mentions and replies</c2-checkbox>
-  <c2-checkbox name="notify" value="digest">Weekly digest</c2-checkbox>
-  <span slot="error">Choose at least one <strong>delivery day</strong>.</span>
-</c2-fieldset>
-```
-
-</GalleryGrid>
+<FieldExamplesRuntime />

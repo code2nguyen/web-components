@@ -1,6 +1,6 @@
 ---
-title: 'Month Picker'
-description: 'Pick a month, a quarter, a half-year or a year: billing periods, fiscal reports and card expiry.'
+title: 'Month picker'
+description: 'A month, a quarter, a half-year or a year, for a report or a bill.'
 category: 'Inputs'
 intents:
   - 'Choose a month and year without picking a specific day.'
@@ -11,10 +11,13 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import DateExamplesRuntime from '../../components/DateExamplesRuntime.astro'
 
 import { MonthPicker } from '@c2n/components/month-picker'
 
 `c2-month-picker` picks a month the way a billing page or a report filter does: a year with its twelve months, paging buttons to move through the years, and a title that opens a grid of years to jump further. Its value is `YYYY-MM`, as a native month input gives, `YYYY-Qn` with `granularity="quarter"`, `YYYY-Hn` with `granularity="half-year"`, or `YYYY` with `granularity="year"`. With `fiscal-start` and `stepper` it is the period selector of an accounting report: fiscal quarters, and arrows that step through them.
+
+For the days of a report and a second period to compare with, see [Date selector](/web-components/components/date-selector); for the expiry of a payment card, [Card input](/web-components/components/card-input).
 
 ## Import
 
@@ -25,14 +28,23 @@ import '@c2n/components/month-picker'
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/month-picker
-<div data-label="Billing period">
-  <c2-month-picker name="period" value="2026-09" max="2026-10"></c2-month-picker>
+<div data-label="Month">
+  <c2-month-picker label="Month" value="2027-06" lang="en-GB" data-date-example="period"></c2-month-picker>
 </div>
-<div data-label="Fiscal quarter">
-  <c2-month-picker granularity="quarter" fiscal-start="7" value="2027-Q2" stepper></c2-month-picker>
+<div data-label="Quarter">
+  <c2-month-picker label="Quarter" granularity="quarter" value="2027-Q2" lang="en-GB" data-date-example="period"></c2-month-picker>
 </div>
-<div data-label="Year only">
-  <c2-month-picker granularity="year" value="2024" min="2018" max="2026"></c2-month-picker>
+<div data-label="Half-year">
+  <c2-month-picker label="Half-year" granularity="half-year" value="2027-H1" lang="en-GB" data-date-example="period"></c2-month-picker>
+</div>
+<div data-label="Year">
+  <c2-month-picker label="Year" granularity="year" value="2027" max="2027" lang="en-GB" data-date-example="period"></c2-month-picker>
+</div>
+<div data-label="With arrows">
+  <c2-month-picker label="Month" stepper value="2027-06" lang="en-GB" data-date-example="period"></c2-month-picker>
+</div>
+<div data-label="Disabled">
+  <c2-month-picker label="Month" disabled value="2027-06" lang="en-GB" data-date-example="period"></c2-month-picker>
 </div>
 ```
 
@@ -65,3 +77,5 @@ Under a `name`, the form receives the value. `required` asks for one. Inside a `
 ### Keyboard
 
 The months (quarters, half-years) are a grid with one tab stop. The arrow keys move by cell and by row, running on into the previous or next year at the ends; Home and End go to the start and end of a row; Page Up and Page Down change the year (or the page of years); Enter or Space picks. The current month is marked, and a screen reader hears each month with its year.
+
+<DateExamplesRuntime />

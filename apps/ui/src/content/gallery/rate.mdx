@@ -1,121 +1,131 @@
 ---
-description: 'Star ratings in different sizes, colours and precision levels.'
+title: 'Rate gallery'
+description: 'An opinion in stars: a question about a cup, the average of its reviews, stars in a colour of your own, a review with words, and three opinions about a house.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
-import RateExamplesRuntime from '../../components/RateExamplesRuntime.astro'
+import ChoiceExamplesRuntime from '../../components/ChoiceExamplesRuntime.astro'
 
+import { Button } from '@c2n/components/button'
+import { Form } from '@c2n/components/form'
+import { FormField } from '@c2n/components/form-field'
 import { Rate } from '@c2n/components/rate'
-
-## Ratings
+import { Textarea } from '@c2n/components/textarea'
 
 <GalleryGrid>
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-rate aria-label="Rating" value="3"></c2-rate>
+<c2-form-field label="How do you like the Moss cup?">
+  <c2-rate name="rating"></c2-rate>
+</c2-form-field>
 ```
 
-```html tag=MdxCodeBlock,label=Half star
-<c2-rate aria-label="Precise rating" value="2.5" allow-half></c2-rate>
-```
-
-```html tag=MdxCodeBlock,label=Small
+```html tag=MdxCodeBlock,label=Average
 <style>
-  .rate-small {
+  .rate-average {
+    display: grid;
+    grid-template-columns: 96px auto;
+    align-items: center;
+    gap: 16px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .rate-average img {
+    width: 96px;
+    height: 72px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+  .rate-average strong,
+  .rate-average span {
+    display: block;
+  }
+  .rate-average span {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 12px;
+  }
+  .rate-average c2-rate {
     --c2-rate__icon--size: 18px;
     --c2-rate__container--gap: 2px;
   }
 </style>
-<c2-rate class="rate-small" aria-label="Compact rating" value="4"></c2-rate>
-```
-
-```html tag=MdxCodeBlock,label=Large
-<style>
-  .rate-large {
-    --c2-rate__icon--size: 36px;
-    --c2-rate__container--gap: 8px;
-  }
-</style>
-<c2-rate class="rate-large" aria-label="Large rating" value="3"></c2-rate>
-```
-
-```html tag=MdxCodeBlock,label=Rose
-<style>
-  .rate-rose {
-    --c2-rate__icon--color: #fce7f3;
-    --c2-rate__icon__filled--color: #ec4899;
-    --c2-rate__icon__preview--color: #db2777;
-    --c2-rate__container__focus--outline: 2px solid rgba(236, 72, 153, 0.35);
-  }
-</style>
-<c2-rate class="rate-rose" aria-label="Favorite rating" value="4"></c2-rate>
-```
-
-```html tag=MdxCodeBlock,label=Ten point
-<style>
-  .rate-ten {
-    --c2-rate__icon--size: 20px;
-    --c2-rate__container--gap: 2px;
-    --c2-rate__icon__filled--color: #2563eb;
-    --c2-rate__icon__preview--color: #1d4ed8;
-  }
-</style>
-<c2-rate class="rate-ten" aria-label="Ten point rating" max="10" value="7"></c2-rate>
-```
-
-```html tag=MdxCodeBlock,label=Readonly score
-<style>
-  .rate-readonly {
-    --c2-rate__icon--size: 28px;
-    --c2-rate__icon__filled--color: #16a34a;
-  }
-</style>
-<c2-rate class="rate-readonly" aria-label="Review score" value="4.5" allow-half readonly></c2-rate>
-```
-
-```html tag=MdxCodeBlock,label=No empty stars
-<style>
-  .rate-filled-only::part(star) {
-    display: none;
-  }
-</style>
-<c2-rate class="rate-filled-only" aria-label="Review score" value="3" readonly></c2-rate>
-```
-
-```html tag=MdxCodeBlock,label=Clearable
-<c2-rate aria-label="Clearable rating" value="3" clearable></c2-rate>
-```
-
-</GalleryGrid>
-
-## Language
-
-<RateExamplesRuntime />
-
-The rating's fallback name, the value a screen reader says and the required message are message tokens: an app translates them once with `addTranslations`, and each rating speaks the language of its nearest `lang`. An `aria-label` still names one instance.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=En français,description=The rating named in the language of the page,useWhen=The application is translated
-<div lang="fr">
-  <c2-rate client:only="lit" value="4"></c2-rate>
+<div class="rate-average">
+  <img src="/web-components/images/cup-moss.svg" alt="" />
+  <div>
+    <strong>Moss cup</strong>
+    <c2-rate readonly allow-half value="4.5" aria-label="Average of the reviews"></c2-rate>
+    <span>4.5 from 120 reviews</span>
+  </div>
 </div>
 ```
 
+```html tag=MdxCodeBlock,label=Your colours
+<style>
+  .rate-clay {
+    --c2-rate__icon__filled--color: light-dark(#c65f43, #e07a5d);
+    --c2-rate__icon__preview--color: light-dark(#d98871, #eda28c);
+  }
+</style>
+<c2-form-field label="How was your coffee?">
+  <c2-rate class="rate-clay" name="coffee" value="4"></c2-rate>
+</c2-form-field>
+```
+
 </GalleryGrid>
 
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
+<GalleryGrid columns="2">
 
-addTranslations({
-  fr: {
-    rate: {
-      label: 'Note',
-      valueText: '{0} sur {1}',
-      valueMissing: 'Veuillez choisir une note.',
-    },
-  },
-})
+```html tag=MdxCodeBlock,label=Write a review,fields=true
+<style>
+  .rate-review-send {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    --c2-button__container--height: 36px;
+  }
+  .rate-review-send output {
+    font-size: 14px;
+  }
+</style>
+<c2-form data-choice-example="review">
+  <form>
+    <c2-form-field label="The Moss cup" hint="Press a star.">
+      <c2-rate name="stars" required></c2-rate>
+      <span slot="error">Choose 1 to 5 stars.</span>
+    </c2-form-field>
+    <c2-form-field label="Your words" necessity="optional">
+      <c2-textarea name="words" rows="3" placeholder="What is good, and what is not?"></c2-textarea>
+    </c2-form-field>
+    <div class="rate-review-send">
+      <c2-button type="submit">Send</c2-button>
+      <output></output>
+    </div>
+  </form>
+</c2-form>
 ```
+
+```html tag=MdxCodeBlock,label=Three opinions,bare=true
+<style>
+  .rate-opinions-picture {
+    display: block;
+    width: 100%;
+    height: 124px;
+    object-fit: cover;
+  }
+  .rate-opinions c2-rate {
+    --c2-rate__icon--size: 22px;
+  }
+</style>
+<img class="rate-opinions-picture" src="/web-components/images/image-harbour.svg" alt="Quay House by the harbour" />
+<ul class="rows rate-opinions" data-choice-example="opinions">
+  <li><span>Clean</span><c2-rate clearable value="5" aria-label="Clean"></c2-rate></li>
+  <li><span>Quiet</span><c2-rate clearable value="3" aria-label="Quiet"></c2-rate></li>
+  <li><span>The harbour</span><c2-rate clearable aria-label="The harbour"></c2-rate></li>
+</ul>
+<output>Press the same star again to take it back.</output>
+```
+
+</GalleryGrid>
+
+<ChoiceExamplesRuntime />

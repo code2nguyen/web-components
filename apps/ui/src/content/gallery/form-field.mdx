@@ -1,112 +1,135 @@
 ---
-title: 'Form Field gallery'
+title: 'Form field gallery'
+description: 'The frame of a field in use: a hint, an optional answer, a warning that stops nothing, three messages after Send, four different controls in the same frame, and labels at the side.'
 ---
 
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
+import FieldExamplesRuntime from '../../components/FieldExamplesRuntime.astro'
+
+import { Button } from '@c2n/components/button'
+import { Checkbox } from '@c2n/components/checkbox'
+import { Form } from '@c2n/components/form'
 import { FormField } from '@c2n/components/form-field'
+import { ListItem } from '@c2n/components/list-item'
+import { OtpInput } from '@c2n/components/otp-input'
+import { Select } from '@c2n/components/select'
+import { Switch } from '@c2n/components/switch'
 import { TextField } from '@c2n/components/text-field'
+import { Textarea } from '@c2n/components/textarea'
 
-<GalleryGrid columns="2">
+<GalleryGrid>
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .email-field { width: 280px; }
-</style>
-<c2-form-field class="email-field" label="Email" hint="We'll send a confirmation link.">
-  <c2-text-field name="email" type="email" required placeholder="you@example.com"></c2-text-field>
+```html tag=MdxCodeBlock,label=Default,fields=true
+<c2-form-field label="Name" hint="As on your door bell.">
+  <c2-text-field name="name" autocomplete="name"></c2-text-field>
 </c2-form-field>
 ```
 
-```html tag=MdxCodeBlock,label=Error
-<style>
-  .handle-field { width: 280px; }
-</style>
-<c2-form-field class="handle-field" label="Handle" error-text="That handle is taken. Try another one.">
-  <c2-text-field name="handle" value="admin"></c2-text-field>
+```html tag=MdxCodeBlock,label=Optional,fields=true
+<c2-form-field label="Floor" necessity="optional" hint="For the driver.">
+  <c2-text-field name="floor"></c2-text-field>
 </c2-form-field>
 ```
 
-```html tag=MdxCodeBlock,label=No status or required marker
-<style>
-  .plain-field { width: 280px; }
-  .plain-field::part(status-icon),
-  .plain-field::part(required-indicator) {
-    display: none;
-  }
-</style>
-<c2-form-field class="plain-field" label="Handle" error-text="That handle is taken. Try another one.">
-  <c2-text-field name="handle" value="admin" required></c2-text-field>
+```html tag=MdxCodeBlock,label=A warning,fields=true
+<c2-form-field label="House number" hint="As on the gate." warning-text="We do not know this number. Check it, or go on." data-field-example="house">
+  <c2-text-field name="house" value="14B"></c2-text-field>
 </c2-form-field>
 ```
 
 </GalleryGrid>
 
-<GalleryGrid columns="1">
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Side label
+```html tag=MdxCodeBlock,label=Press Send,fields=true
 <style>
-  .side-field {
-    width: 420px;
+  .form-field-send c2-button {
+    justify-self: start;
+  }
+</style>
+<c2-form class="form-field-send" necessity="none" error-summary="none" data-field-example="send">
+  <form>
+    <c2-form-field label="Name">
+      <c2-text-field name="name" autocomplete="name" required></c2-text-field>
+      <span slot="error">Enter your name.</span>
+    </c2-form-field>
+    <c2-form-field label="Email">
+      <c2-text-field name="email" type="email" autocomplete="email" required></c2-text-field>
+      <span slot="error" data-match="valueMissing">Enter your email address.</span>
+      <span slot="error" data-match="typeMismatch">Enter an email address, like mira@example.com.</span>
+    </c2-form-field>
+    <c2-form-field label="Message">
+      <c2-textarea name="message" required></c2-textarea>
+      <span slot="error">Write what we can help you with.</span>
+    </c2-form-field>
+    <c2-button type="submit">Send</c2-button>
+  </form>
+</c2-form>
+```
+
+```html tag=MdxCodeBlock,label=Any control,fields=true
+<c2-form-field label="Country" hint="We send cups to these four.">
+  <c2-select name="country" value="NO">
+    <c2-list-item value="NO">Norway</c2-list-item>
+    <c2-list-item value="DK">Denmark</c2-list-item>
+    <c2-list-item value="DE">Germany</c2-list-item>
+    <c2-list-item value="SE">Sweden</c2-list-item>
+  </c2-select>
+</c2-form-field>
+<c2-form-field label="Code" hint="Sent to mira@example.com.">
+  <c2-otp-input name="code"></c2-otp-input>
+</c2-form-field>
+<c2-form-field>
+  <c2-checkbox name="rules">I agree to the house rules</c2-checkbox>
+</c2-form-field>
+<c2-form-field hint="Four letters a year.">
+  <c2-switch name="news" checked>Send me news</c2-switch>
+</c2-form-field>
+```
+
+```html tag=MdxCodeBlock,label=Labels at the side,wide=true
+<style>
+  .form-field-side {
+    width: min(600px, 100%);
     --c2-form-field--direction: row;
-    --c2-form-field__label--width: 120px;
+    --c2-form-field__label--width: 160px;
     --c2-form-field__label--padding-top: 8px;
   }
-</style>
-<c2-form-field class="side-field" label="Workspace" hint="Shown in your sidebar.">
-  <c2-text-field name="workspace" value="Analytical Engines"></c2-text-field>
-</c2-form-field>
-```
-
-</GalleryGrid>
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Quiet label
-<style>
-  .quiet-field {
-    width: 280px;
-    --c2-form-field__label--color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-form-field__label--font-size: 12px;
-    --c2-form-field__label--font-weight: 600;
-    --c2-form-field--gap: 4px;
-  }
-  .quiet-field::part(label) {
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+  .form-field-side div {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+    font-size: 14px;
   }
 </style>
-<c2-form-field class="quiet-field" label="Billing email" necessity="optional">
-  <c2-text-field name="billing" type="email" placeholder="billing@example.com"></c2-text-field>
-</c2-form-field>
+<c2-form class="form-field-side" data-field-example="save">
+  <form>
+    <c2-form-field label="Shop name">
+      <c2-text-field name="shop" value="Acme"></c2-text-field>
+    </c2-form-field>
+    <c2-form-field label="Email" hint="Shown on every receipt.">
+      <c2-text-field name="email" type="email" value="hello@example.com"></c2-text-field>
+    </c2-form-field>
+    <c2-form-field label="Language">
+      <c2-select name="language" value="en">
+        <c2-list-item value="en">English</c2-list-item>
+        <c2-list-item value="no">Norwegian</c2-list-item>
+        <c2-list-item value="de">German</c2-list-item>
+      </c2-select>
+    </c2-form-field>
+    <c2-form-field label="About">
+      <c2-textarea name="about" value="Cups made by hand in a workshop by the harbour."></c2-textarea>
+    </c2-form-field>
+    <div>
+      <output></output>
+      <c2-button type="submit">Save</c2-button>
+    </div>
+  </form>
+</c2-form>
 ```
 
 </GalleryGrid>
 
-## Slots
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Rich label and error
-<style>
-  .email-field { width: 280px; }
-</style>
-<c2-form-field class="email-field" label="Email" hint="We'll send a confirmation link.">
-  <c2-text-field name="email" type="email" required placeholder="you@example.com"></c2-text-field>
-  <span slot="label">Email <small>(work)</small></span>
-  <span slot="error" data-match="valueMissing">Enter your work email.</span>
-</c2-form-field>
-```
-
-```html tag=MdxCodeBlock,label=Slotted content
-<style>
-  .email-field { width: 280px; }
-</style>
-<c2-form-field class="email-field" label="Email" hint="We'll send a confirmation link.">
-  <c2-text-field name="email" type="email" required placeholder="you@example.com"></c2-text-field>
-  <a slot="label-action" href="#">Forgot password?</a>
-  <span slot="hint">Use the address you signed up with.</span>
-</c2-form-field>
-```
-
-</GalleryGrid>
+<FieldExamplesRuntime />

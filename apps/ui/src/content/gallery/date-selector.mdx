@@ -1,229 +1,315 @@
+---
+title: 'Date selector gallery'
+description: 'A calendar that is open in the page: a stay, a price for each night, a delivery day, several days, a calendar with something on and two weeks to compare.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-
 import CodeBlock from '../../components/CodeBlock.astro'
-import DateSelectorExamplesRuntime from '../../components/DateSelectorExamplesRuntime.astro'
+import DateExamplesRuntime from '../../components/DateExamplesRuntime.astro'
 
+import { Button } from '@c2n/components/button'
 import { DateSelector } from '@c2n/components/date-selector'
+import { ListItem } from '@c2n/components/list-item'
 import { Select } from '@c2n/components/select'
-
-<DateSelectorExamplesRuntime />
-
-## Presets
-
-Change the selection and range variables together: endpoints remain strong while the days between them read as one
-continuous interval.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Default
-<c2-date-selector from="2026-09-10" to="2026-09-15" locale="en-US"></c2-date-selector>
-```
-
-```html tag=MdxCodeBlock,label=Compact indigo
-<style>
-  .compact-indigo {
-    --c2-date-selector__day--size: 34px;
-    --c2-date-selector--month-gap: 24px;
-    --c2-date-selector--border-radius: 8px;
-    --c2-date-selector--box-shadow: none;
-    --c2-date-selector__day__selected--background: #4f46e5;
-    --c2-date-selector__day__today--color: light-dark(#4f46e5, #818cf8);
-    --c2-date-selector__range--background: #eef2ff;
-  }
-</style>
-<c2-date-selector class="compact-indigo" from="2026-10-04" to="2026-10-12" locale="en-US"></c2-date-selector>
-```
-
-```html tag=MdxCodeBlock,label=Warm single month
-<style>
-  .warm-calendar {
-    --c2-date-selector--background: #fffbeb;
-    --c2-date-selector--color: #18181b;
-    --c2-date-selector--border: 1px solid #fde68a;
-    --c2-date-selector__weekday--color: #78716c;
-    --c2-date-selector__day__hover--background: #fef3c7;
-    --c2-date-selector__navigation__hover--background: #fef3c7;
-    --c2-date-selector__day__selected--color: var(--c2-theme--color-on-fill, #ffffff);
-    --c2-date-selector__range--color: #18181b;
-    --c2-date-selector--box-shadow: 0 12px 30px rgba(120, 53, 15, 0.1);
-    --c2-date-selector__day__selected--background: #b45309;
-    --c2-date-selector__day__today--color: #b45309;
-    --c2-date-selector__range--background: #fef3c7;
-  }
-</style>
-<c2-date-selector class="warm-calendar" months="1" from="2026-11-08" to="2026-11-16" locale="en-US"></c2-date-selector>
-```
-
-</GalleryGrid>
-
-## Single and multiple dates
-
-`mode="single"` picks one date into `value`; `mode="multiple"` toggles any number of dates. `marked` puts a dot under
-the days that carry something, and `renderDay` draws content of your own under the number.
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Single date
-<c2-date-selector mode="single" months="1" value="2026-09-17" locale="en-US" aria-label="Choose a delivery date"></c2-date-selector>
-```
-
-```html tag=MdxCodeBlock,label=Multiple dates
-<style>
-  .shift-days {
-    --c2-date-selector__day__selected--background: #0f766e;
-    --c2-date-selector__day__selected--color: var(--c2-theme--color-on-fill, #ffffff);
-    --c2-date-selector__day__today--color: light-dark(#0f766e, #5eead4);
-  }
-</style>
+```html tag=MdxCodeBlock,label=Default,bare=true,wide=true
 <c2-date-selector
-  class="shift-days"
-  mode="multiple"
-  months="1"
-  value="2026-10-05,2026-10-06,2026-10-12,2026-10-13,2026-10-20"
-  locale="en-US"
-  aria-label="Choose shift days"
+  from="2027-06-25"
+  to="2027-07-02"
+  min="2027-06-08"
+  locale="en-GB"
+  aria-label="Your stay"
+  data-date-example="stay"
+  data-example-ahead="2027-06"
+  data-min-days="0"
 ></c2-date-selector>
+<output>Friday 25 June to Friday 2 July, 7 nights.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Marked dates
+```html tag=MdxCodeBlock,label=Price per night,bare=true,wide=true
 <style>
-  .event-dots {
-    --c2-date-selector__marker--color: #db2777;
-    --c2-date-selector__marker--size: 5px;
+  .date-selector-stay {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 384px minmax(0, 1fr);
+    overflow: hidden;
+    border-radius: 0 0 11px 11px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .date-selector-stay > img {
+    width: 100%;
+    height: 0;
+    min-height: 100%;
+    object-fit: cover;
+    object-position: 38% 50%;
+  }
+  .date-selector-stay c2-date-selector {
+    justify-content: center;
+    margin: 8px 0;
+    --c2-date-selector--box-shadow: none;
+    --c2-date-selector__day--size: 48px;
+    --c2-date-selector__day--border-radius: 10px;
+    --c2-date-selector__day-content--font-size: 11px;
+    --c2-date-selector__day-content--color: light-dark(#52525b, #b4b4bd);
+  }
+  .date-selector-stay section {
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+    border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .date-selector-stay strong {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+  }
+  .date-selector-stay :is(p, dt, small) {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .date-selector-stay p {
+    margin: 0 0 24px;
+  }
+  .date-selector-stay dl {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 12px 16px;
+    margin: 0;
+  }
+  .date-selector-stay dd {
+    margin: 0;
+    text-align: right;
+  }
+  .date-selector-stay small {
+    display: block;
+    font-size: 13px;
+  }
+  .date-selector-stay :is(dt, dd):nth-of-type(3) {
+    min-height: 40px;
+    margin-top: 4px;
+  }
+  .date-selector-stay dd:nth-of-type(3) {
+    font-weight: 600;
+  }
+  .date-selector-stay c2-button {
+    margin-top: auto;
+    --c2-button__container--height: 40px;
+    --c2-button__container--width: 100%;
+  }
+  @media (max-width: 1199px) {
+    .date-selector-stay {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .date-selector-stay > img {
+      height: 148px;
+      min-height: 0;
+      object-position: 50% 60%;
+    }
+    .date-selector-stay c2-date-selector {
+      --c2-date-selector--padding: 8px 0;
+      --c2-date-selector__day--size: 46px;
+    }
+    .date-selector-stay section {
+      padding: 20px 16px;
+      border-left: 0;
+      border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    }
+  }
+</style>
+<div class="date-selector-stay">
+  <img src="/web-components/images/image-harbour.svg" alt="Painted houses by a harbour" />
+  <c2-date-selector
+    months="1"
+    from="2027-06-14"
+    to="2027-06-17"
+    min="2027-06-08"
+    disabled-dates="2027-06-09;2027-06-10;2027-06-11;2027-06-12;2027-06-22;2027-06-23;2027-06-24"
+    locale="en-GB"
+    aria-label="Nights at Quay House"
+    data-date-example="prices"
+    data-example-ahead="2027-06"
+    data-min-days="0"
+  ></c2-date-selector>
+  <section aria-label="Your stay">
+    <strong>Quay House</strong>
+    <p>A small house by the harbour</p>
+    <dl aria-live="polite">
+      <dt>Arrive</dt>
+      <dd>Mon 14 June<small>from 15:00</small></dd>
+      <dt>Leave</dt>
+      <dd>Thu 17 June<small>by 11:00</small></dd>
+      <dt>3 nights at €140</dt>
+      <dd>€420</dd>
+    </dl>
+    <c2-button>Book these dates</c2-button>
+  </section>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=One day,bare=true
+<style>
+  .date-selector-told {
+    padding: 14px 16px;
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .date-selector-told b {
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-weight: 600;
   }
 </style>
 <c2-date-selector
-  class="event-dots"
   mode="single"
   months="1"
-  value="2026-11-12"
-  marked="2026-11-03;2026-11-05;2026-11-12;2026-11-18;2026-11-26"
-  locale="en-US"
-  aria-label="Choose a day with events"
+  value="2027-06-17"
+  min="2027-06-09"
+  locale="en-GB"
+  aria-label="Delivery day"
+  data-date-example="delivery"
+  data-example-ahead="2027-06"
+  data-min-days="1"
 ></c2-date-selector>
+<div class="date-selector-told"><output><b>Thursday 17 June</b>, 09:00 to 18:00</output></div>
 ```
 
-```html tag=MdxCodeBlock,label=Closed days
-<c2-date-selector class="appointment-calendar" mode="single" months="1" value="2026-09-17" locale="en-US" aria-label="Choose an appointment day"
-  disabled-dates='[{"date":"2026-09-11","label":"Holiday"},{"date":"2026-09-24","label":"Staff training"}]'
-  data-closed-example="sundays"></c2-date-selector>
-```
-
-```html tag=MdxCodeBlock,label=Prices per day
+```html tag=MdxCodeBlock,label=Several days,bare=true
 <style>
-  .fare-calendar {
-    --c2-date-selector__day--size: 48px;
-    --c2-date-selector__day--border-radius: 12px;
-    --c2-date-selector__day-content--font-size: 10px;
-    --c2-date-selector__day-content--color: light-dark(#15803d, #4ade80);
-    --c2-date-selector--min-width: 368px;
+  .date-selector-days {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 14px;
   }
-</style>
-<c2-date-selector class="fare-calendar" mode="single" months="1" value="2026-09-15" locale="en-US" aria-label="Choose a departure date" data-render-day-example="fares"></c2-date-selector>
-```
-
-</GalleryGrid>
-
-The fares card sets `renderDay` from script; a renderer can return a string, a node or a Lit template:
-
-```ts tag=CodeBlock
-import type { DateSelector } from '@c2n/components/date-selector'
-
-const fares: Record<string, number> = { '2026-09-15': 129, '2026-09-16': 98 /* … */ }
-const calendar = document.querySelector<DateSelector>('.fare-calendar')!
-calendar.renderDay = ({ date, disabled }) => (disabled || !(date in fares) ? undefined : `$${fares[date]}`)
-```
-
-The closed-days card names its holidays in `disabled-dates` (each reason is read with the day) and closes every Sunday
-by rule with `isDateDisabled`; the arrow keys step over both:
-
-```ts tag=CodeBlock
-import type { DateSelector } from '@c2n/components/date-selector'
-
-const calendar = document.querySelector<DateSelector>('.appointment-calendar')!
-calendar.isDateDisabled = (date) => new Date(`${date}T12:00:00`).getDay() === 0
-```
-
-## Comparing two periods
-
-`compare-from` and `compare-to` draw a comparison range as a band under its days, beside the range itself.
-`compare="previous-period"` and `compare="previous-year"` derive it from the range; `editing="compare"` lets the user
-pick it on the grid. The `footer` slot holds the app's own "Compare to" control.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Previous period
-<c2-date-selector from="2026-09-14" to="2026-09-20" compare="previous-period" locale="en-US" aria-label="Report period"></c2-date-selector>
-```
-
-```html tag=MdxCodeBlock,label=Compare to toggle
-<style>
-  .compare-toggle c2-select {
-    min-width: 200px;
+  .date-selector-days output {
+    margin-left: 4px;
   }
-  .compare-toggle output {
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 12px;
+  .date-selector-days b {
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-weight: 600;
   }
-</style>
-<c2-date-selector class="compare-toggle" data-compare-example="toggle" months="1" from="2026-10-12" to="2026-10-18" compare="previous-period" locale="en-US" aria-label="Report period">
-  <c2-select slot="footer" value="previous-period" aria-label="Compare to" client:only="lit">
-    <c2-list-item value="none">No comparison</c2-list-item>
-    <c2-list-item value="previous-period">Previous period</c2-list-item>
-    <c2-list-item value="previous-year">Same period last year</c2-list-item>
-  </c2-select>
-  <output slot="footer">vs Oct 5 – 11, 2026</output>
-</c2-date-selector>
-```
-
-```html tag=MdxCodeBlock,label=Custom comparison
-<style>
-  .custom-compare {
-    --c2-date-selector__compare--background: #7c3aed;
-    --c2-date-selector__compare--height: 6px;
-    --c2-date-selector__day__selected--background: #0f766e;
-    --c2-date-selector__day__selected--color: var(--c2-theme--color-on-fill, #ffffff);
-    --c2-date-selector__day__today--color: light-dark(#0f766e, #5eead4);
-    --c2-date-selector__range--background: light-dark(#ccfbf1, #0d3b36);
-    --c2-date-selector__range--color: light-dark(#115e59, #5eead4);
+  .date-selector-days c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
 <c2-date-selector
-  class="custom-compare"
+  mode="multiple"
   months="1"
-  from="2026-11-16"
-  to="2026-11-20"
-  compare="custom"
-  compare-from="2026-11-02"
-  compare-to="2026-11-06"
-  editing="compare"
-  locale="en-US"
-  aria-label="Pick the week to compare with"
+  value="2027-06-14,2027-06-16,2027-06-18,2027-06-22,2027-06-24"
+  min="2027-06-08"
+  locale="en-GB"
+  aria-label="Days in the workshop"
+  data-date-example="days"
+  data-example-ahead="2027-06"
+  data-min-days="0"
 ></c2-date-selector>
+<div class="date-selector-days" role="toolbar" aria-label="Chosen days">
+  <output><b>5 days</b> in the workshop</output>
+  <c2-button>Clear</c2-button>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Période précédente
-<c2-date-selector lang="fr" months="1" from="2026-06-15" to="2026-06-21" compare="previous-period" locale="fr-FR"></c2-date-selector>
+```html tag=MdxCodeBlock,label=Days with something on,bare=true
+<style>
+  .date-selector-agenda {
+    min-height: 105px;
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .date-selector-agenda span {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+<c2-date-selector
+  mode="single"
+  months="1"
+  value="2027-06-16"
+  marked="2027-06-09;2027-06-11;2027-06-16;2027-06-18;2027-06-24;2027-06-30"
+  locale="en-GB"
+  aria-label="Calendar of the workshop"
+  data-date-example="agenda"
+  data-example-ahead="2027-06"
+></c2-date-selector>
+<ul class="rows date-selector-agenda" aria-live="polite">
+  <li><span>10:00</span> Glazing for beginners <span>2 places left</span></li>
+  <li><span>14:00</span> Kiln opening <span>Everyone</span></li>
+</ul>
+```
+
+```html tag=MdxCodeBlock,label=Compare two weeks,bare=true
+<style>
+  .date-selector-weeks {
+    --c2-date-selector__compare--height: 3px;
+  }
+  .date-selector-compare {
+    align-self: flex-end;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 14px;
+  }
+  .date-selector-compare i {
+    display: inline-block;
+    width: 14px;
+    height: 3px;
+    margin: 0 8px 0 4px;
+    border-radius: 2px;
+    background: #ea580c;
+    vertical-align: middle;
+  }
+  .date-selector-compare c2-select {
+    width: 168px;
+    --c2-select__button--min-height: 32px;
+  }
+</style>
+<c2-date-selector
+  class="date-selector-weeks"
+  months="1"
+  from="2027-05-17"
+  to="2027-05-23"
+  compare="previous-period"
+  locale="en-GB"
+  aria-label="Week of the report"
+  data-date-example="compare"
+  data-example-behind="2027-05"
+></c2-date-selector>
+<div class="date-selector-compare" role="toolbar" aria-label="Comparison">
+  <output><i></i>10 to 16 May</output>
+  <c2-select value="previous-period" aria-label="Compare with">
+    <c2-list-item value="previous-period">Week before</c2-list-item>
+    <c2-list-item value="previous-year">Last year</c2-list-item>
+    <c2-list-item value="none">No comparison</c2-list-item>
+  </c2-select>
+</div>
 ```
 
 </GalleryGrid>
 
-The toggle card sets `compare` from the select in its footer. A footer control's own `input` and `change` stop at
-the footer, so the selector's `change` is always its own and the select is listened to directly. The French card's
-text comes from the app, which adds the language once:
+Code for "Price per night" and "One day". A renderer gives a string, a node or a Lit template for each day; a rule closes
+days, and the arrow keys step over them:
 
 ```ts tag=CodeBlock
-import type { DateSelector } from '@c2n/components/date-selector'
-import { addTranslations } from '@c2n/core/localize.js'
+// The weekday at local noon, so every time zone gets the same one.
+const weekday = (date: string) => new Date(`${date}T12:00:00`).getDay()
 
-addTranslations({ fr: { 'date-selector': { chooseRange: 'Choisir une période', inComparison: 'Dans la période de comparaison' /* … */ } } })
+nights.renderDay = ({ date, disabled }) => (disabled ? undefined : [5, 6].includes(weekday(date)) ? '€160' : '€140')
 
-const period = document.querySelector<DateSelector>('.compare-toggle')!
-period.addEventListener('change', ({ detail }) => report(detail.from, detail.to, detail.compareFrom, detail.compareTo))
-period.querySelector('c2-select')!.addEventListener('change', (event) => {
-  const compare = (event.currentTarget as HTMLElement & { value: string[] }).value[0]
-  if (compare === 'previous-period' || compare === 'previous-year') period.compare = compare
-  else Object.assign(period, { compare: '', compareFrom: '', compareTo: '' })
-})
+delivery.isDateDisabled = (date) => [0, 6].includes(weekday(date))
 ```
+
+Code for "Compare two weeks". The select is the application's own; it sets `compare`:
+
+```ts tag=CodeBlock
+select.addEventListener('change', () => {
+  const [compare] = select.value
+  if (compare === 'none') Object.assign(calendar, { compare: '', compareFrom: '', compareTo: '' })
+  else calendar.compare = compare
+})
+calendar.addEventListener('change', ({ detail }) => report(detail.from, detail.to, detail.compareFrom, detail.compareTo))
+```
+
+<DateExamplesRuntime />

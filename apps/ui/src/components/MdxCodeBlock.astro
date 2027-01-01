@@ -29,15 +29,29 @@ interface Props {
   wide?: string
   /** Stands the example on a quiet grey, for one that is an object by itself (a card). `true` in the fence meta. */
   tinted?: string
+  /** For fields and small forms: they start at the top, as wide as the card up to 400px, one under the other. `true` in the fence meta. */
+  fields?: string
+  /** For a control whose list, calendar or panel the page opens (`data-example-open`): it stands at the top, with room under it. `true` in the fence meta. */
+  open?: string
   /** Render hidden on the page; the frame only appears when expanded into the studio (preset cards use this). */
   offscreen?: boolean
 }
 
-const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.props
+const { code, lang, uid, style, label, bare, wide, tinted, fields, open, offscreen } = Astro.props
 ---
 
 <figure
-  class:list={['example', { 'example--offscreen': offscreen, 'example--bare': bare === 'true', 'example--wide': wide === 'true', 'example--tinted': tinted === 'true' }]}
+  class:list={[
+    'example',
+    {
+      'example--offscreen': offscreen,
+      'example--bare': bare === 'true',
+      'example--wide': wide === 'true',
+      'example--tinted': tinted === 'true',
+      'example--fields': fields === 'true',
+      'example--open': open === 'true',
+    },
+  ]}
   data-uid={uid}
   data-label={label}
 >
@@ -95,7 +109,8 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
   // Components with one variable for their border and one for their corners, whose frame is the card's in a bare example.
   $frameless:
     log-viewer, gantt, diff-viewer, scheduler, month-planner, week-planner, pan-zoom, master-detail, code-editor, json-viewer, terminal, change-review, flow,
-    flow-player, mind-map, file-preview, image-annotator, file-browser, order-book, trace-waterfall, image, image-compare, video-player, audio-player;
+    flow-player, mind-map, file-preview, image-annotator, file-browser, order-book, trace-waterfall, image, image-compare, video-player, audio-player, fieldset, emoji-picker,
+    fx-converter, form-builder, import-mapper, document-checklist, date-selector, month-picker;
   @mixin frameless($name) {
     @each $side in top, right, bottom, left {
       --c2-#{$name}--border-#{$side}: none !important;
@@ -170,6 +185,51 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
     // The grey is the table the example stands on, so its own border does not read as a second frame.
     &--tinted .example__canvas {
       background: var(--site-color-surface-container-1);
+    }
+
+    // Fields under each other, each with its label: the cards of a row start on one line, whatever a field says below it.
+    &--fields:not(.is-configuring) .example__canvas {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: 20px;
+      min-height: 0;
+      padding: 20px 16px 24px;
+      > *,
+      > astro-island > * {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 400px;
+        margin-inline: auto;
+      }
+    }
+
+    // What opens under the control covers the card, not the one below it.
+    &--open:not(.is-configuring) .example__canvas {
+      align-content: flex-start;
+      align-items: flex-start;
+      min-height: 344px;
+      padding-top: 20px;
+    }
+
+    // A setting whose control has no box (a slider, a dial): its name, its value at the end of the line, the control below.
+    .setting {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px 12px;
+      width: 100%;
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--site-color-on-surface);
+      > output {
+        color: var(--site-color-on-surface-variant);
+        font-variant-numeric: tabular-nums;
+      }
+      > :nth-child(n + 3),
+      > astro-island > * {
+        grid-column: 1 / -1;
+      }
     }
 
     // A line about pointing at something means nothing to a finger.
@@ -373,8 +433,8 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
         padding: 8px 12px;
         border-bottom: 1px solid var(--site-color-outline-variant);
 
-        > c2-search-field:only-of-type,
-        > astro-island:only-of-type > c2-search-field {
+        > :is(c2-search-field, c2-recent-search-field):only-of-type,
+        > astro-island:only-of-type > :is(c2-search-field, c2-recent-search-field) {
           flex: 1;
           max-width: 320px;
           @media (max-width: 639px) {
@@ -394,6 +454,22 @@ const { code, lang, uid, style, label, bare, wide, tinted, offscreen } = Astro.p
       > c2-flow-player,
       > astro-island > c2-flow-player {
         border-top: 1px solid var(--site-color-outline-variant);
+      }
+      // A calendar is as wide as its days: it stands in the middle.
+      > :is(c2-date-selector, c2-month-picker),
+      > astro-island > :is(c2-date-selector, c2-month-picker) {
+        flex: none;
+        max-width: 100%;
+        margin: 8px auto;
+        --c2-date-selector--box-shadow: none !important;
+      }
+      > c2-emoji-picker,
+      > astro-island > c2-emoji-picker {
+        --c2-emoji-picker--width: 100%;
+      }
+      > c2-document-checklist,
+      > astro-island > c2-document-checklist {
+        --c2-document-checklist--width: 100%;
       }
       // The tools stand on the picture, from edge to edge.
       > c2-image-annotator::part(toolbar),

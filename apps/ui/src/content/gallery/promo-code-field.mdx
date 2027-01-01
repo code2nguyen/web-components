@@ -1,45 +1,118 @@
+---
+title: 'Promo code field gallery'
+description: 'Promo codes in use: a field to type one, a code that has ended, a basket whose total follows the code, the field behind a link, and two codes at once.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import FieldExamplesRuntime from '../../components/FieldExamplesRuntime.astro'
 
 import { PromoCodeField } from '@c2n/components/promo-code-field'
 
-## Presets
-
-Looks for `c2-promo-code-field`. Its own variables space the row and style the tokens; the field, the button and the chips keep their own variables, which can be set on it.
-
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-promo-code-field codes='[{"code":"SPRING20","label":"−$12.00"}]' max="2"></c2-promo-code-field>
+```html tag=MdxCodeBlock,label=Default,fields=true
+<c2-promo-code-field data-field-example="promo"></c2-promo-code-field>
 ```
 
-```html tag=MdxCodeBlock,label=Savings in green
-<style>
-  .promo-green {
-    --c2-promo-code-field__saving--color: light-dark(#15803d, #4ade80);
-    --c2-chip__container--background-color: light-dark(#f0fdf4, #0f2a1a);
-    --c2-chip__container--border: 1px solid light-dark(#bbf7d0, #14532d);
-  }
-</style>
-<c2-promo-code-field class="promo-green" codes='[{"code":"FREESHIP","label":"Free shipping"},{"code":"WELCOME10","label":"−10%"}]' max="3"></c2-promo-code-field>
-```
-
-```html tag=MdxCodeBlock,label=Pill
-<style>
-  .promo-pill {
-    --c2-promo-code-field__row--gap: 0px;
-    --c2-text-field--border-top-left-radius: 999px;
-    --c2-text-field--border-bottom-left-radius: 999px;
-    --c2-text-field--border-top-right-radius: 0;
-    --c2-text-field--border-bottom-right-radius: 0;
-    --c2-button__container--border-radius: 0 999px 999px 0;
-  }
-</style>
-<c2-promo-code-field class="promo-pill"></c2-promo-code-field>
-```
-
-```html tag=MdxCodeBlock,label=Collapsed
-<c2-promo-code-field collapsed></c2-promo-code-field>
+```html tag=MdxCodeBlock,label=Refused,fields=true
+<c2-promo-code-field data-field-example="promo" data-try="SUMMER"></c2-promo-code-field>
 ```
 
 </GalleryGrid>
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=In the basket,bare=true
+<style>
+  .promo-code-basket {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+  }
+  .promo-code-basket img {
+    width: 80px;
+    height: 64px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+  .promo-code-basket li {
+    height: 96px;
+  }
+  .promo-code-sum {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding: 20px 16px;
+    border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .promo-code-sum div {
+    display: flex;
+    justify-content: space-between;
+  }
+  .promo-code-sum c2-promo-code-field {
+    margin: 4px 0;
+  }
+  .promo-code-sum strong {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  @media (max-width: 760px) {
+    .promo-code-basket {
+      grid-template-columns: 1fr;
+    }
+    .promo-code-sum {
+      border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+      border-left: none;
+    }
+  }
+</style>
+<div class="promo-code-basket">
+  <ul class="rows" aria-label="Basket">
+    <li><img src="/web-components/images/cup-clay.svg" alt="" /><span>Clay cup</span> <span>€18.00</span></li>
+    <li><img src="/web-components/images/cup-moss.svg" alt="" /><span>Moss cup</span> <span>€20.00</span></li>
+  </ul>
+  <div class="promo-code-sum">
+    <div><span>2 cups</span> <span>€38.00</span></div>
+    <div><span>Delivery</span> <span>€4.90</span></div>
+    <c2-promo-code-field data-field-example="promo"></c2-promo-code-field>
+    <div><strong>Total</strong> <strong data-total>€42.90</strong></div>
+  </div>
+</div>
+<output>Try WELCOME10, FREESHIP or SUMMER.</output>
+```
+
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Behind a link,fields=true
+<style>
+  .promo-code-total {
+    display: flex;
+    justify-content: space-between;
+    font-size: 16px;
+  }
+</style>
+<div class="promo-code-total"><strong>Total</strong> <strong data-total>€42.90</strong></div>
+<c2-promo-code-field collapsed data-field-example="promo"></c2-promo-code-field>
+```
+
+```html tag=MdxCodeBlock,label=Two codes,fields=true
+<style>
+  .promo-code-hint {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+</style>
+<div class="promo-code-hint">Two codes at most. Remove one to try another.</div>
+<c2-promo-code-field
+  max="2"
+  codes='[{"code":"WELCOME10","label":"10% off"},{"code":"FREESHIP","label":"Free delivery"}]'
+  data-field-example="promo"
+></c2-promo-code-field>
+```
+
+</GalleryGrid>
+
+<FieldExamplesRuntime />

@@ -1,250 +1,155 @@
+---
+title: 'Radio gallery'
+description: 'One answer out of a few, all in view: a place for a parcel, a payment that must be chosen, three rates of a house side by side, and the size of a cup.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ChoiceExamplesRuntime from '../../components/ChoiceExamplesRuntime.astro'
 
-import { Radio, RadioGroup } from '@c2n/components/radio'
+import { RadioGroup } from '@c2n/components/radio'
+import { FormField } from '@c2n/components/form-field'
 
-## Presets
+<GalleryGrid columns="2">
 
-Curated looks for `c2-radio` and `c2-radio-group`. Open any card in the studio to start from it. Variables set on the group inherit into every option, so one class themes the whole set. The last cards swap the indicator itself: a square ring, a check mark in the `dot` slot, and `icon` / `checked-icon` pairs.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=Default
-<c2-radio-group client:only="lit" value="pro">
-  <c2-radio value="free">Free</c2-radio>
-  <c2-radio value="pro">Pro</c2-radio>
-  <c2-radio value="team">Team</c2-radio>
+```html tag=MdxCodeBlock,label=Default,fields=true
+<c2-radio-group client:only="lit" name="place" value="neighbour">
+  <span slot="label">Where can we leave the parcel?</span>
+  <c2-radio value="door">At the door</c2-radio>
+  <c2-radio value="neighbour">With a neighbour</c2-radio>
+  <c2-radio value="box">In the parcel box</c2-radio>
 </c2-radio-group>
 ```
 
-```html tag=MdxCodeBlock,label=Outlined accent
-<style>
-  .outlined {
-    --c2-radio__control__checked--border: 2px solid var(--c2-theme--color-primary, #0265dc);
-    --c2-radio__control__checked--background-color: transparent;
-    --c2-radio__control__checked__hover--background-color: transparent;
-    --c2-radio__dot--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-radio__label__checked--color: var(--c2-theme--color-primary, #0265dc);
-  }
-</style>
-<c2-radio-group client:only="lit" class="outlined" value="pro">
-  <c2-radio value="free">Free</c2-radio>
-  <c2-radio value="pro">Pro</c2-radio>
-  <c2-radio value="team">Team</c2-radio>
-</c2-radio-group>
-```
-
-```html tag=MdxCodeBlock,label=Cards
-<style>
-  .cards {
-    width: 260px;
-    max-width: 100%;
-    --c2-radio-group--align-items: stretch;
-    --c2-radio__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-    --c2-radio__container--padding-top: 10px;
-    --c2-radio__container--padding-right: 14px;
-    --c2-radio__container--padding-bottom: 10px;
-    --c2-radio__container--padding-left: 8px;
-    --c2-radio__container__hover--background: var(--c2-theme--color-surface-container-low, #fafafa);
-    --c2-radio__container__checked--border: 1px solid var(--c2-theme--color-primary, #0265dc);
-    --c2-radio__container__checked--background: color-mix(in srgb, #0265dc 10%, var(--c2-theme--color-surface, #ffffff));
-    --c2-radio__state-layer--size: 24px;
-    --c2-radio__label--font-weight: 500;
-  }
-</style>
-<c2-radio-group client:only="lit" class="cards" value="pro">
-  <c2-radio value="free">Free<span slot="description">For personal projects</span></c2-radio>
-  <c2-radio value="pro">Pro<span slot="description">Unlimited projects</span></c2-radio>
-  <c2-radio value="team">Team<span slot="description">Shared workspaces</span></c2-radio>
-</c2-radio-group>
-```
-
-```html tag=MdxCodeBlock,label=Segmented
-<style>
-  .segmented {
-    --c2-radio-group--gap: 4px;
-    --c2-radio__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-radio__container--border-radius: 999px;
-    --c2-radio__container--padding-top: 6px;
-    --c2-radio__container--padding-right: 14px;
-    --c2-radio__container--padding-bottom: 6px;
-    --c2-radio__container--padding-left: 10px;
-    --c2-radio__container__hover--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-radio__container__checked--border: 1px solid var(--c2-theme--color-inverse-surface, #18181b);
-    --c2-radio__container__checked--background: var(--c2-theme--color-inverse-surface, #18181b);
-    --c2-radio__control--size: 14px;
-    --c2-radio__control--border: 1px solid var(--c2-theme--color-outline-strong, #a1a1aa);
-    --c2-radio__control__checked--border: 1px solid var(--c2-theme--color-surface, #ffffff);
-    --c2-radio__control__checked--background-color: transparent;
-    --c2-radio__control__checked__hover--background-color: transparent;
-    --c2-radio__dot--size: 6px;
-    --c2-radio__state-layer--size: 18px;
-    --c2-radio__label--font-size: 13px;
-    --c2-radio__label--font-weight: 500;
-    --c2-radio__label__checked--color: var(--c2-theme--color-on-primary, #ffffff);
-  }
-</style>
-<c2-radio-group client:only="lit" class="segmented" value="m" orientation="horizontal">
-  <c2-radio value="s">S</c2-radio>
-  <c2-radio value="m">M</c2-radio>
-  <c2-radio value="l">L</c2-radio>
-  <c2-radio value="xl">XL</c2-radio>
-</c2-radio-group>
-```
-
-```html tag=MdxCodeBlock,label=Large
-<style>
-  .large {
-    --c2-radio-group--gap: 12px;
-    --c2-radio__control--size: 22px;
-    --c2-radio__dot--size: 10px;
-    --c2-radio__state-layer--size: 40px;
-    --c2-radio__label--font-size: 15px;
-  }
-</style>
-<c2-radio-group client:only="lit" class="large" value="b">
-  <c2-radio value="a">Comfortable</c2-radio>
-  <c2-radio value="b">Cosy</c2-radio>
-  <c2-radio value="c">Compact</c2-radio>
-</c2-radio-group>
-```
-
-```html tag=MdxCodeBlock,label=Success
-<style>
-  .success {
-    --c2-radio__control__checked--background-color: #16a34a;
-    --c2-radio__control__checked__hover--background-color: #15803d;
-    --c2-radio__control__focus--outline: 2px solid rgba(22, 163, 74, 0.4);
-    --c2-radio__state-layer__hover--color: #16a34a;
-    --c2-radio__label__checked--color: color-mix(in srgb, #166534 65%, var(--c2-theme--color-on-surface, #18181b));
-  }
-</style>
-<c2-radio-group client:only="lit" class="success" value="yes" orientation="horizontal" style="--c2-radio-group--gap: 16px">
-  <c2-radio value="yes">Approve</c2-radio>
-  <c2-radio value="no">Reject</c2-radio>
-</c2-radio-group>
-```
-
-```html tag=MdxCodeBlock,label=Compact list
-<style>
-  .compact {
-    --c2-radio-group--gap: 0px;
-    --c2-radio__control--size: 16px;
-    --c2-radio__dot--size: 6px;
-    --c2-radio__state-layer--size: 28px;
-    --c2-radio__label--font-size: 13px;
-    --c2-radio__label--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 82%, var(--c2-theme--color-surface, #ffffff));
-  }
-</style>
-<c2-radio-group client:only="lit" class="compact" value="name">
-  <span slot="label">Sort by</span>
-  <c2-radio value="name">Name</c2-radio>
-  <c2-radio value="date">Date modified</c2-radio>
-  <c2-radio value="size">Size</c2-radio>
-  <c2-radio value="kind">Kind</c2-radio>
-</c2-radio-group>
-```
-
-```html tag=MdxCodeBlock,label=Square
-<style>
-  .square {
-    --c2-radio__control--border-radius: 4px;
-    --c2-radio__control--size: 18px;
-    --c2-radio__dot--size: 8px;
-  }
-</style>
-<c2-radio-group client:only="lit" class="square" value="b">
-  <c2-radio value="a">Option A</c2-radio>
-  <c2-radio value="b">Option B</c2-radio>
-  <c2-radio value="c">Option C</c2-radio>
-</c2-radio-group>
-```
-
-```html tag=MdxCodeBlock,label=Check mark
-<style>
-  .check {
-    --c2-radio__dot--size: 12px;
-    --c2-radio__control__checked--background-color: #16a34a;
-    --c2-radio__control__checked__hover--background-color: #15803d;
-    --c2-radio__control__focus--outline: 2px solid rgba(22, 163, 74, 0.4);
-  }
-</style>
-<c2-radio-group client:only="lit" class="check" value="b">
-  <c2-radio value="a"><svg slot="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>Draft</c2-radio>
-  <c2-radio value="b"><svg slot="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>Published</c2-radio>
-  <c2-radio value="c"><svg slot="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>Archived</c2-radio>
-</c2-radio-group>
-```
-
-```html tag=MdxCodeBlock,label=Icon indicator
-<style>
-  .icon-indicator {
-    --c2-radio__icon--size: 20px;
-    --c2-radio__icon--color: var(--c2-theme--color-outline-strong, #a1a1aa);
-    --c2-radio__icon__checked--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-radio__label__checked--color: var(--c2-theme--color-primary, #0265dc);
-  }
-</style>
-<c2-radio-group client:only="lit" class="icon-indicator" value="b">
-  <c2-radio value="a"><svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle></svg><svg slot="checked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="8 12 11 15 16 9"></polyline></svg>Basic</c2-radio>
-  <c2-radio value="b"><svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle></svg><svg slot="checked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="8 12 11 15 16 9"></polyline></svg>Standard</c2-radio>
-  <c2-radio value="c"><svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle></svg><svg slot="checked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="8 12 11 15 16 9"></polyline></svg>Premium</c2-radio>
-</c2-radio-group>
-```
-
-```html tag=MdxCodeBlock,label=Rating
-<style>
-  .rating {
-    --c2-radio-group--gap: 0px;
-    --c2-radio__container--gap: 0px;
-    --c2-radio__state-layer--size: 32px;
-    --c2-radio__icon--size: 22px;
-    --c2-radio__icon--color: var(--c2-theme--color-outline, #d4d4d8);
-    --c2-radio__icon__checked--color: #f59e0b;
-    --c2-radio__state-layer__hover--color: #f59e0b;
-    --c2-radio__control__focus--outline: 2px solid rgba(245, 158, 11, 0.4);
-  }
-</style>
-<c2-radio-group client:only="lit" class="rating" value="4" orientation="horizontal" aria-label="Rating">
-  <c2-radio value="1" aria-label="1 star"><svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg><svg slot="checked-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></c2-radio>
-  <c2-radio value="2" aria-label="2 stars"><svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg><svg slot="checked-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></c2-radio>
-  <c2-radio value="3" aria-label="3 stars"><svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg><svg slot="checked-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></c2-radio>
-  <c2-radio value="4" aria-label="4 stars"><svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg><svg slot="checked-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></c2-radio>
-  <c2-radio value="5" aria-label="5 stars"><svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg><svg slot="checked-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></c2-radio>
-</c2-radio-group>
-```
-
-```html tag=MdxCodeBlock,label=Check list
-<style>
-  .checklist {
-    width: 240px;
-    max-width: 100%;
-    --c2-radio-group--gap: 2px;
-    --c2-radio-group--align-items: stretch;
-    --c2-radio__container--flex-direction: row-reverse;
-    --c2-radio__container--gap: 8px;
-    --c2-radio__container--padding-top: 6px;
-    --c2-radio__container--padding-right: 10px;
-    --c2-radio__container--padding-bottom: 6px;
-    --c2-radio__container--padding-left: 12px;
-    --c2-radio__container--border-radius: 6px;
-    --c2-radio__container__hover--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-radio__container__checked--background: var(--c2-theme--color-primary-container, #edf1fe);
-    --c2-radio__control--border: none;
-    --c2-radio__control__hover--border: none;
-    --c2-radio__state-layer--size: 20px;
-    --c2-radio__icon--size: 16px;
-    --c2-radio__icon__checked--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-radio__label--font-size: 14px;
-    --c2-radio__label__checked--color: var(--c2-theme--color-primary, #0265dc);
-  }
-</style>
-<c2-radio-group client:only="lit" class="checklist" value="en" aria-label="Language">
-  <c2-radio value="en"><svg slot="checked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>English</c2-radio>
-  <c2-radio value="fr"><svg slot="checked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>Français</c2-radio>
-  <c2-radio value="de"><svg slot="checked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>Deutsch</c2-radio>
-  <c2-radio value="vi"><svg slot="checked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>Tiếng Việt</c2-radio>
-</c2-radio-group>
+```html tag=MdxCodeBlock,label=Required,fields=true
+<c2-form-field label="How will you pay?" error-text="Choose how to pay." data-choice-example="required">
+  <c2-radio-group client:only="lit" name="payment" required>
+    <c2-radio value="card">Card<span slot="description">At once</span></c2-radio>
+    <c2-radio value="transfer">Bank transfer<span slot="description">We send it when it has arrived</span></c2-radio>
+    <c2-radio value="shop">In the shop<span slot="description">When you collect it</span></c2-radio>
+  </c2-radio-group>
+</c2-form-field>
 ```
 
 </GalleryGrid>
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=As cards,bare=true
+<style>
+  .radio-rates {
+    box-sizing: border-box;
+    padding: 20px 16px;
+    --c2-radio-group--align-items: stretch;
+    --c2-radio__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-radio__container--padding-top: 8px;
+    --c2-radio__container--padding-right: 16px;
+    --c2-radio__container--padding-bottom: 16px;
+    --c2-radio__container--padding-left: 8px;
+    --c2-radio__container__checked--border: 1px solid var(--c2-theme--color-on-surface, #18181b);
+    --c2-radio__label--font-weight: 600;
+  }
+  .radio-rates > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
+  .radio-rates [slot='description'] > strong {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 14px;
+    font-weight: 400;
+  }
+</style>
+<c2-radio-group client:only="lit" class="radio-rates" name="rate" value="flexible" data-choice-example="rate">
+  <span slot="label">How do you want to book Quay House?</span>
+  <div>
+    <c2-radio value="flexible">Flexible<span slot="description"><strong>€140 a night</strong>Free to cancel until the day before</span></c2-radio>
+    <c2-radio value="saver">Saver<span slot="description"><strong>€119 a night</strong>No refund</span></c2-radio>
+    <c2-radio value="week">Week<span slot="description"><strong>€105 a night</strong>From seven nights</span></c2-radio>
+  </div>
+</c2-radio-group>
+<output>Three nights: €420.</output>
+```
+
+```html tag=MdxCodeBlock,label=Size,bare=true
+<style>
+  .radio-product {
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    align-items: center;
+  }
+  .radio-product > img {
+    display: block;
+    width: 100%;
+    height: 240px;
+    border-bottom-left-radius: 11px;
+    object-fit: cover;
+  }
+  .radio-product > div {
+    display: grid;
+    gap: 4px;
+    padding: 24px;
+  }
+  .radio-product strong {
+    font-size: 18px;
+  }
+  .radio-product c2-radio-group {
+    margin-top: 16px;
+  }
+  .radio-product c2-radio {
+    min-width: 88px;
+    border-radius: 8px;
+    --c2-radio__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-radio__container__hover--background: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-radio__container__checked--border: 1px solid var(--c2-theme--color-on-surface, #18181b);
+    --c2-radio__container--gap: 0;
+    --c2-radio__container--padding-top: 8px;
+    --c2-radio__container--padding-right: 14px;
+    --c2-radio__container--padding-bottom: 8px;
+    --c2-radio__container--padding-left: 14px;
+    --c2-radio__state-layer--size: 0px;
+    --c2-radio__control--size: 0px;
+    --c2-radio__control--border: none;
+    --c2-radio__control__hover--border: none;
+    --c2-radio__control__checked--border: none;
+    --c2-radio__control__focus--outline: none;
+    --c2-radio__dot--size: 0px;
+    --c2-radio__label--font-size: 14px;
+    --c2-radio__description--margin-top: -7px;
+  }
+  .radio-product c2-radio:focus-within {
+    outline: 2px solid color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 40%, transparent);
+    outline-offset: 2px;
+  }
+  @media (max-width: 700px) {
+    .radio-product {
+      grid-template-columns: 1fr;
+    }
+    .radio-product > img {
+      border-radius: 0;
+    }
+    .radio-product > div {
+      padding: 20px 16px;
+    }
+  }
+</style>
+<div class="radio-product" data-choice-example="size">
+  <img src="/web-components/images/cup-moss.svg" alt="" />
+  <div>
+    <strong>Moss cup</strong>
+    <output>€20.00</output>
+    <c2-radio-group client:only="lit" name="size" value="400" orientation="horizontal">
+      <span slot="label">Size</span>
+      <c2-radio value="250" disabled>250 ml<span slot="description">Sold out</span></c2-radio>
+      <c2-radio value="300">300 ml<span slot="description">€18.00</span></c2-radio>
+      <c2-radio value="400">400 ml<span slot="description">€20.00</span></c2-radio>
+    </c2-radio-group>
+  </div>
+</div>
+```
+
+</GalleryGrid>
+
+<ChoiceExamplesRuntime />

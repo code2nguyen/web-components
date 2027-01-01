@@ -1,89 +1,167 @@
 ---
 title: 'Scorecard gallery'
-description: 'Ready-made c2-scorecard setups: an interview scorecard, a support QA review with a critical check, a grading rubric, an inspection checklist with notes, French, and an accent look.'
+description: 'Answers that are added up: a talk with a potter and its verdict, a parcel that fails on one point, a house checked after a stay with a note, and a glaze judged with words for each level.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import ChoiceMatrixExamplesRuntime from '../../components/ChoiceMatrixExamplesRuntime.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
 
 import { Scorecard } from '@c2n/components/choice-matrix/scorecard'
-import { Textarea } from '@c2n/components/textarea'
-
-<ChoiceMatrixExamplesRuntime />
-
-## Scorecards
+import { TextField } from '@c2n/components/text-field'
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-scorecard label="Interview scorecard" row-header="Criterion"
-  columns='[{"value":"1","label":"Strong no","fail":true},{"value":"2","label":"No"},{"value":"3","label":"Yes"},{"value":"4","label":"Strong yes"}]'
-  rows='[{"value":"design","label":"System design","group":"Skills","weight":2},{"value":"code","label":"Coding","group":"Skills"},{"value":"values","label":"Works with others","group":"Culture","critical":true}]'
-  bands='[{"min":75,"label":"Hire","tone":"success"},{"min":50,"label":"Lean hire","tone":"warning"},{"min":0,"label":"No hire","tone":"error"}]'
-  value='{"design":"4","code":"3"}'></c2-scorecard>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-scorecard
+  label="First talk with a potter"
+  row-header="First talk with a potter"
+  columns='[
+    {"value": "1", "label": "Strong no", "fail": true},
+    {"value": "2", "label": "No"},
+    {"value": "3", "label": "Yes"},
+    {"value": "4", "label": "Strong yes"}
+  ]'
+  rows='[
+    {"value": "throwing", "label": "Throwing", "group": "Work", "weight": 2},
+    {"value": "glazing", "label": "Glazing", "group": "Work"},
+    {"value": "others", "label": "Works with others", "group": "Team", "critical": true}
+  ]'
+  bands='[
+    {"min": 75, "label": "Invite", "tone": "success"},
+    {"min": 50, "label": "Talk again", "tone": "warning"},
+    {"min": 0, "label": "Thank you, no", "tone": "error"}
+  ]'
+  value='{"throwing": "4", "glazing": "3", "others": "4"}'
+></c2-scorecard>
+<output>From 75% we invite, from 50% we talk again.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Support QA with a critical check
-<c2-scorecard label="Ticket review" row-header="Check"
-  columns='[{"value":"fail","label":"Fail","points":0,"fail":true},{"value":"pass","label":"Pass","points":1},{"value":"na","label":"N/A","na":true}]'
-  rows='[{"value":"identity","label":"Verifies the account","critical":true},{"value":"tone","label":"Friendly tone"},{"value":"macro","label":"Uses the right macro"},{"value":"followup","label":"Sets a follow-up"}]'
-  bands='[{"min":90,"label":"Meets the bar","tone":"success"},{"min":0,"label":"Coaching","tone":"warning"}]'
-  value='{"identity":"fail","tone":"pass","macro":"pass","followup":"na"}'></c2-scorecard>
-```
+</GalleryGrid>
 
-```html tag=MdxCodeBlock,label=Grading rubric
-<c2-scorecard label="Essay rubric" row-header="Criterion"
-  columns='[{"value":"beginning","label":"Beginning","points":1},{"value":"developing","label":"Developing","points":2},{"value":"proficient","label":"Proficient","points":3},{"value":"exemplary","label":"Exemplary","points":4}]'
-  rows='[{"value":"thesis","label":"Thesis"},{"value":"evidence","label":"Evidence","weight":2},{"value":"style","label":"Style"}]'
-  cells='{"thesis":{"beginning":"No clear claim","developing":"Claim is vague","proficient":"Clear, arguable claim","exemplary":"Precise claim that frames the essay"},"evidence":{"beginning":"Little support","developing":"Some sources, loosely tied","proficient":"Relevant sources, explained","exemplary":"Well-chosen sources, analysed"},"style":{"beginning":"Hard to follow","developing":"Mostly clear","proficient":"Clear and varied","exemplary":"Fluent and engaging"}}'
-  bands='[{"min":85,"label":"A","tone":"success"},{"min":70,"label":"B","tone":"neutral"},{"min":0,"label":"Revise","tone":"warning"}]'
-  value='{"thesis":"proficient","evidence":"exemplary"}'></c2-scorecard>
-```
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Inspection checklist
+```html tag=MdxCodeBlock,label=A must that failed,bare=true
 <style>
-  .inspection-note {
-    width: 100%;
+  .scorecard-parcel {
+    --c2-choice-matrix__cell--padding: 13px 16px;
+    --c2-scorecard__score--background-color: transparent;
+    --c2-scorecard__summary--padding: 12px 16px;
+  }
+  .scorecard-parcel::part(summary) {
+    border-radius: 0 0 11px 11px;
   }
 </style>
-<c2-scorecard label="Site inspection" row-header="Item"
-  columns='[{"value":"pass","label":"Pass","points":1},{"value":"fail","label":"Fail","points":0,"fail":true},{"value":"na","label":"N/A","na":true}]'
-  rows='[{"value":"exits","label":"Fire exits clear","group":"Safety","critical":true},{"value":"extinguisher","label":"Extinguisher in date","group":"Safety"},{"value":"ppe","label":"PPE available","group":"Safety"},{"value":"spill","label":"Spill kit stocked","group":"Housekeeping"}]'
-  value='{"exits":"pass","extinguisher":"fail","ppe":"pass","spill":"na"}'>
-  <c2-textarea class="inspection-note" slot="detail-extinguisher" aria-label="Follow-up for the extinguisher" value="Tag expired in October. Replacement ordered, due Friday."></c2-textarea>
+<c2-scorecard
+  class="scorecard-parcel"
+  label="Before a parcel leaves"
+  row-header="Before a parcel leaves"
+  columns='[
+    {"value": "yes", "label": "Yes", "points": 1},
+    {"value": "no", "label": "No", "points": 0, "fail": true}
+  ]'
+  rows='[
+    {"value": "cup", "label": "Right cup", "critical": true},
+    {"value": "wrapped", "label": "Wrapped"},
+    {"value": "card", "label": "Card inside"},
+    {"value": "label", "label": "Label straight"}
+  ]'
+  value='{"cup": "no", "wrapped": "yes", "card": "yes", "label": "yes"}'
+></c2-scorecard>
+```
+
+```html tag=MdxCodeBlock,label=With a note,bare=true
+<style>
+  .scorecard-house {
+    --c2-choice-matrix__cell--padding: 8px 16px;
+    --c2-choice-matrix__row-detail--padding: 0 16px 14px;
+    --c2-scorecard__score--background-color: transparent;
+    --c2-scorecard__summary--padding: 12px 16px;
+  }
+  .scorecard-house c2-text-field {
+    width: 100%;
+  }
+  .scorecard-house::part(summary) {
+    border-radius: 0 0 11px 11px;
+  }
+</style>
+<c2-scorecard
+  class="scorecard-house"
+  label="Quay House after a stay"
+  row-header="Quay House after a stay"
+  columns='[
+    {"value": "yes", "label": "Yes", "points": 1},
+    {"value": "no", "label": "No", "points": 0}
+  ]'
+  rows='[
+    {"value": "clean", "label": "Clean"},
+    {"value": "furniture", "label": "Nothing broken"},
+    {"value": "key", "label": "Key is back"},
+    {"value": "heating", "label": "Heating is off"}
+  ]'
+  value='{"clean": "yes", "furniture": "no", "key": "yes", "heating": "yes"}'
+>
+  <c2-text-field slot="detail-furniture" aria-label="What is broken" value="One chair is loose. Jordan repairs it."></c2-text-field>
 </c2-scorecard>
 ```
 
-```html tag=MdxCodeBlock,label=Grille (French)
-<div lang="fr">
-  <c2-scorecard client:only="lit" label="Évaluation fournisseur" row-header="Critère"
-    columns='[{"value":"1","label":"Faible"},{"value":"2","label":"Moyen"},{"value":"3","label":"Bon"},{"value":"na","label":"S.O.","na":true}]'
-    rows='[{"value":"delai","label":"Délais","weight":2},{"value":"qualite","label":"Qualité","critical":true},{"value":"prix","label":"Prix"}]'
-    bands='[{"min":70,"label":"Retenu","tone":"success"},{"min":0,"label":"À revoir","tone":"warning"}]'
-    value='{"delai":"3","qualite":"2","prix":"na"}'></c2-scorecard>
-</div>
-```
-
 </GalleryGrid>
-
-## Looks
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Accent summary
+```html tag=MdxCodeBlock,label=Words for each level,bare=true
 <style>
-  .scorecard-accent {
-    --c2-scorecard__summary--background-color: light-dark(#eef2ff, #1c2142);
-    --c2-scorecard__score--background-color: light-dark(#eef2ff, #1c2142);
-    --c2-scorecard__score--color: light-dark(#3730a3, #a5b0f5);
-    --c2-choice-matrix__control__selected--background-color: #4f46e5;
+  .scorecard-glaze {
+    --c2-choice-matrix__cell--padding: 12px 16px;
+    --c2-choice-matrix__cell__selected--background-color: transparent;
+    --c2-scorecard__score--background-color: transparent;
+    --c2-scorecard__summary--padding: 12px 16px;
+  }
+  .scorecard-glaze::part(column-header) {
+    text-align: start;
+  }
+  .scorecard-glaze::part(summary) {
+    border-radius: 0 0 11px 11px;
+  }
+  .scorecard-glaze::part(cell) {
+    width: 27%;
+    min-width: 152px;
   }
 </style>
-<c2-scorecard class="scorecard-accent" label="Supplier score" row-header="Criterion"
-  columns='[{"value":"1","label":"1"},{"value":"2","label":"2"},{"value":"3","label":"3"},{"value":"4","label":"4"},{"value":"5","label":"5"}]'
-  rows='[{"value":"price","label":"Price"},{"value":"quality","label":"Quality","weight":2},{"value":"service","label":"Service"}]'
-  value='{"price":"4","quality":"5","service":"3"}'></c2-scorecard>
+<c2-scorecard
+  class="scorecard-glaze"
+  label="A new glaze"
+  row-header="A new glaze"
+  columns='[
+    {"value": "1", "label": "Not yet"},
+    {"value": "2", "label": "Good"},
+    {"value": "3", "label": "Very good"}
+  ]'
+  rows='[
+    {"value": "colour", "label": "Colour"},
+    {"value": "surface", "label": "Surface"},
+    {"value": "edge", "label": "Edge"}
+  ]'
+  cells='{
+    "colour": {"1": "Other than the sample", "2": "Close to the sample", "3": "The same on every cup"},
+    "surface": {"1": "Holes or bubbles", "2": "Smooth, with small marks", "3": "Smooth all over"},
+    "edge": {"1": "Bare in places", "2": "Thin, but closed", "3": "Even all around"}
+  }'
+  bands='[
+    {"min": 80, "label": "Ready for the shop", "tone": "success"},
+    {"min": 0, "label": "Fire once more", "tone": "warning"}
+  ]'
+  value='{"colour": "3", "surface": "2", "edge": "3"}'
+></c2-scorecard>
 ```
 
 </GalleryGrid>
+
+Code to keep the answers and the verdict:
+
+```ts tag=CodeBlock
+card.addEventListener('score-change', ({ detail }) => {
+  const { percent, failed, band } = detail
+  save({ answers: card.value, percent, verdict: failed.length ? 'Failed' : band?.label })
+})
+```

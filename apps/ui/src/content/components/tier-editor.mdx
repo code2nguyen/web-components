@@ -1,6 +1,6 @@
 ---
 title: 'Tier editor'
-description: 'Contiguous numeric tiers edited as rows (from, up to, rate) for tiered pricing, commission accelerators and grading schemes, with an open last tier, gap and order checks, and a live preview of what a quantity comes to.'
+description: 'Set a price that changes with the quantity: steps without gaps, a check of their order, and what an order comes to.'
 category: 'Inputs'
 package: '@c2n/key-value-editor'
 tag: 'c2-tier-editor'
@@ -15,13 +15,15 @@ intents:
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 
+import { FormField } from '@c2n/components/form-field'
 import { TierEditor } from '@c2n/components/key-value-editor/tier-editor'
 
-`c2-tier-editor` edits bands of a numeric scale, the tiered prices of Stripe and Chargebee, a sales team's commission
-accelerators, a grading scheme or a set of thresholds. Each row is a tier: where it starts, its upper bound and its rate.
-A tier starts where the one before ends, so the bands never leave a gap, and the last one can leave its bound empty to
-cover everything above. It is [`c2-key-value-editor`](/web-components/components/key-value-editor) with its rows fixed
-to tiers: adding, removing, the keyboard, view mode, locked keys and the form behave as there.
+`c2-tier-editor` sets a price that changes with the quantity; it does the same for a commission, a grading scheme or any
+other scale in steps. Each row is a tier: where it starts, its upper bound and its rate. A tier starts where the one
+before ends, so there is never a gap, and the last one can leave its bound empty to cover everything above.
+
+For free rows of a name and a value, take [`c2-key-value-editor`](/web-components/components/key-value-editor), which this
+element extends: adding, removing, the keyboard, view mode, locked keys and the form behave as there.
 
 ## Import
 
@@ -35,57 +37,55 @@ The entry registers `c2-tier-editor` and `c2-key-value-editor`, the element it e
 
 ```html tag=UsageBlock,package=@c2n/key-value-editor
 <style>
-  .tiers {
-    width: 100%;
-    max-width: 560px;
+  .tier-width {
+    flex-grow: 1;
+    width: 240px;
+    max-width: 400px;
   }
 </style>
-<div data-label="Graduated pricing">
-  <c2-tier-editor
-    class="tiers"
-    label="Usage pricing"
-    start="1"
-    step="1"
-    quantity="1200"
-    total-format='{"style":"currency","currency":"USD"}'
-    tiers='[{"upTo":1000,"value":0.05},{"upTo":5000,"value":0.04},{"upTo":null,"value":0.03}]'
-  ></c2-tier-editor>
+<div data-label="One price for all">
+  <c2-form-field class="tier-width" label="Price per cup">
+    <c2-tier-editor
+      start="1"
+      step="1"
+      quantity="40"
+      pricing="volume"
+      value-label="Price (€)"
+      total-format='{"style":"currency","currency":"EUR"}'
+      tiers='[{"upTo":9,"value":"18.00"},{"upTo":49,"value":"16.50"},{"upTo":null,"value":"15.00"}]'
+    ></c2-tier-editor>
+  </c2-form-field>
 </div>
-<div data-label="Volume pricing">
-  <c2-tier-editor
-    class="tiers"
-    label="Volume pricing"
-    pricing="volume"
-    start="1"
-    step="1"
-    quantity="1200"
-    total-format='{"style":"currency","currency":"USD"}'
-    tiers='[{"upTo":1000,"value":0.05},{"upTo":5000,"value":0.04},{"upTo":null,"value":0.03}]'
-  ></c2-tier-editor>
+<div data-label="Each part at its price">
+  <c2-form-field class="tier-width" label="Hire of the kiln">
+    <c2-tier-editor
+      quantity="50"
+      key-label="Up to (hours)"
+      value-label="Price (€)"
+      total-format='{"style":"currency","currency":"EUR"}'
+      tiers='[{"upTo":10,"value":"12.00"},{"upTo":40,"value":"10.00"},{"upTo":null,"value":"8.00"}]'
+    ></c2-tier-editor>
+  </c2-form-field>
 </div>
-<div data-label="Commission">
-  <c2-tier-editor
-    class="tiers"
-    label="Commission accelerators"
-    key-label="Revenue up to"
-    value-label="Commission"
-    quantity="180000"
-    total-format='{"style":"currency","currency":"EUR","maximumFractionDigits":0}'
-    tiers='[{"upTo":100000,"value":"5%"},{"upTo":150000,"value":"8%"},{"upTo":null,"value":"12%"}]'
-  ></c2-tier-editor>
+<div data-label="A mistake">
+  <c2-form-field class="tier-width" label="Delivery by weight">
+    <c2-tier-editor
+      key-label="Up to (kg)"
+      value-label="Price (€)"
+      tiers='[{"upTo":5,"value":"4.90"},{"upTo":2,"value":"7.90"},{"upTo":null,"value":"14.90"}]'
+    ></c2-tier-editor>
+  </c2-form-field>
 </div>
-<div data-label="Validation">
-  <c2-tier-editor class="tiers" label="Shipping rates" tiers='[{"upTo":1,"value":4.5},{"upTo":0.5,"value":6},{"upTo":null,"value":9},{"upTo":null,"value":14}]'></c2-tier-editor>
-</div>
-<div data-label="View mode">
-  <c2-tier-editor
-    class="tiers"
-    label="Grading scheme"
-    mode="view"
-    key-label="Score up to"
-    value-label="Grade"
-    tiers='[{"upTo":59,"value":"F"},{"upTo":69,"value":"D"},{"upTo":79,"value":"C"},{"upTo":89,"value":"B"},{"upTo":null,"value":"A"}]'
-  ></c2-tier-editor>
+<div data-label="For reading">
+  <c2-form-field class="tier-width" label="Price per cup">
+    <c2-tier-editor
+      mode="view"
+      start="1"
+      step="1"
+      value-label="Price"
+      tiers='[{"upTo":9,"value":"€18.00"},{"upTo":49,"value":"€16.50"},{"upTo":null,"value":"€15.00"}]'
+    ></c2-tier-editor>
+  </c2-form-field>
 </div>
 ```
 
@@ -93,8 +93,8 @@ The entry registers `c2-tier-editor` and `c2-key-value-editor`, the element it e
 
 Each tier has an upper bound (`upTo`) and a value. The first tier starts at `start` (0 by default) and every other
 tier at the bound before it plus `step`: with the default `step` of 0 the scale is continuous (0 to 1,000, then 1,000
-to 5,000, a bound belonging to the lower tier), while `step="1"` counts whole units the way Stripe's "first unit, last
-unit" columns do (1 to 1,000, then 1,001 to 5,000). The "From" column is drawn from those bounds and cannot be typed
+to 5,000, a bound belonging to the lower tier), while `step="1"` counts whole
+units (1 to 1,000, then 1,001 to 5,000). The "From" column is drawn from those bounds and cannot be typed
 into, so moving a bound moves the start of the next tier with it.
 
 Only the last tier may leave its bound empty ("No limit"). A bound that does not rise above the one before, a bound
@@ -122,6 +122,15 @@ editor.renderPreview = ({ quote, formatTotal }) => (quote.total === null ? 'Not 
 // The same quote anywhere, for example on the server:
 import { quoteTiers } from '@c2n/components/key-value-editor/tier-editor'
 quoteTiers(editor.tiers, 1200, { pricing: 'graduated', start: 1, step: 1 }).total // 58
+```
+
+A rate shows as it was given: write `"16.50"` as text to keep both decimals. A control of yours can change `pricing`, such as a
+`c2-button-group` beside the editor:
+
+```ts tag=CodeBlock
+document.querySelector('c2-button-group')!.addEventListener('change', (event) => {
+  editor.pricing = event.detail.value === 'volume' ? 'volume' : 'graduated'
+})
 ```
 
 ### Data and form

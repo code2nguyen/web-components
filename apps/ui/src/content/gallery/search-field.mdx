@@ -1,131 +1,183 @@
 ---
-description: 'Ready-made looks for c2-search-field: a header command bar, a pill, an underlined field and a filled toolbar search and a field that fills its row. Open any card in the studio to start from it.'
+title: 'Search field gallery'
+description: 'Search fields in use: over a list that gets shorter, with nothing found, in the header of a shop with a key of its own, with a spinner while it looks, and beside a filter.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import FieldExamplesRuntime from '../../components/FieldExamplesRuntime.astro'
 
-import { SearchField } from '@c2n/components/search-field'
+import { Badge } from '@c2n/components/badge'
 import { Button } from '@c2n/components/button'
-
-## Presets
-
-The box is one set of variables (`--c2-search-field--border`, `--c2-search-field--background`, `--c2-search-field--border-radius`, `--c2-search-field--min-height`), with `--c2-search-field__hover--*` and `--c2-search-field__focus--*` states on top. The `--c2-search-field__shortcut--*` variables style the key hint. For a field with recent searches, see the [recent search field gallery](/web-components/components/recent-search-field/gallery).
+import { Header } from '@c2n/components/header'
+import { LinkButton } from '@c2n/components/link-button'
+import { Menu } from '@c2n/components/menu'
+import { NavigationMenu } from '@c2n/components/navigation-menu'
+import { SearchField } from '@c2n/components/search-field'
+import { FeatherShoppingBagIcon as FeatherShoppingBag } from '@c2n/feather-icons/icons/shopping-bag.js'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-search-field placeholder="Search"></c2-search-field>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<div role="toolbar" aria-label="Orders">
+  <c2-search-field aria-label="Search orders" placeholder="Search orders" data-field-example="find" data-noun="order"></c2-search-field>
+</div>
+<ul class="rows" aria-label="Orders" style="font-variant-numeric: tabular-nums">
+  <li><strong>A-1042</strong> <span>Mira Olsen</span> <span>€38.00</span></li>
+  <li><strong>A-1041</strong> <span>Jonas Reyes</span> <span>€18.00</span></li>
+  <li><strong>A-1040</strong> <span>Amara Lind</span> <span>€56.00</span></li>
+  <li><strong>A-1039</strong> <span>Noor Haddad</span> <span>€20.00</span></li>
+  <li><strong>A-1038</strong> <span>Elif Demir</span> <span>€36.00</span></li>
+</ul>
+<output>5 orders</output>
 ```
 
-```html tag=MdxCodeBlock,label=Command bar
+```html tag=MdxCodeBlock,label=Nothing found,bare=true
 <style>
-  .command-bar {
-    width: 260px;
-    --c2-search-field--min-height: 32px;
-    --c2-search-field--padding: 4px 6px 4px 10px;
-    --c2-search-field--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 4%, var(--c2-theme--color-surface, #ffffff));
-    --c2-search-field--border: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 10%, var(--c2-theme--color-surface, #ffffff));
-    --c2-search-field__focus--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-search-field__shortcut--background: var(--c2-theme--color-surface, #ffffff);
+  .search-field-empty:not([hidden]) {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 16px;
+    height: 260px;
+    font-size: 14px;
+  }
+  .search-field-empty c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<c2-search-field class="command-bar" placeholder="Search or jump to…" shortcut="mod+j"></c2-search-field>
+<div role="toolbar" aria-label="Orders">
+  <c2-search-field aria-label="Search orders" placeholder="Search orders" value="bowl" data-field-example="find" data-noun="order"></c2-search-field>
+</div>
+<div class="search-field-empty">
+  <strong>No order with “bowl”.</strong>
+  <c2-button>Show all</c2-button>
+</div>
+<ul class="rows" aria-label="Orders" style="font-variant-numeric: tabular-nums" hidden>
+  <li><strong>A-1042</strong> <span>Mira Olsen</span> <span>€38.00</span></li>
+  <li><strong>A-1041</strong> <span>Jonas Reyes</span> <span>€18.00</span></li>
+  <li><strong>A-1040</strong> <span>Amara Lind</span> <span>€56.00</span></li>
+  <li><strong>A-1039</strong> <span>Noor Haddad</span> <span>€20.00</span></li>
+  <li><strong>A-1038</strong> <span>Elif Demir</span> <span>€36.00</span></li>
+</ul>
+<output>0 of 5 orders</output>
 ```
 
-```html tag=MdxCodeBlock,label=Pill
+</GalleryGrid>
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=In a header,bare=true
 <style>
-  .pill {
-    width: 260px;
-    --c2-search-field--min-height: 40px;
-    --c2-search-field--padding: 8px 16px;
-    --c2-search-field--border-radius: 999px;
-    --c2-search-field__focus--outline: var(--c2-theme--focus-ring, 2px solid rgba(2, 101, 220, 0.4));
+  .search-field-header {
+    --c2-header--padding: 0 16px;
+    --c2-header--border-bottom: none;
+  }
+  .search-field-brand {
+    --c2-link-button__container--font-size: 16px;
+    --c2-link-button__container--font-weight: 600;
+    --c2-link-button__icon--size: 20px;
+  }
+  .search-field-header c2-search-field {
+    width: 280px;
+  }
+  @media (max-width: 760px) {
+    .search-field-header {
+      --c2-header--gap: 12px;
+    }
+    .search-field-header c2-navigation-menu {
+      display: none;
+    }
+    .search-field-header c2-search-field {
+      width: min(280px, 48vw);
+    }
   }
 </style>
-<c2-search-field class="pill" placeholder="Search products"></c2-search-field>
+<c2-header class="search-field-header">
+  <c2-link-button slot="brand" href="#home" class="search-field-brand"><svg slot="prefix-icon" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="6" fill="#2563eb"></rect></svg>Acme</c2-link-button>
+  <c2-navigation-menu client:only="lit" aria-label="Main">
+    <c2-navigation-menu-item value="shop" href="#shop" current>Shop</c2-navigation-menu-item>
+    <c2-navigation-menu-item value="journal" href="#journal">Journal</c2-navigation-menu-item>
+    <c2-navigation-menu-item value="about" href="#about">About</c2-navigation-menu-item>
+  </c2-navigation-menu>
+  <c2-search-field slot="actions" aria-label="Search the shop" placeholder="Search" shortcut="/" data-field-example="header"></c2-search-field>
+  <c2-link-button slot="actions" href="#basket" aria-label="Basket"><c2-feather-shopping-bag slot="prefix-icon"></c2-feather-shopping-bag></c2-link-button>
+</c2-header>
+<output>Press / to start.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Underlined
-<style>
-  .underlined {
-    width: 260px;
-    --c2-search-field--padding: 6px 2px;
-    --c2-search-field--border-radius: 0;
-    --c2-search-field--background: transparent;
-    --c2-search-field--border: 0 solid transparent;
-    --c2-search-field__hover--border: 0 solid transparent;
-    --c2-search-field__focus--border: 0 solid transparent;
-    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 30%, var(--c2-theme--color-surface, #ffffff));
-  }
-</style>
-<c2-search-field class="underlined" placeholder="Search messages"></c2-search-field>
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=While it looks,bare=true
+<div role="toolbar" aria-label="Cups">
+  <c2-search-field aria-label="Search cups" placeholder="Search cups" value="moss" data-field-example="server" data-noun="cup"></c2-search-field>
+</div>
+<ul class="rows" aria-label="Cups">
+  <li><span>Moss cup</span> <span>€20.00</span></li>
+  <li><span>Moss cup, a set of two</span> <span>€38.00</span></li>
+  <li><span>Moss espresso cup</span> <span>€18.00</span></li>
+</ul>
+<output>3 cups</output>
 ```
 
-```html tag=MdxCodeBlock,label=Toolbar
+```html tag=MdxCodeBlock,label=Beside filters,bare=true
 <style>
-  .toolbar-search {
-    --c2-search-field--width: 220px;
-    --c2-search-field--min-height: 28px;
-    --c2-search-field--padding: 2px 8px;
-    --c2-search-field--gap: 6px;
-    --c2-search-field--font-size: 12px;
-    --c2-search-field--border-radius: 4px;
-    --c2-search-field__icon--size: 14px;
-    --c2-search-field--background: light-dark(#eef2ff, #1c2240);
-    --c2-search-field--border: 1px solid light-dark(#eef2ff, #1c2240);
-    --c2-search-field__icon--color: light-dark(#4338ca, #9ea3f0);
-  }
-</style>
-<c2-search-field class="toolbar-search" placeholder="Filter rows" shortcut="/"></c2-search-field>
-```
-
-```html tag=MdxCodeBlock,label=Fills the toolbar
-<style>
-  .filter-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-  }
-  .filter-row .grow {
+  .search-field-filters c2-search-field {
     flex: 1;
     min-width: 0;
-    --c2-search-field--width: 100%;
+  }
+  .search-field-filters c2-button {
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<div class="filter-row">
-  <c2-search-field class="grow" placeholder="Search orders"></c2-search-field>
-  <c2-button>Filters</c2-button>
+<div role="toolbar" aria-label="Orders" class="search-field-filters">
+  <c2-search-field aria-label="Search orders" placeholder="Search orders" data-field-example="filters" data-noun="order"></c2-search-field>
+  <c2-menu client:only="lit" aria-label="Filters" placement="bottom-end" keep-open>
+    <c2-button slot="trigger">Filters <c2-badge slot="suffix-icon" count="2"></c2-badge></c2-button>
+    <c2-menu-item type="checkbox" value="Paid" checked>Paid</c2-menu-item>
+    <c2-menu-item type="checkbox" value="To pack" checked>To pack</c2-menu-item>
+  </c2-menu>
 </div>
-```
-
-```html tag=MdxCodeBlock,label=No icons
-<style>
-  .no-icons {
-    width: 260px;
-  }
-  .no-icons::part(search-icon),
-  .no-icons::part(spinner),
-  .no-icons::part(clear-button) {
-    display: none;
-  }
-</style>
-<c2-search-field class="no-icons" value="label:bug" aria-label="Search issues"></c2-search-field>
+<ul class="rows" aria-label="Orders" style="font-variant-numeric: tabular-nums">
+  <li><strong>A-1042</strong> <span>Mira Olsen</span> <c2-badge tone="primary">Paid</c2-badge></li>
+  <li><strong>A-1041</strong> <span>Jonas Reyes</span> <c2-badge tone="warning">To pack</c2-badge></li>
+  <li><strong>A-1037</strong> <span>Tom Becker</span> <c2-badge tone="primary">Paid</c2-badge></li>
+</ul>
+<output>3 of 7 orders</output>
 ```
 
 </GalleryGrid>
 
-## Slots
+Code for "While it looks". An older answer never takes the place of a newer one:
 
-<GalleryGrid columns="2">
+```ts tag=CodeBlock
+const field = document.querySelector('c2-search-field')
+let request
 
-```html tag=MdxCodeBlock,label=Custom icons
-<c2-search-field placeholder="Search">
-  <svg slot="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-  <svg slot="clear-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-  <svg slot="suffix-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3H2l8 9.5V19l4 2v-8.5z"/></svg>
-</c2-search-field>
+field.addEventListener('search', async ({ detail }) => {
+  request?.abort()
+  request = new AbortController()
+  const { signal } = request
+  field.loading = true
+  const cups = await findCups(detail.value, { signal }).catch(() => undefined)
+  if (signal.aborted) return
+  field.loading = false
+  if (cups) show(cups)
+})
 ```
 
-</GalleryGrid>
+<ExampleModules />
+<FieldExamplesRuntime />

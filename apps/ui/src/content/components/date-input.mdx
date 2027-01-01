@@ -1,6 +1,6 @@
 ---
-title: 'Date Input'
-description: 'Form-associated single-date input with native picker, constraints, helper text and error states.'
+title: 'Date input'
+description: 'One date in a form, typed or picked from a calendar.'
 category: 'Inputs'
 apiTags: ['c2-date-input']
 keywords: ['date picker', 'calendar input', 'birthday']
@@ -13,13 +13,14 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import DateInputExamplesRuntime from '../../components/DateInputExamplesRuntime.astro'
+import DateExamplesRuntime from '../../components/DateExamplesRuntime.astro'
 
 import { DateInput } from '@c2n/components/date-input'
+import { FormField } from '@c2n/components/form-field'
 
 `c2-date-input` wraps the browser's native date control in a consistent, themeable field. Its `value`, `min` and `max` are local-calendar ISO dates (`YYYY-MM-DD`), while form submission, reset, required validation, keyboard editing and the platform date picker remain native. For a date people know by heart, such as a date of birth, use [`c2-date-fields`](/web-components/components/date-fields), which has an entry of its own (`@c2n/components/date-input/date-fields`): separate day, month and year fields with errors that name the wrong part.
 
-<DateInputExamplesRuntime />
+For a stay, or a calendar that is always open, see [Date selector](/web-components/components/date-selector); for a day and a time, [Date time picker](/web-components/components/date-time-picker). Put the field in a [`c2-form-field`](/web-components/components/form-field), which draws its label, its hint and its error.
 
 ## Import
 
@@ -31,24 +32,28 @@ import '@c2n/components/date-input'
 
 ```html tag=UsageBlock,package=@c2n/date-input
 <style>
-  .date-width {
-    width: 220px;
+  c2-form-field,
+  c2-date-input {
+    width: 100%;
   }
 </style>
-<div data-label="Default">
-  <c2-date-input class="date-width" aria-label="Start date"></c2-date-input>
-  <c2-date-input class="date-width" aria-label="Due date" value="2026-09-15"></c2-date-input>
+<div data-label="Empty">
+  <c2-form-field label="Delivery day"><c2-date-input name="empty"></c2-date-input></c2-form-field>
 </div>
-<div data-label="Constraints">
-  <c2-date-input class="date-width" aria-label="Booking date" value="2026-09-18" min="2026-09-15" max="2026-10-15" required></c2-date-input>
+<div data-label="Filled">
+  <c2-form-field label="Delivery day"><c2-date-input name="filled" value="2027-06-17" data-example-ahead="2027-06"></c2-date-input></c2-form-field>
 </div>
-<div data-label="Supporting text">
-  <c2-date-input class="date-width" aria-label="Delivery date" help="Weekdays only."></c2-date-input>
-  <c2-date-input class="date-width" aria-label="Delivery date with error" value="2026-09-20" error error-text="Choose a weekday."></c2-date-input>
+<div data-label="With a calendar">
+  <c2-form-field label="Delivery day"><c2-date-input name="calendar" picker="calendar" value="2027-06-17" data-example-ahead="2027-06"></c2-date-input></c2-form-field>
 </div>
-<div data-label="States">
-  <c2-date-input class="date-width" aria-label="Read-only date" value="2026-09-15" readonly></c2-date-input>
-  <c2-date-input class="date-width" aria-label="Disabled date" value="2026-09-15" disabled></c2-date-input>
+<div data-label="Error">
+  <c2-form-field label="Delivery day" error-text="Choose a day from tomorrow on."><c2-date-input name="error" value="2027-06-07" data-value-days="-1"></c2-date-input></c2-form-field>
+</div>
+<div data-label="Read only">
+  <c2-form-field label="Delivery day"><c2-date-input name="readonly" readonly value="2027-06-17" data-example-ahead="2027-06"></c2-date-input></c2-form-field>
+</div>
+<div data-label="Disabled">
+  <c2-form-field label="Delivery day"><c2-date-input name="disabled" disabled value="2027-06-17" data-example-ahead="2027-06"></c2-date-input></c2-form-field>
 </div>
 ```
 
@@ -62,16 +67,8 @@ a calendar popover drawn by the library: the calendar button, or Alt+ArrowDown i
 day stores it, fires `input` and `change`, closes the popover and returns to the field; Escape or a press outside
 closes it without a change. The date can still be typed.
 
-```html tag=UsageBlock,package=@c2n/date-input
-<style>
-  .date-width {
-    width: 220px;
-  }
-</style>
-<div data-label="Calendar popover">
-  <c2-date-input class="date-width" picker="calendar" aria-label="Due date" value="2026-09-15"></c2-date-input>
-  <c2-date-input class="date-width" picker="calendar" aria-label="Booking date" value="2026-09-18" min="2026-09-15" max="2026-10-15"></c2-date-input>
-</div>
+```html tag=CodeBlock
+<c2-date-input picker="calendar" name="delivery" min="2027-06-09" max="2027-07-09"></c2-date-input>
 ```
 
 The calendar and its popover are loaded the first time one opens, so a form of date fields that never opens one stays
@@ -103,22 +100,23 @@ invalid, as a typed one does. If the calendar cannot be loaded, the button falls
 
 ## Limiting the date range
 
-`min` and `max` are inclusive bounds. With `picker="calendar"`, as in the examples below, the calendar disables every day outside them, so a click cannot pick one. The field itself is still the browser's date input: a date typed outside the range, or stepped past it with the arrow keys, is kept and makes the field invalid (`validity.rangeUnderflow` / `rangeOverflow`), which blocks form submission. Show that as an error (the examples do on `change`), and validate again on the server. With the default native picker, how the popup treats out-of-range days is the browser's choice. For a range relative to today, compute the bounds when the page loads — the examples below do so from `data-min-days` / `data-max-days` offsets:
+`min` and `max` are inclusive bounds. With `picker="calendar"`, as in the examples below, the calendar disables every day outside them, so a click cannot pick one. The field itself is still the browser's date input: a date typed outside the range, or stepped past it with the arrow keys, is kept and makes the field invalid (`validity.rangeUnderflow` / `rangeOverflow`), which blocks form submission. A [`c2-form-field`](/web-components/components/form-field) shows that under the field, with `validate-on="blur"` as soon as it is left; validate again on the server. With the default native picker, how the popup treats out-of-range days is the browser's choice. For a range relative to today, compute the bounds when the page loads — the examples below do so from `data-min-days` / `data-max-days` offsets:
 
 ```html tag=UsageBlock,package=@c2n/date-input
 <style>
-  .date-width {
-    width: 220px;
+  c2-form-field,
+  c2-date-input {
+    width: 100%;
   }
 </style>
-<div data-label="From two days ago (d-2 onwards)">
-  <c2-date-input class="date-width" picker="calendar" aria-label="Service date" data-min-days="-2" help="Two days ago or later."></c2-date-input>
+<div data-label="From two days ago">
+  <c2-form-field label="Repaired on" hint="Two days ago or later." validate-on="blur"><c2-date-input name="repaired" picker="calendar" data-min-days="-2"></c2-date-input></c2-form-field>
 </div>
-<div data-label="Past dates only (up to d-1)">
-  <c2-date-input class="date-width" picker="calendar" aria-label="Date of birth" data-max-days="-1" help="Yesterday or earlier."></c2-date-input>
+<div data-label="Past days only">
+  <c2-form-field label="Paid on" hint="Yesterday or earlier." validate-on="blur"><c2-date-input name="paid" picker="calendar" data-max-days="-1"></c2-date-input></c2-form-field>
 </div>
-<div data-label="Rolling window (d-7 to today)">
-  <c2-date-input class="date-width" picker="calendar" aria-label="Report date" data-min-days="-7" data-max-days="0" help="Within the last 7 days."></c2-date-input>
+<div data-label="The last seven days">
+  <c2-form-field label="Report of" hint="Within the last 7 days." validate-on="blur"><c2-date-input name="report" picker="calendar" data-min-days="-7" data-max-days="0"></c2-date-input></c2-form-field>
 </div>
 ```
 
@@ -138,13 +136,15 @@ function isoDaysFromToday(offset: number) {
 const serviceDate = document.querySelector<DateInput>('#service-date')!
 serviceDate.min = isoDaysFromToday(-2) // d-2 and later
 
-const birthDate = document.querySelector<DateInput>('#birth-date')!
-birthDate.max = isoDaysFromToday(-1) // d-1 and earlier: past dates only
+const paidOn = document.querySelector<DateInput>('#paid-on')!
+paidOn.max = isoDaysFromToday(-1) // d-1 and earlier: past dates only
 
-// Surface a typed out-of-range date as an error message.
+// Without a form field: show a typed date that is out of range as an error.
 serviceDate.addEventListener('change', async () => {
   await serviceDate.updateComplete
   serviceDate.error = !serviceDate.checkValidity()
   serviceDate.errorText = serviceDate.validationMessage
 })
 ```
+
+<DateExamplesRuntime />

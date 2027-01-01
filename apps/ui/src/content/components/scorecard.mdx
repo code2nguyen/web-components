@@ -1,6 +1,6 @@
 ---
 title: 'Scorecard'
-description: 'A rated form: criteria in categories, each answered on a scale, weighted and totalled as you go, with critical criteria and a verdict. Interview scorecards, QA reviews, rubrics, inspections.'
+description: 'Answers on a scale that are added up as you go: points, weights, a must that fails the whole, and a verdict. For interviews, quality reviews, rubrics and inspections.'
 category: 'Inputs'
 package: '@c2n/choice-matrix'
 tag: 'c2-scorecard'
@@ -16,6 +16,8 @@ import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 
 import { Scorecard } from '@c2n/components/choice-matrix/scorecard'
+
+Use it when the answers give a result. Without points, use a [`c2-choice-matrix`](../choice-matrix); for one opinion in stars, [`c2-rate`](../rate).
 
 `c2-scorecard` is a radio [`c2-choice-matrix`](/web-components/components/choice-matrix) that keeps score: each
 criterion is a row answered on the scale in the columns, weighted, and the card totals as you go, with a subtotal per
@@ -33,26 +35,53 @@ The entry registers `c2-scorecard` and `c2-choice-matrix`.
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/choice-matrix
+```html tag=UsageBlock,package=@c2n/choice-matrix,columns=1
+<style>
+  c2-scorecard {
+    flex: 1 0 100%;
+  }
+</style>
 <div data-label="Interview">
-  <c2-scorecard name="interview" label="Interview scorecard" row-header="Criterion"
-    columns='[{"value":"1","label":"Strong no","fail":true},{"value":"2","label":"No"},{"value":"3","label":"Yes"},{"value":"4","label":"Strong yes"}]'
-    rows='[{"value":"design","label":"System design","group":"Skills","weight":2},{"value":"code","label":"Coding","group":"Skills"},{"value":"comms","label":"Communication","group":"Skills"},{"value":"values","label":"Works with others","group":"Culture","critical":true}]'
-    bands='[{"min":75,"label":"Hire","tone":"success"},{"min":50,"label":"Lean hire","tone":"warning"},{"min":0,"label":"No hire","tone":"error"}]'
-    value='{"design":"4","code":"3","comms":"3"}'></c2-scorecard>
+  <c2-scorecard
+    name="talk"
+    label="First talk with a potter"
+    row-header="First talk with a potter"
+    columns='[
+      {"value": "1", "label": "Strong no", "fail": true},
+      {"value": "2", "label": "No"},
+      {"value": "3", "label": "Yes"},
+      {"value": "4", "label": "Strong yes"}
+    ]'
+    rows='[
+      {"value": "throwing", "label": "Throwing", "group": "Work", "weight": 2},
+      {"value": "glazing", "label": "Glazing", "group": "Work"},
+      {"value": "others", "label": "Works with others", "group": "Team", "critical": true}
+    ]'
+    bands='[
+      {"min": 75, "label": "Invite", "tone": "success"},
+      {"min": 50, "label": "Talk again", "tone": "warning"},
+      {"min": 0, "label": "Thank you, no", "tone": "error"}
+    ]'
+    value='{"throwing": "3", "glazing": "2", "others": "4"}'
+  ></c2-scorecard>
 </div>
-<div data-label="Call QA">
-  <c2-scorecard name="qa" label="Call review" row-header="Check"
-    columns='[{"value":"fail","label":"Fail","points":0,"fail":true},{"value":"pass","label":"Pass","points":1},{"value":"na","label":"N/A","na":true}]'
-    rows='[{"value":"greeting","label":"Greets and verifies the caller","critical":true},{"value":"empathy","label":"Acknowledges the problem"},{"value":"resolve","label":"Resolves or sets a next step"},{"value":"upsell","label":"Offers the annual plan"}]'
-    value='{"greeting":"pass","empathy":"pass","resolve":"fail","upsell":"na"}'></c2-scorecard>
-</div>
-<div data-label="Disabled">
-  <c2-scorecard disabled name="interview" label="Interview scorecard" row-header="Criterion"
-    columns='[{"value":"1","label":"Strong no","fail":true},{"value":"2","label":"No"},{"value":"3","label":"Yes"},{"value":"4","label":"Strong yes"}]'
-    rows='[{"value":"design","label":"System design","group":"Skills","weight":2},{"value":"code","label":"Coding","group":"Skills"},{"value":"comms","label":"Communication","group":"Skills"},{"value":"values","label":"Works with others","group":"Culture","critical":true}]'
-    bands='[{"min":75,"label":"Hire","tone":"success"},{"min":50,"label":"Lean hire","tone":"warning"},{"min":0,"label":"No hire","tone":"error"}]'
-    value='{"design":"4","code":"3","comms":"3"}'></c2-scorecard>
+<div data-label="Yes or no">
+  <c2-scorecard
+    name="parcel"
+    label="Before a parcel leaves"
+    row-header="Before a parcel leaves"
+    columns='[
+      {"value": "yes", "label": "Yes", "points": 1},
+      {"value": "no", "label": "No", "points": 0, "fail": true},
+      {"value": "na", "label": "Not needed", "na": true}
+    ]'
+    rows='[
+      {"value": "cup", "label": "Right cup", "critical": true},
+      {"value": "wrapped", "label": "Wrapped"},
+      {"value": "card", "label": "Card inside"}
+    ]'
+    value='{"cup": "yes", "wrapped": "yes", "card": "na"}'
+  ></c2-scorecard>
 </div>
 ```
 
@@ -79,6 +108,6 @@ card.addEventListener('score-change', (event) => {
 
 ### Comments and rubrics
 
-A comment field goes under a criterion through its `detail-<row>` slot (`<c2-textarea slot="detail-code">`), or
+A comment field goes under a criterion through its `detail-<row>` slot (`<c2-textarea slot="detail-glazing">`), or
 `renderRowDetail` for every row. `cells` writes what each level means in its cell, which is how a grading rubric
 reads: the descriptions are part of each answer's name.

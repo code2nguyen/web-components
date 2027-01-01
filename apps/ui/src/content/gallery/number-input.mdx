@@ -1,103 +1,119 @@
 ---
-description: 'Ready-made numeric fields with default, compact and accounting treatments, and step controls in French.'
+title: 'Number input gallery'
+description: 'One plain number to type or to move by one: a limit, a field that is only read, the measures of a cup with their units, and the stock of a shelf.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
-import NumberInputExamplesRuntime from '../../components/NumberInputExamplesRuntime.astro'
+import NumbersExamplesRuntime from '../../components/NumbersExamplesRuntime.astro'
 
+import { FormField } from '@c2n/components/form-field'
 import { NumberInput } from '@c2n/components/number-input'
 
-## Presets
-
-Use the public field, value, adornment and stepper variables to fit different data-entry densities.
-
 <GalleryGrid>
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .default {
-    width: 190px;
-  }
-</style>
-<c2-number-input class="default" aria-label="Quantity" value="4" min="0"></c2-number-input>
+```html tag=MdxCodeBlock,label=Default,fields=true
+<c2-form-field label="Guests" hint="Six at most.">
+  <c2-number-input value="2" min="1" max="6"></c2-number-input>
+</c2-form-field>
 ```
 
-```html tag=MdxCodeBlock,label=Compact
-<style>
-  .compact {
-    width: 150px;
-    --c2-number-input--min-height: 30px;
-    --c2-number-input__value--padding: 3px 8px;
-    --c2-number-input__stepper--width: 24px;
-    --c2-number-input--font-size: 13px;
-  }
-</style>
-<c2-number-input class="compact" aria-label="Quantity" value="4" min="0"></c2-number-input>
+```html tag=MdxCodeBlock,label=Out of range,fields=true
+<c2-form-field label="Guests" hint="Children count too." data-numbers-example="wrong">
+  <c2-number-input value="8" min="1" max="6"></c2-number-input>
+  <span slot="error" data-match="rangeOverflow">Quay House sleeps six.</span>
+</c2-form-field>
 ```
 
-```html tag=MdxCodeBlock,label=Accounting
-<style>
-  .accounting {
-    width: 220px;
-    --c2-number-input--border-radius: 8px;
-    --c2-number-input__adornment--color: color-mix(in srgb, #166534 65%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-number-input__stepper__hover--background: light-dark(#dcfce7, #134627);
-    --c2-number-input__stepper__hover--color: light-dark(#166534, #bbf7d0);
-    --c2-number-input__focus--border: 1px solid #16a34a;
-    --c2-number-input__focus--outline: 2px solid rgba(22, 163, 74, 0.25);
-  }
-</style>
-<c2-number-input class="accounting" aria-label="Amount" value="1250" min="0" step="50"><span slot="prefix">$</span><span slot="suffix">USD</span></c2-number-input>
+```html tag=MdxCodeBlock,label=Read only,fields=true
+<c2-form-field label="In stock" hint="Counted on Monday.">
+  <c2-number-input value="24" readonly></c2-number-input>
+</c2-form-field>
 ```
 
 </GalleryGrid>
-
-## Language
-
-The step controls are named after the field ("Increase Quantity", from `aria-label`, the enclosing field's label or a
-`<label for>`), and "Increase value" / "Decrease value" when it has no name. An app translates them under
-`number-input` (`increaseNamed`, `decreaseNamed` take the name as `{0}`), and they follow the nearest `lang`.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=French
-<style>
-  .french {
-    width: 190px;
-  }
-</style>
-<div lang="fr">
-  <c2-number-input class="french" aria-label="Quantité" value="3" min="0"></c2-number-input>
-</div>
-```
-
-</GalleryGrid>
-
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({ fr: { 'number-input': { decrease: 'Diminuer la valeur', increase: 'Augmenter la valeur' } } })
-```
-
-<NumberInputExamplesRuntime />
-
-## Slots
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Custom icons and slotted content
+```html tag=MdxCodeBlock,label=With a unit,fields=true
 <style>
-  .default {
-    width: 190px;
+  .number-input-cup {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 16px;
+  }
+  .number-input-cup > header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .number-input-cup img {
+    width: 88px;
+    border-radius: 8px;
+  }
+  .number-input-cup strong {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .number-input-cup output {
+    display: block;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
 </style>
-<c2-number-input class="default" aria-label="Quantity" value="4" min="0">
-  <svg slot="decrement-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>
-  <svg slot="increment-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-  <span slot="supporting-text">Up to 99 per order.</span>
-</c2-number-input>
+<div class="number-input-cup" data-numbers-example="measures">
+  <header>
+    <img src="/web-components/images/cup-clay.svg" alt="" />
+    <div>
+      <strong>Clay cup</strong>
+      <output>9.5 × 8 cm, 340 g, holds 300 ml</output>
+    </div>
+  </header>
+  <c2-form-field label="Height">
+    <c2-number-input value="9.5" min="1" step="0.1"><span slot="suffix">cm</span></c2-number-input>
+  </c2-form-field>
+  <c2-form-field label="Width">
+    <c2-number-input value="8" min="1" step="0.1"><span slot="suffix">cm</span></c2-number-input>
+  </c2-form-field>
+  <c2-form-field label="Weight">
+    <c2-number-input value="340" min="0" step="10"><span slot="suffix">g</span></c2-number-input>
+  </c2-form-field>
+  <c2-form-field label="Holds">
+    <c2-number-input value="300" min="0" step="10"><span slot="suffix">ml</span></c2-number-input>
+  </c2-form-field>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=In a list,bare=true
+<style>
+  .number-input-shelf img {
+    width: 48px;
+    border-radius: 6px;
+  }
+  .number-input-shelf small {
+    display: block;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .number-input-shelf c2-number-input {
+    width: 96px;
+    --c2-number-input--min-height: 32px;
+    --c2-number-input__value--padding: 4px 8px 4px 12px;
+  }
+</style>
+<ul class="rows number-input-shelf" aria-label="Stock" data-numbers-example="shelf">
+  <li><img src="/web-components/images/cup-clay.svg" alt="" /> Clay <c2-number-input aria-label="Clay" value="24" min="0"></c2-number-input></li>
+  <li><img src="/web-components/images/cup-sea.svg" alt="" /> Sea <c2-number-input aria-label="Sea" value="12" min="0"></c2-number-input></li>
+  <li><img src="/web-components/images/cup-moss.svg" alt="" /> Moss <c2-number-input aria-label="Moss" value="8" min="0"></c2-number-input></li>
+  <li><img src="/web-components/images/cup-plum.svg" alt="" /> Plum <c2-number-input aria-label="Plum" value="5" min="0"></c2-number-input></li>
+  <li><img src="/web-components/images/cup-chalk.svg" alt="" /> <span>Chalk <small>Sold out until Friday</small></span> <c2-number-input aria-label="Chalk" value="0" disabled></c2-number-input></li>
+</ul>
+<output>49 cups on the shelf.</output>
 ```
 
 </GalleryGrid>
+
+<NumbersExamplesRuntime />

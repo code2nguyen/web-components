@@ -1,6 +1,6 @@
 ---
-title: 'Money Input'
-description: 'Currency amount field that groups digits as you type, follows the locale and stores an integer count of minor units.'
+title: 'Money input'
+description: 'Type an amount of money. The currency decides the decimals, digits are grouped as you type, and the value is a whole number of cents.'
 category: 'Inputs'
 keywords: ['currency input', 'price', 'amount']
 intents:
@@ -13,9 +13,12 @@ intents:
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 
+import { FormField } from '@c2n/components/form-field'
 import { MoneyInput } from '@c2n/components/money-input'
 
-`c2-money-input` is the amount field of a payments dashboard. Its `value` is an integer count of minor units (`value="1050"` is $10.50, and ¥1,050 in `JPY`), so an amount never passes through floating point on its way to your API. Set `currency` for the symbol and the number of decimals, `locale` (or a `lang` on the page) for the separators and the symbol position, and `currencies` to let the user pick the currency next to the amount.
+`c2-money-input` is for an amount of money. Its `value` is an integer count of minor units (`value="1800"` is €18.00, and ¥1,800 in `JPY`), so an amount never passes through floating point on its way to your API. Set `currency` for the symbol and the number of decimals, `locale` (or a `lang` on the page) for the separators and the side of the symbol, and `currencies` to let people choose the currency next to the amount.
+
+For a number that is not money, take [Number input](/web-components/components/number-input); to see what an amount is worth in another currency, [FX converter](/web-components/components/fx-converter).
 
 ## Import
 
@@ -28,28 +31,58 @@ import '@c2n/components/money-input'
 ```html tag=UsageBlock,package=@c2n/money-input
 <style>
   .money-width {
-    width: 220px;
+    width: 240px;
   }
 </style>
 <div data-label="Default">
-  <c2-money-input class="money-width" aria-label="Amount" locale="en-US" value="125000"></c2-money-input>
-  <c2-money-input class="money-width" aria-label="Empty amount" locale="en-US"></c2-money-input>
+  <c2-form-field class="money-width" label="Price">
+    <c2-money-input value="1800" currency="EUR" locale="en-IE"></c2-money-input>
+  </c2-form-field>
 </div>
-<div data-label="Currencies and locales">
-  <c2-money-input class="money-width" aria-label="Betrag" locale="de-DE" currency="EUR" value="123456"></c2-money-input>
-  <c2-money-input class="money-width" aria-label="Montant" locale="fr-FR" currency="EUR" value="99900"></c2-money-input>
-  <c2-money-input class="money-width" aria-label="Yen amount" locale="ja-JP" currency="JPY" value="15800"></c2-money-input>
+<div data-label="Empty">
+  <c2-form-field class="money-width" label="Price">
+    <c2-money-input currency="EUR" locale="en-IE"></c2-money-input>
+  </c2-form-field>
 </div>
-<div data-label="Currency picker">
-  <c2-money-input class="money-width" aria-label="Payout" locale="en-US" value="250000" currencies="USD;EUR;GBP;JPY"></c2-money-input>
+<div data-label="Currency to choose">
+  <c2-form-field class="money-width" label="Pay a supplier">
+    <c2-money-input value="24000" currency="EUR" currencies="EUR;GBP;USD" locale="en-IE"></c2-money-input>
+  </c2-form-field>
 </div>
-<div data-label="Supporting text">
-  <c2-money-input class="money-width" aria-label="Budget" locale="en-US" value="500000" help="Monthly limit per team."></c2-money-input>
-  <c2-money-input class="money-width" aria-label="Refund" locale="en-US" value="12000" error error-text="Refund exceeds the charge."></c2-money-input>
+<div data-label="In German">
+  <c2-form-field class="money-width" label="Betrag">
+    <c2-money-input value="123450" currency="EUR" locale="de-DE"></c2-money-input>
+  </c2-form-field>
 </div>
-<div data-label="States">
-  <c2-money-input class="money-width" aria-label="Read-only total" locale="en-US" value="4999" readonly></c2-money-input>
-  <c2-money-input class="money-width" aria-label="Disabled total" locale="en-US" value="4999" disabled></c2-money-input>
+<div data-label="In French">
+  <c2-form-field class="money-width" label="Montant">
+    <c2-money-input value="123450" currency="EUR" locale="fr-FR"></c2-money-input>
+  </c2-form-field>
+</div>
+<div data-label="In Japanese">
+  <c2-form-field class="money-width" label="金額">
+    <c2-money-input value="15800" currency="JPY" locale="ja-JP"></c2-money-input>
+  </c2-form-field>
+</div>
+<div data-label="Hint">
+  <c2-form-field class="money-width" label="Price" hint="With VAT.">
+    <c2-money-input value="1800" currency="EUR" locale="en-IE"></c2-money-input>
+  </c2-form-field>
+</div>
+<div data-label="Error">
+  <c2-form-field class="money-width" label="Refund" error-text="At most €58.90.">
+    <c2-money-input value="6500" max="5890" currency="EUR" locale="en-IE"></c2-money-input>
+  </c2-form-field>
+</div>
+<div data-label="Read only">
+  <c2-form-field class="money-width" label="Total">
+    <c2-money-input value="5600" readonly currency="EUR" locale="en-IE"></c2-money-input>
+  </c2-form-field>
+</div>
+<div data-label="Disabled">
+  <c2-form-field class="money-width" label="Price">
+    <c2-money-input value="1800" disabled currency="EUR" locale="en-IE"></c2-money-input>
+  </c2-form-field>
 </div>
 ```
 

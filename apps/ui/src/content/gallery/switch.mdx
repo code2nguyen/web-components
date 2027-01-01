@@ -1,107 +1,101 @@
+---
+title: 'Switch gallery'
+description: 'On or off, at once: a message for new orders, a shop that opens with a press, the days of the week, and a setting that opens more fields.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import ChoiceExamplesRuntime from '../../components/ChoiceExamplesRuntime.astro'
 
+import { DateInput } from '@c2n/components/date-input'
+import { FormField } from '@c2n/components/form-field'
 import { Switch } from '@c2n/components/switch'
+import { Textarea } from '@c2n/components/textarea'
 
-## Presets
-
-Curated looks for `c2-switch`. Open any card in the studio to start from it. Sizes come from the three track and thumb dimensions; colours from the `__track`, `__thumb` and `__icon` variables.
-
-<GalleryGrid>
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-switch checked>Notifications</c2-switch>
+<c2-switch checked>New orders<span slot="description">A message for each one.</span></c2-switch>
 ```
 
-```html tag=MdxCodeBlock,label=Large
+```html tag=MdxCodeBlock,label=Saving
 <style>
-  .large {
-    --c2-switch__track--width: 52px;
-    --c2-switch__track--height: 32px;
-    --c2-switch__thumb--size: 28px;
-    --c2-switch__container--gap: 12px;
-    --c2-switch__label--font-size: 16px;
+  .switch-saving {
+    width: 204px;
+  }
+  .switch-saving .is-wrong {
+    color: light-dark(#b91c1c, #f87171);
   }
 </style>
-<c2-switch class="large" checked>Wi-Fi</c2-switch>
+<c2-switch class="switch-saving" checked data-choice-example="saving">Shop is open<output slot="description">Customers can order.</output></c2-switch>
 ```
 
-```html tag=MdxCodeBlock,label=Small
+```html tag=MdxCodeBlock,label=Opening hours,bare=true
 <style>
-  .small {
-    --c2-switch__track--width: 28px;
-    --c2-switch__track--height: 16px;
-    --c2-switch__thumb--size: 12px;
-    --c2-switch__label--font-size: 13px;
+  ul.switch-hours > li {
+    min-height: 44px;
+  }
+  .switch-hours c2-switch {
+    --c2-switch__container--gap: 0px;
+  }
+  .switch-hours > li > :first-child {
+    width: 88px;
+  }
+  .switch-hours > li > :nth-child(2) {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-variant-numeric: tabular-nums;
   }
 </style>
-<c2-switch class="small" checked>Compact rows</c2-switch>
+<ul class="rows switch-hours" data-choice-example="hours">
+  <li><span>Monday</span><span>10:00 to 18:00</span><c2-switch checked aria-label="Open on Monday"></c2-switch></li>
+  <li><span>Tuesday</span><span>10:00 to 18:00</span><c2-switch checked aria-label="Open on Tuesday"></c2-switch></li>
+  <li><span>Wednesday</span><span>10:00 to 18:00</span><c2-switch checked aria-label="Open on Wednesday"></c2-switch></li>
+  <li><span>Thursday</span><span>10:00 to 18:00</span><c2-switch checked aria-label="Open on Thursday"></c2-switch></li>
+  <li><span>Friday</span><span>10:00 to 18:00</span><c2-switch checked aria-label="Open on Friday"></c2-switch></li>
+  <li><span>Saturday</span><span>10:00 to 18:00</span><c2-switch checked aria-label="Open on Saturday"></c2-switch></li>
+  <li><span>Sunday</span><span>Closed</span><c2-switch aria-label="Open on Sunday"></c2-switch></li>
+</ul>
 ```
 
-```html tag=MdxCodeBlock,label=Icons
+```html tag=MdxCodeBlock,label=Opens more,fields=true
 <style>
-  .icons {
-    --c2-switch__track--width: 44px;
-    --c2-switch__track--height: 24px;
-    --c2-switch__thumb--size: 20px;
-    --c2-switch__icon--size: 12px;
-  }
-</style>
-<c2-switch class="icons" checked><svg slot="checked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg><svg slot="unchecked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>Two-factor authentication</c2-switch>
-```
-
-```html tag=MdxCodeBlock,label=Outlined
-<style>
-  .outlined {
-    --c2-switch__track--color: transparent;
-    --c2-switch__track--border: 1px solid var(--c2-theme--color-outline-strong, #a1a1aa);
-    --c2-switch__track__hover--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 5%, var(--c2-theme--color-surface, #ffffff));
-    --c2-switch__thumb--color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-switch__thumb--box-shadow: none;
-    --c2-switch__track__checked--border: 1px solid var(--c2-theme--color-primary, #0265dc);
-    --c2-switch__thumb__checked--color: var(--c2-theme--color-on-primary, #ffffff);
-  }
-</style>
-<c2-switch class="outlined" checked>Outlined</c2-switch>
-```
-
-```html tag=MdxCodeBlock,label=Success
-<style>
-  .success {
-    --c2-switch__track__checked--color: #16a34a;
-    --c2-switch__track__checked__hover--color: #15803d;
-    --c2-switch__track__focus--outline: 2px solid rgba(22, 163, 74, 0.4);
-    --c2-switch__icon__checked--color: #16a34a;
-  }
-</style>
-<c2-switch class="success" checked><svg slot="checked-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>Published</c2-switch>
-```
-
-```html tag=MdxCodeBlock,label=Square
-<style>
-  .square {
-    --c2-switch__track--border-radius: 4px;
-    --c2-switch__thumb--border-radius: 2px;
-    --c2-switch__track--color: var(--c2-theme--color-outline, #d4d4d8);
-    --c2-switch__track__checked--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-switch__track__checked__hover--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 93%, var(--c2-theme--color-surface, #ffffff));
-    --c2-switch__thumb--box-shadow: none;
-  }
-</style>
-<c2-switch class="square" checked>Grid snapping</c2-switch>
-```
-
-```html tag=MdxCodeBlock,label=Label first
-<style>
-  .label-first {
-    width: 240px;
+  .switch-holiday {
     --c2-switch__container--flex-direction: row-reverse;
     --c2-switch__container--justify-content: space-between;
-    --c2-switch__container--gap: 16px;
-    --c2-switch__label--font-weight: 500;
+  }
+  .switch-holiday-more:not([hidden]) {
+    display: grid;
+    gap: 20px;
   }
 </style>
-<c2-switch class="label-first" checked>Email digest<span slot="description">Every morning at 8:00.</span></c2-switch>
+<c2-switch class="switch-holiday" checked data-choice-example="holiday">Holiday mode<span slot="description">The shop takes no orders.</span></c2-switch>
+<div class="switch-holiday-more">
+  <c2-form-field label="Open again on">
+    <c2-date-input name="back" value="2027-06-14" data-example-ahead="2027-06"></c2-date-input>
+  </c2-form-field>
+  <c2-form-field label="Words for the customers">
+    <c2-textarea name="words" rows="2" value="We are by the sea. Your order leaves on the day we are back."></c2-textarea>
+  </c2-form-field>
+</div>
 ```
 
 </GalleryGrid>
+
+Code for "Saving": the switch moves at once, and goes back when the server says no.
+
+```ts tag=CodeBlock
+shop.addEventListener('change', async () => {
+  const open = shop.checked
+  status.textContent = 'Saving'
+  try {
+    await save({ open })
+    status.textContent = 'Saved.'
+  } catch {
+    shop.checked = !open
+    status.textContent = 'Could not save. Try again.'
+  }
+})
+```
+
+<ChoiceExamplesRuntime />

@@ -1,0 +1,239 @@
+---
+/**
+ * Plays the application's part in the galleries of number input, quantity picker, money input, unit input, FX converter,
+ * tier editor and keypad: what the numbers of a card add up to, and what its buttons do. The element with
+ * `data-numbers-example="<name>"` gets the function of that name below. Goes at the end of the page.
+ */
+---
+
+<script>
+  import type { Button } from '@c2n/components/button'
+  import type { FormField } from '@c2n/components/form-field'
+  import type { FxConverter } from '@c2n/components/fx-converter'
+  import type { TierEditor } from '@c2n/components/key-value-editor/tier-editor'
+  import type { Keypad } from '@c2n/components/keypad'
+  import type { MoneyInput } from '@c2n/components/money-input'
+  import type { NumberInput } from '@c2n/components/number-input'
+  import type { UnitInput } from '@c2n/components/number-input/unit-input'
+  import type { Quantity, QuantityPicker } from '@c2n/components/quantity-picker'
+  import type { TextField } from '@c2n/components/text-field'
+
+  type Example = (root: HTMLElement, card: HTMLElement) => void
+
+  const euros = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' })
+  const numbers = new Intl.NumberFormat('en-IE', { maximumFractionDigits: 2 })
+
+  const EXAMPLES: Record<string, Example> = {
+    /** The error of the field is there from the start, as after a first try to send the form. */
+    wrong: (root) => void (root as FormField).validate(),
+
+    /** Number input, With a unit: the line under the name of the cup. */
+    measures(root) {
+      const line = root.querySelector('output')!
+      const fields = [...root.querySelectorAll<NumberInput>('c2-number-input')]
+      root.addEventListener('input', () => {
+        const [height, width, weight, holds] = fields.map((field) => field.value || '–')
+        line.textContent = `${height} × ${width} cm, ${weight} g, holds ${holds} ml`
+      })
+    },
+
+    /** Number input, In a list: the cups on the shelf, together. */
+    shelf(root, card) {
+      const line = card.querySelector('output')!
+      root.addEventListener('input', () => {
+        const cups = [...root.querySelectorAll<NumberInput>('c2-number-input')].reduce((sum, field) => sum + Number(field.value), 0)
+        line.textContent = `${cups} ${cups === 1 ? 'cup' : 'cups'} on the shelf.`
+      })
+    },
+
+    /** Quantity picker, Booking: who comes, once it is booked. */
+    booking(root, card) {
+      const line = card.querySelector('output')!
+      const before = line.textContent
+      const guests = root.querySelector<QuantityPicker>('c2-quantity-picker')!
+      root.querySelector('c2-button')!.addEventListener('click', () => {
+        line.textContent = `Booked for ${guests.text.replace(/, ([^,]*)$/, ' and $1')}.`
+      })
+      guests.addEventListener('input', () => (line.textContent = before))
+    },
+
+    /** Quantity picker, Basket: the total follows each press. */
+    basket(root) {
+      const total = root.querySelector('output')!
+      const lines = [...root.querySelectorAll<Quantity>('c2-quantity')]
+      root.addEventListener('input', () => {
+        total.textContent = euros.format(lines.reduce((sum, line) => sum + line.value * Number(line.dataset.price), 0))
+      })
+    },
+
+    /** Money input, Price list: the price that changed, in words. */
+    prices(root, card) {
+      const line = card.querySelector('output')!
+      root.addEventListener('change', (event) => {
+        const field = event.target as MoneyInput
+        line.textContent = field.value ? `${field.ariaLabel} cup now costs ${euros.format(field.amount)}.` : `${field.ariaLabel} cup has no price.`
+      })
+    },
+
+    /** Money input, Gift card: three amounts to take, and ten euros at least. */
+    gift(root, card) {
+      const line = card.querySelector('output')!
+      const field = root.querySelector<FormField>('c2-form-field')!
+      const money = root.querySelector<MoneyInput>('c2-money-input')!
+      for (const button of root.querySelectorAll<HTMLElement>('[data-amount]')) {
+        button.addEventListener('click', async () => {
+          money.value = button.dataset.amount!
+          await money.updateComplete
+          field.reset()
+        })
+      }
+      root.querySelector('[data-add]')!.addEventListener('click', () => {
+        if (field.validate()) line.textContent = `In your basket: a gift card of ${euros.format(money.amount)}.`
+      })
+    },
+
+    /** Unit input, A recipe: the weight of all lines, whatever unit each is in. */
+    recipe(root, card) {
+      const line = card.querySelector('output')!
+      const fields = [...root.querySelectorAll<UnitInput>('c2-unit-input')]
+      root.addEventListener('input', () => {
+        const grams = fields.reduce((sum, field) => sum + (field.baseValue || 0), 0)
+        line.textContent = `${numbers.format(grams / 1000)} kg of powder in all.`
+      })
+    },
+
+    /** Unit input, A delivery: what is missing of each line, and of the whole order. */
+    delivery(root, card) {
+      const fields = [...root.querySelectorAll<UnitInput>('c2-unit-input:not([readonly])')]
+      const total = card.querySelector<HTMLElement>('.rows ~ output')!
+      const missing = (field: UnitInput) => Number(field.dataset.ordered) - (field.baseValue || 0)
+      root.addEventListener('input', () => {
+        for (const field of fields) {
+          const line = field.closest('li')!.querySelector('output')!
+          const cups = missing(field)
+          line.textContent = cups > 0 ? `${numbers.format(cups)} missing` : cups < 0 ? `${numbers.format(-cups)} too many` : 'All here'
+          line.toggleAttribute('data-missing', cups !== 0)
+        }
+        const cups = fields.reduce((sum, field) => sum + Math.max(0, missing(field)), 0)
+        total.textContent = cups === 0 ? 'Nothing is missing.' : cups === 1 ? '1 cup is missing.' : `${numbers.format(cups)} cups are missing.`
+      })
+    },
+
+    /** FX converter, The rate runs out: half a minute from when a reader sees it, and as long for each new rate. */
+    guarantee(root) {
+      const converter = root as FxConverter
+      const hold = () => (converter.rateExpires = String(Date.now() + 30_000))
+      for (const event of ['rate-refresh', 'currency-change', 'swap'] as const) converter.addEventListener(event, hold)
+      new IntersectionObserver((entries, observer) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        observer.disconnect()
+        hold()
+      }).observe(converter)
+    },
+
+    /** Tier editor, Try an order: the number of cups typed above it. */
+    try(root, card) {
+      const cups = card.querySelector<NumberInput>('c2-number-input')!
+      cups.addEventListener('input', () => ((root as TierEditor).quantity = cups.value ? Number(cups.value) : undefined))
+    },
+
+    /** Tier editor, Two ways to count: the switch above it, which is drawn after this runs. */
+    count(root, card) {
+      card.addEventListener('change', (event) => {
+        const group = event.target as HTMLElement & { value: string }
+        if (group.localName === 'c2-button-group') (root as TierEditor).pricing = group.value === 'volume' ? 'volume' : 'graduated'
+      })
+    },
+
+    /** Keypad, Default: the button says what it takes, and then that it is paid. */
+    take(root, card) {
+      const keypad = root as Keypad
+      const button = card.querySelector<Button>('.example__canvas c2-button')!
+      const show = () => {
+        button.textContent = `Take ${euros.format(Number(keypad.value))}`
+        button.disabled = Number(keypad.value) === 0
+      }
+      keypad.addEventListener('input', show)
+      button.addEventListener('click', () => {
+        button.textContent = `Paid, ${euros.format(Number(keypad.value))}`
+        button.disabled = true
+        keypad.clear()
+      })
+    },
+
+    /** Keypad, Code: 2468 opens the door, and so does a finger. */
+    code(root) {
+      const line = root.querySelector('output')!
+      const keypad = root.querySelector<Keypad>('c2-keypad')!
+      const say = (text: string, wrong = false) => {
+        line.textContent = text
+        root.toggleAttribute('data-wrong', wrong)
+      }
+      // Fires before `complete`: the next digit takes the last answer away.
+      keypad.addEventListener('input', () => say('Try 2468.'))
+      keypad.addEventListener('complete', (event) => {
+        if (event.detail.value === '2468') return say('The door is open.')
+        say('That is not the code.', true)
+        keypad.clear()
+      })
+      root.querySelector('c2-icon-button')!.addEventListener('click', () => {
+        keypad.value = '2468'
+        say('The door is open.')
+      })
+    },
+
+    /** Keypad, For another field: the shelf of the parcel, once its number is whole. */
+    parcel(root, card) {
+      const line = card.querySelector<HTMLElement>('.example__canvas > output')!
+      const before = line.textContent
+      const field = root.querySelector<TextField>('c2-text-field')!
+      field.addEventListener('input', () => {
+        const number = /^\d{6}$/.test(field.value) ? Number(field.value) : undefined
+        line.textContent = number === undefined ? before : `Shelf ${(number % 8) + 1}, on the ${number % 2 ? 'right' : 'left'}.`
+      })
+    },
+
+    /** Keypad, Your colours: what to give back for a cup of 18 euros. */
+    till(root, card) {
+      const line = card.querySelector<HTMLElement>('.example__canvas > output')!
+      root.addEventListener('input', (event) => {
+        const back = Number((event.target as Keypad).value) - 18
+        line.textContent = back < 0 ? `${euros.format(-back)} still to pay.` : back === 0 ? 'Nothing to give back.' : `Give back ${euros.format(back)}.`
+      })
+    },
+  }
+
+  /** Once the islands have hydrated, so the first render in the browser matches the server's. */
+  async function setUp(root: HTMLElement) {
+    const elements = [root, ...root.querySelectorAll<HTMLElement>('*')].filter((element) => element.localName.startsWith('c2-'))
+    for (const element of elements) {
+      await customElements.whenDefined(element.localName)
+      await (element as HTMLElement & { updateComplete?: Promise<unknown> }).updateComplete
+    }
+    EXAMPLES[root.dataset.numbersExample ?? '']?.(root, root.closest<HTMLElement>('.example')!)
+  }
+
+  /** What one euro buys. */
+  const RATES: Record<string, number> = { EUR: 1, GBP: 0.86, USD: 1.08 }
+
+  /** Each FX converter asks for a rate when its currencies change and when its rate has run out: a server's part. */
+  async function setUpRates(converter: FxConverter) {
+    await customElements.whenDefined('c2-fx-converter')
+    await converter.updateComplete
+    const { fee } = converter
+    const quote = () => {
+      converter.rate = Math.round((RATES[converter.to] / RATES[converter.from]) * 10_000) / 10_000
+      converter.fee = fee
+    }
+    converter.addEventListener('currency-change', quote)
+    converter.addEventListener('swap', quote)
+    converter.addEventListener('rate-refresh', () => {
+      quote()
+      // It has moved a little since.
+      converter.rate = Math.round(converter.rate * (0.996 + Math.random() * 0.008) * 10_000) / 10_000
+    })
+  }
+
+  for (const converter of document.querySelectorAll<FxConverter>('c2-fx-converter')) void setUpRates(converter)
+  for (const root of document.querySelectorAll<HTMLElement>('[data-numbers-example]')) void setUp(root)
+</script>

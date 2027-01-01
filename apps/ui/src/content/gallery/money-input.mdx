@@ -1,113 +1,122 @@
 ---
-description: 'Amount fields for checkout, payouts, invoices and ledgers.'
+title: 'Money input gallery'
+description: 'An amount of money to type: a price, a currency to choose, a refund above what was paid, the prices of a shop, and a gift card.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import NumbersExamplesRuntime from '../../components/NumbersExamplesRuntime.astro'
 
+import { Button } from '@c2n/components/button'
+import { FormField } from '@c2n/components/form-field'
 import { MoneyInput } from '@c2n/components/money-input'
 
-## Presets
+<GalleryGrid>
 
-The symbol, picker and input variables do most of the work: `__input--text-align` lines amounts up in a column, `__symbol--*` sets how loud the currency reads, and `__picker--*` styles the currency chooser.
+```html tag=MdxCodeBlock,label=Default,fields=true
+<c2-form-field label="Price" hint="With VAT.">
+  <c2-money-input value="1800" currency="EUR" locale="en-IE"></c2-money-input>
+</c2-form-field>
+```
+
+```html tag=MdxCodeBlock,label=Choose the currency,fields=true
+<c2-form-field label="Pay a supplier" hint="Arrives on Friday.">
+  <c2-money-input value="24000" currency="EUR" currencies="EUR;GBP;USD" locale="en-IE"></c2-money-input>
+</c2-form-field>
+```
+
+```html tag=MdxCodeBlock,label=Too much,fields=true
+<c2-form-field label="Refund" hint="Back on the card in three days." data-numbers-example="wrong">
+  <c2-money-input value="6500" max="5890" currency="EUR" locale="en-IE"></c2-money-input>
+  <span slot="error" data-match="rangeOverflow">At most €58.90, what Elif Demir paid.</span>
+</c2-form-field>
+```
+
+</GalleryGrid>
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Price list,bare=true
 <style>
-  .default {
-    width: 220px;
+  .money-input-prices img {
+    width: 48px;
+    border-radius: 6px;
   }
-</style>
-<c2-money-input class="default" aria-label="Amount" locale="en-US" value="125000"></c2-money-input>
-```
-
-```html tag=MdxCodeBlock,label=Payout
-<style>
-  .payout {
-    width: 260px;
-    --c2-money-input--min-height: 44px;
-    --c2-money-input--border-radius: 8px;
-    --c2-money-input--font-size: 18px;
-    --c2-money-input--line-height: 24px;
-    --c2-money-input__input--font-weight: 600;
-    --c2-money-input__symbol--font-size: 18px;
-    --c2-money-input__picker--font-size: 13px;
-    --c2-money-input__picker--background: var(--c2-theme--color-surface-container, #f4f4f5);
+  .money-input-prices small {
+    display: block;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
-</style>
-<c2-money-input class="payout" aria-label="Payout amount" locale="en-US" value="250000" currencies="USD;EUR;GBP"></c2-money-input>
-```
-
-```html tag=MdxCodeBlock,label=Ledger
-<style>
-  .ledger {
-    width: 200px;
-    --c2-money-input__input--text-align: right;
-    --c2-money-input--border-radius: 4px;
+  .money-input-prices c2-money-input {
+    width: 112px;
     --c2-money-input--min-height: 32px;
-    --c2-money-input__value--padding: 4px 10px;
-    --c2-money-input__symbol--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 45%, var(--c2-theme--color-surface, #ffffff));
+    --c2-money-input__value--padding: 4px 12px;
+    --c2-money-input__input--text-align: right;
   }
 </style>
-<c2-money-input class="ledger" aria-label="Debit" locale="en-US" value="1849950"></c2-money-input>
+<ul class="rows money-input-prices" aria-label="Prices" data-numbers-example="prices">
+  <li><img src="/web-components/images/cup-clay.svg" alt="" /> Clay <c2-money-input aria-label="Clay" value="1800" currency="EUR" locale="en-IE"></c2-money-input></li>
+  <li><img src="/web-components/images/cup-sea.svg" alt="" /> Sea <c2-money-input aria-label="Sea" value="1800" currency="EUR" locale="en-IE"></c2-money-input></li>
+  <li><img src="/web-components/images/cup-moss.svg" alt="" /> Moss <c2-money-input aria-label="Moss" value="2000" currency="EUR" locale="en-IE"></c2-money-input></li>
+  <li><img src="/web-components/images/cup-plum.svg" alt="" /> Plum <c2-money-input aria-label="Plum" value="2000" currency="EUR" locale="en-IE"></c2-money-input></li>
+  <li><img src="/web-components/images/cup-chalk.svg" alt="" /> <span>Chalk <small>Sold out until Friday</small></span> <c2-money-input aria-label="Chalk" value="1800" currency="EUR" locale="en-IE" disabled></c2-money-input></li>
+</ul>
+<output>Change a price.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Checkout
+```html tag=MdxCodeBlock,label=Gift card,bare=true
 <style>
-  .checkout {
-    width: 240px;
-    --c2-money-input--border-radius: 999px;
-    --c2-money-input__value--padding: 6px 16px;
-    --c2-money-input__focus--border: 1px solid #16a34a;
-    --c2-money-input__focus--outline: 3px solid rgba(22, 163, 74, 0.2);
-    --c2-money-input__symbol--color: light-dark(#15803d, #4ade80);
-    --c2-money-input__symbol--font-weight: 600;
+  .money-input-gift {
+    display: grid;
+    gap: 20px;
+    box-sizing: border-box;
+    width: 100%;
+    margin-block: auto;
+    padding: 20px 16px;
+  }
+  .money-input-gift c2-money-input {
+    --c2-money-input--min-height: 48px;
+    --c2-money-input--border: none;
+    --c2-money-input__hover--border: none;
+    --c2-money-input__focus--border: none;
+    --c2-money-input__error--border: none;
+    --c2-money-input--font-size: 32px;
+    --c2-money-input--line-height: 40px;
+    --c2-money-input__value--padding: 4px 0;
+    --c2-money-input__value--gap: 4px;
+    --c2-money-input__input--font-weight: 600;
+    --c2-money-input__symbol--font-size: 32px;
+  }
+  .money-input-gift div {
+    display: flex;
+    gap: 8px;
+  }
+  .money-input-gift div c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--border-radius: 999px;
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--background-color: transparent;
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<c2-money-input class="checkout" aria-label="Tip" locale="en-US" value="500" help="Optional tip for the courier."></c2-money-input>
-```
-
-```html tag=MdxCodeBlock,label=No chevron
-<style>
-  .no-chevron {
-    width: 260px;
-    --c2-money-input__picker--padding: 0 10px;
-  }
-  .no-chevron::part(chevron-icon) {
-    display: none;
-  }
-</style>
-<c2-money-input class="no-chevron" aria-label="Transfer amount" locale="en-US" value="250000" currencies="USD;EUR;GBP"></c2-money-input>
+<div class="money-input-gift" data-numbers-example="gift">
+  <c2-form-field label="Gift card" necessity="none" hint="For cups and courses, good for three years.">
+    <c2-money-input value="5000" min="1000" required currency="EUR" locale="en-IE"></c2-money-input>
+    <span slot="error">From €10.</span>
+  </c2-form-field>
+  <div>
+    <c2-button data-amount="2000">€20</c2-button>
+    <c2-button data-amount="5000">€50</c2-button>
+    <c2-button data-amount="10000">€100</c2-button>
+  </div>
+  <c2-button data-add>Add to the basket</c2-button>
+</div>
+<output>Your basket is empty.</output>
 ```
 
 </GalleryGrid>
 
-## Slots
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Custom icons and slotted content
-<style>
-  .default {
-    width: 220px;
-  }
-</style>
-<c2-money-input class="default" aria-label="Amount" locale="en-US" value="125000">
-  <svg slot="chevron-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-  <span slot="supporting-text">Charged when the order ships.</span>
-</c2-money-input>
-```
-
-```html tag=MdxCodeBlock,label=Custom currency symbol
-<style>
-  .default {
-    width: 220px;
-  }
-</style>
-<c2-money-input class="default" aria-label="Amount" locale="en-US" value="125000">
-  <span slot="symbol">€</span>
-</c2-money-input>
-```
-
-</GalleryGrid>
+<NumbersExamplesRuntime />

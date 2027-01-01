@@ -1,5 +1,5 @@
 ---
-title: 'Text Field'
+title: 'Text field'
 description: 'Single-line input with icon slots, clear button, helper and error text, and a character counter.'
 category: 'Inputs'
 apiTags: ['c2-text-field', 'c2-text-field-clear']
@@ -15,18 +15,14 @@ intents:
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 
+import { FormField } from '@c2n/components/form-field'
 import { TextField } from '@c2n/components/text-field'
-import { Label } from '@c2n/components/label'
-import { FeatherSearchIcon as FeatherSearch } from '@c2n/feather-icons/icons/search.js'
-import { FeatherMailIcon as FeatherMail } from '@c2n/feather-icons/icons/mail.js'
-import { FeatherLockIcon as FeatherLock } from '@c2n/feather-icons/icons/lock.js'
-import { FeatherEyeIcon as FeatherEye } from '@c2n/feather-icons/icons/eye.js'
-import { FeatherUserIcon as FeatherUser } from '@c2n/feather-icons/icons/user.js'
-import { FeatherHelpCircleIcon as FeatherHelpCircle } from '@c2n/feather-icons/icons/help-circle.js'
 
-`c2-text-field` wraps a native `<input>`, so `type`, `name`, `autocomplete`, `maxlength`, `pattern`, `required` and the `input` / `change` events behave like the built-in control. It is form-associated: `FormData`, form reset, disabled fieldsets and native constraint validation include it automatically. Around it the field adds what a form usually needs: `prefix-icon` and `suffix-icon` slots (an inline SVG, a `c2-feather-*` icon, a `c2-mat-icon` or a short adornment text), a `clearable` button, `help` text under the field, an `error` state with `error-text`, a `n / max` counter when `maxlength` is set, and a `help-icon` slot beside the field. Hover darkens the border, focus turns it brand blue with a soft ring, `error` turns both red. {/* c2n-ignore: prose naming a native element in inline code, not markup */}
+`c2-text-field` wraps a native `<input>`, so `type`, `name`, `autocomplete`, `maxlength`, `pattern`, `required` and the `input` / `change` events behave like the built-in control. It is form-associated: `FormData`, form reset, disabled fieldsets and native constraint validation include it automatically. Around it the field adds what a form usually needs: `prefix-icon` and `suffix-icon` slots (an inline SVG, a `c2-feather-*` icon, a `c2-mat-icon` or a short adornment text), a `clearable` button, `help` text under the field, an `error` state with `error-text`, a `n / max` counter when `maxlength` is set, and a `help-icon` slot beside the field. Hover darkens the border, focus turns it blue, `error` turns both red. {/* c2n-ignore: prose naming a native element in inline code, not markup */}
 
-The field has no intrinsic width: set a `width` on the host or place it in a grid. Its height follows `--c2-text-field--min-height`, padding and font size, so a compact or large field is a handful of variables on a class (see the Sizes row and the Compact / Large gallery cards). For a caption, pair it with `c2-label` and point the label's `for` at the field's `id`.
+The field has no intrinsic width: set a `width` on the host or place it in a grid. Its height follows `--c2-text-field--min-height`, padding and font size, so a compact or large field is a handful of variables on a class (see Sizes below).
+
+In a form, put the field in a [`c2-form-field`](/web-components/components/form-field): it draws the label, the hint and the error, and joins them to the field for screen readers. Use a [`c2-label`](/web-components/components/label) alone in a toolbar or a settings row. A placeholder is an example of the answer, never the label: it is gone with the first letter. Some answers have a field of their own: a [phone number](/web-components/components/phone-input), a [date](/web-components/components/date-input), a [sum](/web-components/components/money-input), a [number](/web-components/components/number-input), a [password](/web-components/components/password-field), a [search](/web-components/components/search-field).
 
 ## Import
 
@@ -34,136 +30,78 @@ The field has no intrinsic width: set a `width` on the host or place it in a gri
 import '@c2n/components/text-field'
 ```
 
-The examples use icons from the separate `@c2n/feather-icons` package: `npm install @c2n/feather-icons`. The `c2-mat-icon` examples also need a Material icon font, which `c2-mat-icon` does not load: `npm install @fontsource/material-icons`, then `import '@fontsource/material-icons'`.
-
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/text-field
 <style>
-  .w {
-    width: 220px;
+  .fields {
+    display: grid;
+    gap: 16px;
   }
-  .stack {
-    display: inline-flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 13px;
-    font-weight: 500;
-  }
-  .adornment {
-    font-size: 13px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .compact {
-    width: 180px;
+  .small {
     --c2-text-field--min-height: 28px;
-    --c2-text-field--font-size: 13px;
-    --c2-text-field--line-height: 18px;
     --c2-text-field--padding-top: 3px;
     --c2-text-field--padding-bottom: 3px;
     --c2-text-field--padding-left: 8px;
-    --c2-text-field--padding-right: 6px;
-    --c2-text-field--gap: 6px;
-    --c2-text-field--border-top-left-radius: 4px;
-    --c2-text-field--border-top-right-radius: 4px;
-    --c2-text-field--border-bottom-left-radius: 4px;
-    --c2-text-field--border-bottom-right-radius: 4px;
-    --c2-text-field__icon--size: 14px;
-    --c2-text-field__focus--outline: 2px solid rgba(71, 110, 249, 0.2);
+    --c2-text-field--font-size: 13px;
+    --c2-text-field--line-height: 18px;
   }
   .large {
-    width: 260px;
     --c2-text-field--min-height: 48px;
+    --c2-text-field--padding-left: 16px;
     --c2-text-field--font-size: 16px;
     --c2-text-field--line-height: 24px;
-    --c2-text-field--padding-top: 10px;
-    --c2-text-field--padding-bottom: 10px;
-    --c2-text-field--padding-left: 16px;
-    --c2-text-field--padding-right: 14px;
-    --c2-text-field--border-top-left-radius: 10px;
-    --c2-text-field--border-top-right-radius: 10px;
-    --c2-text-field--border-bottom-left-radius: 10px;
-    --c2-text-field--border-bottom-right-radius: 10px;
-    --c2-text-field__icon--size: 20px;
-    --c2-text-field__supporting-text--font-size: 13px;
+  }
+  .tight {
+    --c2-text-field--gap: 2px;
   }
 </style>
-<div data-label="Default">
-  <c2-text-field placeholder="Placeholder" class="w"></c2-text-field>
-  <c2-text-field value="Ada Lovelace" class="w"></c2-text-field>
+<div data-label="Empty and filled" class="fields">
+  <c2-form-field label="Name">
+    <c2-text-field name="name" autocomplete="name" placeholder="Mira Olsen"></c2-text-field>
+  </c2-form-field>
+  <c2-form-field label="Street and number">
+    <c2-text-field name="street" autocomplete="street-address" value="14 Harbour Street"></c2-text-field>
+  </c2-form-field>
 </div>
-<div data-label="Sizes">
-  <c2-text-field placeholder="Compact · 28px" class="compact">
-    <c2-feather-search slot="prefix-icon"></c2-feather-search>
-  </c2-text-field>
-  <c2-text-field placeholder="Default · 36px" class="w">
-    <c2-feather-search slot="prefix-icon"></c2-feather-search>
-  </c2-text-field>
-  <c2-text-field placeholder="Large · 48px" class="large">
-    <c2-feather-search slot="prefix-icon"></c2-feather-search>
-  </c2-text-field>
+<div data-label="Sizes: 28, 36 and 48px" class="fields">
+  <c2-text-field class="small" aria-label="Filter" placeholder="Filter"></c2-text-field>
+  <c2-text-field aria-label="Name" placeholder="Name"></c2-text-field>
+  <c2-text-field class="large" type="email" aria-label="Email" placeholder="you@example.com"></c2-text-field>
 </div>
-<div data-label="Types">
-  <c2-text-field type="email" placeholder="you@example.com" autocomplete="email" class="w"></c2-text-field>
-  <c2-text-field type="password" value="hunter2" class="w"></c2-text-field>
-  <c2-text-field type="number" value="42" class="w"></c2-text-field>
+<div data-label="States" class="fields">
+  <c2-form-field label="Postcode" error-text="Enter four digits, like 5003.">
+    <c2-text-field name="postcode" value="50"></c2-text-field>
+  </c2-form-field>
+  <c2-form-field label="Booking number">
+    <c2-text-field name="booking" readonly value="QH-0612"></c2-text-field>
+  </c2-form-field>
+  <c2-form-field label="Country">
+    <c2-text-field name="country" disabled value="Norway"></c2-text-field>
+  </c2-form-field>
 </div>
-<div data-label="States">
-  <c2-text-field disabled value="Disabled" class="w"></c2-text-field>
-  <c2-text-field readonly value="Read only" class="w"></c2-text-field>
-  <c2-text-field error value="ada@example" class="w"></c2-text-field>
-</div>
-<div data-label="Helper text">
-  <c2-text-field placeholder="Username" help="Lowercase letters and digits only." class="w"></c2-text-field>
-  <c2-text-field error value="ada@example" error-text="Enter a valid email address." class="w"></c2-text-field>
-</div>
-<div data-label="Icons">
-  <c2-text-field type="search" placeholder="Search" class="w">
-    <c2-feather-search slot="prefix-icon"></c2-feather-search>
-  </c2-text-field>
-  <c2-text-field type="email" placeholder="Email" class="w">
-    <c2-feather-mail slot="suffix-icon"></c2-feather-mail>
-  </c2-text-field>
-  <c2-text-field type="password" value="hunter2" class="w">
-    <c2-feather-lock slot="prefix-icon"></c2-feather-lock>
-    <c2-feather-eye slot="suffix-icon"></c2-feather-eye>
-  </c2-text-field>
-</div>
-<div data-label="Adornments">
-  <c2-text-field type="number" placeholder="0.00" class="w">
-    <span slot="prefix-icon" class="adornment">$</span>
-    <span slot="suffix-icon" class="adornment">USD</span>
-  </c2-text-field>
-  <c2-text-field placeholder="your-site" class="w">
-    <span slot="prefix-icon" class="adornment">https://</span>
-    <span slot="suffix-icon" class="adornment">.com</span>
-  </c2-text-field>
-</div>
-<div data-label="Clearable">
-  <c2-text-field clearable value="Type to edit, click × to clear" class="w"></c2-text-field>
-  <c2-text-field clearable type="search" placeholder="Search" class="w">
-    <c2-feather-search slot="prefix-icon"></c2-feather-search>
-  </c2-text-field>
-</div>
-<div data-label="Character count">
-  <c2-text-field maxlength="24" value="Quarterly report" help="Shown in the sidebar." class="w"></c2-text-field>
-</div>
-<div data-label="Help icon">
-  <c2-text-field placeholder="API key" class="w">
-    <c2-feather-help-circle slot="help-icon" title="Found under Settings › Developer"></c2-feather-help-circle>
-  </c2-text-field>
-</div>
-<div data-label="With label">
-  <div class="stack">
-    <c2-label for="tf-name">Full name</c2-label>
-    <c2-text-field id="tf-name" placeholder="Ada Lovelace" autocomplete="name" class="w">
-      <c2-feather-user slot="prefix-icon"></c2-feather-user>
+<div data-label="Prefix and suffix" class="fields">
+  <c2-form-field label="Website">
+    <c2-text-field name="website" class="tight" value="quay-house.example.com">
+      <span slot="prefix-icon">https://</span>
     </c2-text-field>
-  </div>
-  <div class="stack">
-    <c2-label for="tf-email" required>Email</c2-label>
-    <c2-text-field id="tf-email" type="email" required placeholder="you@example.com" help="We never share it." class="w"></c2-text-field>
-  </div>
+  </c2-form-field>
+  <c2-form-field label="Shop address">
+    <c2-text-field name="address" value="harbour-cups">
+      <span slot="suffix-icon">.example.com</span>
+    </c2-text-field>
+  </c2-form-field>
+</div>
+<div data-label="Clear and count" class="fields">
+  <c2-form-field label="Product name">
+    <c2-text-field name="product" clearable value="Moss cup"></c2-text-field>
+  </c2-form-field>
+  <c2-form-field label="Title for search" hint="Shown in search results." counter>
+    <c2-text-field name="title" maxlength="60" value="Moss cup, 400 ml, for coffee"></c2-text-field>
+  </c2-form-field>
+</div>
+<div data-label="Help without a form field" class="fields">
+  <c2-text-field aria-label="Discount name" placeholder="Summer sale" maxlength="24" help="Only your team sees it."></c2-text-field>
 </div>
 ```
 
@@ -189,17 +127,41 @@ To suggest people, tags or commands as someone types, use the [mention field](..
 
 ## Theming
 
-`--c2-text-field--*` styles the box (border per side, radius per corner, padding, colours, font) with `__hover`, `__focus`, `__error`, `__read-only` and `__disabled` states. `--c2-text-field__icon--*` sizes and colours the slotted icons, `__clear-icon--*` the clear button, `__help-icon--*` the icon beside the field and `__supporting-text--*` the helper line. Every variable and its default is listed on the API tab; the Gallery tab has ready-made looks.
+`--c2-text-field--*` styles the box (border per side, radius per corner, padding, colours, font) with `__hover`, `__focus`, `__error`, `__read-only` and `__disabled` states. `--c2-text-field__icon--*` sizes and colours the slotted icons, `__clear-icon--*` the clear button, `__help-icon--*` the icon beside the field and `__supporting-text--*` the helper line. Every variable and its default is listed on the API tab; here are the three looks people ask for: filled, pill and underlined. Hide a part you do not want, such as the clear button, with `::part(clear-button) { display: none }`.
 
 ```css tag=CodeBlock
-c2-text-field.soft {
-  --c2-text-field--background: #f4f4f5;
+.filled {
+  --c2-text-field--background: var(--c2-theme--color-surface-container, #f4f4f5);
   --c2-text-field--border-top: 1px solid transparent;
   --c2-text-field--border-right: 1px solid transparent;
   --c2-text-field--border-bottom: 1px solid transparent;
   --c2-text-field--border-left: 1px solid transparent;
-  --c2-text-field__focus--background: #ffffff;
-  --c2-text-field__focus--outline: 3px solid rgba(24, 24, 27, 0.1);
+}
+
+.pill {
+  --c2-text-field--padding-left: 16px;
+  --c2-text-field--border-top-left-radius: 999px;
+  --c2-text-field--border-top-right-radius: 999px;
+  --c2-text-field--border-bottom-left-radius: 999px;
+  --c2-text-field--border-bottom-right-radius: 999px;
+}
+
+.underlined {
+  --c2-text-field--padding-left: 0px;
+  --c2-text-field--background: transparent;
+  --c2-text-field--border-top: 1px solid transparent;
+  --c2-text-field--border-right: 1px solid transparent;
+  --c2-text-field--border-left: 1px solid transparent;
+  --c2-text-field__hover--border-top: 1px solid transparent;
+  --c2-text-field__hover--border-right: 1px solid transparent;
+  --c2-text-field__hover--border-left: 1px solid transparent;
+  --c2-text-field__focus--border-top: 1px solid transparent;
+  --c2-text-field__focus--border-right: 1px solid transparent;
+  --c2-text-field__focus--border-left: 1px solid transparent;
+  --c2-text-field--border-top-left-radius: 0px;
+  --c2-text-field--border-top-right-radius: 0px;
+  --c2-text-field--border-bottom-left-radius: 0px;
+  --c2-text-field--border-bottom-right-radius: 0px;
 }
 ```
 

@@ -1,156 +1,102 @@
 ---
-description: 'Ready-made date fields with default, soft and underline treatments.'
+title: 'Date input gallery'
+description: 'One date in a form: typed or picked from a calendar, with quick choices, from an arrival to a departure and a date that is too early.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import DateExamplesRuntime from '../../components/DateExamplesRuntime.astro'
 
-import DateInputExamplesRuntime from '../../components/DateInputExamplesRuntime.astro'
-
-import { DateInput } from '@c2n/components/date-input'
 import { Button } from '@c2n/components/button'
+import { DateInput } from '@c2n/components/date-input'
+import { FormField } from '@c2n/components/form-field'
 
-<DateInputExamplesRuntime />
+<GalleryGrid>
 
-## Presets
-
-Each treatment keeps the native date picker and changes only the public CSS variables.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .default {
-    width: 220px;
-  }
-</style>
-<c2-date-input class="default" aria-label="Due date" value="2026-09-15"></c2-date-input>
+```html tag=MdxCodeBlock,label=Default,fields=true
+<c2-form-field label="Arrive" hint="From 15:00." validate-on="blur">
+  <c2-date-input name="arrive" value="2027-06-14" min="2027-06-08" data-example-ahead="2027-06" data-min-days="0"></c2-date-input>
+</c2-form-field>
 ```
 
-```html tag=MdxCodeBlock,label=Soft
-<style>
-  .soft {
-    width: 220px;
-    --c2-date-input--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-date-input--border: 1px solid transparent;
-    --c2-date-input__hover--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-    --c2-date-input--border-radius: 10px;
-  }
-</style>
-<c2-date-input class="soft" aria-label="Due date" value="2026-09-15"></c2-date-input>
+```html tag=MdxCodeBlock,label=With a calendar,fields=true
+<c2-form-field label="Delivery day" hint="Press the calendar." validate-on="blur">
+  <c2-date-input name="delivery" picker="calendar" value="2027-06-17" min="2027-06-09" data-example-ahead="2027-06" data-min-days="1"></c2-date-input>
+</c2-form-field>
 ```
 
-```html tag=MdxCodeBlock,label=No calendar button
+```html tag=MdxCodeBlock,label=Quick choices,fields=true
 <style>
-  .no-button {
-    width: 220px;
-  }
-  .no-button::part(calendar-button) {
-    display: none;
-  }
-</style>
-<c2-date-input class="no-button" aria-label="Due date" value="2026-09-15"></c2-date-input>
-```
-
-</GalleryGrid>
-
-## Calendar popover
-
-`picker="calendar"` opens a themed calendar in place of the browser's date picker, with Today and Clear. It is loaded the first time it opens. Buttons in the `calendar-actions` slot add presets.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Calendar
-<style>
-  .calendar-field {
-    width: 220px;
-  }
-</style>
-<c2-date-input class="calendar-field" picker="calendar" aria-label="Due date" value="2026-09-15"></c2-date-input>
-```
-
-```html tag=MdxCodeBlock,label=Presets
-<style>
-  .calendar-presets {
-    width: 220px;
-  }
-  .calendar-presets .preset {
-    --c2-button__container--height: 30px;
-    --c2-button__container--padding-left: 10px;
-    --c2-button__container--padding-right: 10px;
+  .date-input-quick c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 8px;
+    --c2-button__container--padding-right: 8px;
+    --c2-button__container--font-size: 13px;
     --c2-button__container--background-color: transparent;
     --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
     --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<c2-date-input class="calendar-presets" picker="calendar" aria-label="Follow-up date" help="Pick a day or a preset.">
-  <c2-button class="preset" slot="calendar-actions" data-days="1">Tomorrow</c2-button>
-  <c2-button class="preset" slot="calendar-actions" data-days="7">In a week</c2-button>
-</c2-date-input>
-```
-
-```html tag=MdxCodeBlock,label=Brand calendar
-<style>
-  .calendar-brand {
-    width: 220px;
-    --c2-date-input--border-radius: 10px;
-    --c2-date-input__calendar--border-radius: 14px;
-    --c2-date-input__calendar--border: 1px solid light-dark(#ddd6fe, #3b2a6b);
-    --c2-date-input__calendar--background: light-dark(#faf5ff, #1c1433);
-    --c2-date-input__calendar-action--color: light-dark(#7e22ce, #c4a1f5);
-    --c2-date-input__calendar-actions--border-top: 1px solid light-dark(#ddd6fe, #3b2a6b);
-    --c2-date-selector__day__selected--background: #7e22ce;
-    --c2-date-selector__day__today--color: light-dark(#7e22ce, #c4a1f5);
-  }
-</style>
-<c2-date-input class="calendar-brand" picker="calendar" aria-label="Launch date" value="2026-09-15"></c2-date-input>
-```
-
-```html tag=MdxCodeBlock,label=In French
-<style>
-  .calendar-french {
-    width: 220px;
-  }
-</style>
-<div lang="fr">
-  <c2-date-input class="calendar-french" picker="calendar" aria-label="Date de livraison" value="2026-09-15"></c2-date-input>
-</div>
+<c2-form-field label="Remind me on" hint="Two quick choices are in the calendar." validate-on="blur">
+  <c2-date-input class="date-input-quick" name="remind" picker="calendar" min="2027-06-08" data-min-days="0">
+    <c2-button slot="calendar-actions" data-days="1">Tomorrow</c2-button>
+    <c2-button slot="calendar-actions" data-days="7">In a week</c2-button>
+  </c2-date-input>
+</c2-form-field>
 ```
 
 </GalleryGrid>
-
-The preset buttons pick a date, which closes the popover and fires `input` and `change`:
-
-```ts tag=CodeBlock
-field.querySelectorAll('[slot="calendar-actions"]').forEach((button) =>
-  button.addEventListener('click', () => field.pick(isoDaysFromToday(Number(button.dataset.days)))),
-)
-```
-
-"In French" sits under `lang="fr"`: the month and the days follow the language by themselves, and Today and Clear show the translation the page registered.
-
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({ fr: { 'date-input': { calendar: 'Calendrier', today: "Aujourd'hui", clear: 'Effacer' } } })
-```
-
-## Slots
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Custom icons and slotted content
+```html tag=MdxCodeBlock,label=From and to,fields=true
 <style>
-  .default {
-    width: 220px;
+  .date-input-stay {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
   }
 </style>
-<c2-date-input class="default" aria-label="Due date" value="2026-09-15">
-  <svg slot="calendar-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-  <span slot="supporting-text">Day, month and year.</span>
-</c2-date-input>
+<div class="date-input-stay" data-date-example="from-to">
+  <c2-form-field label="Arrive" validate-on="blur">
+    <c2-date-input name="arrive" value="2027-06-14" min="2027-06-08" data-example-ahead="2027-06" data-min-days="0"></c2-date-input>
+  </c2-form-field>
+  <c2-form-field label="Leave" validate-on="blur">
+    <c2-date-input name="leave" value="2027-06-17" min="2027-06-15"></c2-date-input>
+    <span slot="error">Choose a later day.</span>
+  </c2-form-field>
+</div>
+<output>3 nights.</output>
+```
+
+```html tag=MdxCodeBlock,label=Too early,fields=true
+<c2-form-field label="Delivery day" hint="We bring it between 09:00 and 18:00." validate-on="blur" data-example-error>
+  <c2-date-input name="delivery" value="2027-06-07" min="2027-06-09" data-value-days="-1" data-min-days="1"></c2-date-input>
+  <span slot="error" data-match="rangeUnderflow">Choose a day from tomorrow on.</span>
+</c2-form-field>
 ```
 
 </GalleryGrid>
+
+Code for "Quick choices". `pick()` takes a date as a day of the calendar does, and closes the calendar:
+
+```ts tag=CodeBlock
+input.addEventListener('click', (event) => {
+  const days = event.target.closest('c2-button')?.dataset.days
+  if (days) input.pick(isoDaysFromToday(Number(days)))
+})
+```
+
+Code for "From and to". A later arrival takes the leaving day with it, and you leave a day later at the earliest:
+
+```ts tag=CodeBlock
+arrive.addEventListener('change', () => {
+  leave.min = addDays(arrive.value, 1)
+  if (leave.value <= arrive.value) leave.value = addDays(arrive.value, nights)
+})
+```
+
+<DateExamplesRuntime />

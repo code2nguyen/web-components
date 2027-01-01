@@ -1,6 +1,6 @@
 ---
-title: 'Number Input'
-description: 'Form-associated numeric input with native validation, step controls, adornments and helper states.'
+title: 'Number input'
+description: 'Type one plain number, or move it by one with plus and minus: guests, days, a size in centimetres.'
 category: 'Inputs'
 apiTags: ['c2-number-input']
 keywords: ['stepper', 'spin button', 'quantity', 'numeric']
@@ -14,9 +14,12 @@ intents:
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 
+import { FormField } from '@c2n/components/form-field'
 import { NumberInput } from '@c2n/components/number-input'
 
-`c2-number-input` keeps native number parsing, constraints and Arrow Up/Down behavior, then replaces browser-specific spinners with consistent step controls. Use `min`, `max` and `step` for the range, add currency or units through the `prefix` and `suffix` slots, or set `hide-steppers` for a plain numeric field. For a quantity whose unit the user picks and converts (each, dozen, case; kg and lb), use [`c2-unit-input`](/web-components/components/unit-input), which has an entry of its own (`@c2n/components/number-input/unit-input`).
+`c2-number-input` is for one plain number, typed or moved by one with its plus and minus buttons. It keeps the browser's number parsing, limits and arrow keys. Set the range with `min`, `max` and `step`, put a fixed unit in the `suffix` slot, or hide the buttons with `hide-steppers`.
+
+Take a neighbour for a price ([Money input](/web-components/components/money-input)), for a unit people change ([Unit input](/web-components/components/unit-input)), and for several counts that belong together ([Quantity picker](/web-components/components/quantity-picker)).
 
 ## Import
 
@@ -29,32 +32,74 @@ import '@c2n/components/number-input'
 ```html tag=UsageBlock,package=@c2n/number-input
 <style>
   .number-width {
-    width: 190px;
-  }
-  .unit {
-    white-space: nowrap;
+    width: 240px;
   }
 </style>
 <div data-label="Default">
-  <c2-number-input class="number-width" aria-label="Quantity" value="1" min="0"></c2-number-input>
-  <c2-number-input class="number-width" aria-label="Guests" value="4" min="1" max="12"></c2-number-input>
+  <c2-form-field class="number-width" label="Guests">
+    <c2-number-input value="2" min="1" max="6"></c2-number-input>
+  </c2-form-field>
 </div>
-<div data-label="Decimal step">
-  <c2-number-input class="number-width" aria-label="Rating" value="4.5" min="0" max="5" step="0.1"></c2-number-input>
+<div data-label="Decimals">
+  <c2-form-field class="number-width" label="Height in centimetres">
+    <c2-number-input value="9.5" min="1" step="0.1"></c2-number-input>
+  </c2-form-field>
 </div>
-<div data-label="Adornments">
-  <c2-number-input class="number-width" aria-label="Price" value="49.99" min="0" step="0.01"><span slot="prefix">$</span><span slot="suffix" class="unit">USD</span></c2-number-input>
-  <c2-number-input class="number-width" aria-label="Weight" value="72"><span slot="suffix" class="unit">kg</span></c2-number-input>
+<div data-label="Prefix and suffix">
+  <c2-form-field class="number-width" label="Discount">
+    <c2-number-input value="15" min="0" max="50"><span slot="prefix">−</span><span slot="suffix">%</span></c2-number-input>
+  </c2-form-field>
 </div>
-<div data-label="Supporting text">
-  <c2-number-input class="number-width" aria-label="Team size" help="Between 2 and 12." value="6" min="2" max="12"></c2-number-input>
-  <c2-number-input class="number-width" aria-label="Invalid team size" error error-text="Enter at least 2." value="1" min="2"></c2-number-input>
+<div data-label="Without buttons">
+  <c2-form-field class="number-width" label="House number">
+    <c2-number-input value="14" min="1" hide-steppers></c2-number-input>
+  </c2-form-field>
 </div>
-<div data-label="States">
-  <c2-number-input class="number-width" aria-label="Read-only total" value="24" readonly></c2-number-input>
-  <c2-number-input class="number-width" aria-label="Disabled total" value="24" disabled></c2-number-input>
-  <c2-number-input class="number-width" aria-label="No steppers" value="24" hide-steppers></c2-number-input>
+<div data-label="Hint">
+  <c2-form-field class="number-width" label="Days" hint="Two at least.">
+    <c2-number-input value="3" min="2"></c2-number-input>
+  </c2-form-field>
+</div>
+<div data-label="Error">
+  <c2-form-field class="number-width" label="Days" error-text="Stay two days at least.">
+    <c2-number-input value="1" min="2"></c2-number-input>
+  </c2-form-field>
+</div>
+<div data-label="Read only">
+  <c2-form-field class="number-width" label="In stock">
+    <c2-number-input value="24" readonly></c2-number-input>
+  </c2-form-field>
+</div>
+<div data-label="Disabled">
+  <c2-form-field class="number-width" label="In stock">
+    <c2-number-input value="0" disabled></c2-number-input>
+  </c2-form-field>
 </div>
 ```
 
 The string `value` preserves an empty field; `valueAsNumber` returns the parsed number or `NaN`. The `stepUp()` and `stepDown()` methods use the same native step algorithm as the controls and emit `input` and `change`.
+
+### Limits and errors
+
+A number outside `min` and `max` stays in the field and is invalid: the buttons stop at the limit, typing does not. In a `c2-form-field`, say what is possible in an `error` element; `data-match` names the failure it is for:
+
+```html tag=CodeBlock
+<c2-form-field label="Guests">
+  <c2-number-input value="2" min="1" max="6"></c2-number-input>
+  <span slot="error" data-match="rangeOverflow">Quay House sleeps six.</span>
+</c2-form-field>
+```
+
+### Languages
+
+The names of the two buttons, which a screen reader says, are messages under `number-input`. They follow the nearest `lang`:
+
+```ts tag=CodeBlock
+import { addTranslations } from '@c2n/core/localize.js'
+
+addTranslations({
+  fr: {
+    'number-input': { decrease: 'Diminuer la valeur', increase: 'Augmenter la valeur', decreaseNamed: 'Diminuer « {0} »', increaseNamed: 'Augmenter « {0} »' },
+  },
+})
+```

@@ -1,6 +1,6 @@
 ---
 title: 'Checkbox'
-description: 'Native checkbox behaviour in a quiet, themeable box with an opt-in hover layer.'
+description: 'One yes or no that is sent with a form, with a label beside the box and room for a second line and a price.'
 category: 'Inputs'
 apiTags: ['c2-checkbox']
 keywords: ['tick box', 'check', 'agree']
@@ -14,14 +14,11 @@ intents:
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 
-import '@fontsource/material-icons'
-
 import { Checkbox } from '@c2n/components/checkbox'
-import { MatIcon } from '@c2n/components/mat-icon'
-import { FeatherCheckIcon as FeatherCheck } from '@c2n/feather-icons/icons/check.js'
-import { FeatherHeartIcon as FeatherHeart } from '@c2n/feather-icons/icons/heart.js'
 
-`c2-checkbox` wraps a native `<input type="checkbox">`, so `checked`, `indeterminate`, `disabled`, `name`, `value`, `required` and the `change` event behave like the built-in control. It contributes its value to `FormData` only while checked and follows form reset, disabled fieldsets and native required validation. The visible box sits centred in a square touch target whose size is `--c2-checkbox__state-layer--size`; that same square is the hover layer, transparent by default. Set a `state-layer__hover__*--color` to tint it, or shrink it to the box size for a compact inline checkbox. Keyboard focus draws a ring around the box. The three marks are slots that take an inline SVG, a `c2-feather-*` icon or a `c2-mat-icon` ligature. Text in the default slot becomes the label beside the box (clicking it toggles the checkbox, and it names it for assistive technology), with an optional `description` slot underneath; a checkbox without text stays the bare box. To collect several checkboxes into one value array, put them in a [`c2-checkbox-group`](../checkbox-group). {/* c2n-ignore: prose naming a native element in inline code, not markup */}
+A checkbox is one yes or no that is sent with a form, such as terms or gift wrap, or the choice of a row. For something that works at once, use [`c2-switch`](../switch).
+
+`c2-checkbox` wraps a native `<input type="checkbox">`, so `checked`, `indeterminate`, `disabled`, `name`, `value`, `required` and the `change` event behave like the built-in control. It contributes its value to `FormData` only while checked and follows form reset, disabled fieldsets and native required validation. The visible box sits centred in a square touch target whose size is `--c2-checkbox__state-layer--size`; that same square is the hover layer, transparent by default. Set a `state-layer__hover__*--color` to tint it, or shrink it to the box size for a compact inline checkbox. Keyboard focus draws a ring around the box. The three marks (`checkmark`, `uncheckmark` and `mixedmark`) are slots that take an inline SVG, a `c2-feather-*` icon or a `c2-mat-icon` ligature. Text in the default slot becomes the label beside the box (clicking it toggles the checkbox, and it names it for assistive technology), with an optional `description` slot underneath; a checkbox without text stays the bare box. To collect several checkboxes into one value array, put them in a [`c2-checkbox-group`](../checkbox-group). {/* c2n-ignore: prose naming a native element in inline code, not markup */}
 
 ## Import
 
@@ -29,97 +26,61 @@ import { FeatherHeartIcon as FeatherHeart } from '@c2n/feather-icons/icons/heart
 import '@c2n/components/checkbox'
 ```
 
-The examples use icons from the separate `@c2n/feather-icons` package: `npm install @c2n/feather-icons`. The `c2-mat-icon` examples also need a Material icon font, which `c2-mat-icon` does not load: `npm install @fontsource/material-icons`, then `import '@fontsource/material-icons'`.
-
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/checkbox
 <style>
-  .field {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 14px;
-  }
-  .hover-tint {
-    --c2-checkbox__state-layer__hover__unselected--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-checkbox__state-layer__hover__selected--color: #476ef9;
-  }
-  .compact {
-    --c2-checkbox__state-layer--size: 18px;
-  }
-  .priced {
-    width: 240px;
-  }
-  .heart-toggle {
-    --c2-checkbox__container--border-top: 0px solid transparent;
-    --c2-checkbox__container--border-right: 0px solid transparent;
-    --c2-checkbox__container--border-bottom: 0px solid transparent;
-    --c2-checkbox__container--border-left: 0px solid transparent;
+  .heart {
+    --c2-checkbox__container--border-top: none;
+    --c2-checkbox__container--border-right: none;
+    --c2-checkbox__container--border-bottom: none;
+    --c2-checkbox__container--border-left: none;
     --c2-checkbox__container__selected--background-color: transparent;
     --c2-checkbox__checkmark--size: 20px;
-    --c2-checkbox__checkmark--color: #e11d48;
+    --c2-checkbox__checkmark--color: light-dark(#c2410c, #fb923c);
     --c2-checkbox__uncheckmark--size: 20px;
-    --c2-checkbox__uncheckmark--color: var(--c2-theme--color-outline-strong, #a1a1aa);
+    --c2-checkbox__uncheckmark--color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
 </style>
 <div data-label="Label">
-  <c2-checkbox checked>Remember me</c2-checkbox>
-  <c2-checkbox>Email me updates<span slot="description">At most once a week</span></c2-checkbox>
+  <c2-checkbox checked>Keep me signed in</c2-checkbox>
+  <c2-checkbox>Gift wrap</c2-checkbox>
 </div>
-<div data-label="Trailing">
-  <c2-checkbox class="priced">Gift wrap<span slot="trailing">+$4.00</span></c2-checkbox>
-  <c2-checkbox class="priced" checked>Express delivery<span slot="trailing">+$9.50</span></c2-checkbox>
+<div data-label="With a second line">
+  <c2-checkbox checked>Send me the newsletter<span slot="description">Once a month, and never more.</span></c2-checkbox>
 </div>
-<div data-label="States">
-  <span class="field"><c2-checkbox></c2-checkbox> Unchecked</span>
-  <span class="field"><c2-checkbox indeterminate></c2-checkbox> Indeterminate</span>
-  <span class="field"><c2-checkbox checked></c2-checkbox> Checked</span>
+<div data-label="Mixed">
+  <c2-checkbox indeterminate>All orders</c2-checkbox>
 </div>
 <div data-label="Disabled">
-  <span class="field"><c2-checkbox disabled></c2-checkbox> Unchecked</span>
-  <span class="field"><c2-checkbox indeterminate disabled></c2-checkbox> Indeterminate</span>
-  <span class="field"><c2-checkbox checked disabled></c2-checkbox> Checked</span>
+  <c2-checkbox disabled>Express delivery</c2-checkbox>
+  <c2-checkbox checked disabled>Insured</c2-checkbox>
 </div>
-<div data-label="Hover tint">
-  <span class="field"><c2-checkbox class="hover-tint"></c2-checkbox> Hover me</span>
-  <span class="field"><c2-checkbox class="hover-tint" checked></c2-checkbox> Hover me</span>
-</div>
-<div data-label="Compact">
-  <span class="field"><c2-checkbox class="compact"></c2-checkbox> No touch padding</span>
-  <span class="field"><c2-checkbox class="compact" checked></c2-checkbox> No touch padding</span>
-</div>
-<div data-label="Custom marks">
-  <c2-checkbox checked style="--c2-checkbox__checkmark--size: 10px">
-    <svg slot="checkmark" viewBox="0 0 10 7" fill="none">
-      <path d="M9 1L3.5 6L1 3.72727" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-    </svg>
-  </c2-checkbox>
-  <c2-checkbox indeterminate style="--c2-checkbox__mixedmark--size: 8px">
-    <svg slot="mixedmark" viewBox="0 0 10 2">
-      <rect width="10" height="2" rx="1" fill="currentColor"></rect>
-    </svg>
-  </c2-checkbox>
-  <c2-checkbox style="--c2-checkbox__uncheckmark--color: #bcbcc6">
-    <svg slot="uncheckmark" viewBox="0 0 24 24">
-      <path fill="currentColor" d="M19 13H5v-2h14v2z"></path>
-    </svg>
-  </c2-checkbox>
-</div>
-<div data-label="Icon components">
-  <c2-checkbox checked style="--c2-checkbox__checkmark--size: 14px">
-    <c2-feather-check slot="checkmark" style="--c2-feather-icon--stroke-width: 3"></c2-feather-check>
-  </c2-checkbox>
-  <c2-checkbox checked style="--c2-checkbox__checkmark--size: 16px">
-    <c2-mat-icon slot="checkmark">done</c2-mat-icon>
-  </c2-checkbox>
-  <c2-checkbox checked class="heart-toggle">
-    <c2-feather-heart slot="checkmark"></c2-feather-heart>
-    <c2-feather-heart slot="uncheckmark"></c2-feather-heart>
-  </c2-checkbox>
-  <c2-checkbox class="heart-toggle">
-    <c2-mat-icon slot="checkmark">favorite</c2-mat-icon>
-    <c2-mat-icon slot="uncheckmark">favorite_border</c2-mat-icon>
-  </c2-checkbox>
+<div data-label="Your own mark">
+  <c2-checkbox class="heart" checked>Moss cup<svg slot="checkmark" viewBox="0 0 24 24" fill="currentColor"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"></path></svg><svg slot="uncheckmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"></path></svg></c2-checkbox>
+  <c2-checkbox class="heart">Sea cup<svg slot="checkmark" viewBox="0 0 24 24" fill="currentColor"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"></path></svg><svg slot="uncheckmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"></path></svg></c2-checkbox>
 </div>
 ```
+
+The `checkmark` slot is what a checked box shows and `uncheckmark` what an empty one shows, so a heart, a star or a bell works as a checkbox. Take the border and the fill of the box away:
+
+```html tag=CodeBlock
+<c2-checkbox class="heart" aria-label="Favourite">
+  <c2-feather-heart slot="checkmark"></c2-feather-heart>
+  <c2-feather-heart slot="uncheckmark"></c2-feather-heart>
+</c2-checkbox>
+
+<style>
+  .heart {
+    --c2-checkbox__container--border-top: none;
+    --c2-checkbox__container--border-right: none;
+    --c2-checkbox__container--border-bottom: none;
+    --c2-checkbox__container--border-left: none;
+    --c2-checkbox__container__selected--background-color: transparent;
+    --c2-checkbox__checkmark--color: #c2410c;
+    --c2-checkbox__uncheckmark--color: #52525b;
+  }
+</style>
+```
+
+The icons are in `@c2n/feather-icons`, a package of its own. `c2-mat-icon` works too, and needs a Material icon font in the page, such as `@fontsource/material-icons`.

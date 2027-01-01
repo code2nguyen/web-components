@@ -1,0 +1,307 @@
+---
+/**
+ * Plays the application's part in the galleries of the choices (checkbox, radio, switch, chip, rate, scorecard, choice
+ * matrix). Each example names its part with `data-choice-example`. It listens on the document, so it also serves a page
+ * the site opens again. Goes at the end of the page.
+ */
+---
+
+<script>
+  import type { Checkbox, CheckboxGroup } from '@c2n/components/checkbox'
+  import type { RadioGroup } from '@c2n/components/radio'
+  import type { Switch } from '@c2n/components/switch'
+  import type { Button } from '@c2n/components/button'
+  import type { Chip } from '@c2n/components/chip'
+  import type { ChipPart } from '@c2n/components/chip/chip-part'
+  import { html } from 'lit'
+  import type { ChoiceMatrix } from '@c2n/components/choice-matrix'
+  import type { Form } from '@c2n/components/form'
+  import type { Rate } from '@c2n/components/rate'
+  import type { Menu } from '@c2n/components/menu'
+  import type { FormField } from '@c2n/components/form-field'
+
+  import '@c2n/components/text-field'
+  import '../data/example-dates'
+
+  type Part = (root: HTMLElement, target: HTMLElement) => void
+
+  const exampleOf = (element: Element) => element.closest('.example')!
+  const say = (element: Element, text: string) => (exampleOf(element).querySelector('output')!.textContent = text)
+  const money = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' })
+
+  /** An answer that is missing: the sentence goes once there is one, and comes back without it. */
+  const messages = new WeakMap<FormField, string>()
+  function required(root: HTMLElement, target: HTMLElement) {
+    const field = root as FormField
+    if (!messages.has(field)) messages.set(field, field.errorText)
+    const control = target as HTMLElement & { checked?: boolean; value?: string | string[] }
+    const answered = typeof control.checked === 'boolean' ? control.checked : !!control.value?.length
+    field.errorText = answered ? '' : messages.get(field)!
+  }
+
+  function rows(root: HTMLElement, target: HTMLElement) {
+    const example = exampleOf(root)
+    const all = example.querySelector<Checkbox>('[role="toolbar"] c2-checkbox')!
+    const boxes = [...example.querySelectorAll<Checkbox>('li c2-checkbox')]
+    if (target === all) for (const box of boxes) box.checked = all.checked
+    const chosen = boxes.filter((box) => box.checked).length
+    all.checked = chosen === boxes.length
+    all.indeterminate = chosen > 0 && chosen < boxes.length
+    say(root, `${chosen} of ${boxes.length} chosen`)
+  }
+
+  /** A setting that is saved by the press: every second time the server says no, and the switch goes back. */
+  const presses = new WeakMap<HTMLElement, number>()
+  function saving(root: HTMLElement, target: HTMLElement) {
+    const shop = target as Switch
+    const status = root.querySelector('output')!
+    const press = (presses.get(shop) ?? 0) + 1
+    presses.set(shop, press)
+    status.classList.remove('is-wrong')
+    status.textContent = 'Saving'
+    setTimeout(() => {
+      // Pressed again in the meantime: the answer to that press counts.
+      if (presses.get(shop) !== press) return
+      const refused = press % 2 === 0
+      if (refused) shop.checked = !shop.checked
+      status.classList.toggle('is-wrong', refused)
+      status.textContent = refused ? 'Could not save. Try again.' : 'Saved.'
+    }, 800)
+  }
+
+  /** Chips over the six cups: one of the sizes that are chosen, and in stock. The others stay in place, pale. */
+  function cups(root: HTMLElement) {
+    const wanted = [...root.querySelectorAll<Chip>('c2-chip')].filter((chip) => chip.selected).map((chip) => chip.value)
+    const sizes = wanted.filter((value) => value !== 'stock')
+    const pictures = [...exampleOf(root).querySelectorAll<HTMLImageElement>('img[data-is]')]
+    const left = pictures.filter((picture) => {
+      const is = picture.dataset.is!.split(' ')
+      const fits = (!sizes.length || sizes.includes(is[0])) && (!wanted.includes('stock') || is.includes('stock'))
+      picture.style.opacity = fits ? '' : '0.25'
+      return fits
+    })
+    say(root, wanted.length ? `${left.length} of ${pictures.length} cups.` : `All ${pictures.length} cups.`)
+  }
+
+  /** Chips as one choice: the one that is pressed stays, and the others go off. */
+  function status(root: HTMLElement, target: HTMLElement) {
+    for (const chip of root.querySelectorAll<Chip>('c2-chip')) chip.selected = chip === target
+    const wanted = target.textContent!.trim()
+    let count = 0
+    for (const row of exampleOf(root).querySelectorAll('li')) {
+      const fits = wanted === 'All' || row.lastElementChild!.textContent === wanted
+      row.style.display = fits ? '' : 'none'
+      if (fits) count++
+    }
+    say(root, count === 1 ? '1 order.' : `${count} orders.`)
+  }
+
+  const shownChips = (root: Element) => [...root.querySelectorAll<Chip>('c2-chip')].filter((chip) => !chip.hidden)
+  const actionOf = (root: Element, name: string) => exampleOf(root).querySelector<Button>(`[data-choice-action="${name}"]`)!
+
+  /** Takes a chip away, and gives the focus to the next one, or to the button that brings it back. */
+  function takeAway(root: HTMLElement, chip: Chip, back: Button) {
+    const chips = shownChips(root)
+    const at = chips.indexOf(chip)
+    chip.hidden = true
+    back.disabled = false
+    void back.updateComplete.then(() => (chips[at + 1] ?? chips[at - 1] ?? back).focus())
+  }
+
+  const away = new WeakMap<HTMLElement, Chip[]>()
+  const countPeople = (root: HTMLElement) => {
+    const count = shownChips(root).length
+    return count === 1 ? '1 person' : count ? `${count} people` : 'Nobody'
+  }
+
+  /** What an order is: its status, and how many days ago it was placed. */
+  const ORDERS: [status: string, days: number][] = [
+    ['To pack', 0],
+    ['To pack', 1],
+    ['Sent', 2],
+    ['Delivered', 5],
+    ['Returned', 9],
+  ]
+  const DAYS: Record<string, number> = { today: 0, 'in the last 7 days': 7, 'in the last 30 days': 30 }
+  const partText = (chip: Chip, name: string) => chip.querySelector(`c2-chip-part[name="${name}"] span`)!
+  const menuFor = (root: HTMLElement, chip: Chip, name: string) => exampleOf(root).querySelector<Menu>(`c2-menu[data-for="${chip.value} ${name}"]`)!
+
+  function countOrders(root: HTMLElement) {
+    const [status, placed] = ['status', 'placed'].map((value) => shownChips(root).find((chip) => chip.value === value))
+    const left = ORDERS.filter(([is, days]) => {
+      if (placed && days > DAYS[partText(placed, 'value').textContent!]) return false
+      return !status || (is === partText(status, 'value').textContent) === (partText(status, 'operator').textContent === 'is')
+    })
+    say(root, status || placed ? `${left.length} of ${ORDERS.length} orders` : `All ${ORDERS.length} orders`)
+  }
+
+  function choosePart(root: HTMLElement, chip: Chip, name: string, text: string) {
+    partText(chip, name).textContent = text
+    for (const item of menuFor(root, chip, name).items) item.checked = item.label === text
+  }
+
+  const REMOVED: Record<string, (root: HTMLElement, chip: Chip, name: string) => void> = {
+    people: (root, chip, name) => {
+      away.set(root, [...(away.get(root) ?? []), chip])
+      takeAway(root, chip, actionOf(root, 'undo'))
+      say(root, `${name} is removed.`)
+    },
+    filters: (root, chip) => {
+      takeAway(root, chip, actionOf(root, 'reset'))
+      countOrders(root)
+    },
+  }
+
+  document.addEventListener('remove', (event) => {
+    const chip = event.target as Chip
+    if (chip.localName !== 'c2-chip') return
+    const root = chip.closest<HTMLElement>('[data-choice-example]')
+    if (root) return REMOVED[root.dataset.choiceExample!]?.(root, chip, (event as CustomEvent<{ value: string }>).detail.value)
+    // On the Docs page the chips go one by one.
+    const row = chip.closest('[data-label]')
+    if (!row) return
+    const chips = [...row.querySelectorAll<Chip>('c2-chip')]
+    const at = chips.indexOf(chip)
+    chip.remove()
+    ;(chips[at + 1] ?? chips[at - 1])?.focus()
+  })
+
+  document.addEventListener('part-click', (event) => {
+    const part = event.target as ChipPart
+    const root = part.closest<HTMLElement>('[data-choice-example="filters"]')
+    if (!root) return
+    const chip = part.closest<Chip>('c2-chip')!
+    const menu = menuFor(root, chip, part.name)
+    menu.anchor = part
+    part.expanded = true
+    menu.ontoggle = () => (part.expanded = menu.open)
+    menu.addEventListener(
+      'menu-select',
+      (select) => {
+        choosePart(root, chip, part.name, (select.target as HTMLElement & { label: string }).label)
+        actionOf(root, 'reset').disabled = false
+        countOrders(root)
+      },
+      { once: true },
+    )
+    void menu.updateComplete.then(() => menu.show())
+  })
+
+  const PRESSED: Record<string, (button: Button) => void> = {
+    undo: (button) => {
+      const root = exampleOf(button).querySelector<HTMLElement>('[data-choice-example]')!
+      const chip = away.get(root)?.pop()
+      if (!chip) return
+      chip.hidden = false
+      button.disabled = !away.get(root)!.length
+      if (button.disabled) chip.focus()
+      say(root, countPeople(root))
+    },
+    reset: (button) => {
+      const root = exampleOf(button).querySelector<HTMLElement>('[data-choice-example]')!
+      const [status, placed] = root.querySelectorAll<Chip>('c2-chip')
+      status.hidden = placed.hidden = false
+      choosePart(root, status, 'operator', 'is')
+      choosePart(root, status, 'value', 'To pack')
+      choosePart(root, placed, 'value', 'in the last 7 days')
+      button.disabled = true
+      status.focus()
+      countOrders(root)
+    },
+  }
+  document.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest<Button>('[data-choice-action]')
+    if (button && !button.disabled) PRESSED[button.dataset.choiceAction!]?.(button)
+  })
+
+  const WORDS = ['Press a star.', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent']
+
+  /** A review: the word of the stars stands under them, and the answer to Send beside the button. */
+  function review(root: HTMLElement, target: HTMLElement) {
+    if (target.localName === 'c2-rate') target.closest<FormField>('c2-form-field')!.hint = WORDS[(target as Rate).value]
+    say(root, '')
+  }
+  // It does not bubble, so it is heard on the way down.
+  document.addEventListener(
+    'valid-submit',
+    (event) => {
+      const form = event.target as Form
+      if (form.dataset.choiceExample === 'review') say(form, 'Thank you for your review.')
+      if (form.dataset.choiceExample === 'survey') say(form, 'Thank you for your answers.')
+    },
+    true,
+  )
+
+  const answers = (matrix: HTMLElement) => Object.values((matrix as ChoiceMatrix).value).filter((answer) => answer.length).length
+  const SILENT: Record<string, string> = { order: 'a new order', return: 'a return', stock: 'a sold-out cup', review: 'a new review' }
+
+  const STAY: Record<string, number> = { breakfast: 12, bikes: 15, late: 30 }
+  const RATES: Record<string, string> = { flexible: 'Three nights: €420.', saver: 'Three nights: €357.', week: 'Seven nights: €735.' }
+  const SIZES: Record<string, { cup: string; price: number }> = { 300: { cup: 'Sea', price: 18 }, 400: { cup: 'Moss', price: 20 } }
+
+  const CHANGED: Record<string, Part> = {
+    required,
+    rows,
+    favourite: (root, target) => say(root, (target as Checkbox).checked ? 'Saved in your favourites.' : 'No longer in your favourites.'),
+    extras: (root) => {
+      const extras = [...root.querySelectorAll<Checkbox>('c2-checkbox')].filter((box) => box.checked)
+      say(root, money.format(extras.reduce((sum, box) => sum + Number(box.value), 20)))
+    },
+    samples: (root, target) => say(root, `${(target as CheckboxGroup).value.length} of 2`),
+    saving,
+    cups,
+    review,
+    survey: (root, target) => say(root, `${answers(target)} of 4 answered.`),
+    return: (root, target) => say(root, `${answers(target)} of 3 checked.`),
+    messages: (root, target) => {
+      const { rows, value } = target as ChoiceMatrix
+      const silent = rows.filter((row) => !value[row.value]?.length).map((row) => SILENT[row.value])
+      say(root, silent.length ? `No message for ${new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(silent)}.` : 'A message for each of them.')
+    },
+    opinions: (root, target) => {
+      const { value, ariaLabel } = target as Rate
+      say(root, value ? `${ariaLabel}: ${WORDS[value].toLowerCase()}. Press the same star again to take it back.` : `${ariaLabel}: no stars.`)
+    },
+    status,
+    hours: (_, target) => {
+      const open = (target as Switch).checked
+      target.closest('li')!.querySelector(':nth-child(2)')!.textContent = open ? '10:00 to 18:00' : 'Closed'
+    },
+    holiday: (root, target) => (exampleOf(root).querySelector<HTMLElement>('.switch-holiday-more')!.hidden = !(target as Switch).checked),
+    rate: (root, target) => say(root, RATES[(target as RadioGroup).value]),
+    size: (root, target) => {
+      const { cup, price } = SIZES[(target as RadioGroup).value]
+      root.querySelector('img')!.src = `/web-components/images/cup-${cup.toLowerCase()}.svg`
+      root.querySelector('strong')!.textContent = `${cup} cup`
+      say(root, money.format(price))
+    },
+    stay: (root, target) => say(root, `€${(target as CheckboxGroup).value.reduce((sum, extra) => sum + STAY[extra], 0)}`),
+  }
+
+  document.addEventListener('change', (event) => {
+    const target = event.target as HTMLElement
+    const root = target.closest<HTMLElement>('[data-choice-example]')
+    if (root) CHANGED[root.dataset.choiceExample!]?.(root, target)
+  })
+
+  /** A return: a damaged thing gets a field for what is broken, which keeps its words when the answer changes. */
+  async function setUpReturn() {
+    await customElements.whenDefined('c2-choice-matrix')
+    for (const matrix of document.querySelectorAll<ChoiceMatrix>('[data-choice-example="return"]')) {
+      await matrix.updateComplete
+      const notes: Record<string, string> = { sea: 'The handle is off.' }
+      matrix.renderRowDetail = ({ row, chosen }) =>
+        chosen.includes('damaged')
+          ? html`<c2-text-field
+              placeholder="What is broken?"
+              aria-label="What is broken: ${row.label}"
+              style="width: 100%; max-width: 400px"
+              .value=${notes[row.value] ?? ''}
+              @input=${(event: Event) => (notes[row.value] = (event.currentTarget as HTMLInputElement).value)}
+            ></c2-text-field>`
+          : undefined
+    }
+  }
+  void setUpReturn()
+  document.addEventListener('astro:page-load', () => void setUpReturn())
+</script>

@@ -1,5 +1,5 @@
 ---
-title: 'Search Field'
+title: 'Search field'
 description: 'A search box with a debounced search event, a clear button and a keyboard shortcut hint.'
 category: 'Inputs'
 apiTags: ['c2-search-field']
@@ -18,11 +18,11 @@ import { SearchField } from '@c2n/components/search-field'
 
 `c2-search-field` is the query box of GitHub, Linear and Carbon. Typing fires a `search` event once the user pauses (`debounce`, 300 ms by default), **Enter** fires it at once, and the clear button or **Escape** empties the field and fires it with an empty query. In a find bar, where Escape should close the bar and keep the query, set `escape="none"`: the field then leaves the key to its container. `detail.value` is the query and `detail.trigger` says what started it: `input`, `submit` or `clear`. The `search` event does not bubble, so listen on the element. `input` and `change` are re-dispatched from the inner input like any text field, and the element is form-associated: `name` submits the query with its form.
 
-`shortcut` focuses the field from anywhere on the page and shows the key as a hint while the field is empty: `mod+k` is ⌘K on a Mac and Ctrl+K elsewhere, `/` is the GitHub key, and `/, mod+k` accepts both. When two fields claim the same key, the first one on the page wins (the examples on this page use `mod+j`, because this site's search owns ⌘K). A single key such as `/` is ignored while focus is in another text field.
+`shortcut` focuses the field from anywhere on the page and shows the key as a hint while the field is empty: `mod+k` is ⌘K on a Mac and Ctrl+K elsewhere, `/` is the GitHub key, and `/, mod+k` accepts both. When two fields claim the same key, the first one on the page wins (the example on this page uses `mod+j`, because this site's search owns ⌘K). A single key such as `/` is ignored while focus is in another text field.
 
 To offer the recent searches under the field, use [`c2-recent-search-field`](../recent-search-field).
 
-Set `loading` while results are fetched: the magnifier turns into a spinner and the field is marked busy. Give the host a `width` and the field fills it.
+Set `loading` while results are fetched: the magnifier turns into a spinner and the field is marked busy. Give the host a `width` and the field fills it. A search in a header or a toolbar goes without a visible label: name it with `aria-label`. To hide an icon or the clear button, use `::part(search-icon)` and `::part(clear-button)` with `display: none`.
 
 ## Import
 
@@ -34,19 +34,23 @@ import '@c2n/components/search-field'
 
 ```html tag=UsageBlock,package=@c2n/search-field
 <style>
-  .search {
-    width: 280px;
+  .fields {
+    display: grid;
+    gap: 16px;
   }
 </style>
-<div data-label="Default">
-  <c2-search-field aria-label="Search issues" class="search" placeholder="Search issues"></c2-search-field>
+<div data-label="Empty and filled" class="fields">
+  <c2-search-field aria-label="Search orders" placeholder="Search orders"></c2-search-field>
+  <c2-search-field aria-label="Search cups" value="moss"></c2-search-field>
 </div>
-<div data-label="Shortcut">
-  <c2-search-field class="search" placeholder="Search docs" shortcut="mod+j"></c2-search-field>
-  <c2-search-field class="search" placeholder="Jump to…" shortcut="/"></c2-search-field>
+<div data-label="Shortcut" class="fields">
+  <c2-search-field aria-label="Search the shop" placeholder="Search the shop" shortcut="mod+j"></c2-search-field>
+  <c2-search-field aria-label="Search the journal" placeholder="Search the journal" shortcut="/"></c2-search-field>
 </div>
-<div data-label="States">
-  <c2-search-field class="search" value="quarterly report" loading></c2-search-field>
-  <c2-search-field class="search" placeholder="Disabled" disabled></c2-search-field>
+<div data-label="Loading" class="fields">
+  <c2-search-field aria-label="Search cups" value="moss" loading></c2-search-field>
+</div>
+<div data-label="Disabled" class="fields">
+  <c2-search-field aria-label="Search orders" placeholder="Search orders" disabled></c2-search-field>
 </div>
 ```

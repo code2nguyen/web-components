@@ -40,6 +40,8 @@ Gallery MDX wraps ` ```html tag=MdxCodeBlock,label=<Card name> ` fences in `<Gal
 
 A card is too narrow when its content wraps, truncates, scrolls sideways or squeezes its controls below their natural size. `pnpm run check:gallery-fit [component-id…]` (after `ui:build`; every pull request runs it) lays each grid out as written and with one card per row, and fails for a card that is cut, scrolls or grows only as written; the screenshot review (`doc-screenshots.mjs`) shows the rest. Drop to fewer cards per row when you see it. Two settings in the meta of a fence are for one card: `wide=true` gives it a row of its own (put it last in its grid), and `bare=true` is for a component that draws its own border (a chart, a table): it fills the card edge to edge and the card's border replaces its own, so there is no box in a box.
 
+The fence says what kind of card it is: `bare=true` for a component that fills the card (its own frame goes), `fields=true` for fields and small forms (at the top, one under the other, up to 400px wide), `tinted=true` for an object by itself, `open=true` with `data-example-open` on the control for a list or a calendar that the page opens (`OpenExamplesRuntime.astro`). `ul.rows` and `div.setting` in `MdxCodeBlock.astro` draw rows of an application and a control without a box. Dates stay current with `data-example-today`, `-month`, `-ahead` or `-behind` (`data/example-dates.ts`).
+
 A card is one frame: its title and its actions at the top, a line, then the example. The code opens right under the title, and takes the place of the example when cards share a row.
 
 ### One package, several pages

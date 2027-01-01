@@ -13,11 +13,13 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+
+import { FormField } from '@c2n/components/form-field'
 import { Textarea } from '@c2n/components/textarea'
 
 `c2-textarea` wraps a native textarea. It supports keyboard editing, text selection, length constraints, and native resizing, and participates automatically in `FormData`, form reset, disabled fieldsets and native constraint validation. Set `rows` for the initial height and `resize` to `vertical` (the default), `horizontal`, `both`, or `none`. Set a CSS width on the host to fit your layout.
 
-Give the control an accessible name using `label` or `aria-label`. Use `help` for guidance, `error` with `error-text` for feedback, and `maxlength` to enable a character counter. The `supporting-text` slot accepts rich helper content; an active error message takes precedence.
+In a form, put it in a [`c2-form-field`](/web-components/components/form-field), which draws the label, the hint, the error and the count. Alone, give it an accessible name with `label` or `aria-label`; `label` is read aloud, not drawn. Then `help` is the guidance under it, `error` with `error-text` the feedback, and `maxlength` adds a character counter. The `supporting-text` slot accepts rich helper content; an active error message takes precedence.
 
 For bold, links and lists in a comment or an email body, use [`c2-rich-text-editor`](/web-components/components/rich-text-editor).
 
@@ -31,23 +33,41 @@ import '@c2n/components/textarea'
 
 ```html tag=UsageBlock,package=@c2n/textarea
 <style>
-  .field { width: 260px; }
+  .fields {
+    display: grid;
+    gap: 16px;
+  }
 </style>
-<div data-label="Default">
-  <c2-textarea class="field" label="Message" placeholder="Write your message…"></c2-textarea>
+<div data-label="Empty and filled" class="fields">
+  <c2-form-field label="Message">
+    <c2-textarea name="message" placeholder="What should we know about your order?"></c2-textarea>
+  </c2-form-field>
+  <c2-form-field label="Answer">
+    <c2-textarea name="answer" value="Your cups are glazed today. They leave on Thursday."></c2-textarea>
+  </c2-form-field>
 </div>
-<div data-label="Character count">
-  <c2-textarea class="field" label="Bio" maxlength="160" value="Building things for the web." help="Tell us a little about yourself."></c2-textarea>
+<div data-label="Count" class="fields">
+  <c2-form-field label="Note on the parcel" hint="Printed under the address." counter>
+    <c2-textarea name="note" maxlength="80" value="Leave it with the neighbour at number 14."></c2-textarea>
+  </c2-form-field>
 </div>
-<div data-label="Error">
-  <c2-textarea class="field" label="Feedback" required error error-text="Please add your feedback." placeholder="What could we improve?"></c2-textarea>
+<div data-label="A mistake" class="fields">
+  <c2-form-field label="Reason" error-text="Tell us why, so we can send the right cup.">
+    <c2-textarea name="reason" required></c2-textarea>
+  </c2-form-field>
 </div>
-<div data-label="States">
-  <c2-textarea class="field" label="Read-only notes" readonly value="These notes are read only."></c2-textarea>
-  <c2-textarea class="field" label="Disabled notes" disabled value="This field is unavailable."></c2-textarea>
+<div data-label="States" class="fields">
+  <c2-form-field label="Read only">
+    <c2-textarea readonly value="Ring twice. The door is at the back."></c2-textarea>
+  </c2-form-field>
+  <c2-form-field label="Disabled">
+    <c2-textarea disabled value="No note for this order."></c2-textarea>
+  </c2-form-field>
 </div>
-<div data-label="Fixed size">
-  <c2-textarea class="field" label="Short note" rows="2" resize="none" placeholder="Leave a short note…"></c2-textarea>
+<div data-label="Fixed height" class="fields">
+  <c2-form-field label="Short note">
+    <c2-textarea name="short" resize="none" placeholder="A few words are enough"></c2-textarea>
+  </c2-form-field>
 </div>
 ```
 
@@ -72,4 +92,4 @@ To suggest people, tags or commands as someone types, use the [mention textarea]
 
 ## Theming
 
-Use `--c2-textarea__container--*` for the field, `__container__focus--*` and `__container__error--*` for states, and `__supporting-text--*` for the helper line. All variables appear on the API tab. The Gallery tab offers editable examples.
+Use `--c2-textarea__container--*` for the field, `__container__focus--*` and `__container__error--*` for states, and `__supporting-text--*` for the helper line. All variables appear on the API tab.

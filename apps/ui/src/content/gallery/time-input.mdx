@@ -1,68 +1,132 @@
 ---
-description: 'Ready-made time fields with default, soft and dark treatments.'
+title: 'Time input gallery'
+description: 'One time of the day: an arrival, a visit every 15 minutes, a time when the shop is closed, the opening hours of a week and quiet hours at night.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import DateExamplesRuntime from '../../components/DateExamplesRuntime.astro'
 
+import { FormField } from '@c2n/components/form-field'
+import { Switch } from '@c2n/components/switch'
 import { TimeInput } from '@c2n/components/time-input'
-
-## Presets
-
-Each treatment changes only the public CSS variables: the field's `background`, `border` and `border-radius` do most of the work.
 
 <GalleryGrid>
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .default {
-    width: 160px;
-  }
-</style>
-<c2-time-input class="default" aria-label="Meeting time" value="09:30"></c2-time-input>
+```html tag=MdxCodeBlock,label=Default,fields=true
+<c2-form-field label="Arrival" hint="From 15:00." validate-on="blur">
+  <c2-time-input name="arrival" value="15:30" min="15:00"></c2-time-input>
+</c2-form-field>
 ```
 
-```html tag=MdxCodeBlock,label=Soft
-<style>
-  .soft {
-    width: 160px;
-    --c2-time-input--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-time-input--border: 1px solid transparent;
-    --c2-time-input__hover--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-    --c2-time-input--border-radius: 10px;
-  }
-</style>
-<c2-time-input class="soft" aria-label="Meeting time" value="09:30"></c2-time-input>
+```html tag=MdxCodeBlock,label=Every 15 minutes,fields=true
+<c2-form-field label="Visit" hint="From 09:00 to 17:00." validate-on="blur">
+  <c2-time-input name="visit" value="10:15" min="09:00" max="17:00" step="900"></c2-time-input>
+  <span slot="error">Choose a quarter hour from 09:00 to 17:00.</span>
+</c2-form-field>
 ```
 
-```html tag=MdxCodeBlock,label=No clock button
-<style>
-  .no-clock {
-    width: 160px;
-  }
-  .no-clock::part(clock-button) {
-    display: none;
-  }
-</style>
-<c2-time-input class="no-clock" aria-label="Meeting time" value="09:30"></c2-time-input>
+```html tag=MdxCodeBlock,label=When it is closed,fields=true
+<c2-form-field label="Collect at" hint="We are open from 09:00 to 18:00." validate-on="blur" data-example-error>
+  <c2-time-input name="collect" value="23:15" min="09:00" max="18:00"></c2-time-input>
+  <span slot="error" data-match="rangeUnderflow">The shop opens at 09:00.</span>
+  <span slot="error" data-match="rangeOverflow">The shop closes at 18:00.</span>
+</c2-form-field>
 ```
 
 </GalleryGrid>
-
-## Slots
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Custom icons and slotted content
+```html tag=MdxCodeBlock,label=Opening hours,bare=true
 <style>
-  .default {
-    width: 160px;
+  .time-input-hours {
+    --c2-switch__container--gap: 0px;
+  }
+  .time-input-hours span {
+    width: 120px;
+  }
+  .time-input-hours div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .time-input-hours [hidden] {
+    display: none;
+  }
+  .time-input-hours :is(div, em) {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-style: normal;
+  }
+  .time-input-hours c2-time-input {
+    width: 128px;
+  }
+  @media (max-width: 599px) {
+    ul.time-input-hours > li {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      padding: 12px 16px;
+    }
+    .time-input-hours :is(div, em) {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+    .time-input-hours c2-time-input {
+      flex: 1;
+      width: auto;
+    }
   }
 </style>
-<c2-time-input class="default" aria-label="Meeting time" value="09:30">
-  <svg slot="clock-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-  <span slot="supporting-text">24-hour clock.</span>
-</c2-time-input>
+<ul class="rows time-input-hours" data-date-example="hours">
+  <li data-days="5">
+    <span>Monday to Friday</span>
+    <div>
+      <c2-time-input aria-label="Opens, Monday to Friday" value="09:00" step="900"></c2-time-input> to
+      <c2-time-input aria-label="Closes, Monday to Friday" value="18:00" step="900"></c2-time-input>
+    </div>
+    <em hidden>Closed</em>
+    <c2-switch aria-label="Open from Monday to Friday" checked></c2-switch>
+  </li>
+  <li>
+    <span>Saturday</span>
+    <div>
+      <c2-time-input aria-label="Opens on Saturday" value="10:00" step="900"></c2-time-input> to
+      <c2-time-input aria-label="Closes on Saturday" value="16:00" step="900"></c2-time-input>
+    </div>
+    <em hidden>Closed</em>
+    <c2-switch aria-label="Open on Saturday" checked></c2-switch>
+  </li>
+  <li>
+    <span>Sunday</span>
+    <div hidden>
+      <c2-time-input aria-label="Opens on Sunday" value="11:00" step="900"></c2-time-input> to
+      <c2-time-input aria-label="Closes on Sunday" value="15:00" step="900"></c2-time-input>
+    </div>
+    <em>Closed</em>
+    <c2-switch aria-label="Open on Sunday"></c2-switch>
+  </li>
+</ul>
+<output>Open 51 hours a week.</output>
+```
+
+```html tag=MdxCodeBlock,label=Quiet hours,bare=true
+<style>
+  .time-input-quiet {
+    --c2-switch__container--gap: 0px;
+  }
+  .time-input-quiet c2-time-input {
+    width: 128px;
+  }
+</style>
+<ul class="rows time-input-quiet" data-date-example="quiet">
+  <li><span>No messages at night</span> <c2-switch aria-label="No messages at night" checked></c2-switch></li>
+  <li><span>From</span> <c2-time-input aria-label="From" value="22:00" step="900"></c2-time-input></li>
+  <li><span>Until</span> <c2-time-input aria-label="Until" value="07:00" step="900"></c2-time-input></li>
+</ul>
+<output>Quiet for 9 hours.</output>
 ```
 
 </GalleryGrid>
+
+<DateExamplesRuntime />

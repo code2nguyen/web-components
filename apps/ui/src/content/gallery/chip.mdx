@@ -1,177 +1,192 @@
 ---
-description: 'Ready-made looks for c2-chip: filter pills, a solid choice set, square tags, a dashed add-filter chip and people chips. Open any card in the studio to start from it.'
+title: 'Chip gallery'
+description: 'A filter over what is in view, or a small thing that can be taken away: sizes of cups, orders by status, people with photos, and a filter that reads as a sentence.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import ChipExamplesRuntime from '../../components/ChipExamplesRuntime.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import ChoiceExamplesRuntime from '../../components/ChoiceExamplesRuntime.astro'
 
-import { Chip } from '@c2n/components/chip'
-import { ChipPart } from '@c2n/components/chip/chip-part'
 import { Avatar } from '@c2n/components/avatar'
-
-## Presets
-
-The pill is one set of `--c2-chip__container--*` variables (border, background, colour, radius, height, padding), with `__hover` and `__selected` states on top. `--c2-chip__icon--*` sizes the prefix and the check mark, and `--c2-chip__remove-button--*` styles the cross.
+import { Button } from '@c2n/components/button'
+import { Chip } from '@c2n/components/chip'
+import { Menu } from '@c2n/components/menu'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-chip selectable selected>Open</c2-chip>
-<c2-chip selectable>Closed</c2-chip>
-<c2-chip removable>Status: Active</c2-chip>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<div role="toolbar" aria-label="Filter the cups" data-choice-example="cups">
+  <c2-chip selectable value="250">250 ml</c2-chip>
+  <c2-chip selectable selected value="300">300 ml</c2-chip>
+  <c2-chip selectable value="400">400 ml</c2-chip>
+  <c2-chip selectable value="stock">In stock</c2-chip>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px">
+  <img src="/web-components/images/cup-clay.svg" width="100%" alt="Clay cup" data-is="300 stock" />
+  <img src="/web-components/images/cup-sea.svg" width="100%" alt="Sea cup" data-is="300 stock" />
+  <img src="/web-components/images/cup-corn.svg" width="100%" alt="Corn cup" data-is="250 stock" style="opacity: 0.25" />
+  <img src="/web-components/images/cup-moss.svg" width="100%" alt="Moss cup" data-is="400 stock" style="opacity: 0.25" />
+  <img src="/web-components/images/cup-plum.svg" width="100%" alt="Plum cup" data-is="400 stock" style="opacity: 0.25" />
+  <img src="/web-components/images/cup-chalk.svg" width="100%" alt="Chalk cup" data-is="250" style="opacity: 0.25" />
+</div>
+<output>2 of 6 cups.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Solid choice
+```html tag=MdxCodeBlock,label=One at a time,bare=true
 <style>
-  .solid {
-    --c2-chip__container--border: 1px solid transparent;
-    --c2-chip__container--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff));
-    --c2-chip__container__hover--border: 1px solid transparent;
-    --c2-chip__container__hover--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 10%, var(--c2-theme--color-surface, #ffffff));
-    --c2-chip__container__selected--background-color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-chip__container__selected--color: var(--c2-theme--color-surface, #ffffff);
-    --c2-chip__selected-icon--display: none;
+  .chip-orders li > :nth-child(2) {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
 </style>
-<c2-chip class="solid" selectable selected>All</c2-chip>
-<c2-chip class="solid" selectable>Music</c2-chip>
-<c2-chip class="solid" selectable>Podcasts</c2-chip>
-<c2-chip class="solid" selectable>Audiobooks</c2-chip>
+<div role="toolbar" aria-label="Orders by status" data-choice-example="status">
+  <c2-chip selectable selected>All</c2-chip>
+  <c2-chip selectable>To pack</c2-chip>
+  <c2-chip selectable>Sent</c2-chip>
+  <c2-chip selectable>Delivered</c2-chip>
+  <c2-chip selectable>Returned</c2-chip>
+</div>
+<ul class="rows chip-orders">
+  <li><span>A-1042</span><span>Mira Olsen</span><span>To pack</span></li>
+  <li><span>A-1041</span><span>Jonas Reyes</span><span>To pack</span></li>
+  <li><span>A-1040</span><span>Amara Lind</span><span>Sent</span></li>
+  <li><span>A-1039</span><span>Noor Haddad</span><span>Delivered</span></li>
+  <li><span>A-1038</span><span>Elif Demir</span><span>Returned</span></li>
+</ul>
+<output>5 orders.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Square tag
+```html tag=MdxCodeBlock,label=People,bare=true
 <style>
-  .tag {
-    --c2-chip__container--height: 24px;
-    --c2-chip__container--padding-left: 8px;
-    --c2-chip__container--padding-right: 8px;
-    --c2-chip__container--border-radius: 4px;
-    --c2-chip__container--font-size: 12px;
-    --c2-chip__container--border: 1px solid light-dark(#bfdbfe, #1e3a5f);
-    --c2-chip__container--background-color: light-dark(#eff6ff, #14243a);
-    --c2-chip__container--color: light-dark(#1d4ed8, #8ab4f8);
-    --c2-chip__remove-button--size: 16px;
-    --c2-chip__remove-button--color: light-dark(#1d4ed8, #8ab4f8);
-    --c2-chip__remove-button__hover--color: light-dark(#1d4ed8, #8ab4f8);
+  .chip-people {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 12px 8px;
+    box-sizing: border-box;
+    min-height: 112px;
+    padding: 20px 16px 24px;
   }
-</style>
-<c2-chip class="tag" removable>frontend</c2-chip>
-<c2-chip class="tag" removable>accessibility</c2-chip>
-<c2-chip class="tag" removable>good first issue</c2-chip>
-```
-
-```html tag=MdxCodeBlock,label=Filter bar
-<style>
-  .filter {
-    --c2-chip__container--height: 32px;
-    --c2-chip__container--border-radius: 8px;
-    --c2-chip__container--border: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 12%, var(--c2-theme--color-surface, #ffffff));
-    --c2-chip__container--font-size: 12px;
-    --c2-chip__container__selected--border: 1px solid var(--c2-theme--color-primary, #0265dc);
+  .chip-people strong {
+    flex: 1 0 100%;
+    font-size: 14px;
+    font-weight: 500;
   }
-  .add-filter {
-    --c2-chip__container--border: 1px dashed color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 30%, var(--c2-theme--color-surface, #ffffff));
-    --c2-chip__container--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 60%, var(--c2-theme--color-surface, #ffffff));
-  }
-</style>
-<c2-chip class="filter" selectable selected removable>Status is Active</c2-chip>
-<c2-chip class="filter" selectable selected removable>Owner is me</c2-chip>
-<c2-chip class="filter add-filter" selectable>+ Add filter</c2-chip>
-```
-
-```html tag=MdxCodeBlock,label=Sentence filters
-<style>
-  .sentence {
-    --c2-chip__container--height: 30px;
-    --c2-chip__container--font-size: 13px;
-    --c2-chip__container--font-weight: 400;
-    --c2-chip__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-  }
-  .sentence .muted {
-    --c2-chip-part__container--color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .sentence .strong {
-    --c2-chip-part__container--font-weight: 600;
-  }
-  .sentence .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #0265dc;
-  }
-</style>
-<c2-chip class="sentence" removable>
-  <c2-chip-part class="muted" name="field">Status</c2-chip-part>
-  <c2-chip-part class="muted" name="operator" interactive haspopup="listbox">is</c2-chip-part>
-  <c2-chip-part class="strong" name="value" interactive haspopup="listbox"><span class="dot" slot="prefix"></span>In progress</c2-chip-part>
-</c2-chip>
-<c2-chip class="sentence" removable>
-  <c2-chip-part class="muted" name="field">Due</c2-chip-part>
-  <c2-chip-part class="muted" name="operator" interactive haspopup="listbox">before</c2-chip-part>
-  <c2-chip-part class="strong" name="value" interactive haspopup="dialog">Oct 31</c2-chip-part>
-</c2-chip>
-```
-
-```html tag=MdxCodeBlock,label=People
-<style>
-  .person {
+  .chip-people c2-chip {
     --c2-chip__container--height: 32px;
     --c2-chip__container--padding-left: 4px;
-    --c2-chip__container--padding-right: 10px;
     --c2-chip__icon--size: 24px;
     --c2-avatar--size: 24px;
-    --c2-avatar--font-size: 11px;
+    --c2-avatar--font-size: 10px;
+  }
+  .chip-people-bar output {
+    margin-left: 4px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+  }
+  .chip-people-bar c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<c2-chip class="person" removable><c2-avatar slot="prefix" name="Ada Lovelace" auto-color></c2-avatar>Ada Lovelace</c2-chip>
-<c2-chip class="person" removable><c2-avatar slot="prefix" name="Grace Hopper" auto-color></c2-avatar>Grace Hopper</c2-chip>
+<div class="chip-people" role="group" aria-labelledby="chip-people-label" data-choice-example="people">
+  <strong id="chip-people-label">Who looks after Quay House?</strong>
+  <c2-chip removable><c2-avatar slot="prefix" name="Jordan Reyes" src="/web-components/media/avatars/jordan.jpg"></c2-avatar>Jordan Reyes</c2-chip>
+  <c2-chip removable><c2-avatar slot="prefix" name="Lin Aoki" src="/web-components/media/avatars/lin.jpg"></c2-avatar>Lin Aoki</c2-chip>
+  <c2-chip removable><c2-avatar slot="prefix" name="Tom Becker"></c2-avatar>Tom Becker</c2-chip>
+</div>
+<div class="chip-people-bar" role="toolbar" aria-label="People">
+  <output>3 people</output>
+  <c2-button disabled data-choice-action="undo">Undo</c2-button>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Soft tones
+```html tag=MdxCodeBlock,label=A filter in parts,bare=true
 <style>
-  .soft {
-    --c2-chip__container--border: 1px solid transparent;
-    --c2-chip__container--font-size: 12px;
-    --c2-chip__container--height: 26px;
+  .chip-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 12px 8px;
+    box-sizing: border-box;
+    min-height: 112px;
+    padding: 20px 16px 24px;
   }
-  .soft.green {
-    --c2-chip__container--background-color: light-dark(#dcfce7, #10301c);
-    --c2-chip__container--color: light-dark(#166534, #6fdc96);
-    --c2-chip__container__hover--background-color: light-dark(#bbf7d0, #143d24);
-    --c2-chip__container__hover--border: 1px solid transparent;
-    --c2-chip__container__selected--background-color: #15803d;
-    --c2-chip__container__selected--color: #ffffff;
+  .chip-filters strong {
+    flex: 1 0 100%;
+    font-size: 14px;
+    font-weight: 500;
   }
-  .soft.amber {
-    --c2-chip__container--background-color: light-dark(#fef3c7, #3a2a08);
-    --c2-chip__container--color: light-dark(#92400e, #f5b85a);
-    --c2-chip__container__hover--background-color: light-dark(#fde68a, #47340c);
-    --c2-chip__container__hover--border: 1px solid transparent;
-    --c2-chip__container__selected--background-color: #d97706;
-    --c2-chip__container__selected--color: #ffffff;
+  .chip-filters c2-chip {
+    --c2-chip__container--height: 32px;
+  }
+  .chip-filters c2-chip-part:not([name='value']) {
+    --c2-chip-part__container--color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .chip-filters-bar output {
+    margin-left: 4px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+  }
+  .chip-filters-bar c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<c2-chip class="soft green" selectable selected>Healthy</c2-chip>
-<c2-chip class="soft amber" selectable>Degraded</c2-chip>
+<div class="chip-filters" role="group" aria-labelledby="chip-filters-label" data-choice-example="filters">
+  <strong id="chip-filters-label">Which orders do you want to see?</strong>
+  <c2-chip client:only="lit" removable value="status">
+    <c2-chip-part name="field">Status</c2-chip-part>
+    <c2-chip-part name="operator" interactive haspopup="menu"><span>is</span></c2-chip-part>
+    <c2-chip-part name="value" interactive haspopup="menu"><span>To pack</span></c2-chip-part>
+  </c2-chip>
+  <c2-chip client:only="lit" removable value="placed">
+    <c2-chip-part name="field">Placed</c2-chip-part>
+    <c2-chip-part name="value" interactive haspopup="menu"><span>in the last 7 days</span></c2-chip-part>
+  </c2-chip>
+</div>
+<c2-menu client:only="lit" data-for="status operator" aria-label="How to compare">
+  <c2-menu-item type="radio" checked label="is"></c2-menu-item>
+  <c2-menu-item type="radio" label="is not"></c2-menu-item>
+</c2-menu>
+<c2-menu client:only="lit" data-for="status value" aria-label="Status">
+  <c2-menu-item type="radio" checked label="To pack"></c2-menu-item>
+  <c2-menu-item type="radio" label="Sent"></c2-menu-item>
+  <c2-menu-item type="radio" label="Delivered"></c2-menu-item>
+  <c2-menu-item type="radio" label="Returned"></c2-menu-item>
+</c2-menu>
+<c2-menu client:only="lit" data-for="placed value" aria-label="Placed">
+  <c2-menu-item type="radio" label="today"></c2-menu-item>
+  <c2-menu-item type="radio" checked label="in the last 7 days"></c2-menu-item>
+  <c2-menu-item type="radio" label="in the last 30 days"></c2-menu-item>
+</c2-menu>
+<div class="chip-filters-bar" role="toolbar" aria-label="Filters">
+  <output>2 of 5 orders</output>
+  <c2-button disabled data-choice-action="reset">Reset</c2-button>
+</div>
 ```
 
 </GalleryGrid>
 
-<ChipExamplesRuntime />
+Code for "A filter in parts": one listener opens the list of the part that was pressed.
 
-## Slots
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Selected and remove icons
-<c2-chip selectable selected selectable selected removable>
-  Open
-  <svg slot="selected-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1"/></svg>
-  <svg slot="remove-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-</c2-chip>
-<c2-chip selectable>Closed</c2-chip>
-<c2-chip removable>Status: Active</c2-chip>
+```ts tag=CodeBlock
+filters.addEventListener('part-click', ({ target: part }) => {
+  const menu = menuOf(part)
+  menu.anchor = part
+  menu.show()
+  part.expanded = true
+  menu.addEventListener('toggle', () => (part.expanded = menu.open), { once: true })
+})
+filters.addEventListener('remove', ({ target: chip }) => chip.remove())
 ```
 
-</GalleryGrid>
+<ChoiceExamplesRuntime />

@@ -1,5 +1,5 @@
 ---
-title: 'Promo Code Field'
+title: 'Promo code field'
 description: 'Apply a promo code with checking and refusal states; applied codes stay as removable tokens with their saving.'
 category: 'Inputs'
 intents:
@@ -11,11 +11,11 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import FieldExamplesRuntime from '../../components/FieldExamplesRuntime.astro'
 
 import { PromoCodeField } from '@c2n/components/promo-code-field'
-import { Button } from '@c2n/components/button'
 
-`c2-promo-code-field` is the promo code field of a checkout, like Shopify's, Uber Eats' or Amazon's: type a code, apply it, see it accepted or refused, and keep each applied code as a removable token with its saving.
+`c2-promo-code-field` is the promo code field of a checkout, as shops have it: type a code, apply it, see it accepted or refused, and keep each applied code as a removable token with its saving.
 
 ## Import
 
@@ -27,20 +27,21 @@ import '@c2n/components/promo-code-field'
 
 ```html tag=UsageBlock,package=@c2n/promo-code-field
 <style>
-  .promo-demo {
-    width: 320px;
-    max-width: 100%;
+  .fields {
+    display: grid;
   }
 </style>
-<div data-label="Checked by the app (try SPRING20, FREESHIP or WINTER5)">
-  <c2-promo-code-field id="promo-demo" class="promo-demo" max="2"></c2-promo-code-field>
-  <c2-button onclick="const field = document.getElementById('promo-demo'); field.validate = (code) => new Promise((done) => setTimeout(() => done(code === 'SPRING20' ? { code, label: '−$12.00' } : code === 'FREESHIP' ? { code, label: 'Free shipping' } : { error: 'This code expired on 1 March.' }), 700))">Connect a fake server</c2-button>
+<div data-label="Ask for a code: try WELCOME10" class="fields">
+  <c2-promo-code-field data-field-example="promo"></c2-promo-code-field>
 </div>
-<div data-label="Collapsed until needed">
-  <c2-promo-code-field class="promo-demo" collapsed></c2-promo-code-field>
+<div data-label="Applied" class="fields">
+  <c2-promo-code-field codes='[{"code":"FREESHIP","label":"Free delivery"}]' data-field-example="promo"></c2-promo-code-field>
 </div>
-<div data-label="Already applied">
-  <c2-promo-code-field class="promo-demo" codes='[{"code":"SPRING20","label":"−20%"}]'></c2-promo-code-field>
+<div data-label="Refused" class="fields">
+  <c2-promo-code-field data-field-example="promo" data-try="SUMMER"></c2-promo-code-field>
+</div>
+<div data-label="Behind a link" class="fields">
+  <c2-promo-code-field collapsed data-field-example="promo"></c2-promo-code-field>
 </div>
 ```
 
@@ -66,4 +67,6 @@ While it runs, the field is read-only and the Apply button runs. Without `valida
 
 ### Accessibility
 
-The field is named "Promo code" (or `label`), Enter applies, and a refusal shows under the field and describes it. Accepting and removing a code is announced ("SPRING20 applied: −$12.00"), and the tokens are a list named "Applied codes".
+The field is named "Promo code" (or `label`), Enter applies, and a refusal shows under the field and describes it. Accepting and removing a code is announced ("WELCOME10 applied: 10% off"), and the tokens are a list named "Applied codes".
+
+<FieldExamplesRuntime />

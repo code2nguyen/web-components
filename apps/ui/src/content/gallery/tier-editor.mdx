@@ -1,242 +1,104 @@
 ---
 title: 'Tier editor gallery'
-description: 'Tiered pricing, volume pricing, commission accelerators, a grading scheme, validation, view mode, locked bounds, a custom preview, a pricing switch and French tiers.'
+description: 'A price that changes with the quantity: the steps of a cup, a delivery with fixed steps, an order to try, two ways to count, a step in the wrong place, and the prices as a customer reads them.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
-import TierEditorExamplesRuntime from '../../components/TierEditorExamplesRuntime.astro'
+import NumbersExamplesRuntime from '../../components/NumbersExamplesRuntime.astro'
 
-import { TierEditor } from '@c2n/components/key-value-editor/tier-editor'
-import { ButtonGroup } from '@c2n/components/button-group'
 import { Button } from '@c2n/components/button'
+import { ButtonGroup } from '@c2n/components/button-group'
+import { FormField } from '@c2n/components/form-field'
+import { TierEditor } from '@c2n/components/key-value-editor/tier-editor'
+import { NumberInput } from '@c2n/components/number-input'
 
-<TierEditorExamplesRuntime />
+<GalleryGrid columns="2">
 
-## Presets
-
-Usage-based pricing priced graduated or by volume, a sales team's commission accelerators, a grading scheme, the
-checks on the bounds, a read-only rate card, a form with fixed bounds, a restyled preview, a preview drawn by the app, a
-pricing switch in the `actions` slot and tiers in French.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Default
-<c2-tier-editor label="Pricing tiers" tiers='[{"upTo":1000,"value":0.05},{"upTo":5000,"value":0.04},{"upTo":null,"value":0.03}]'></c2-tier-editor>
-```
-
-```html tag=MdxCodeBlock,label=Graduated usage pricing
-<c2-tier-editor
-  label="API pricing"
-  start="1"
-  step="1"
-  quantity="6000"
-  total-format='{"style":"currency","currency":"USD"}'
-  tiers='[{"upTo":1000,"value":0.05},{"upTo":5000,"value":0.04},{"upTo":null,"value":0.03}]'
->
-  <span slot="hint">Per API call. The first 1,000 calls of each month are billed at the first rate.</span>
-</c2-tier-editor>
-```
-
-```html tag=MdxCodeBlock,label=Volume pricing
-<c2-tier-editor
-  label="Seat pricing"
-  pricing="volume"
-  start="1"
-  step="1"
-  quantity="40"
-  key-label="Seats up to"
-  value-label="Price per seat"
-  add-label="Add band"
-  total-format='{"style":"currency","currency":"USD","maximumFractionDigits":0}'
-  tiers='[{"upTo":10,"value":12},{"upTo":50,"value":10},{"upTo":200,"value":8},{"upTo":null,"value":6}]'
-></c2-tier-editor>
-```
-
-```html tag=MdxCodeBlock,label=Commission accelerators
-<c2-tier-editor
-  label="Commission accelerators"
-  key-label="Revenue up to"
-  value-label="Commission"
-  quantity="180000"
-  total-format='{"style":"currency","currency":"EUR","maximumFractionDigits":0}'
-  tiers='[{"upTo":100000,"value":"5%"},{"upTo":150000,"value":"8%"},{"upTo":null,"value":"12%"}]'
->
-  <span slot="hint">Quota is €100,000 a quarter. Each band pays its rate on the revenue inside it.</span>
-</c2-tier-editor>
-```
-
-```html tag=MdxCodeBlock,label=Grading scheme
-<c2-tier-editor
-  label="Grading scheme"
-  pricing="volume"
-  key-label="Score up to"
-  value-label="Grade"
-  quantity="84"
-  tiers='[{"upTo":59,"value":"F"},{"upTo":69,"value":"D"},{"upTo":79,"value":"C"},{"upTo":89,"value":"B"},{"upTo":null,"value":"A"}]'
-></c2-tier-editor>
-```
-
-```html tag=MdxCodeBlock,label=Gaps and overlaps flagged
-<c2-tier-editor
-  label="Shipping rates"
-  key-label="Weight up to (kg)"
-  value-label="Price"
-  tiers='[{"upTo":1,"value":4.5},{"upTo":0.5,"value":6},{"upTo":"5 kg","value":9},{"upTo":null,"value":14},{"upTo":null,"value":22}]'
-></c2-tier-editor>
-```
-
-```html tag=MdxCodeBlock,label=Rate card (view mode)
-<style>
-  .tiers-card {
-    width: 100%;
-  }
-</style>
-<c2-tier-editor
-  class="tiers-card"
-  label="Storage pricing"
-  mode="view"
-  key-label="GB up to"
-  value-label="Per GB"
-  tiers='[{"upTo":50,"value":"$0.023"},{"upTo":500,"value":"$0.022"},{"upTo":null,"value":"$0.021"}]'
-></c2-tier-editor>
-```
-
-```html tag=MdxCodeBlock,label=Fixed bounds
-<style>
-  .tiers-fixed {
-    width: 100%;
-  }
-</style>
-<c2-tier-editor
-  class="tiers-fixed"
-  label="Rates for the standard plan"
-  lock-keys
-  start="1"
-  step="1"
-  value-label="Rate"
-  tiers='[{"upTo":1000,"value":""},{"upTo":10000,"value":""},{"upTo":null,"value":""}]'
->
-  <span slot="hint">The bands are set by the plan; enter a rate for each.</span>
-</c2-tier-editor>
-```
-
-```html tag=MdxCodeBlock,label=Restyled preview
-<style>
-  .tiers-accent {
-    --c2-tier-editor__from--background: light-dark(#fef3c7, #3b2a06);
-    --c2-tier-editor__from--color: light-dark(#92400e, #f5c66b);
-    --c2-tier-editor__from__used--background: light-dark(#fde68a, #4d3708);
-    --c2-tier-editor__from__used--color: light-dark(#78350f, #f8d48a);
-    --c2-tier-editor__from__match--background: light-dark(#fde68a, #4d3708);
-    --c2-tier-editor__from__match--color: light-dark(#78350f, #f8d48a);
-    --c2-tier-editor__from__match--border: 1px solid #d97706;
-    --c2-tier-editor__preview--background: light-dark(#fffbeb, #2a1f07);
-    --c2-tier-editor__preview--border: 1px solid light-dark(#fcd34d, #5c430d);
-    --c2-tier-editor__preview--border-radius: 8px;
-    --c2-tier-editor__breakdown--color: light-dark(#92400e, #f5c66b);
-    --c2-tier-editor__total--font-weight: 700;
-    --c2-key-value-editor__field--border-radius: 8px;
-    --c2-key-value-editor__add--color: light-dark(#b45309, #f5b45e);
-  }
-</style>
-<c2-tier-editor
-  class="tiers-accent"
-  label="Energy tariff"
-  key-label="kWh up to"
-  value-label="Price per kWh"
-  quantity="420"
-  total-format='{"style":"currency","currency":"EUR"}'
-  tiers='[{"upTo":100,"value":0.18},{"upTo":300,"value":0.24},{"upTo":null,"value":0.31}]'
-></c2-tier-editor>
-```
-
-```html tag=MdxCodeBlock,label=Preview drawn by the app
-<c2-tier-editor
-  data-tier-example="preview"
-  label="API pricing"
-  start="1"
-  step="1"
-  quantity="12500"
-  total-format='{"style":"currency","currency":"USD","minimumFractionDigits":2,"maximumFractionDigits":4}'
-  tiers='[{"upTo":1000,"value":0.05},{"upTo":10000,"value":0.03},{"upTo":null,"value":0.02}]'
-></c2-tier-editor>
-```
-
-```html tag=MdxCodeBlock,label=Pricing switch in the actions slot
-<c2-tier-editor
-  data-tier-example="pricing-switch"
-  label="Pricing tiers"
-  start="1"
-  step="1"
-  quantity="1200"
-  total-format='{"style":"currency","currency":"USD"}'
-  tiers='[{"upTo":1000,"value":0.05},{"upTo":5000,"value":0.04},{"upTo":null,"value":0.03}]'
->
-  <c2-button-group slot="actions" appearance="segmented" selection="single" size="s" value="graduated" aria-label="Pricing">
-    <c2-button value="graduated">Graduated</c2-button>
-    <c2-button value="volume">Volume</c2-button>
-  </c2-button-group>
-</c2-tier-editor>
-```
-
-```html tag=MdxCodeBlock,label=Paliers (French)
-<div lang="fr">
+```html tag=MdxCodeBlock,label=Default,fields=true
+<c2-form-field label="Price per cup">
   <c2-tier-editor
-    label="Tarifs dégressifs"
     start="1"
     step="1"
-    quantity="1200"
-    total-format='{"style":"currency","currency":"EUR"}'
-    tiers='[{"upTo":1000,"value":0.05},{"upTo":5000,"value":0.04},{"upTo":null,"value":0.03}]'
+    value-label="Price (€)"
+    tiers='[{"upTo":9,"value":"18.00"},{"upTo":49,"value":"16.50"},{"upTo":null,"value":"15.00"}]'
   ></c2-tier-editor>
-</div>
+</c2-form-field>
 ```
 
-</GalleryGrid>
-
-The preview drawn by the app and the pricing switch are wired from script:
-
-```ts tag=CodeBlock
-import '@c2n/components/key-value-editor/tier-editor'
-
-const editor = document.querySelector('c2-tier-editor')!
-editor.renderPreview = ({ quote, tiers, format, formatTotal }) => {
-  if (quote.total === null) return 'Not priced'
-  const tier = tiers[quote.tier]
-  return `${format(quote.quantity)} API calls this month: ${formatTotal(quote.total)} (tier ${quote.tier + 1} from ${format(tier?.from ?? 0)})`
-}
-
-// A c2-button-group in the actions slot switches between graduated and volume pricing.
-editor.querySelector('c2-button-group')!.addEventListener('change', (event) => {
-  editor.pricing = event.detail.value === 'volume' ? 'volume' : 'graduated'
-})
+```html tag=MdxCodeBlock,label=Fixed steps,fields=true
+<c2-form-field label="Delivery by weight" hint="The carrier sets the steps. The prices are yours.">
+  <c2-tier-editor
+    lock-keys
+    key-label="Up to (kg)"
+    value-label="Price (€)"
+    tiers='[{"upTo":1,"value":"4.90"},{"upTo":5,"value":"7.90"},{"upTo":20,"value":"14.90"}]'
+  ></c2-tier-editor>
+</c2-form-field>
 ```
 
-## Slots
-
-`add-icon` and `remove-icon` replace the plus and the cross. `empty` replaces the "No tiers" message shown when there is no tier to list, in `mode="view"` or with `lock-keys`.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Custom icons
-<c2-tier-editor label="Pricing tiers" tiers='[{"upTo":1000,"value":0.05},{"upTo":5000,"value":0.04},{"upTo":null,"value":0.03}]'>
-  <svg slot="add-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-  <svg slot="remove-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-</c2-tier-editor>
+```html tag=MdxCodeBlock,label=Try an order,fields=true
+<c2-form-field label="Cups">
+  <c2-number-input value="40" min="1"></c2-number-input>
+</c2-form-field>
+<c2-form-field label="Price per cup">
+  <c2-tier-editor
+    data-numbers-example="try"
+    start="1"
+    step="1"
+    quantity="40"
+    pricing="volume"
+    value-label="Price (€)"
+    total-format='{"style":"currency","currency":"EUR"}'
+    tiers='[{"upTo":9,"value":"18.00"},{"upTo":49,"value":"16.50"},{"upTo":null,"value":"15.00"}]'
+  ></c2-tier-editor>
+</c2-form-field>
 ```
 
-```html tag=MdxCodeBlock,label=Empty state
+```html tag=MdxCodeBlock,label=Two ways to count,fields=true
 <style>
-  .tiers-empty-text {
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 14px;
+  .tier-editor-count {
+    --c2-button-group__item--flex: 1 1 0;
   }
 </style>
-<c2-tier-editor label="Pricing tiers" mode="view">
-  <span slot="empty" class="tiers-empty-text">This plan has a flat price: no tiers apply.</span>
-</c2-tier-editor>
+<c2-button-group client:only="lit" class="tier-editor-count" appearance="segmented" selection="single" value="graduated" aria-label="How to count">
+  <c2-button value="graduated">Each part at its price</c2-button>
+  <c2-button value="volume">All at one price</c2-button>
+</c2-button-group>
+<c2-form-field label="Hire of the kiln, 50 hours">
+  <c2-tier-editor
+    data-numbers-example="count"
+    quantity="50"
+    key-label="Up to (hours)"
+    value-label="Price (€)"
+    total-format='{"style":"currency","currency":"EUR"}'
+    tiers='[{"upTo":10,"value":"12.00"},{"upTo":40,"value":"10.00"},{"upTo":null,"value":"8.00"}]'
+  ></c2-tier-editor>
+</c2-form-field>
+```
+
+```html tag=MdxCodeBlock,label=A wrong step,fields=true
+<c2-form-field label="Delivery by weight">
+  <c2-tier-editor
+    key-label="Up to (kg)"
+    value-label="Price (€)"
+    tiers='[{"upTo":5,"value":"4.90"},{"upTo":2,"value":"7.90"},{"upTo":null,"value":"14.90"}]'
+  ></c2-tier-editor>
+</c2-form-field>
+```
+
+```html tag=MdxCodeBlock,label=For reading,fields=true
+<c2-form-field label="Price per cup" hint="With VAT.">
+  <c2-tier-editor
+    mode="view"
+    start="1"
+    step="1"
+    value-label="Price"
+    tiers='[{"upTo":9,"value":"€18.00"},{"upTo":49,"value":"€16.50"},{"upTo":null,"value":"€15.00"}]'
+  ></c2-tier-editor>
+</c2-form-field>
 ```
 
 </GalleryGrid>
+
+<NumbersExamplesRuntime />
