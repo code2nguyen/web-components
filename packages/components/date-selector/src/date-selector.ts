@@ -1,6 +1,6 @@
 import { LitElement, html, nothing, unsafeCSS, type PropertyValues } from 'lit'
 import { queryAll, state } from 'lit/decorators.js'
-import { arrayPropertyConverter, itemListPropertyConverter, property, readDisabledDates } from '@c2n/core/lit-helper.js'
+import { SlotReplayController, arrayPropertyConverter, itemListPropertyConverter, property, readDisabledDates } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
@@ -202,6 +202,8 @@ export class DateSelector extends LitElement {
   private defaultCompareFrom = ''
   private defaultCompareTo = ''
   private markedDates = new Set<string>()
+  /** The selection the view has been turned to, or that was picked in it. */
+  private seenSelection = ''
   /** The day whose button had the focus when the update started, or `''`. */
   private focusedDay = ''
   /** `disabledDates` by day, each with its reason (`''` for none), rebuilt when it changes. */
@@ -213,6 +215,7 @@ export class DateSelector extends LitElement {
   private readonly field = new FieldContextConsumer(this, { kind: 'choice' })
   private readonly msg = new LocalizeController(this, dateSelectorMessages, () => this.locale)
   private readonly slotPresence = new SlotPresenceController(this, ['footer'])
+  private readonly hydration = new SlotReplayController(this, () => this.requestUpdate())
   @queryAll('.day:not(:disabled)') private readonly dayButtons!: NodeListOf<HTMLButtonElement>
 
   /** Start of the selected range as `YYYY-MM-DD`. */
@@ -354,12 +357,14 @@ export class DateSelector extends LitElement {
       this.defaultsCaptured = true
       const selected = fromIso(this.isRange ? this.from : (this.selectedDates[0] ?? ''))
       if (selected) this.visibleMonth = beginningOfMonth(selected)
+      this.seenSelection = this.selectionKey
     }
     if (changed.has('from') || changed.has('to')) this.normalizeRange()
     if (changed.has('compareFrom') || changed.has('compareTo')) this.normalizeCompare()
     // A preset wins over a comparison range set by hand, so any change to either pair derives it again.
     if (['from', 'to', 'compare', 'mode', 'compareFrom', 'compareTo'].some((key) => changed.has(key as keyof DateSelector))) this.deriveCompare()
     if (!this.isRange && (changed.has('value') || changed.has('mode'))) this.normalizeValue()
+    this.showSelection()
     if (changed.has('disabledDates')) this.disabledMap = readDisabledDates(this.disabledDates)
     if (changed.has('marked')) this.markedDates = new Set(Array.isArray(this.marked) ? this.marked.map((date) => date.trim()) : [])
   }
@@ -513,6 +518,21 @@ export class DateSelector extends LitElement {
     return this.mode === 'multiple' && !this.effectiveDisabled && !this.outOfRange(value) && this.isClosed(value) && this.selectedDates.includes(value)
   }
 
+  private get selectionKey(): string {
+    return this.isRange ? this.from : this.value
+  }
+
+  /** Turns the view to a selection the application set, as a form that loads its record does, unless a day of it is in view. */
+  private showSelection(): void {
+    const { selectionKey } = this
+    if (selectionKey === this.seenSelection) return
+    this.seenSelection = selectionKey
+    const days = this.isRange ? [this.from, this.to] : this.selectedDates
+    const [first, after] = [toIso(this.visibleMonth), toIso(addMonths(this.visibleMonth, this.displayedMonths))]
+    const date = fromIso(days[0] ?? '')
+    if (date && !days.some((day) => day >= first && day < after)) this.visibleMonth = beginningOfMonth(date)
+  }
+
   private select(value: string) {
     if (this.isUnavailable(value) && !this.removableClosed(value)) return
     if (this.mode === 'single') this.value = value
@@ -532,6 +552,7 @@ export class DateSelector extends LitElement {
       this.deriveCompare()
     }
     this.focusDate = value
+    this.seenSelection = this.selectionKey
     this.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
     const detail: DateRangeChangeDetail = this.isRange ? { from: this.from, to: this.to } : { from: this.from, to: this.to, value: this.value }
     if (this.isRange && (this.compare || this.compareFrom)) Object.assign(detail, { compareFrom: this.compareFrom, compareTo: this.compareTo })
@@ -638,7 +659,10 @@ export class DateSelector extends LitElement {
     const compareEnd = this.compareTo || compareFrom
     const inCompare = !!compareFrom && value >= compareFrom && value <= compareEnd
     const focusable = value === tabStop
-    const content = this.renderDay?.({ date: value, day: date.getDate(), selected, disabled, marked, today: value === today })
+    // A page can set the renderer before the calendar hydrates, which has to match what the server drew.
+    const content = this.hydration.hydrating
+      ? nothing
+      : this.renderDay?.({ date: value, day: date.getDate(), selected, disabled, marked, today: value === today })
     const hasContent = content !== undefined && content !== null && content !== nothing && content !== '' && content !== false
     const describedBy = [hasContent ? `content-${value}` : '', inCompare ? 'compare-note' : ''].filter(Boolean).join(' ')
     return html`<button

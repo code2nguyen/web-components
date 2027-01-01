@@ -554,3 +554,17 @@ test('a comparison range may start or end on a closed day', async ({ page, scena
   await expect(selector).toHaveJSProperty('compareFrom', '2026-09-06')
   await expect(selector).toHaveJSProperty('compareTo', '2026-09-13')
 })
+
+test('a date the application sets later is in view; one picked in the second month moves nothing', async ({ page }) => {
+  await page.goto('/packages/components/date-selector/test/scenarios.html')
+  await page.locator('main').evaluate((main) => (main.innerHTML = '<c2-date-selector from="2026-09-04" months="2"></c2-date-selector>'))
+  const host = page.locator('c2-date-selector')
+  const months = host.locator('h2')
+  await expect(months.first()).toHaveText(/September 2026/)
+  await host.locator('[data-date="2026-10-09"]').click()
+  await host.locator('[data-date="2026-10-12"]').click()
+  await expect(months.first()).toHaveText(/September 2026/)
+  await host.evaluate((element) => Object.assign(element, { from: '2027-03-04', to: '2027-03-06' }))
+  await expect(months.first()).toHaveText(/March 2027/)
+  await expect(host.locator('[data-date="2027-03-04"]')).toHaveAttribute('aria-selected', 'true')
+})
