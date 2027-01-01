@@ -195,7 +195,8 @@
   color: css.cssVar(tag--color);
   font-size: css.cssVar(tag--font-size);
   font-weight: css.cssVar(tag--font-weight);
-  line-height: 1;
+  // Room for the tail of a g or a p: the label is cut at its box.
+  line-height: 1.3;
   cursor: default;
   outline: none;
   transition: animation.standard(background);

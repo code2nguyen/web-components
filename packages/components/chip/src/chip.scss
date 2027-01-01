@@ -66,7 +66,8 @@
   font-family: css.cssVar(container--font-family);
   font-size: css.cssVar(container--font-size);
   font-weight: css.cssVar(container--font-weight);
-  line-height: 1;
+  // Room for the tail of a g or a p: the label is cut at its box.
+  line-height: 1.3;
   white-space: nowrap;
   -webkit-user-select: none;
   user-select: none;

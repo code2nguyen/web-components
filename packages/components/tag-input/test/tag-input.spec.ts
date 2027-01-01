@@ -279,3 +279,14 @@ test('the message for an invalid tag follows the nearest lang', async ({ page, s
   await host.evaluate((element: TagInput) => (element.validator = () => 'Outside the company'))
   await expect(host).toHaveJSProperty('validationMessage', 'Outside the company')
 })
+
+test('a tag has room for the tail of its letters', async ({ page, scenario }) => {
+  await scenario()
+  await input(page).fill('packing')
+  await input(page).press('Enter')
+  const room = await page
+    .locator('c2-tag-input .tag-label')
+    .first()
+    .evaluate((label) => label.getBoundingClientRect().height / parseFloat(getComputedStyle(label).fontSize))
+  expect(room).toBeGreaterThanOrEqual(1.25)
+})

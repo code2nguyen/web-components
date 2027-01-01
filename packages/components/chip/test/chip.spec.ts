@@ -226,3 +226,12 @@ test('framework comment markers stay out of the remove button name', async ({ pa
   await expect(page.getByRole('button', { name: 'Remove Design', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Remove Status Active', exact: true })).toBeVisible()
 })
+
+test('the label has room for the tail of its letters', async ({ page, scenario }) => {
+  await scenario()
+  const room = await page
+    .locator('c2-chip .label')
+    .first()
+    .evaluate((label) => label.getBoundingClientRect().height / parseFloat(getComputedStyle(label).fontSize))
+  expect(room).toBeGreaterThanOrEqual(1.25)
+})
