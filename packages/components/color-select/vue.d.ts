@@ -26,6 +26,7 @@ declare module 'vue' {
   interface GlobalComponents {
     'c2-color-select': DefineComponent<
       C2Props<ColorSelect> & {
+        'aria-label'?: unknown
         onChange?: (event: EventOf<ColorSelect, 'change'>) => void
       }
     >

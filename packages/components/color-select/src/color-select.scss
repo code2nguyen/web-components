@@ -6,6 +6,7 @@
   $theme: (
     width: 16px,
     height: 16px,
+    target--size: 24px,
 
     border-top-left-radius: 1px,
     border-top-right-radius: 1px,
@@ -16,6 +17,8 @@
     border-right: null,
     border-bottom: null,
     border-left: null,
+
+    disabled--opacity: 0.38,
 
     popover--background-color: variables.$color-bg-light,
     popover--gap: 16px,
@@ -47,9 +50,9 @@
 
 :host {
   display: block;
-  --c2-list-item--font-size: 10px;
+  --c2-list-item--font-size: 12px;
 
-  --c2-select__button--font-size: 10px;
+  --c2-select__button--font-size: 12px;
   --c2-select__button__suffix-icon--width: 12px;
   --c2-select__button__suffix-icon--height: 12px;
   --c2-select__button--padding: 8px 8px 8px 8px;
@@ -71,7 +74,7 @@
   --c2-text-field__focus--border-bottom: 1px solid #{variables.$color-blue};
   --c2-text-field__focus--border-left: 1px solid #{variables.$color-blue};
 
-  --c2-text-field--font-size: 10px;
+  --c2-text-field--font-size: 12px;
   --c2-text-field--padding-top: 8px;
   --c2-text-field--padding-right: 2px;
   --c2-text-field--padding-bottom: 8px;
@@ -103,6 +106,19 @@
     padding: 0;
     margin: 0;
     cursor: inherit;
+
+    // A small swatch can be pressed a little beside it.
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: min(0px, calc((#{css.cssVar(height)} - #{css.cssVar(target--size)}) / 2));
+      inset-inline: min(0px, calc((#{css.cssVar(width)} - #{css.cssVar(target--size)}) / 2));
+      z-index: 2;
+    }
+    &:disabled {
+      cursor: default;
+      opacity: css.cssVar(disabled--opacity);
+    }
     .presentation-hue {
       flex: 1;
       border-radius: inherit;
@@ -203,6 +219,7 @@
     .color-input-container {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 4px;
       padding-left: css.cssVar(popover--padding-left);
       padding-right: css.cssVar(popover--padding-right);
@@ -210,6 +227,11 @@
       .color-input-group {
         display: flex;
         align-items: center;
+
+        // The text of a field is larger on a touch screen: the fields have a line of their own.
+        @media (pointer: coarse) {
+          flex: 1 1 100%;
+        }
 
         @include pointer.hover {
           --c2-text-field--border-top: 1px solid #{variables.$color-border};

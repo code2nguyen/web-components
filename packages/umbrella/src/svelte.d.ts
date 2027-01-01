@@ -1497,7 +1497,7 @@ declare module 'svelte/elements' {
       { attributes: 'dark-theme' | 'color-scheme' | 'line-numbers' | 'start-line' | 'highlight-lines'; numbers: 'startLine'; events: 'code-copy' }
     >
     'c2-color-area': C2Props<ColorArea, { numbers: 'hue' | 'saturation' | 'value'; events: 'change' }>
-    'c2-color-select': C2Props<ColorSelect, { events: 'change' }>
+    'c2-color-select': C2Props<ColorSelect, { attributes: 'aria-label'; events: 'change' }>
     'c2-color-slider': C2Props<ColorSlider, { attributes: 'aria-label'; numbers: 'value' | 'min' | 'max'; events: 'input' | 'change' }>
     'c2-command': C2Props<Command, { attributes: 'manual-filter' | 'search-mode'; events: 'command-select' | 'input' }>
     'c2-command-group': C2Props<CommandGroup>

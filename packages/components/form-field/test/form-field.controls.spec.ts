@@ -32,6 +32,7 @@ const controls: { tag: string; markup: string; selfLabelled?: boolean }[] = [
   { tag: 'c2-slider', markup: '<c2-slider></c2-slider>' },
   { tag: 'c2-range-slider', markup: '<c2-range-slider></c2-range-slider>' },
   { tag: 'c2-rate', markup: '<c2-rate></c2-rate>' },
+  { tag: 'c2-color-select', markup: '<c2-color-select></c2-color-select>' },
   { tag: 'c2-radio-group', markup: '<c2-radio-group><c2-radio value="a">A</c2-radio><c2-radio value="b">B</c2-radio></c2-radio-group>' },
   { tag: 'c2-checkbox-group', markup: '<c2-checkbox-group><c2-checkbox value="a">A</c2-checkbox></c2-checkbox-group>' },
   // Its role moves from the host's internals onto an inner wrapper while a field wraps it.
