@@ -3,6 +3,7 @@ import { state } from 'lit/decorators.js'
 import { property, jsonPropertyConverter, itemListPropertyConverter, readDisabledDates } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
+import { ClockController } from '@c2n/core/controllers/clock.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 import { firstDayOfWeek } from '@c2n/core/locale-helper.js'
 import { formatDate, parseDate } from '@c2n/core/zoned-time.js'
@@ -168,6 +169,9 @@ export class DateStrip extends LitElement {
   @property() label = ''
 
   /** The first day shown. */
+  private readonly clock = new ClockController(this, () => {
+    if (!this.value) this.viewStart = this.initialStart()
+  })
   @state() private viewStart = ''
   /** The day holding the tab stop. */
   @state() private focusDay = ''
@@ -285,7 +289,7 @@ export class DateStrip extends LitElement {
 
   /** The first day of the page holding `day`: the week's first day for a page of 7, else `day` itself. */
   private pageStartFor(day: string): string {
-    const date = fromIso(day) ?? new Date()
+    const date = fromIso(day) ?? fromIso(this.clock.today)!
     if (this.pageSize !== 7) return toIso(date)
     const first = firstDayOfWeek(this.msg.locale)
     return toIso(addDays(date, -((date.getDay() - first + 7) % 7)))
@@ -293,12 +297,12 @@ export class DateStrip extends LitElement {
 
   private initialStart(): string {
     if (fromIso(this.start)) return this.start
-    return this.pageStartFor(this.value || toIso(new Date()))
+    return this.pageStartFor(this.value || this.clock.today)
   }
 
   /** The days shown, in order. */
   private shown(): string[] {
-    const first = fromIso(this.viewStart) ?? new Date()
+    const first = fromIso(this.viewStart) ?? fromIso(this.clock.today)!
     return Array.from({ length: this.pageSize }, (_, at) => toIso(addDays(first, at)))
   }
 
@@ -335,7 +339,7 @@ export class DateStrip extends LitElement {
   }
 
   private page(direction: -1 | 1): void {
-    const first = fromIso(this.viewStart) ?? new Date()
+    const first = fromIso(this.viewStart) ?? fromIso(this.clock.today)!
     this.viewStart = toIso(addDays(first, direction * this.pageSize))
     this.focusDay = ''
     this.announceRange()
@@ -448,7 +452,7 @@ export class DateStrip extends LitElement {
 
   override render() {
     const shown = this.shown()
-    const today = toIso(new Date())
+    const today = this.clock.today
     const usable = (day: string) => shown.includes(day) && !this.unavailable(day)
     // A disabled strip has no tab stop, as a disabled native control is out of the tab order.
     const stop = [this.focusDay, this.value, today].find((day) => day && usable(day)) ?? shown.find((day) => !this.unavailable(day))
@@ -458,7 +462,7 @@ export class DateStrip extends LitElement {
     const number = formatter(locale, { day: 'numeric' })
     const title = this.rangeTitle(shown)
     const invalid = this.field.invalid && !this.effectiveDisabled
-    return html`<div class="strip" style="--_days: ${shown.length}">
+    return html`<div class="strip" data-clock=${this.clock.today} style="--_days: ${shown.length}">
         <div class="header" part="header">
           <span class="title" part="title" aria-live="polite">${title}</span>
           <span class="paging">

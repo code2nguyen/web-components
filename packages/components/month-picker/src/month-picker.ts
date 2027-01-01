@@ -3,6 +3,7 @@ import { state } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
+import { ClockController } from '@c2n/core/controllers/clock.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { pad } from '@c2n/core/zoned-time.js'
@@ -62,10 +63,6 @@ function keyOf(year: number, unit: MonthPickerGranularity, index: number): strin
 
 /** Months count from year 0: `year * 12 + month`. */
 const dateOf = (month: number, day = 1) => new Date(Math.floor(month / 12), month % 12, day, 12)
-const thisMonth = () => {
-  const now = new Date()
-  return now.getFullYear() * 12 + now.getMonth()
-}
 const isoDay = (month: number, last: boolean) => `${Math.floor(month / 12)}-${pad((month % 12) + 1)}-${last ? pad(dateOf(month + 1, 0).getDate()) : '01'}`
 
 const formatters = new Map<string, Intl.DateTimeFormat>()
@@ -197,8 +194,9 @@ export class MonthPicker extends LitElement {
   /** The accessible name of the picker. Inside a `c2-form-field`, the field's label names it. */
   @property() label = ''
 
+  private readonly clock = new ClockController(this, () => !this.value && this.showValue())
   /** The year whose periods are shown. */
-  @state() private viewYear = new Date().getFullYear()
+  @state() private viewYear = Number(this.clock.today.slice(0, 4))
   /** The periods of a year, or a page of years. */
   @state() private view: 'months' | 'years' = 'months'
   /** The cell that holds the grid's tab stop: a period or a `YYYY` year. */
@@ -342,6 +340,11 @@ export class MonthPicker extends LitElement {
     return [first, first + size - 1]
   }
 
+  private get thisMonth(): number {
+    const [year, month] = this.clock.today.split('-').map(Number)
+    return year * 12 + month - 1
+  }
+
   /** The period of `unit` that holds a month. */
   private periodAt(month: number, unit: MonthPickerGranularity): string {
     if (unit === 'month') return keyOf(Math.floor(month / 12), unit, month % 12)
@@ -352,7 +355,7 @@ export class MonthPicker extends LitElement {
   /** `count` periods after the value, or after the current period. */
   private stepped(count: number): string {
     const value = parse(this.value)
-    const period = value?.unit === this.unit ? value : parse(this.periodAt(thisMonth(), this.unit))!
+    const period = value?.unit === this.unit ? value : parse(this.periodAt(this.thisMonth, this.unit))!
     const perYear = 12 / SIZE[this.unit]
     const at = period.year * perYear + period.index + count
     return keyOf(Math.floor(at / perYear), this.unit, ((at % perYear) + perYear) % perYear)
@@ -360,7 +363,7 @@ export class MonthPicker extends LitElement {
 
   /** Brings the picked value (or today) into view. */
   private showValue(): void {
-    this.viewYear = parse(this.value)?.year ?? Number(this.periodAt(thisMonth(), 'year'))
+    this.viewYear = parse(this.value)?.year ?? Number(this.periodAt(this.thisMonth, 'year'))
     this.view = this.yearOnly ? 'years' : 'months'
     this.focusKey = ''
   }
@@ -400,7 +403,7 @@ export class MonthPicker extends LitElement {
       const period = parse(key)
       return period?.unit === this.unit ? period.index : undefined
     }
-    const index = own(this.focusKey) ?? own(this.value) ?? own(this.periodAt(thisMonth(), this.unit))!
+    const index = own(this.focusKey) ?? own(this.value) ?? own(this.periodAt(this.thisMonth, this.unit))!
     this.viewYear = year
     this.view = 'months'
     this.focusKey = keyOf(year, this.unit, index)
@@ -569,7 +572,7 @@ export class MonthPicker extends LitElement {
   override render() {
     const yearsView = this.view === 'years'
     const keys = this.keys()
-    const current = this.periodAt(thisMonth(), yearsView ? 'year' : this.unit)
+    const current = this.periodAt(this.thisMonth, yearsView ? 'year' : this.unit)
     const stop = this.tabStop(keys, current)
     const shortMonth = formatter(this.msg.locale, { month: 'short' })
     const first = pageStart(this.viewYear)
@@ -579,6 +582,7 @@ export class MonthPicker extends LitElement {
     const rows = Array.from({ length: Math.ceil(keys.length / columns) }, (_, row) => keys.slice(row * columns, row * columns + columns))
     return html`<div
         class="picker ${invalid ? 'error' : ''}"
+        data-clock=${this.clock.today}
         role="group"
         aria-label=${this.label || this.field.label || this.msg.t(LABEL[this.unit])}
         aria-describedby=${this.field.describedBy()}

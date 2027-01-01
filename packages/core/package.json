@@ -105,6 +105,10 @@
       "types": "./dist/contexts/swipe.d.ts",
       "default": "./dist/contexts/swipe.js"
     },
+    "./controllers/clock.js": {
+      "types": "./dist/controllers/clock.d.ts",
+      "default": "./dist/controllers/clock.js"
+    },
     "./controllers/context-consumer.js": {
       "types": "./dist/controllers/context-consumer.d.ts",
       "default": "./dist/controllers/context-consumer.js"

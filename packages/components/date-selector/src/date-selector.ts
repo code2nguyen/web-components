@@ -6,6 +6,7 @@ import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 import styles from './date-selector.scss?inline'
 import { SlotPresenceController, disabledByAncestor } from '@c2n/core/dom-helper.js'
+import { ClockController } from '@c2n/core/controllers/clock.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import { dateSelectorMessages } from './messages.js'
 
@@ -209,7 +210,10 @@ export class DateSelector extends LitElement {
   /** `disabledDates` by day, each with its reason (`''` for none), rebuilt when it changes. */
   private disabledMap = new Map<string, string>()
   @state() private disabledByForm = false
-  @state() private visibleMonth = beginningOfMonth(new Date())
+  private readonly clock = new ClockController(this, () => {
+    if (!fromIso(this.selectionKey.slice(0, 10))) this.visibleMonth = this.thisMonth
+  })
+  @state() private visibleMonth = this.thisMonth
   @state() private focusDate = ''
   /** Label and description handed down by an enclosing `c2-form-field`. */
   private readonly field = new FieldContextConsumer(this, { kind: 'choice' })
@@ -320,7 +324,8 @@ export class DateSelector extends LitElement {
     this.compare = this.defaultCompare
     this.compareFrom = this.defaultCompareFrom
     this.compareTo = this.defaultCompareTo
-    this.visibleMonth = beginningOfMonth(fromIso(this.isRange ? this.from : (this.selectedDates[0] ?? '')) ?? new Date())
+    const selected = fromIso(this.isRange ? this.from : (this.selectedDates[0] ?? ''))
+    this.visibleMonth = selected ? beginningOfMonth(selected) : this.thisMonth
   }
 
   formDisabledCallback(disabled: boolean) {
@@ -518,6 +523,10 @@ export class DateSelector extends LitElement {
     return this.mode === 'multiple' && !this.effectiveDisabled && !this.outOfRange(value) && this.isClosed(value) && this.selectedDates.includes(value)
   }
 
+  private get thisMonth(): Date {
+    return beginningOfMonth(fromIso(this.clock.today)!)
+  }
+
   private get selectionKey(): string {
     return this.isRange ? this.from : this.value
   }
@@ -697,7 +706,7 @@ export class DateSelector extends LitElement {
     const days = new Date(year, monthIndex + 1, 0).getDate()
     const monthLabel = new Intl.DateTimeFormat(this.effectiveLocale, { month: 'long', year: 'numeric' }).format(month)
     const dateLabel = new Intl.DateTimeFormat(this.effectiveLocale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-    const today = toIso(new Date())
+    const { today } = this.clock
     const cells = Array.from({ length: 42 }, (_, cellIndex) => {
       const day = cellIndex - offset + 1
       return day < 1 || day > days
@@ -733,12 +742,13 @@ export class DateSelector extends LitElement {
       selection = new Set(dates)
       candidates = [this.focusDate, ...dates]
     }
-    let tabStop = [...candidates, toIso(new Date())].find(usable) ?? ''
+    let tabStop = [...candidates, this.clock.today].find(usable) ?? ''
     for (let day = beginningOfMonth(this.visibleMonth); !tabStop && toIso(day) < after; day = addDays(day, 1)) {
       if (usable(toIso(day))) tabStop = toIso(day)
     }
     return html`<div
         class="c2-date-selector ${invalid ? 'error' : ''}"
+        data-clock=${this.clock.today}
         role="group"
         aria-label=${label ?? nothing}
         aria-describedby=${this.field.describedBy()}
