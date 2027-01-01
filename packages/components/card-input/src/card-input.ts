@@ -72,7 +72,14 @@ const digitsOf = (text: string) => text.replace(/\D/g, '')
  * @tag c2-card-input
  *
  * @slot brand - The mark shown while no brand is detected. Defaults to a card outline.
- * @slot brand-visa - The mark of a Visa card, in place of its text badge. Likewise `brand-mastercard`, `brand-amex`, `brand-discover`, `brand-diners`, `brand-jcb`, `brand-unionpay` and `brand-maestro`.
+ * @slot brand-visa - The mark of a Visa card, in place of its text badge.
+ * @slot brand-mastercard - The mark of a Mastercard card, in place of its text badge.
+ * @slot brand-amex - The mark of an American Express card, in place of its text badge.
+ * @slot brand-discover - The mark of a Discover card, in place of its text badge.
+ * @slot brand-diners - The mark of a Diners Club card, in place of its text badge.
+ * @slot brand-jcb - The mark of a JCB card, in place of its text badge.
+ * @slot brand-unionpay - The mark of a UnionPay card, in place of its text badge.
+ * @slot brand-maestro - The mark of a Maestro card, in place of its text badge.
  *
  * @event {InputEvent} input - Fired as any part is typed in.
  * @event {Event} change - Fired when a part that was changed loses focus.

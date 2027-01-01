@@ -892,6 +892,48 @@
     },
     {
       "tag": "c2-card-input",
+      "slot": "brand-amex",
+      "decision": "assigned-content",
+      "reason": "The brand-<id> slots take the app's licensed card artwork in place of the text badge; the app styles its own image."
+    },
+    {
+      "tag": "c2-card-input",
+      "slot": "brand-diners",
+      "decision": "assigned-content",
+      "reason": "The brand-<id> slots take the app's licensed card artwork in place of the text badge; the app styles its own image."
+    },
+    {
+      "tag": "c2-card-input",
+      "slot": "brand-discover",
+      "decision": "assigned-content",
+      "reason": "The brand-<id> slots take the app's licensed card artwork in place of the text badge; the app styles its own image."
+    },
+    {
+      "tag": "c2-card-input",
+      "slot": "brand-jcb",
+      "decision": "assigned-content",
+      "reason": "The brand-<id> slots take the app's licensed card artwork in place of the text badge; the app styles its own image."
+    },
+    {
+      "tag": "c2-card-input",
+      "slot": "brand-maestro",
+      "decision": "assigned-content",
+      "reason": "The brand-<id> slots take the app's licensed card artwork in place of the text badge; the app styles its own image."
+    },
+    {
+      "tag": "c2-card-input",
+      "slot": "brand-mastercard",
+      "decision": "assigned-content",
+      "reason": "The brand-<id> slots take the app's licensed card artwork in place of the text badge; the app styles its own image."
+    },
+    {
+      "tag": "c2-card-input",
+      "slot": "brand-unionpay",
+      "decision": "assigned-content",
+      "reason": "The brand-<id> slots take the app's licensed card artwork in place of the text badge; the app styles its own image."
+    },
+    {
+      "tag": "c2-card-input",
       "slot": "brand-visa",
       "decision": "assigned-content",
       "reason": "The brand-<id> slots take the app's licensed card artwork in place of the text badge; the app styles its own image."
