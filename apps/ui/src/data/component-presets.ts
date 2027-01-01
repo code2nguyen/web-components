@@ -1049,6 +1049,7 @@ export const componentPresets: Record<string, ComponentPresetGroup> = {
         css: {
           '--c2-highlight__mark--background-color': 'transparent',
           '--c2-highlight__mark--box-shadow': 'inset 0 -0.45em 0 rgba(250, 204, 21, 0.55)',
+          '--c2-highlight__mark--padding': '0',
           '--c2-highlight__mark--border-radius': '0',
         },
       },

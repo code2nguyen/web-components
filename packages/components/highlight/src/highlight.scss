@@ -4,7 +4,11 @@
     mark--color: inherit,
     mark--background-color: rgba(250, 204, 21, 0.4),
     mark--font-weight: inherit,
-    mark--padding: 0,
+    // A font's own box has more room above the letters than below them. The space added below centres the background between
+    // what lowercase letters and capitals need; taking it from the top instead would move the letters. It is only the room the
+    // line has beyond that box (1.33em in the taller common fonts): in tightly set text it would overlap the match on the
+    // next line, or make a box scroll. Whole pixels, or the backgrounds of one list would differ in height by a pixel.
+    mark--padding: 0 0 round(clamp(0px, (1lh - 1.33em) / 2, 0.1em), 1px),
     mark--border-radius: 2px,
     mark--text-decoration: none,
     mark--box-shadow: none,

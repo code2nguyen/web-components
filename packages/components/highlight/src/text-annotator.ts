@@ -56,6 +56,7 @@ export interface TextAnnotator {
  * @cssproperty {color} [--c2-text-annotator__tone-4--color=rgba(236, 72, 153, 0.24)]
  * @cssproperty {color} [--c2-text-annotator__tone-5--color=rgba(168, 85, 247, 0.24)]
  * @cssproperty {color} [--c2-text-annotator__tone-6--color=rgba(249, 115, 22, 0.26)]
+ * @cssproperty {padding} [--c2-text-annotator__span--padding=0 0 round(clamp(0px, (1lh - 1.33em) / 2, 0.1em), 1px)] - The space below centres the background on the letters, where the line height leaves room for it.
  * @cssproperty {border-radius} [--c2-text-annotator__span--border-radius=2px]
  * @cssproperty {text-decoration} [--c2-text-annotator__span--text-decoration=none]
  * @cssproperty {display} [--c2-text-annotator__tag--display=inline-block] - `none` leaves colour alone to tell labels apart.

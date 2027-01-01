@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Locator } from '@playwright/test'
 import type { MatchOptions, TextMatch } from '../src/find-matches'
 import { test, expect } from './fixture'
+import { offCentre } from './off-centre'
 
 const marks = (host: Locator) => host.evaluate((el) => Array.from(el.shadowRoot!.querySelectorAll('mark'), (mark) => mark.textContent))
 // What the shadow root draws: the light DOM text stays in place but is not rendered.
@@ -91,6 +92,33 @@ test('marks are themed through CSS variables', async ({ page, scenario }) => {
   })
   expect(await background(0)).toBe('rgb(0, 128, 0)')
   expect(await background(1)).toBe('rgb(0, 0, 255)')
+})
+
+test('the background is centred on the letters', async ({ page, scenario }) => {
+  await scenario()
+  expect(Math.abs(await offCentre(page.locator('c2-highlight'), 'mark'))).toBeLessThan(5)
+})
+
+test('the space that centres the background is a whole pixel, so matches of one size are equally tall', async ({ page, scenario }) => {
+  await scenario()
+  const paddings = await page.locator('c2-highlight').evaluate((el) =>
+    ['12px/18px', '14px/20px', '14px/21px', '15px/22.5px', '16px/24px'].map((font) => {
+      el.parentElement!.style.font = `${font} sans-serif`
+      return getComputedStyle(el.shadowRoot!.querySelector('mark')!).padding
+    }),
+  )
+  expect(paddings).toEqual(Array(5).fill('0px 0px 1px'))
+})
+
+test('the space that centres the background never sticks out of a tightly set line', async ({ page, scenario }) => {
+  await scenario()
+  const overflow = (lineHeight: string) =>
+    page.locator('c2-highlight').evaluate((el, lineHeight) => {
+      const box = el.parentElement!
+      box.style.cssText = `overflow: auto; margin: 0; font-size: 20px; line-height: ${lineHeight}`
+      return box.scrollHeight - box.clientHeight
+    }, lineHeight)
+  for (const lineHeight of ['normal', '1.2', '1.3', '1.5']) expect(await overflow(lineHeight), lineHeight).toBe(0)
 })
 
 test('findMatches maps folded offsets back to the original text', async ({ page, scenario }) => {
