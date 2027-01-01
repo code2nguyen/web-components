@@ -23,10 +23,10 @@ export const componentPreviews: Record<string, string> = {
   <c2-angle-slider label="Volume" mode="arc" max="100" value="64" style="--c2-angle-slider--size:104px;--c2-angle-slider__value--font-size:18px"></c2-angle-slider>
 </div>`,
   'app-shell': `<div class="preview-app-shell">
-  <c2-app-shell scrolling="main" style="--c2-app-shell--height:110px;--c2-app-shell__navigation--width:76px;--c2-app-shell__navigation--background-color:var(--site-color-surface-container-3);--c2-app-shell__divider--color:var(--site-color-outline-variant)">
+  <c2-app-shell scrolling="main" style="--c2-app-shell--height:120px;--c2-app-shell__navigation--width:76px;--c2-app-shell__navigation--background-color:var(--site-color-surface-container-3);--c2-app-shell__divider--color:var(--site-color-outline-variant)">
     <div slot="header" style="padding:8px 10px;font-size:13px;font-weight:600;border-bottom:1px solid var(--site-color-outline-variant)">Ledgerline</div>
     <div slot="navigation" style="font-size:12px;line-height:1.9;padding-left:2px">Overview<br>Batches<br>Rules</div>
-    <div style="padding:10px;font-size:12px">Batches</div>
+    <div style="padding:8px 10px;font-size:12px;line-height:1.9">Batches</div>
   </c2-app-shell>
 </div>`,
   'area-chart': `<c2-area-chart style="width:280px;height:132px;--c2-chart--padding:8px" x-field="t" curve="smooth" fill-opacity="0.22" legend="none" data='[{"t":1,"sessions":420},{"t":2,"sessions":510},{"t":3,"sessions":486},{"t":4,"sessions":623},{"t":5,"sessions":712},{"t":6,"sessions":690},{"t":7,"sessions":804}]'><c2-chart-series field="sessions" label="Sessions"></c2-chart-series></c2-area-chart>`,
@@ -540,8 +540,8 @@ Checkout is **twice as fast**. See the [notes](https://example.com).
   <c2-kbd>?</c2-kbd>
 </div>`,
   'shortcut-sheet': `<c2-shortcut-sheet inline no-search no-bindings style="width:240px;--c2-shortcut-sheet__group--margin-bottom:0" shortcuts='[{"keys":"mod+k","description":"Search"},{"keys":"g i","description":"Go to inbox"},{"keys":"mod+b","description":"Bold"}]'></c2-shortcut-sheet>`,
-  'side-nav': `<div style="position:relative;width:240px;height:110px;border:1px solid var(--site-color-outline-variant);border-radius:8px;overflow:hidden">
-  <c2-side-nav opened style="height:100%;--c2-side-nav__open--width:88px;--c2-side-nav--padding-top:10px;--c2-side-nav--padding-right:8px;--c2-side-nav--padding-bottom:10px;--c2-side-nav--padding-left:8px;--c2-side-nav--background-color:var(--site-color-surface-container-3);--c2-side-nav__divider--color:var(--site-color-outline-variant)">
+  'side-nav': `<div style="position:relative;isolation:isolate;width:240px;height:110px;border:1px solid var(--site-color-outline-variant);border-radius:8px;overflow:hidden">
+  <c2-side-nav opened class="preview-side-nav" style="height:100%;--c2-side-nav__open--width:88px;--c2-side-nav--padding-top:10px;--c2-side-nav--padding-right:8px;--c2-side-nav--padding-bottom:10px;--c2-side-nav--padding-left:8px;--c2-side-nav--background-color:var(--site-color-surface-container-3);--c2-side-nav__divider--color:var(--site-color-outline-variant)">
     <div slot="side-nav-content" style="font-size:13px;line-height:1.9;padding-left:4px">Inbox<br>Drafts<br>Sent</div>
     <div style="padding:12px;font-size:13px">Main content</div>
   </c2-side-nav>
