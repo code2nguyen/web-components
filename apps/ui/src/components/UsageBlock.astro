@@ -201,6 +201,10 @@ const imports = pkg?.startsWith('@c2n/') ? importsFor(code, pkg, Astro.params.co
   @media (max-width: 599.98px) {
     .usage__canvas {
       padding: 20px 16px 24px;
+      // One under the other: their right edges line up.
+      > [data-label] {
+        flex-basis: 100%;
+      }
     }
   }
 </style>
