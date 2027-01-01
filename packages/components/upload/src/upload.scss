@@ -132,6 +132,8 @@ input {
   ::slotted([slot='drop-icon']) {
     width: 100%;
     height: 100%;
+    // The colour of the button's text: the action colour is the button itself.
+    color: inherit;
   }
 }
 

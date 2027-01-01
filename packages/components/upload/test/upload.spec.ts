@@ -183,3 +183,13 @@ test('the icon of the compact button is hidden through ::part(drop-icon) and res
   // The button narrows by more than the icon: its box and the gap after it are both gone.
   await expect.poll(async () => (await button.boundingBox())!.width).toBeLessThan(width - iconBox.width)
 })
+
+test('the icon of the compact button has the colour of its text', async ({ page, scenario }) => {
+  await scenario()
+  const upload = page.locator('c2-upload')
+  await upload.evaluate((element) => element.setAttribute('variant', 'compact'))
+  const button = upload.locator('.compact-button button')
+  await expect(button).toBeVisible()
+  const color = await button.evaluate((element) => getComputedStyle(element).color)
+  await expect(upload.locator('.compact-icon .upload-icon')).toHaveCSS('color', color)
+})
