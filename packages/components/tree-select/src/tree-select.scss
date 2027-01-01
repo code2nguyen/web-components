@@ -1,3 +1,4 @@
+@use '@c2n/sass/text-size';
 @use '@c2n/sass/pointer';
 @use '@c2n/sass/animation';
 @use '@c2n/sass/variables';
@@ -118,7 +119,7 @@
   -webkit-user-select: none;
   user-select: none;
 
-  font-size: css.cssVar(button--font-size);
+  @include text-size.field(css.cssVar(button--font-size));
   font-weight: css.cssVar(button--font-weight);
   font-family: css.cssVar(button--font-family);
   line-height: 1.4;
@@ -349,6 +350,7 @@
   outline: none;
   background: none;
   font: inherit;
+  @include text-size.field(1em);
   color: css.cssVar(search--color);
 
   &::placeholder {

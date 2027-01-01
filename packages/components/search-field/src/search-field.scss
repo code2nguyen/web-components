@@ -1,3 +1,4 @@
+@use '@c2n/sass/text-size';
 @use '@c2n/sass/pointer';
 @use '@c2n/sass/animation';
 @use '@c2n/sass/variables';
@@ -66,7 +67,7 @@
   border: css.cssVar(border);
   border-radius: css.cssVar(border-radius);
   font-family: css.cssVar(font-family);
-  font-size: css.cssVar(font-size);
+  @include text-size.field(css.cssVar(font-size));
   transition: animation.standard(border), animation.standard(outline);
   cursor: text;
 

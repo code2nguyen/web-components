@@ -1,3 +1,4 @@
+@use '@c2n/sass/text-size';
 @use '@c2n/sass/pointer';
 @use '@c2n/sass/animation';
 @use '@c2n/sass/variables';
@@ -69,7 +70,7 @@
   border-radius: css.cssVar(border-radius);
   color: css.cssVar(color);
   background: css.cssVar(background);
-  font-size: css.cssVar(font-size);
+  @include text-size.field(css.cssVar(font-size));
   font-family: css.cssVar(font-family);
   line-height: css.cssVar(line-height);
   cursor: text;
@@ -165,7 +166,7 @@ select {
   color: css.cssVar(picker--color);
   background: css.cssVar(picker--background);
   font: inherit;
-  font-size: css.cssVar(picker--font-size);
+  @include text-size.field(css.cssVar(picker--font-size));
   font-weight: css.cssVar(picker--font-weight);
   cursor: pointer;
   appearance: none;

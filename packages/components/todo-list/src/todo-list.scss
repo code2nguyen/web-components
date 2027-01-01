@@ -1,3 +1,4 @@
+@use '@c2n/sass/text-size';
 @use '@c2n/sass/pointer';
 @use '@c2n/sass/css-variable' as css with (
   $prefix: c2-todo-list,
@@ -604,7 +605,7 @@ svg {
   padding: 3px 8px;
   border: 0;
   border-radius: 6px;
-  font-size: css.cssVar(label--font-size);
+  @include text-size.field(css.cssVar(label--font-size));
   line-height: 1.45;
   color: var(--_ink, #{$ink});
   background-color: css.cssVar(chip--background-color);
@@ -887,7 +888,7 @@ svg {
   padding: 6px 0;
   border: 0;
   background: transparent;
-  font-size: css.cssVar(label--font-size);
+  @include text-size.field(css.cssVar(label--font-size));
 
   &:focus-visible {
     outline: none;

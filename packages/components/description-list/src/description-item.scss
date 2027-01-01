@@ -1,3 +1,4 @@
+@use '@c2n/sass/text-size';
 @use '@c2n/sass/pointer';
 @use '@c2n/sass/css-variable' as css with (
   $prefix: c2-description-item,
@@ -199,6 +200,7 @@
   background-color: css.cssVar(editor--background-color);
   color: inherit;
   font: inherit;
+  @include text-size.field(1em);
   color-scheme: inherit;
 
   &:focus-visible {

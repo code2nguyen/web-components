@@ -45,17 +45,17 @@ A name reads `--<prefix>__<part>[__<state>]--<css-property>`: `__` separates the
 
 ## Modules
 
-| Module                      | Content                                                                                                       |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `@c2n/sass/css-variable`    | `cssVar()`: the theming engine above                                                                          |
-| `@c2n/sass/focus`           | `forced-colors-ring`: a focus outline that survives forced colors (Windows High Contrast)                     |
-| `@c2n/sass/pointer`         | `hover`: hover styles only where a pointer can hover, so a touch does not leave a sticky hover state          |
-| `@c2n/sass/preferred-width` | `preferred-width($width)`: the width a size container asks for where a page gives it the width of its content |
-| `@c2n/sass/scrollbar`       | `themed`: a themed scrollbar                                                                                  |
-| `@c2n/sass/text-size`       | `fixed`: code wider than the screen keeps its font size on an iPhone                                          |
-| `@c2n/sass/visually-hidden` | `visually-hidden`: hidden on screen, still read by screen readers                                             |
-| `@c2n/sass/animation`       | Easing curves and durations                                                                                   |
-| `@c2n/sass/variables`       | State-layer opacities and shared colour values                                                                |
+| Module                      | Content                                                                                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@c2n/sass/css-variable`    | `cssVar()`: the theming engine above                                                                                                                                      |
+| `@c2n/sass/focus`           | `forced-colors-ring`: a focus outline that survives forced colors (Windows High Contrast)                                                                                 |
+| `@c2n/sass/pointer`         | `hover`: hover styles only where a pointer can hover, so a touch does not leave a sticky hover state                                                                      |
+| `@c2n/sass/preferred-width` | `preferred-width($width)`: the width a size container asks for where a page gives it the width of its content                                                             |
+| `@c2n/sass/scrollbar`       | `themed`: a themed scrollbar                                                                                                                                              |
+| `@c2n/sass/text-size`       | `fixed`: code wider than the screen keeps its font size on an iPhone; `field($size)`: a field writes at least 16px on a touch screen, so an iPhone does not zoom the page |
+| `@c2n/sass/visually-hidden` | `visually-hidden`: hidden on screen, still read by screen readers                                                                                                         |
+| `@c2n/sass/animation`       | Easing curves and durations                                                                                                                                               |
+| `@c2n/sass/variables`       | State-layer opacities and shared colour values                                                                                                                            |
 
 ```scss
 @use '@c2n/sass/focus';

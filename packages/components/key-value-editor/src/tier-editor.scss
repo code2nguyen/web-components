@@ -1,3 +1,4 @@
+@use '@c2n/sass/text-size';
 @use '@c2n/sass/css-variable' as css with (
   $prefix: c2-tier-editor,
   $theme: (
@@ -51,7 +52,7 @@ $button-size: var(--c2-key-value-editor__button--size, 32px);
   background: css.cssVar(from--background);
   color: css.cssVar(from--color);
   font-family: var(--c2-key-value-editor__field--font-family, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
-  font-size: var(--c2-key-value-editor__field--font-size, 13px);
+  @include text-size.field(var(--c2-key-value-editor__field--font-size, 13px));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

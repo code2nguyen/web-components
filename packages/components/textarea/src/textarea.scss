@@ -1,3 +1,4 @@
+@use '@c2n/sass/text-size';
 @use '@c2n/sass/pointer';
 @use '@c2n/sass/focus';
 @use '@c2n/sass/css-variable' as css with (
@@ -51,7 +52,7 @@ textarea {
   background: css.cssVar(container--background);
   color: css.cssVar(container--color);
   font-family: css.cssVar(container--font-family);
-  font-size: css.cssVar(container--font-size);
+  @include text-size.field(css.cssVar(container--font-size));
   line-height: css.cssVar(container--line-height);
   &::placeholder {
     color: css.cssVar(placeholder--color);

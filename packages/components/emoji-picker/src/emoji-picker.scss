@@ -1,3 +1,4 @@
+@use '@c2n/sass/text-size';
 @use '@c2n/sass/pointer';
 @use '@c2n/sass/css-variable' as css with (
   $prefix: c2-emoji-picker,
@@ -140,6 +141,7 @@ button {
   background: transparent;
   color: css.cssVar(color);
   font: inherit;
+  @include text-size.field(1em);
 
   &::placeholder {
     color: css.cssVar(search--placeholder-color);

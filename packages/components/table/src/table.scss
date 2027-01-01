@@ -1,3 +1,4 @@
+@use '@c2n/sass/text-size';
 @use '@c2n/sass/focus';
 @use '@c2n/sass/css-variable' as css with (
   $prefix: c2-table,
@@ -531,7 +532,7 @@
   border-radius: 0;
   padding: css.cssVar(editor--padding);
   font: inherit;
-  font-size: css.cssVar(editor--font-size);
+  @include text-size.field(css.cssVar(editor--font-size));
   color: css.cssVar(editor--color);
   background: css.cssVar(editor--background);
   box-shadow: css.cssVar(editor--box-shadow);
@@ -618,6 +619,7 @@
   background: css.cssVar(filter-panel--background);
   color: css.cssVar(filter-panel--color);
   font: inherit;
+  @include text-size.field(1em);
 }
 .filter-input:focus-visible { outline: css.cssVar(cell__focus--outline); }
 .filter-condition, .filter-range { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; }

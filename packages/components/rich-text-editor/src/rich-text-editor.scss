@@ -1,3 +1,4 @@
+@use '@c2n/sass/text-size';
 @use '@c2n/sass/pointer';
 @use 'sass:string';
 @use '@c2n/sass/focus';
@@ -233,7 +234,7 @@ c2-menu {
   min-height: css.cssVar(content--min-height);
   padding: css.cssVar(content--padding);
   font-family: css.cssVar(content--font-family);
-  font-size: css.cssVar(content--font-size);
+  @include text-size.field(css.cssVar(content--font-size));
   line-height: css.cssVar(content--line-height);
   outline: none;
   overflow-wrap: break-word;
@@ -442,6 +443,7 @@ strong .merge-field {
   background: transparent;
   color: inherit;
   font: inherit;
+  @include text-size.field(1em);
   &:focus-visible {
     outline: css.cssVar(tool__focus--outline);
     outline-offset: 0;

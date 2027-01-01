@@ -1,3 +1,4 @@
+@use '@c2n/sass/text-size';
 @use '@c2n/sass/pointer';
 @use '@c2n/sass/animation';
 @use '@c2n/sass/focus';
@@ -142,7 +143,7 @@
   vertical-align: middle;
   outline: none;
 
-  font-size: css.cssVar(button--font-size);
+  @include text-size.field(css.cssVar(button--font-size));
   font-weight: css.cssVar(button--font-weight);
   font-style: css.cssVar(button--font-style);
   font-family: css.cssVar(button--font-family);
@@ -342,7 +343,7 @@
   outline: none;
   font: inherit;
   padding: css.cssVar(search--padding);
-  font-size: css.cssVar(search--font-size);
+  @include text-size.field(css.cssVar(search--font-size));
   color: css.cssVar(search--color);
   background: css.cssVar(search--background);
   border-bottom: css.cssVar(search--border-bottom);

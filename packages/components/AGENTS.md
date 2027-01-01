@@ -224,5 +224,9 @@ out wider than the screen (a `max-content` line), every element sized by its cod
 does not need it, and no other text gets it (labels, table cells, author content): it also cuts off the text size an iOS
 app sets on `body` for the person. The theming guide tells those apps to scale the variables.
 
+The text of a field is at least 16px on a touch screen, or an iPhone zooms the page when the field gets the focus: set its
+size with `@include text-size.field(css.cssVar(font-size))`, not `font-size`, and add the control to
+`packages/umbrella/test/field-text-size.spec.ts`.
+
 `node .claude/skills/modern-web-review/scripts/scan.mjs` checks the lines a branch changed for these patterns (exit 1
 on an error); a deliberate exception carries a `// modern-web-ignore: <rule> <reason>` comment.

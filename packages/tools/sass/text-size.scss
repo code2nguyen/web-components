@@ -12,3 +12,17 @@
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
+
+// The text of a field, `$size` at a mouse and at least 16px on a touch screen: Safari on an iPhone zooms the page when a
+// field with smaller text gets the focus, and the person has to zoom out again. Include it instead of `font-size`, on the
+// element that sets the size of what is typed, and on the button of a field that opens a list (`c2-select`), so that the
+// fields of a form keep one size. `1em` is the size around the field, where that is its size.
+//
+//   .field { @include text-size.field(css.cssVar(font-size)); }
+@mixin field($size) {
+  font-size: $size;
+
+  @media (pointer: coarse) {
+    font-size: max(16px, $size);
+  }
+}
