@@ -25,6 +25,7 @@ const examples: Record<string, string> = {
     <c2-attachment layout="tile" name="cover.png"><span slot="media">Preview</span></c2-attachment>
     <c2-attachment name="brief.pdf"></c2-attachment>
   </c2-attachment-group>`,
+  tile: '<c2-attachment layout="tile" name="cover.png" removable><span slot="media">Preview</span></c2-attachment>',
   icons: `<c2-attachment-group>
     <c2-attachment name="archive.zip"></c2-attachment>
     <c2-attachment name="component.ts"></c2-attachment>

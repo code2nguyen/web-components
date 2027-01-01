@@ -20,3 +20,10 @@ export async function renderAvatars(): Promise<string> {
     ),
   )
 }
+
+/** A photo that fails before the element listens for it. */
+export async function renderBroken(): Promise<string> {
+  globalThis.customElements ??= customElements
+  await import('../src/editable-avatar')
+  return collectResultSync(render(html`<c2-avatar name="Grace Hopper" src="data:image/png;base64,AAAA"></c2-avatar>`))
+}

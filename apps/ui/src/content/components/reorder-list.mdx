@@ -1,5 +1,5 @@
 ---
-title: 'Reorder List'
+title: 'Reorder list'
 description: 'Reorder a vertical queue with pointer or keyboard input while the application owns persistence.'
 category: 'Data display'
 intents:
@@ -14,9 +14,11 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { ReorderList } from '@c2n/components/reorder-list'
 
+Use a reorder list to put rows in an order. For rows with levels, see [Sortable tree](../sortable-tree); to choose rows, [List](../list).
+
 Use `c2-reorder-list` for one vertical queue whose ordinary direct children need pointer and keyboard reordering. The component keeps the committed visual order immediately; listen for `reorder` and persist `event.detail.order` in application state. It never physically moves application-owned light DOM.
 
-Add `ranked` to number the rows, and a `name` to make the list a form control that submits its order. Add `swipeable` and each row also slides sideways to reveal actions behind it, a red **Delete** by default. Choose another pattern for grids, transfer between lists, nesting, copying, or undo history.
+Add `ranked` to number the rows, and a `name` to make the list a form control that submits its order. Add `swipeable` and each row also slides sideways to reveal actions behind it, a red **Delete** by default. Two lists can trade rows, with a `drag-kind` and a `drop-kind`. Choose another pattern for grids, nesting, copying, or undo history.
 
 ## Import
 
@@ -27,71 +29,71 @@ import '@c2n/components/reorder-list'
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/reorder-list
-<div data-label="Deployment queue">
-  <style>
-    .release-queue {
-      --c2-reorder-list--container-gap: 6px;
-    }
-    .release-task {
-      padding: 12px;
-      border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-      border-radius: 8px;
-      background: var(--c2-theme--color-surface, #ffffff);
-      color: var(--c2-theme--color-on-surface, #18181b);
-    }
-    .inbox {
-      --c2-reorder-list--container-gap: 6px;
-      --c2-reorder-list--container-border-radius: 8px;
-    }
-    .inbox-row {
-      padding: 12px;
-      border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-      border-radius: 8px;
-      color: var(--c2-theme--color-on-surface, #18181b);
-    }
-    .ranking-question {
-      --c2-reorder-list--container-gap: 4px;
-    }
-    .ranking-choice {
-      padding: 8px 12px;
-      border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-      border-radius: 8px;
-      color: var(--c2-theme--color-on-surface, #18181b);
-    }
-  </style>
-  <c2-reorder-list client:only="lit" class="release-queue" editable aria-label="Deployment queue">
-    <div class="release-task" data-reorder-key="scope">Confirm scope</div>
-    <div class="release-task" data-reorder-key="changelog">Update changelog</div>
-    <div class="release-task" data-reorder-key="test">Run tests</div>
-    <div class="release-task" data-reorder-key="build">Build packages</div>
-    <div class="release-task" data-reorder-key="publish">Publish packages</div>
-    <div class="release-task" data-reorder-key="verify">Verify deployment</div>
+<style>
+  c2-reorder-list {
+    flex: 1 1 100%;
+    font-size: 14px;
+  }
+  .usage-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+  }
+  .usage-row svg {
+    touch-action: none;
+    width: 16px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .usage-row[data-fixed] {
+    padding-left: 28px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+</style>
+<div data-label="Order">
+  <c2-reorder-list client:only="lit" editable aria-label="To pack today">
+    <div class="usage-row" data-reorder-key="A-1042"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>A-1042, Mira Olsen</div>
+    <div class="usage-row" data-reorder-key="A-1041"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>A-1041, Jonas Reyes</div>
+    <div class="usage-row" data-reorder-key="A-1040"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>A-1040, Amara Lind</div>
   </c2-reorder-list>
-</div><div data-label="Swipe actions">
+</div>
+<div data-label="Ranking">
+  <c2-reorder-list client:only="lit" name="matters" editable ranked aria-label="What matters most in a cup?">
+    <div class="usage-row" data-reorder-key="hand"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>Feels good in the hand</div>
+    <div class="usage-row" data-reorder-key="warm"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>Keeps the tea warm</div>
+    <div class="usage-row" data-reorder-key="price"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>Price</div>
+  </c2-reorder-list>
+</div>
+<div data-label="A row that stays">
+  <c2-reorder-list client:only="lit" editable aria-label="Steps of every order">
+    <div class="usage-row" data-reorder-key="paid" data-fixed>Paid</div>
+    <div class="usage-row" data-reorder-key="pack"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>Pack</div>
+    <div class="usage-row" data-reorder-key="check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>Check</div>
+  </c2-reorder-list>
+</div>
+<div data-label="Swipe a row to the left">
   <c2-reorder-list
     client:only="lit"
-    class="inbox"
     editable
     swipeable
-    aria-label="Inbox"
+    aria-label="Messages"
     swipe-actions='[{"id":"archive","label":"Archive","tone":"warning","key":"e"},{"id":"delete","label":"Delete","tone":"danger","key":"Delete"},{"id":"flag","label":"Flag","side":"start","tone":"accent"}]'
   >
-    <div class="inbox-row" data-reorder-key="invoice" data-reorder-label="Invoice from ACME">Invoice from ACME</div>
-    <div class="inbox-row" data-reorder-key="standup" data-reorder-label="Standup notes">Standup notes</div>
-    <div class="inbox-row" data-reorder-key="offsite" data-reorder-label="Offsite plan">Offsite plan</div>
-  </c2-reorder-list>
-</div><div data-label="Ranking">
-  <c2-reorder-list client:only="lit" class="ranking-question" name="priorities" editable ranked aria-label="Rank what matters most">
-    <div class="ranking-choice" data-reorder-key="speed">Speed</div>
-    <div class="ranking-choice" data-reorder-key="price">Price</div>
-    <div class="ranking-choice" data-reorder-key="support">Support</div>
+    <div class="usage-row" data-reorder-key="scratch"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>A scratch on the side table</div>
+    <div class="usage-row" data-reorder-key="address"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>Can I change the address?</div>
+    <div class="usage-row" data-reorder-key="lamps"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>Two lamps for the same room</div>
   </c2-reorder-list>
 </div>
 ```
 
-Ordinary children need no `slot`. Optional non-empty `data-reorder-key` values identify application records and must be unique. Use `data-reorder-label` for concise announcements. `data-fixed` pins a row at its absolute position; literal `data-fixed="false"` and `data-fixed="0"` remain movable.
+Swipe a row to the left for Archive and Delete, to the right for Flag.
 
-Pointer users press a movable row, cross the pickup threshold, and release at the placeholder. Whole-row touch reordering owns vertical direct manipulation; the nearest eligible scroll container moves automatically unless `auto-scroll-disabled` is set. Buttons, links, inputs, and editable descendants keep their native behavior.
+Ordinary children need no `slot`. Optional non-empty `data-reorder-key` values identify application records and must be unique. Use `data-reorder-label` for concise announcements. `data-fixed` pins a row at its absolute position; literal `data-fixed="false"` and `data-fixed="0"` remain movable. A grip you draw inside a row with `touch-action: none` lets a finger drag the row at once, without the hold.
+
+Pointer users press a movable row, cross the pickup threshold, and release at the placeholder. A finger scrolls the page as usual, and picks a row up when it rests on it for a moment. The nearest eligible scroll container moves automatically unless `auto-scroll-disabled` is set. Buttons, links, inputs, and editable descendants keep their native behavior.
 
 Keyboard users focus a movable placement and press Space to pick it up. ArrowUp/ArrowDown move one permitted destination, Home/End jump, Space commits, and Escape cancels. Supply `aria-label` or `aria-labelledby` for an editable list when context does not already name it.
 
@@ -147,6 +149,32 @@ attribute on the list) stops reordering and swiping and leaves the list out of t
 user's order when rows are added or removed. A `<label for>`, or the label of an enclosing `c2-form-field`, names the
 list when it has no `aria-label`.
 
+## Moving rows between lists
+
+A list with a `drop-kind` takes rows from outside it, and a list with a `drag-kind` lets its rows leave: drag a row off the
+list and drop it on another. A `drag-kind` also gives each movable row a grip, the `drag-handle` part, which starts a drag
+the browser carries: a drop in another window takes a copy. The list under the row lights up, red for a kind it refuses.
+
+The lists draw no rows of their own. The one a row lands on fires `item-drop` with the row to insert before, and the one it
+left fires `item-move-out`; the page adds the row and removes it. Read `detail.items` and `detail.rows` in the listener
+itself, not later in a state update: a list counts the move only once they are read. Without a `dragData`, a row carries
+`{ id, label }`.
+
+```html tag=CodeBlock
+<c2-reorder-list id="today" editable drag-kind="task" drop-kind="task" aria-label="Today">…</c2-reorder-list>
+<c2-reorder-list id="later" editable drag-kind="task" drop-kind="task" aria-label="Later">…</c2-reorder-list>
+```
+
+```js tag=CodeBlock
+later.addEventListener('item-drop', ({ detail }) => {
+  for (const task of detail.items) later.insertBefore(rowFor(task), detail.before)
+})
+today.addEventListener('item-move-out', ({ detail }) => detail.rows.forEach((row) => row.remove()))
+
+// The same move without dragging, for a button in each row.
+today.moveItemTo(later, 'invoice')
+```
+
 ## Swipe actions
 
 `swipeable` lets each item slide sideways. A horizontal drag swipes and a vertical one still reorders, so the two work in
@@ -178,4 +206,4 @@ A revealed item closes again when it is tapped, swiped back, when anything else 
 happens unless an action is chosen. Keyboard users reach the same actions through their keys, which the list announces
 on each item; the revealed buttons are focusable too. `data-swipe="false"` keeps an item from swiping.
 
-Style consumer-owned rows directly. Use `container`, `item`, `rank`, `placeholder`, `dragging-item`, `swipe-content`, `swipe-actions` and `swipe-action` parts for component-owned boundaries; documented CSS variables cover spacing, dividers, feedback, focus, active opacity, shadow, and motion. Reduced-motion mode removes decorative interpolation while preserving the interaction.
+Style consumer-owned rows directly. Use `container`, `item`, `rank`, `placeholder`, `dragging-item`, `swipe-content`, `swipe-actions` and `swipe-action` parts for component-owned boundaries; documented CSS variables cover spacing, dividers, feedback, focus, active opacity, shadow, and motion. The row in the hand takes the background the list stands on; `--c2-reorder-list__dragging-row--background-color` gives it another. Reduced-motion mode removes decorative interpolation while preserving the interaction.

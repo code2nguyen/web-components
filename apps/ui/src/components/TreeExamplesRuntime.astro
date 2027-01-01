@@ -1,88 +1,344 @@
 ---
-/** Enhances tree examples whose drag source (a native drag writing an item payload) or `moveItemTo` command cannot be expressed as HTML. */
+/**
+ * Plays the application's part in the tree and sortable tree galleries: renames and deletes files, counts what is
+ * ticked, loads the cities of a country, moves a file to a folder, says where a row that moved is now, and lets two
+ * trees trade rows. Goes at the end of the page.
+ */
 ---
 
 <script>
-  import { html } from 'lit'
+  import { html, nothing } from 'lit'
+  import type { Menu } from '@c2n/components/menu'
+  import type { TextField } from '@c2n/components/text-field'
+  import type { Tree } from '@c2n/components/tree'
   import type { SortableTree } from '@c2n/components/tree/sortable-tree'
-  import '@c2n/components/tree/sortable-tree'
-  import '@c2n/components/chip'
-  import '@c2n/components/button'
+  import type { TreeItem } from '@c2n/components/tree/tree-item'
   import { writeItemPayload } from '@c2n/core/controllers/drop-zone.js'
-  import { addTranslations } from '@c2n/core/localize.js'
+  import '@c2n/components/button'
+  import '@c2n/components/icon-button'
+  import '@c2n/components/link-button'
+  import '@c2n/components/menu'
+  import '@c2n/components/text-field'
+  import '@c2n/components/tree'
+  import '@c2n/components/tree/sortable-tree'
+  import '@c2n/feather-icons/icons/arrow-down.js'
+  import '@c2n/feather-icons/icons/arrow-left.js'
+  import '@c2n/feather-icons/icons/arrow-right.js'
+  import '@c2n/feather-icons/icons/arrow-up.js'
+  import '@c2n/feather-icons/icons/file-text.js'
+  import '@c2n/feather-icons/icons/folder.js'
+  import '@c2n/feather-icons/icons/more-horizontal.js'
+  import '@c2n/feather-icons/icons/x.js'
 
-  // The French of the En français cards, under `lang="fr"`.
-  addTranslations({
-    fr: {
-      tree: {
-        empty: 'Aucun élément',
-      },
-      'sortable-tree': {
-        moved: '{0} déplacé en position {1} sur {2}.',
-        movedInto: '{0} déplacé dans {1}, position {2} sur {3}.',
-        cannotMove: '{0} ne peut pas aller là.',
-        cancelled: 'Déplacement de {0} annulé.',
-        movedOut: '{0} a quitté l’arbre.',
-      },
-    },
-  })
+  type TreeNode = Tree['items'][number]
 
-  /** Chips beside the tree become new files: each drags a `tree-node` the tree places where it lands. */
-  function setupTransfer(tree: SortableTree) {
-    const source = tree.closest('[data-tree-transfer]')?.querySelector('[data-tree-source]')
-    if (!source) return
-    source.querySelectorAll<HTMLElement>('c2-chip[data-value]').forEach((chip) => {
-      chip.draggable = true
-      chip.addEventListener('dragstart', (event) => {
-        if (!event.dataTransfer) return
-        writeItemPayload(event.dataTransfer, 'tree-node', [{ value: chip.dataset.value, label: chip.textContent?.trim() }])
-        event.dataTransfer.effectAllowed = 'move'
-      })
-    })
-    // The data-driven tree adds the nodes to `items` itself; the page takes the chips it placed out of the tray.
-    tree.addEventListener('item-drop', ({ detail }) => {
-      for (const node of detail.items) source.querySelector(`c2-chip[data-value="${CSS.escape(node.value)}"]`)?.remove()
+  const exampleOf = (element: Element) => element.closest('.example')!
+  const say = (element: Element, text: string) => (exampleOf(element).querySelector('output')!.textContent = text)
+  const nameOf = (node: TreeNode) => node.label ?? node.value
+  const itemOf = (tree: Tree, value: string) => tree.allItems.find((item) => item.value === value)
+
+  const fileIcon = ({ node }: { node: TreeNode }) =>
+    node.children || node.hasChildren
+      ? html`<c2-feather-folder style="display:block"></c2-feather-folder>`
+      : html`<c2-feather-file-text style="display:block"></c2-feather-file-text>`
+
+  /** The nodes with one of them changed, or taken out when `change` returns nothing. */
+  function edit(nodes: TreeNode[], value: string, change: (node: TreeNode) => TreeNode | undefined): TreeNode[] {
+    return nodes.flatMap((node) => {
+      if (node.value === value) return change(node) ?? []
+      return node.children ? { ...node, children: edit(node.children, value, change) } : node
     })
   }
 
-  /**
-   * Two trees that trade rows (`drag-kind` and `drop-kind`): by a pointer drag, a row's handle, or the arrow button in
-   * its actions, the keyboard path, which calls `moveItemTo` on the tree the row is in.
-   */
-  function setupTrees(tree: SortableTree) {
-    const other = () =>
-      [...(tree.closest('[data-tree-pair]')?.querySelectorAll<SortableTree>('c2-sortable-tree[data-tree-example="trees"]') ?? [])].find((candidate) => candidate !== tree)
-    const name = other()?.getAttribute('aria-label') ?? ''
+  // ---- tree ----
+
+  /** Files: a menu for every row, whose Rename puts a field in the place of the name. */
+  function setUpFiles(tree: Tree) {
+    const menu = exampleOf(tree).querySelector<Menu>('c2-menu')
+    if (!menu) return false
+    let chosen: TreeNode | undefined
+    let renaming = ''
+
+    const rename = (value: string, name?: string) => {
+      if (renaming !== value) return
+      renaming = ''
+      const label = name?.trim()
+      tree.items = edit(tree.items, value, (node) => (label ? { ...node, label } : { ...node }))
+      tree.focusItem(value)
+    }
+    const field = (node: TreeNode) =>
+      html`<c2-text-field
+        aria-label="Name"
+        value=${nameOf(node)}
+        @click=${(event: Event) => event.stopPropagation()}
+        @keydown=${(event: KeyboardEvent) => {
+          event.stopPropagation()
+          if (event.key === 'Enter') rename(node.value, (event.currentTarget as TextField).value)
+          if (event.key === 'Escape') rename(node.value)
+        }}
+        @focusout=${(event: Event) => rename(node.value, (event.currentTarget as TextField).value)}
+      ></c2-text-field>`
+
+    tree.renderIcon = fileIcon
+    tree.renderLabel = ({ node }) => (node.value === renaming ? field(node) : nameOf(node))
     tree.renderActions = ({ node }) =>
-      html`<c2-button
-        class="tree-move"
-        aria-label=${`Move ${node.label ?? node.value} to ${name}`}
+      node.value === renaming
+        ? nothing
+        : html`<c2-icon-button
+            aria-label=${`Actions of ${nameOf(node)}`}
+            @click=${(event: Event) => {
+              event.stopPropagation()
+              chosen = node
+              menu.anchor = event.currentTarget as HTMLElement
+              menu.show()
+            }}
+            ><c2-feather-more-horizontal></c2-feather-more-horizontal
+          ></c2-icon-button>`
+    menu.addEventListener('menu-select', async ({ detail }) => {
+      if (!chosen) return
+      const { value } = chosen
+      if (detail.value === 'delete') {
+        tree.items = edit(tree.items, value, () => undefined)
+        return
+      }
+      // The menu gives the focus back to its button first: the field takes its place after that.
+      setTimeout(async () => {
+        renaming = value
+        tree.requestUpdate()
+        await tree.updateComplete
+        const input = tree.renderRoot.querySelector<TextField>('c2-text-field')
+        await input?.updateComplete
+        input?.focus()
+        input?.select()
+      }, 50)
+    })
+    return true
+  }
+
+  /** Permissions: only the rows without a level under them are permissions. */
+  function setUpPermissions(tree: Tree) {
+    tree.addEventListener('selection-change', ({ detail }) => {
+      const leaves = tree.allItems.filter((item) => !item.childItems.length)
+      say(tree, `${leaves.filter((item) => detail.value.includes(item.value)).length} of ${leaves.length} allowed.`)
+    })
+  }
+
+  const CITIES: Record<string, string[]> = {
+    at: ['Graz', 'Vienna'],
+    dk: ['Aarhus', 'Copenhagen', 'Odense'],
+    fr: ['Lille', 'Lyon', 'Nantes', 'Paris'],
+    de: ['Berlin', 'Hamburg', 'Leipzig', 'Munich'],
+    it: ['Bologna', 'Milan', 'Turin'],
+    no: ['Bergen', 'Oslo', 'Trondheim'],
+    se: ['Gothenburg', 'Malmö', 'Stockholm'],
+  }
+
+  /** Cities: each country takes a moment, and Italy answers the second time only. */
+  function setUpCities(tree: Tree) {
+    const failed = new Set<string>()
+    let italyFails = true
+    tree.loadChildren = async ({ node }) => {
+      failed.delete(node.value)
+      say(tree, `Loading ${nameOf(node)}…`)
+      await new Promise((resolve) => setTimeout(resolve, 700))
+      if (node.value === 'it' && italyFails) {
+        italyFails = false
+        throw new Error('No answer')
+      }
+      const cities = CITIES[node.value] ?? []
+      say(tree, `${cities.length} cities in ${nameOf(node)}.`)
+      return cities.map((value) => ({ value }))
+    }
+    tree.addEventListener('item-load-error', ({ detail }) => {
+      failed.add(detail.node.value)
+      tree.requestUpdate()
+      say(tree, `${nameOf(detail.node)} did not load.`)
+    })
+    // A country without its cities stays closed, so that it can be opened again.
+    tree.addEventListener('expansion-change', ({ detail }) => {
+      if (detail.expanded && failed.has(detail.node.value)) tree.collapse(detail.node.value)
+    })
+    tree.renderActions = ({ node }) =>
+      failed.has(node.value)
+        ? html`<c2-link-button
+            @click=${(event: Event) => {
+              event.stopPropagation()
+              failed.delete(node.value)
+              tree.requestUpdate()
+              tree.expand(node.value)
+            }}
+            >Try again</c2-link-button
+          >`
+        : nothing
+  }
+
+  /** Move to a folder: the button waits for a folder, and the counts follow the file. */
+  function setUpMove(tree: Tree) {
+    const example = exampleOf(tree)
+    const [cancel, move] = ['cancel', 'move'].map((value) => example.querySelector<HTMLElement & { disabled: boolean }>(`c2-button[value="${value}"]`)!)
+    let current: TreeItem | undefined
+    const add = (from: TreeItem | undefined, n: number) => {
+      for (let item = from; item; item = item.parentElement?.closest<TreeItem>('c2-tree-item') ?? undefined) {
+        const count = item.querySelector(':scope > [slot="actions"]')!
+        count.textContent = String(Number(count.textContent) + n)
+      }
+    }
+    tree.addEventListener('selection-change', ({ detail: { nodes } }) => {
+      move.disabled = !nodes.length || nodes[0].value === current?.value
+      if (nodes.length) say(tree, nodes[0].value === current?.value ? 'It is in this folder.' : `To ${nameOf(nodes[0])}.`)
+      else say(tree, 'Choose a folder.')
+    })
+    move.addEventListener('click', () => {
+      const target = itemOf(tree, tree.value[0])
+      if (!target || move.disabled) return
+      add(current, -1)
+      add(target, 1)
+      current = target
+      move.disabled = true
+      say(tree, `It is in ${target.label} now.`)
+    })
+    cancel.addEventListener('click', () => tree.clearSelection())
+  }
+
+  /** Empty: the button adds the first file, and its cross empties the folder again. */
+  function setUpEmpty(tree: Tree) {
+    tree.renderIcon = fileIcon
+    tree.renderActions = ({ node }) =>
+      html`<c2-icon-button
+        aria-label=${`Remove ${nameOf(node)}`}
         @click=${(event: Event) => {
           event.stopPropagation()
-          const target = other()
-          if (target) tree.moveItemTo(target, node.value)
+          tree.items = []
         }}
-        >→</c2-button
-      >`
+        ><c2-feather-x></c2-feather-x
+      ></c2-icon-button>`
+    tree.querySelector('c2-button')!.addEventListener('click', () => (tree.items = [{ value: 'prices', label: 'Price list.pdf' }]))
   }
 
-  const initialized = new WeakSet<SortableTree>()
+  // ---- sortable tree ----
 
-  function setup() {
-    document.querySelectorAll<SortableTree>('c2-sortable-tree[data-tree-example]').forEach((tree) => {
-      if (initialized.has(tree)) return
-      // A pair is wired once both trees are in the page: each is an island of its own, which may come first, and the
-      // move buttons name the other one.
-      if (tree.dataset.treeExample === 'trees' && ![...(tree.closest('[data-tree-pair]')?.querySelectorAll('c2-sortable-tree') ?? [])].some((other) => other !== tree))
-        return
-      initialized.add(tree)
-      if (tree.dataset.treeExample === 'transfer') setupTransfer(tree)
-      if (tree.dataset.treeExample === 'trees') setupTrees(tree)
+  /** Every sortable tree: where the row that moved is now. */
+  function announceMoves(tree: SortableTree) {
+    tree.addEventListener('item-move', async (event) => {
+      if (event.defaultPrevented) return
+      const { node, parent } = event.detail
+      // The tree moves the row after this event.
+      await new Promise(requestAnimationFrame)
+      await tree.updateComplete
+      const row = itemOf(tree, node.value)!
+      const siblings = parent ? itemOf(tree, parent.value)!.childItems : tree.rootItems
+      say(tree, `${nameOf(node)} is now ${parent ? `in ${nameOf(parent)}, ` : ''}${siblings.indexOf(row) + 1} of ${siblings.length}.`)
     })
   }
 
-  setup()
-  const observer = new MutationObserver(setup)
-  observer.observe(document.documentElement, { childList: true, subtree: true })
-  document.addEventListener('astro:page-load', setup)
+  /** Two trees: they trade rows by themselves, and an arrow on each row makes the same move. */
+  function setUpPair(tree: SortableTree) {
+    const all = [...exampleOf(tree).querySelectorAll<SortableTree>('c2-sortable-tree')]
+    if (all.length < 2) return false
+    const other = all.find((candidate) => candidate !== tree)!
+    const first = tree === all[0]
+    // One under the other on a phone, the arrow points up or down.
+    const narrow = matchMedia('(max-width: 640px)').matches
+    const icon = narrow ? (first ? 'down' : 'up') : first ? 'right' : 'left'
+    const name = (of: SortableTree) => of.getAttribute('aria-label')!
+    tree.renderActions = ({ node }) =>
+      html`<c2-icon-button
+        aria-label=${`Move ${nameOf(node)} to: ${name(other)}`}
+        @click=${(event: Event) => {
+          event.stopPropagation()
+          tree.moveItemTo(other, node.value)
+        }}
+        >${document.createElement(`c2-feather-arrow-${icon}`)}</c2-icon-button
+      >`
+    const count = async () => {
+      await new Promise(requestAnimationFrame)
+      await tree.updateComplete
+      tree.closest('section')!.querySelector('h3 span')!.textContent = String(tree.allItems.length)
+    }
+    tree.addEventListener('item-drop', ({ detail }) => {
+      say(tree, `${nameOf(detail.items[0])} is ${first ? 'in the menu' : 'out of the menu'} now.`)
+      void count()
+    })
+    tree.addEventListener('item-move-out', () => void count())
+    return true
+  }
+
+  /** New files: each row writes a node the tree takes, and leaves its list once a folder has it. */
+  function setUpInbox(tree: SortableTree) {
+    const example = exampleOf(tree)
+    const isFile = (node: TreeNode | null) => !!node && !node.hasChildren
+    const placed = (row: Element, folder: string) => {
+      const name = row.querySelector('span')!.textContent!
+      row.remove()
+      say(tree, example.querySelector('li[data-value]') ? `${name} is in ${folder}.` : `${name} is in ${folder}. Every file has its place.`)
+    }
+    /** Says why a file stays where it is. */
+    const refuse = (row: HTMLElement) => {
+      const twin = itemOf(tree, row.dataset.value!)
+      const name = row.querySelector('span')!.textContent!
+      const folder = twin?.parentElement?.closest<TreeItem>('c2-tree-item')?.label
+      say(tree, twin ? `${name} is already in ${folder ?? 'the list'}.` : 'A file goes into a folder.')
+    }
+
+    tree.renderIcon = fileIcon
+    tree.addEventListener('item-move', (event) => {
+      if (!isFile(event.detail.parent)) return
+      event.preventDefault()
+      say(tree, 'A file goes into a folder.')
+    })
+    tree.addEventListener('item-drop', (event) => {
+      const { items, parent } = event.detail
+      if (isFile(parent)) return event.preventDefault()
+      placed(example.querySelector(`li[data-value="${CSS.escape(items[0].value)}"]`)!, parent ? nameOf(parent) : 'the list')
+    })
+
+    for (const row of example.querySelectorAll<HTMLElement>('li[data-value]')) {
+      const { value } = row.dataset
+      const label = row.querySelector('span')!.textContent!
+      row.draggable = true
+      let dropped = false
+      const onDrop = () => (dropped = true)
+      row.addEventListener('dragstart', (event) => {
+        writeItemPayload(event.dataTransfer!, 'file', [{ value, label }])
+        event.dataTransfer!.effectAllowed = 'move'
+        dropped = false
+        tree.addEventListener('drop', onDrop, { capture: true, once: true })
+      })
+      row.addEventListener('dragend', () => {
+        tree.removeEventListener('drop', onDrop, { capture: true })
+        if (dropped && row.isConnected) refuse(row)
+      })
+      row.querySelector('c2-icon-button')!.addEventListener('click', () => {
+        const folder = itemOf(tree, tree.value[0])
+        if (!folder) return say(tree, 'Choose a folder first.')
+        if (itemOf(tree, value!) || !folder.hasChildren) return refuse(row)
+        tree.items = edit(tree.items, folder.value, (node) => ({ ...node, children: [...(node.children ?? []), { value: value!, label }] }))
+        tree.expand(folder.value)
+        placed(row, folder.label)
+      })
+    }
+  }
+
+  const SETUP: Record<string, (tree: SortableTree) => void | boolean> = {
+    files: setUpFiles,
+    permissions: setUpPermissions,
+    cities: setUpCities,
+    move: setUpMove,
+    empty: setUpEmpty,
+    order: () => {},
+    pair: setUpPair,
+    inbox: setUpInbox,
+  }
+  const ready = new WeakSet<Element>()
+
+  // Drawn in the browser only, so each tree is set up as it comes into the page; one that needs another element of its card waits for it.
+  function setUp() {
+    for (const tree of document.querySelectorAll<SortableTree>('[data-tree-example]')) {
+      if (ready.has(tree) || SETUP[tree.dataset.treeExample!]?.(tree) === false) continue
+      ready.add(tree)
+      if (tree.localName === 'c2-sortable-tree') announceMoves(tree)
+    }
+  }
+  setUp()
+  new MutationObserver(setUp).observe(document.documentElement, { childList: true, subtree: true })
 </script>

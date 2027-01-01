@@ -1,141 +1,97 @@
+---
+title: 'Image gallery'
+description: 'A picture that opens large, the place it keeps while it loads, a picture that is gone, one that asks first, and four products at one size.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ImageExamplesRuntime from '../../components/ImageExamplesRuntime.astro'
 
 import { Image } from '@c2n/components/image'
 
-## Presets
+<GalleryGrid columns="2">
 
-Looks for `c2-image`. The box is styled through `--c2-image--width`, `--aspect-ratio`, `--object-fit` and `--border-radius`. The placeholder, the fallback and the click-to-load button each have their own colour variables.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=Default
-<c2-image src="/web-components/images/image-mountains.svg" alt="Mountains at sunset" width="800" height="600"></c2-image>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-image src="/web-components/images/compare-after.svg" alt="Living room with a coral sofa" width="1200" height="750"></c2-image>
+<output>It loads when it comes near the screen.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Rounded thumbnail
-<style>
-  .image-thumb {
-    --c2-image--width: 220px;
-    --c2-image--aspect-ratio: 1;
-    --c2-image--border-radius: 14px;
-  }
-</style>
-<c2-image class="image-thumb" preview src="/web-components/images/image-workspace.svg" alt="Desk with a laptop and a plant" width="800" height="600"></c2-image>
-```
-
-```html tag=MdxCodeBlock,label=Circle
-<style>
-  .image-circle {
-    --c2-image--width: 120px;
-    --c2-image--aspect-ratio: 1;
-    --c2-image--border-radius: 999px;
-  }
-</style>
-<c2-image class="image-circle" src="/web-components/images/image-mountains.svg" alt="Profile picture" width="800" height="600"></c2-image>
-```
-
-```html tag=MdxCodeBlock,label=Chat attachment
-<style>
-  .image-chat {
-    --c2-image--width: 260px;
-    --c2-image--border-radius: 14px;
-    --c2-image__placeholder--background: light-dark(#eff6ff, #14243b);
-    --c2-image__load-button--border: 1px solid light-dark(#bfdbfe, #1e3a5f);
-    --c2-image__load-button--color: light-dark(#1d4ed8, #7aa7f5);
-    --c2-image__load-button__hover--background: light-dark(#dbeafe, #1a3150);
-    --c2-image__placeholder--color: light-dark(#1d4ed8, #7aa7f5);
-  }
-</style>
-<c2-image class="image-chat" loading="click" src="/web-components/images/image-chart.svg" alt="Chart the assistant generated" width="640" height="400"></c2-image>
-```
-
-```html tag=MdxCodeBlock,label=Quiet fallback
-<style>
-  .image-fallback {
-    --c2-image--width: 260px;
-    --c2-image--border-radius: 8px;
-    --c2-image__fallback--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 4%, var(--c2-theme--color-surface, #ffffff));
-    --c2-image__fallback--color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-image__icon--size: 28px;
-  }
-</style>
-<c2-image class="image-fallback" src="/web-components/images/not-found.png" alt="Product photo unavailable" width="800" height="600"></c2-image>
-```
-
-```html tag=MdxCodeBlock,label=Contained figure
-<style>
-  .image-contain {
-    --c2-image--width: 300px;
-    --c2-image--aspect-ratio: 16 / 9;
-    --c2-image--object-fit: contain;
-    --c2-image--border-radius: 8px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-  }
-</style>
-<c2-image class="image-contain" preview src="/web-components/images/image-chart.svg" alt="Revenue by month" width="640" height="400"></c2-image>
+```html tag=MdxCodeBlock,label=Opens large,bare=true,description=A press opens the picture over the whole page,useWhen=The details of a picture matter
+<c2-image preview src="/web-components/images/image-harbour-boats.svg" alt="Boats in the harbour in the evening" width="1200" height="750"></c2-image>
+<output>Press the picture to see it large.</output>
 ```
 
 </GalleryGrid>
 
-## Slots
+<GalleryGrid columns="3">
 
-`placeholder` replaces the shimmer while the image loads, `fallback` the broken-image icon and alternative text when it fails, and `load-label` the "Load image" text of the `loading="click"` button.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Custom fallback
+```html tag=MdxCodeBlock,label=While it loads,bare=true,description=The placeholder at the size of the picture so nothing moves when it arrives,useWhen=Pictures take a moment to arrive
 <style>
-  .image-missing {
-    --c2-image--width: 260px;
-    --c2-image--border-radius: 8px;
-  }
-  .image-missing-text {
-    padding: 0 16px;
-    text-align: center;
-    font-size: 13px;
+  .image-loading {
+    --c2-image__shimmer--color: light-dark(rgb(24 24 27 / 6%), rgb(255 255 255 / 8%));
   }
 </style>
-<c2-image class="image-missing" src="/web-components/images/not-found.png" alt="Product photo" width="800" height="600">
-  <span slot="fallback" class="image-missing-text">This photo was removed by its owner.</span>
+<c2-image class="image-loading" alt="Boats in the harbour" width="640" height="400"></c2-image>
+```
+
+```html tag=MdxCodeBlock,label=Not found,bare=true,description=Your own words where a picture cannot be shown,useWhen=A picture can be deleted or its address can be wrong
+<c2-image src="/web-components/images/not-found.png" alt="Boats in the harbour" width="640" height="400">
+  <span slot="fallback">This picture is no longer here.</span>
 </c2-image>
 ```
 
-```html tag=MdxCodeBlock,label=Click to load label
+```html tag=MdxCodeBlock,label=Ask before loading,bare=true,description=A picture from another host that is not requested before the reader presses it,useWhen=The address comes from a message or from an answer of a model
 <style>
   .image-ask {
-    --c2-image--width: 260px;
-    --c2-image--border-radius: 8px;
+    --c2-image__load-button--border: none;
   }
 </style>
-<c2-image class="image-ask" loading="click" src="/web-components/images/image-chart.svg" alt="Revenue by month" width="640" height="400">
-  <span slot="load-label">Show the chart</span>
-</c2-image>
+<c2-image class="image-ask" loading="click" src="https://photos.example.com/harbour.jpg" data-image-proxy="/web-components/images/image-harbour.svg" alt="Boats in the harbour" width="640" height="400"></c2-image>
 ```
 
-```html tag=MdxCodeBlock,label=No load icon
-<style>
-  .image-plain-load {
-    --c2-image--width: 260px;
-    --c2-image--border-radius: 8px;
-  }
-  .image-plain-load::part(load-icon) {
-    display: none;
-  }
-</style>
-<c2-image class="image-plain-load" loading="click" src="/web-components/images/image-chart.svg" alt="Revenue by month" width="640" height="400"></c2-image>
-```
+</GalleryGrid>
 
-```html tag=MdxCodeBlock,label=Before content,wide=true
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=One size for all,description=Products in equal squares and one that has no picture yet,useWhen=Pictures of different shapes share a row
 <style>
-  .image-states { display: grid; gap: 12px; width: 100%; }
+  .image-products {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(max(120px, 18%), 1fr));
+    gap: 24px 16px;
+    width: 100%;
+    font-size: 14px;
+    line-height: 20px;
+    --c2-image--border-radius: 10px;
+  }
+  .image-products c2-image {
+    margin-bottom: 8px;
+  }
+  .image-products span:not([slot]) {
+    display: block;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
 </style>
-<div class="image-states">
-  <c2-image width="800" height="600">
-    <div slot="placeholder">Loading the photo…</div>
-  </c2-image>
+<div class="image-products">
+  <div>
+    <c2-image src="/web-components/images/cup-clay.svg" alt="Clay cup" width="400" height="400"></c2-image>
+    <strong>Clay cup</strong> <span>€18.00</span>
+  </div>
+  <div>
+    <c2-image src="/web-components/images/cup-moss.svg" alt="Moss cup" width="400" height="400"></c2-image>
+    <strong>Moss cup</strong> <span>€20.00</span>
+  </div>
+  <div>
+    <c2-image src="/web-components/images/cup-sea.svg" alt="Sea cup" width="400" height="400"></c2-image>
+    <strong>Sea cup</strong> <span>€18.00</span>
+  </div>
+  <div>
+    <c2-image src="/web-components/images/cup-amber.svg" alt="Amber cup" width="400" height="400"><span slot="fallback">No picture yet</span></c2-image>
+    <strong>Amber cup</strong> <span>€20.00</span>
+  </div>
 </div>
 ```
 
 </GalleryGrid>
+
+<ImageExamplesRuntime />

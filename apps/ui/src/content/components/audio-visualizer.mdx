@@ -1,5 +1,5 @@
 ---
-title: 'Audio Visualizer'
+title: 'Audio visualizer'
 description: 'Live audio level as bars, a waveform or an orb: the mic meter of a call, a voice message, a voice assistant.'
 category: 'Data display'
 intents:
@@ -11,6 +11,7 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import MediaExamplesRuntime from '../../components/MediaExamplesRuntime.astro'
 
 import { AudioVisualizer } from '@c2n/components/audio-visualizer'
 import { Button } from '@c2n/components/button'
@@ -26,21 +27,40 @@ import '@c2n/components/audio-visualizer'
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/audio-visualizer
+<style>
+  .visualizer-words {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    min-width: 72px;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .visualizer-outlined {
+    --c2-button__container--height: 32px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+</style>
 <div data-label="Bars from a level">
-  <c2-audio-visualizer level="0.15"></c2-audio-visualizer>
-  <c2-audio-visualizer level="0.55"></c2-audio-visualizer>
-  <c2-audio-visualizer level="0.9"></c2-audio-visualizer>
-  <c2-audio-visualizer level="0.6" muted></c2-audio-visualizer>
+  <div class="visualizer-words"><c2-audio-visualizer level="0.15"></c2-audio-visualizer>Quiet</div>
+  <div class="visualizer-words"><c2-audio-visualizer level="0.55"></c2-audio-visualizer>Talking</div>
+  <div class="visualizer-words"><c2-audio-visualizer level="0.9"></c2-audio-visualizer>Loud</div>
+  <div class="visualizer-words"><c2-audio-visualizer level="0.6" muted></c2-audio-visualizer>Muted</div>
 </div>
-<div data-label="Your microphone">
-  <c2-button onclick="navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => document.querySelectorAll('.av-mic').forEach((meter) => (meter.stream = stream)))">Use my microphone</c2-button>
-  <c2-audio-visualizer class="av-mic" bars="9"></c2-audio-visualizer>
-  <c2-audio-visualizer class="av-mic" variant="wave"></c2-audio-visualizer>
+<div data-label="Your microphone" data-media-example="microphone">
+  <c2-button class="visualizer-outlined">Use my microphone</c2-button>
+  <c2-audio-visualizer bars="9"></c2-audio-visualizer>
+  <c2-audio-visualizer variant="wave"></c2-audio-visualizer>
+  <output style="flex: 0 0 100%; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b)">Nothing is recorded.</output>
 </div>
-<div data-label="Agent states">
-  <c2-audio-visualizer variant="orb" state="listening" label="Assistant listening"></c2-audio-visualizer>
-  <c2-audio-visualizer variant="orb" state="thinking" label="Assistant thinking"></c2-audio-visualizer>
-  <c2-audio-visualizer variant="orb" state="speaking" label="Assistant speaking"></c2-audio-visualizer>
+<div data-label="Assistant states">
+  <div class="visualizer-words"><c2-audio-visualizer variant="orb" state="listening" label="Assistant listening"></c2-audio-visualizer>Listening</div>
+  <div class="visualizer-words"><c2-audio-visualizer variant="orb" state="thinking" label="Assistant thinking"></c2-audio-visualizer>Thinking</div>
+  <div class="visualizer-words"><c2-audio-visualizer variant="orb" state="speaking" label="Assistant speaking"></c2-audio-visualizer>Speaking</div>
 </div>
 ```
 
@@ -70,3 +90,5 @@ Without a source, `state` animates an agent's state while its audio plays elsewh
 ### Motion and accessibility
 
 The visualizer draws only while it is on screen and the page is visible. Under reduced motion it is a steady meter, updated four times a second, with no breathing or turning. It is decorative by default; a `label` makes it an image of that name, for an orb that stands on its own.
+
+<MediaExamplesRuntime />

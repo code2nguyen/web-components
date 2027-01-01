@@ -76,3 +76,15 @@ test('has no detectable accessibility violations', async ({ page, scenario }) =>
   await scenario('center')
   await accessible(page)
 })
+
+test('what stands in the middle is dark on its white field, on a dark page and in a light code too', async ({ page, renderScenario }) => {
+  await renderScenario(
+    '<div style="color: #fafafa; background: #18181b"><c2-qr-code value="https://example.com" error-correction="H"><b slot="center">QH</b></c2-qr-code></div>',
+  )
+  const mark = page.locator('c2-qr-code [slot="center"]')
+  await expect(mark).toHaveCSS('color', 'rgb(24, 24, 27)')
+  await page.locator('c2-qr-code').evaluate((code: HTMLElement) => code.style.setProperty('--c2-qr-code__module--color', '#ffffff'))
+  await expect(mark).toHaveCSS('color', 'rgb(24, 24, 27)')
+  await page.locator('c2-qr-code').evaluate((code: HTMLElement) => code.style.setProperty('--c2-qr-code__center--color', '#1d4ed8'))
+  await expect(mark).toHaveCSS('color', 'rgb(29, 78, 216)')
+})

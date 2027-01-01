@@ -1,5 +1,5 @@
 ---
-title: 'Trace Waterfall'
+title: 'Trace waterfall'
 description: 'Show the spans of a distributed trace as a tree, each with a duration bar on one shared time axis.'
 category: 'Data display'
 intents:
@@ -14,7 +14,7 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { TraceWaterfall } from '@c2n/components/trace-waterfall'
 
-`c2-trace-waterfall` draws one distributed trace the way Sentry, Datadog APM and Grafana Tempo do: the spans as a
+`c2-trace-waterfall` draws one distributed trace the way a monitoring tool does: the spans as a
 tree on the left, and on the right a bar per span, offset by when it started and as long as it lasted, all on one time
 axis. Bars are coloured by `service` (one series colour per service, in order of appearance) and a span with
 `status: "error"` is drawn in the error colour with a marker before its name.
@@ -40,19 +40,76 @@ import '@c2n/components/trace-waterfall'
 
 ```html tag=UsageBlock,package=@c2n/trace-waterfall,columns=1
 <style>
-  .trace-demo {
+  .trace-waterfall-demo {
     width: 100%;
   }
 </style>
 <div data-label="Default">
-  <c2-trace-waterfall class="trace-demo" label="Checkout trace" selected="b3" spans='[{"id":"a1","name":"POST /checkout","service":"web","start":0,"duration":842},{"id":"b1","parentId":"a1","name":"auth.verify","service":"auth","start":6,"duration":38},{"id":"b2","parentId":"a1","name":"cart.load","service":"cart","start":48,"duration":126},{"id":"c1","parentId":"b2","name":"SELECT cart_items","service":"postgres","start":56,"duration":71},{"id":"c2","parentId":"b2","name":"GET pricing","service":"cache","start":132,"duration":4},{"id":"b3","parentId":"a1","name":"payments.charge","service":"payments","start":182,"duration":512,"status":"error"},{"id":"c3","parentId":"b3","name":"POST stripe /v1/charges","service":"payments","start":196,"duration":488,"status":"error"},{"id":"b4","parentId":"a1","name":"orders.create","service":"orders","start":702,"duration":118},{"id":"c4","parentId":"b4","name":"INSERT orders","service":"postgres","start":716,"duration":42},{"id":"c5","parentId":"b4","name":"publish order.created","service":"kafka","start":764,"duration":9}]'></c2-trace-waterfall>
+  <c2-trace-waterfall
+    class="trace-waterfall-demo"
+    label="A checkout"
+    selected="g"
+    spans='[
+    {"id":"a","name":"POST /checkout","service":"web","start":0,"duration":842},
+    {"id":"b","parentId":"a","name":"check session","service":"session","start":6,"duration":38},
+    {"id":"c","parentId":"a","name":"load basket","service":"basket","start":48,"duration":126},
+    {"id":"d","parentId":"c","name":"read basket","service":"database","start":56,"duration":71},
+    {"id":"e","parentId":"c","name":"read prices","service":"cache","start":132,"duration":4},
+    {"id":"f","parentId":"a","name":"charge card","service":"payment","start":182,"duration":512},
+    {"id":"g","parentId":"f","name":"first try","service":"payment","start":196,"duration":202,"status":"error"},
+    {"id":"h","parentId":"f","name":"second try","service":"payment","start":410,"duration":274},
+    {"id":"i","parentId":"a","name":"create order","service":"orders","start":702,"duration":118},
+    {"id":"j","parentId":"i","name":"save order","service":"database","start":716,"duration":42},
+    {"id":"k","parentId":"i","name":"queue mail","service":"queue","start":764,"duration":9}
+  ]'
+  ></c2-trace-waterfall>
 </div>
 <div data-label="Search">
-  <c2-trace-waterfall class="trace-demo" label="Checkout trace, searched" search="postgres" spans='[{"id":"a1","name":"POST /checkout","service":"web","start":0,"duration":842},{"id":"b1","parentId":"a1","name":"auth.verify","service":"auth","start":6,"duration":38},{"id":"b2","parentId":"a1","name":"cart.load","service":"cart","start":48,"duration":126},{"id":"c1","parentId":"b2","name":"SELECT cart_items","service":"postgres","start":56,"duration":71},{"id":"c2","parentId":"b2","name":"GET pricing","service":"cache","start":132,"duration":4},{"id":"b3","parentId":"a1","name":"payments.charge","service":"payments","start":182,"duration":512,"status":"error"},{"id":"c3","parentId":"b3","name":"POST stripe /v1/charges","service":"payments","start":196,"duration":488,"status":"error"},{"id":"b4","parentId":"a1","name":"orders.create","service":"orders","start":702,"duration":118},{"id":"c4","parentId":"b4","name":"INSERT orders","service":"postgres","start":716,"duration":42},{"id":"c5","parentId":"b4","name":"publish order.created","service":"kafka","start":764,"duration":9}]'></c2-trace-waterfall>
+  <c2-trace-waterfall
+    class="trace-waterfall-demo"
+    label="A checkout, searched"
+    search="database"
+    spans='[
+    {"id":"a","name":"POST /checkout","service":"web","start":0,"duration":842},
+    {"id":"b","parentId":"a","name":"check session","service":"session","start":6,"duration":38},
+    {"id":"c","parentId":"a","name":"load basket","service":"basket","start":48,"duration":126},
+    {"id":"d","parentId":"c","name":"read basket","service":"database","start":56,"duration":71},
+    {"id":"e","parentId":"c","name":"read prices","service":"cache","start":132,"duration":4},
+    {"id":"f","parentId":"a","name":"charge card","service":"payment","start":182,"duration":512},
+    {"id":"g","parentId":"f","name":"first try","service":"payment","start":196,"duration":202,"status":"error"},
+    {"id":"h","parentId":"f","name":"second try","service":"payment","start":410,"duration":274},
+    {"id":"i","parentId":"a","name":"create order","service":"orders","start":702,"duration":118},
+    {"id":"j","parentId":"i","name":"save order","service":"database","start":716,"duration":42},
+    {"id":"k","parentId":"i","name":"queue mail","service":"queue","start":764,"duration":9}
+  ]'
+  ></c2-trace-waterfall>
 </div>
 <div data-label="No spans yet">
-  <c2-trace-waterfall class="trace-demo" label="Pending trace" spans="[]">
-    <span slot="empty">Waiting for the first span of this request…</span>
+  <c2-trace-waterfall class="trace-waterfall-demo">
+    <span slot="empty">Waiting for the first step of this request.</span>
   </c2-trace-waterfall>
 </div>
+```
+
+### Look
+
+Each service takes the next of eight colours, `--c2-trace-waterfall__series-1--color` to `__series-8--color`: give them all one value for a trace in one colour, where only an error stands out. `--c2-trace-waterfall__row--height` and `__bar--height` set the density, and `--c2-trace-waterfall--max-height` lets a long trace scroll under its axis. `::part(twisty) { display: none }` takes the arrows away; the arrow keys still open and close a span. Keep the dot of a failed span (`::part(error-mark)`): without it, colour is the only sign of the error.
+
+### Translation
+
+The empty state, the span count, the units of a duration and the names read aloud are messages: translate them once with `addTranslations`, and each waterfall speaks the language of its nearest `lang`. A count can pick its form by plural.
+
+```typescript tag=CodeBlock
+import { addTranslations } from '@c2n/core/localize.js'
+
+addTranslations({
+  fr: {
+    'trace-waterfall': {
+      empty: 'Aucune opération',
+      spans: { one: '{1} opération', other: '{1} opérations' },
+      milliseconds: '{1} ms',
+      offset: 'à {0}',
+    },
+  },
+})
 ```

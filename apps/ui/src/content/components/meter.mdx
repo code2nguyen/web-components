@@ -1,11 +1,11 @@
 ---
 title: 'Meter'
-description: 'A measurement inside a known range — storage, quota, strength — with native meter thresholds and an optional segmented breakdown.'
+description: 'One amount against its limit: storage, stock, seats, a battery.'
 category: 'Data display'
 apiTags: ['c2-meter']
 intents:
   - 'Show how much storage or quota has been used out of a limit.'
-  - 'Indicate password strength as a level within a range.'
+  - 'Show what is left in stock or in a battery, and warn when it runs low.'
   - 'Break down usage by category in a segmented bar.'
   - 'Display a measurement with low, high and optimum thresholds, not task progress.'
 ---
@@ -15,13 +15,15 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { Meter } from '@c2n/components/meter'
 
-`c2-meter` shows where a value sits inside a known range: storage used, API calls left this month, a password's strength. It is not `c2-progress`: nothing is moving towards done, so it is announced as a meter, not a progress bar. The label sits above the bar and the value beside it, as a percentage of the range in the page's language; `value-text` replaces that with your own words ("62,000 of 100,000 calls"), which are also what a screen reader hears.
+`c2-meter` answers one question: how full is it? The bar is one amount against a limit, and the rest of the track is what is left: storage used, cups in stock, the charge of a battery. To say whether a value is normal, use [`c2-range-indicator`](/web-components/components/range-indicator); for the parts of a whole without a limit, [`c2-distribution-bar`](/web-components/components/distribution-bar). To rate a new password, [`c2-new-password-field`](/web-components/components/new-password-field) has a meter of its own.
+
+It is not [`c2-progress`](/web-components/components/progress): nothing is moving towards done, so it is announced as a meter, not a progress bar. The label sits above the bar and the value beside it, as a percentage of the range in the page's language; `value-text` replaces that with your own words ("9.6 GB of 15 GB"), which are also what a screen reader hears.
 
 `low`, `high` and `optimum` work like the native `<meter>`: they judge the value as optimum, sub-optimum or critical, and the bar turns blue, amber or red. Put `optimum` below `low` when less is better (disk usage) and above `high` when more is better (battery). The tone is also exposed as `:state(optimum)`, `:state(suboptimum)` and `:state(critical)`, so you can style things around the meter, such as a warning next to a critical one.
 
 Give it `segments` instead of a `value` to split the bar into parts, like a storage quota by file type. Each segment is `{ label, value, color? }` in range units; without a `color` it takes the next of eight palette variables, which follow the theme's chart series, so a category reads the same in a chart and a meter. A legend lists the segments under the bar, and a screen reader hears each one by name followed by the total.
 
-A segmented meter normally stops at `max`. Add `overage` when the sum may pass it, as seats assigned past a licence's limit do: the bar then spans the whole sum, the part past `max` is drawn as a red overage segment after a limit mark, the value reads "56 of 50", and the legend and the announcement add "Over limit: 6". The host matches `:state(overage)` while it is over, and the `excess` property holds the amount.
+A segmented meter normally stops at `max`. Add `overage` when the sum may pass it, as seats assigned past a licence's limit do: the bar then spans the whole sum, the part past `max` is drawn as a red overage segment after a limit mark, the value reads "23 of 20", and the legend and the announcement add "Over limit: 3". The host matches `:state(overage)` while it is over, and the `excess` property holds the amount.
 
 To place one value among named bands (a lab result against its reference ranges) rather than fill a bar, use its companion [`c2-range-indicator`](/web-components/components/range-indicator).
 
@@ -34,44 +36,27 @@ import '@c2n/components/meter'
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/meter
-<style>
-  .meter-row {
-    display: grid;
-    gap: 16px;
-    width: 100%;
-    max-width: 360px;
-  }
-</style>
 <div data-label="Value in a range">
-  <div class="meter-row">
-    <c2-meter value="62000" max="100000" value-text="62,000 of 100,000 calls">API calls this month</c2-meter>
-  </div>
+  <c2-meter value="9.6" max="15" value-text="9.6 GB of 15 GB">Storage</c2-meter>
 </div>
 <div data-label="Less is better: optimum below low">
-  <div class="meter-row">
-    <c2-meter value="40" low="70" high="90" optimum="0">Disk · web-01</c2-meter>
-    <c2-meter value="78" low="70" high="90" optimum="0">Disk · web-02</c2-meter>
-    <c2-meter value="96" low="70" high="90" optimum="0">Disk · db-01</c2-meter>
-  </div>
+  <c2-meter value="40" low="70" high="90" optimum="0">Disk 1</c2-meter>
+  <c2-meter value="78" low="70" high="90" optimum="0">Disk 2</c2-meter>
+  <c2-meter value="96" low="70" high="90" optimum="0">Disk 3</c2-meter>
 </div>
 <div data-label="More is better: optimum above high">
-  <div class="meter-row">
-    <c2-meter value="12" low="20" high="60" optimum="100">Battery</c2-meter>
-  </div>
+  <c2-meter value="12" low="20" high="30" optimum="100">Battery</c2-meter>
 </div>
-<div data-label="Seats past the limit: overage">
-  <div class="meter-row">
-    <c2-meter max="50" overage segments='[{"label":"Assigned","value":42},{"label":"Pending","value":4}]'>Seats</c2-meter>
-    <c2-meter max="50" overage segments='[{"label":"Assigned","value":48},{"label":"Pending","value":8}]'>Seats</c2-meter>
-  </div>
+<div data-label="Parts">
+  <c2-meter max="15" value-text="9.6 of 15" segments='[{"label":"Photos","value":5.2},{"label":"Documents","value":2.6},{"label":"Mail","value":1.1},{"label":"Backups","value":0.7}]'>GB used</c2-meter>
 </div>
-<div data-label="Segments">
-  <div class="meter-row">
-    <c2-meter max="15" value-text="10.5 GB of 15 GB" segments='[{"label":"Photos","value":6},{"label":"Documents","value":3},{"label":"Mail","value":1.5}]'>Storage</c2-meter>
-  </div>
+<div data-label="Over the limit: overage">
+  <c2-meter max="20" overage segments='[{"label":"Members","value":18},{"label":"Invited","value":5}]'>Seats</c2-meter>
 </div>
 ```
 
-The disk meters show the three tones: under `low` is optimum, between `low` and `high` sub-optimum, and above `high` critical. The battery reads the other way round. The storage meter sets `value-text` so it reads in gigabytes; without it, a segmented meter shows its total against the size of the range ("10.5 of 15").
+The disks show the three tones: under `low` is optimum, between `low` and `high` sub-optimum, and above `high` critical. The battery reads the other way round. The storage meters set `value-text`, which also carries the unit; without it, a segmented meter shows its total against the size of the range, as the seats do ("23 of 20").
 
 To hide the shown value and keep it announced, set `--c2-meter__value--display: none`. To hide the legend of a segmented meter, set `--c2-meter__legend--display: none`.
+
+In a row that already shows the name and the number, hide the header with `c2-meter::part(header) { display: none }` and keep `label`: it still names the meter for a screen reader.

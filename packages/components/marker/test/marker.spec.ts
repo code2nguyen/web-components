@@ -75,7 +75,7 @@ test('draws an animated mark once it scrolls into view', async ({ page, scenario
   await expect(visible).toHaveClass(/is-drawn/)
   await expect(visible).toHaveCSS('transition-duration', '2s')
   await expect(below).not.toHaveClass(/is-drawn/)
-  await expect(below.locator('path')).toHaveCSS('stroke-dashoffset', '1px')
+  await expect(below.locator('path')).toHaveCSS('visibility', 'hidden')
 
   // Firefox caps a wheel delta at about one page, which leaves the mark off screen, so scroll explicitly.
   await below.scrollIntoViewIfNeeded()
@@ -93,4 +93,35 @@ test('draws without motion when the user prefers reduced motion', async ({ page,
 
   await expect(visible).toHaveClass(/is-drawn/)
   await expect(visible).toHaveCSS('transition-duration', '0s')
+})
+
+test('the outline of a long text is closed, drawn at once or by itself', async ({ page, scenario }) => {
+  await scenario('long')
+  for (const id of ['still', 'drawn']) {
+    // One line, not dashes: a dash is measured on the screen, where the outline is stretched over the text.
+    await expect(page.locator(`#${id} [part="outline"] path`)).toHaveCSS('stroke-dasharray', 'none')
+  }
+  await page.locator('#drawn path').evaluate((path) => Promise.all(path.getAnimations().map((animation) => animation.finished)))
+  const { length, around } = await page.locator('#drawn [part="outline"]').evaluate((svg) => {
+    const box = svg.getBoundingClientRect()
+    return { length: parseFloat((svg as SVGElement).style.getPropertyValue('--_length')), around: 2 * (box.width * 0.98 + box.height * 0.95) }
+  })
+  // While it is drawn, one dash as long as the line.
+  expect(Math.abs(length - around)).toBeLessThan(around * 0.03)
+})
+
+test('an outline draws itself once: hidden and shown again, it stands still', async ({ page, scenario }) => {
+  await scenario('long')
+  const mark = page.locator('#drawn')
+  const moves = () => mark.locator('[part="outline"] path').evaluate((path) => path.getAnimations().length)
+  await expect(mark.locator('[part="mark"]')).toHaveClass(/is-drawn/)
+  await mark.locator('[part="outline"] path').evaluate((path) => path.getAnimations().forEach((animation) => animation.finish()))
+  await expect.poll(moves).toBe(0)
+  await mark.evaluate((host: HTMLElement) => {
+    host.style.display = 'none'
+    host.getBoundingClientRect()
+    host.style.display = ''
+    host.getBoundingClientRect()
+  })
+  expect(await moves()).toBe(0)
 })

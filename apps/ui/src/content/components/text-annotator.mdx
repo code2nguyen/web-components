@@ -1,5 +1,5 @@
 ---
-title: 'Text Annotator'
+title: 'Text annotator'
 description: 'Labels spans of a text: select words and press a key to tag them, with overlapping spans and a tag per span, or show entities and retrieved passages read-only.'
 category: 'Data display'
 package: '@c2n/highlight'
@@ -14,6 +14,7 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import TextAnnotatorExamplesRuntime from '../../components/TextAnnotatorExamplesRuntime.astro'
 
 import { TextAnnotator } from '@c2n/components/highlight/text-annotator'
 
@@ -27,22 +28,58 @@ import '@c2n/components/highlight/text-annotator'
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/highlight
+```html tag=UsageBlock,package=@c2n/highlight,columns=1
 <style>
-  .text-annotator-usage {
-    max-width: 520px;
+  .annotator-text {
+    max-width: 632px;
     font-size: 15px;
-    line-height: 1.9;
+    line-height: 30px;
   }
 </style>
-<div data-label="Entities, read-only">
-  <p class="text-annotator-usage"><c2-text-annotator readonly labels='[{"value":"person","label":"Person"},{"value":"place","label":"Place"},{"value":"date","label":"Date"},{"value":"org","label":"Organization"},{"value":"award","label":"Award"}]' ranges='[{"start":0,"end":11,"label":"person"},{"start":21,"end":26,"label":"place"},{"start":30,"end":34,"label":"date"},{"start":50,"end":69,"label":"org"},{"start":64,"end":69,"label":"place"},{"start":92,"end":96,"label":"date"},{"start":97,"end":119,"label":"award"}]'>Marie Curie moved to Paris in 1891 and joined the University of Paris, where she shared the 1903 Nobel Prize in Physics.</c2-text-annotator></p>
+<div data-label="Select words, then press P, L or D">
+  <div class="annotator-text">
+    <c2-text-annotator
+      labels='[
+        { "value": "person", "label": "Person", "key": "p" },
+        { "value": "place", "label": "Place", "key": "l" },
+        { "value": "date", "label": "Date", "key": "d" }
+      ]'
+      ranges='[
+        { "start": 0, "end": 10, "label": "person" },
+        { "start": 46, "end": 53, "label": "date" },
+        { "start": 72, "end": 78, "label": "place" }
+      ]'
+    >Mira Olsen ordered two clay cups from Acme on 3 March, and they reached Bergen on Friday.</c2-text-annotator>
+  </div>
 </div>
-<div data-label="Select text, then press P, L or T">
-  <p class="text-annotator-usage"><c2-text-annotator labels='[{"value":"person","label":"Person","key":"p"},{"value":"place","label":"Place","key":"l"},{"value":"thing","label":"Thing","key":"t"}]' ranges='[{"start":0,"end":12,"label":"person"}]'>Ada Lovelace worked with Charles Babbage in London on the Analytical Engine.</c2-text-annotator></p>
+<div data-label="Found by a model, read-only">
+  <div class="annotator-text" data-text-annotator-example="score">
+    <c2-text-annotator
+      readonly
+      labels='[
+        { "value": "person", "label": "Person" },
+        { "value": "amount", "label": "Amount" },
+        { "value": "order", "label": "Order" },
+        { "value": "date", "label": "Date" }
+      ]'
+      ranges='[
+        { "start": 0, "end": 11, "label": "person", "score": 98 },
+        { "start": 33, "end": 39, "label": "amount", "score": 97 },
+        { "start": 44, "end": 56, "label": "order", "score": 91 },
+        { "start": 66, "end": 72, "label": "date", "score": 64 }
+      ]'
+    >Jonas Reyes asks for a refund of €42.00 for order A-1041, paid on 12 May.</c2-text-annotator>
+  </div>
 </div>
-<div data-label="Search matches highlighted">
-  <p class="text-annotator-usage"><c2-text-annotator query="Paris" readonly labels='[{"value":"person","label":"Person"},{"value":"place","label":"Place"},{"value":"date","label":"Date"},{"value":"org","label":"Organization"},{"value":"award","label":"Award"}]' ranges='[{"start":0,"end":11,"label":"person"},{"start":21,"end":26,"label":"place"},{"start":30,"end":34,"label":"date"},{"start":50,"end":69,"label":"org"},{"start":64,"end":69,"label":"place"},{"start":92,"end":96,"label":"date"},{"start":97,"end":119,"label":"award"}]'>Marie Curie moved to Paris in 1891 and joined the University of Paris, where she shared the 1903 Nobel Prize in Physics.</c2-text-annotator></p>
+<div data-label="With a search for “cup”">
+  <div class="annotator-text">
+    <c2-text-annotator
+      query="cup"
+      readonly
+      labels='[{ "value": "person", "label": "Person" }, { "value": "place", "label": "Place" }]'
+      ranges='[{ "start": 0, "end": 10, "label": "person" }, { "start": 72, "end": 78, "label": "place" }]'
+    >Mira Olsen ordered two clay cups from Acme on 3 March, and they reached Bergen on Friday.</c2-text-annotator>
+  </div>
 </div>
 ```
 
@@ -55,7 +92,7 @@ import type { TextAnnotator } from '@c2n/components/highlight/text-annotator'
 
 const annotator = document.querySelector<TextAnnotator>('c2-text-annotator')!
 annotator.labels = [{ value: 'person', label: 'Person', key: 'p' }]
-annotator.ranges = [{ start: 0, end: 12, label: 'person' }]
+annotator.ranges = [{ start: 0, end: 10, label: 'person' }]
 annotator.addEventListener('ranges-change', ({ detail }) => save(detail))
 ```
 
@@ -67,4 +104,6 @@ Labels take six tone colours in order, `--c2-text-annotator__tone-1--color` to `
 
 ### Accessibility
 
-The tags are text, so a screen reader reads each label after its span ("Marie Curie Person"). Labelling needs a selection, which a pointer or caret browsing makes; offer the same actions on buttons for other keyboards. The element draws no text of its own: tags show the `label` the application gives, in its language.
+The tags are text, so a screen reader reads each label after its span ("Mira Olsen Person"). Labelling needs a selection, which a pointer or caret browsing makes; offer the same actions on buttons for other keyboards. The element draws no text of its own: tags show the `label` the application gives, in its language.
+
+<TextAnnotatorExamplesRuntime />

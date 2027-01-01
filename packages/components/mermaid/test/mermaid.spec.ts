@@ -177,3 +177,47 @@ test('without the mermaid package, a diagram keeps its source and says what to i
   expect(events).toHaveLength(1)
   expect(events[0].message).toContain('could not be loaded')
 })
+
+test('a wide diagram keeps its words readable and scrolls in a narrow element', async ({ page, renderScenario }) => {
+  await renderScenario(`<div style="width: 300px"><c2-mermaid><script type="text/mermaid">
+flowchart LR
+  A[Order placed] --> B[Paid by card] --> C[Packed in the shop] --> D[With the carrier] --> E[Delivered]
+</script></c2-mermaid></div>`)
+  const diagram = page.locator('c2-mermaid [part="diagram"]')
+  await expect(diagram.locator('svg')).toBeVisible()
+  const scale = await diagram.locator('svg').evaluate((svg) => svg.getBoundingClientRect().width / (svg as SVGSVGElement).viewBox.baseVal.width)
+  expect(scale).toBeCloseTo(0.8, 1)
+  expect(await diagram.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeGreaterThan(100)
+})
+
+test('a wide diagram scrolls in its grid column and does not widen it', async ({ page, renderScenario }) => {
+  await renderScenario(`<div id="columns" style="display: grid; grid-template-columns: 1fr 1fr; width: 600px"><div><c2-mermaid><script type="text/mermaid">
+flowchart LR
+  A[Order placed] --> B[Paid by card] --> C[Packed in the shop] --> D[With the carrier] --> E[Delivered]
+</script></c2-mermaid></div><p>Beside</p></div>`)
+  await expect(page.locator('c2-mermaid [part="diagram"] svg')).toBeVisible()
+  expect((await page.locator('c2-mermaid').boundingBox())!.width).toBeCloseTo(300, 0)
+})
+
+test('on paper, a wide diagram is there whole', async ({ page, renderScenario }) => {
+  await renderScenario(`<div style="width: 300px"><c2-mermaid><script type="text/mermaid">
+flowchart LR
+  A[Order placed] --> B[Paid by card] --> C[Packed in the shop] --> D[With the carrier] --> E[Delivered]
+</script></c2-mermaid></div>`)
+  const diagram = page.locator('c2-mermaid [part="diagram"]')
+  await expect(diagram.locator('svg')).toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  await expect.poll(() => diagram.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+})
+
+test('a Gantt chart, drawn as wide as the page, still fits its place', async ({ page, renderScenario }) => {
+  await renderScenario(`<div style="width: 500px"><c2-mermaid><script type="text/mermaid">
+gantt
+  dateFormat YYYY-MM-DD
+  Glaze :a, 2026-06-01, 3d
+  Fire :b, after a, 2d
+</script></c2-mermaid></div>`)
+  const diagram = page.locator('c2-mermaid [part="diagram"]')
+  await expect(diagram.locator('svg')).toBeVisible()
+  expect(await diagram.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+})

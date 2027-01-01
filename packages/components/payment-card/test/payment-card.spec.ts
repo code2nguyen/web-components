@@ -89,3 +89,26 @@ test('details that arrive after the reveal was cancelled or on a frozen card sta
   // The number and the code reach the copy buttons as properties, never as markup.
   await expect(card(page).locator('c2-copy-button[value]')).toHaveCount(0)
 })
+
+test('on a narrow card the copy button of the number stays on the card', async ({ page, renderScenario }) => {
+  await renderScenario(`<div style="width: 296px"><c2-payment-card last4="4242"></c2-payment-card></div>`)
+  await page.getByRole('button', { name: 'Show details' }).click()
+  await props(card(page), { details: DETAILS })
+  const number = page.locator('c2-payment-card .number')
+  await expect(number.locator('button, c2-copy-button').first()).toBeVisible()
+  const [face, copy] = await Promise.all([page.locator('c2-payment-card .face').boundingBox(), number.locator('button, c2-copy-button').first().boundingBox()])
+  expect(copy!.x + copy!.width).toBeLessThanOrEqual(face!.x + face!.width - 12)
+})
+
+test("the size of the number is the application's on a card of the usual width", async ({ page, renderScenario }) => {
+  await renderScenario('<c2-payment-card last4="4242" style="--c2-payment-card__number--font-size: 24px"></c2-payment-card>')
+  await expect(page.locator('c2-payment-card .number')).toHaveCSS('font-size', '24px')
+})
+
+test('a card as wide as its content still has room for its number', async ({ page, renderScenario }) => {
+  await renderScenario('<div style="display: flex"><c2-payment-card last4="4242" style="--c2-payment-card--width: auto"></c2-payment-card></div>')
+  const face = (await page.locator('c2-payment-card .face').boundingBox())!
+  const number = (await page.locator('c2-payment-card .digits').boundingBox())!
+  expect(number.width).toBeGreaterThan(100)
+  expect(number.x + number.width).toBeLessThan(face.x + face.width)
+})

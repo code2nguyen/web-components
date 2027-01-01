@@ -1,59 +1,164 @@
 ---
 /**
- * Plays the server for the infinite-scroll cards of the virtual-list gallery (`data-virtual-list-example`): `feed`
- * answers each `load-more` with the next page after a short delay and clears `has-more` after the last one; `flaky`
- * fails its second page once so the Retry row shows. Both start empty and ask for their first page. `failing` starts
- * with its items and `load-more-error` set, and fails every retry, so its card stays on the `more-error` slot. Also
- * adds the French for the card under `lang="fr"`.
+ * Plays the server of the virtual list gallery: five thousand customers, orders that come twenty at a time, a page that
+ * fails until it is asked again, and the products with the count under them. Goes at the end of the page.
  */
 ---
 
 <script>
-  import { addTranslations } from '@c2n/core/localize.js'
+  import { html } from 'lit'
+  import type { Switch } from '@c2n/components/switch'
   import type { VirtualList } from '@c2n/components/virtual-list'
-  // The slot cards put a button inside the list: a `client:only` island's descendants are registered by this script.
   import '@c2n/components/button'
-  import '@c2n/components/search-field'
+  import '@c2n/components/spinner'
+  import '@c2n/components/switch'
   import '@c2n/components/virtual-list'
 
-  addTranslations({ fr: { 'virtual-list': { loadingMore: 'Chargement…', loadMoreFailed: 'Impossible de charger la suite', retry: 'Réessayer' } } })
+  const FIRST =
+    'Mira Jonas Amara Noor Elif Tomas Lea Ingrid Milan Sana Oskar Clara Yusuf Greta Rafael Nadia Emil Paula Kenji Astrid Hugo Leila Anton Rosa Farid Hanna Mateo Vera Sami Elsa Bruno Aisha Linus Carla Omar Frida Luca Dana Erik Zoe Karim Judith Pablo Selma Viktor Amina Felix Marta Ravi Helga Nico Yara Stefan Lucia Tariq Birgit Andre Mina Pavel Sofie'.split(
+      ' ',
+    )
+  const LAST =
+    'Olsen Reyes Lind Haddad Demir Berg Fontaine Strand Kovac Malik Nilsson Weiss Aydin Holm Duarte Rahimi Bakker Moreau Tanaka Dahl Lambert Azizi Keller Romano Nasser Brandt Vidal Novak Saleh Ekman Ferri Diallo Sund Costa Farouk Lorenz Greco Petrov Hansen Molina Rashid Voss Ortega Yilmaz Fischer Idris Engel Zielinski Kapoor Moe Winter Sabri Krause Marin Khalil Falk Leroy Osei Horak Vik Bruun Castel Demaria Ebbesen Falkner Gallo Hidalgo Iversen Jansen Kaya Laurent Mancini Nygaard Oliveira Pereira Quist Rossi Sorensen Torres Ulrich Varga Wagner Xavier Young Zeman Arslan Blom Cardoso Dietrich Eriksen'.split(
+      ' ',
+    )
+  const PLACES =
+    'Bergen,Lyon,Porto,Ghent,Aarhus,Turin,Leipzig,Malmö,Seville,Graz,Utrecht,Tampere,Bristol,Nantes,Basel,Brno,Galway,Trieste,Bilbao,Odense,Lille,Gdańsk,Bologna,Tromsø'.split(
+      ',',
+    )
 
-  const TOPICS = ['Release notes', 'Incident review', 'Design critique', 'Hiring update', 'Roadmap draft', 'Customer call', 'Budget review']
-  const page = (start: number, size: number) =>
-    Array.from({ length: size }, (_, offset) => {
+  /** Another name for each of the first 5,400. */
+  const nameOf = (index: number) => `${FIRST[index % 60]} ${LAST[((index % 60) + Math.floor(index / 60)) % 90]}`
+  const customers = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ id: String(index), label: `${nameOf(index)}, ${PLACES[(index * 7) % 24]}` }))
+
+  const money = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' })
+  interface Order {
+    id: string
+    customer: string
+    total: string
+  }
+  /** Orders other pages show too. */
+  const KNOWN: Record<number, number> = { 0: 184.5, 4: 58.9 }
+  const orders = (start: number, count: number): Order[] =>
+    Array.from({ length: count }, (_, offset) => {
       const index = start + offset
-      return { id: String(index), title: `${TOPICS[index % TOPICS.length]} #${index + 1}`, author: ['Ada', 'Grace', 'Alan', 'Radia'][index % 4] }
+      const total = KNOWN[index] ?? 18 + ((index * 37) % 160) + (index % 3 ? 0 : 0.5)
+      return { id: `A-${String(1042 - index).padStart(4, '0')}`, customer: nameOf(index), total: money.format(total) }
     })
+  const drawOrder: VirtualList['renderItem'] = ({ item }) => {
+    const { id, customer, total } = item as Order
+    return html`${id}<span slot="description">${customer}</span><span slot="suffix-icon" part="total">${total}</span>`
+  }
 
-  // `load-more` does not bubble, but a capture listener on the document sees it: no list needs finding first, and a
-  // list that hydrates late still gets its pages. Each list starts empty and asks for its first page itself.
-  const served = new WeakMap<VirtualList, { pages: number; failed: boolean }>()
-  document.addEventListener(
-    'load-more',
-    (event) => {
-      const list = event.target as VirtualList
-      const example = list.dataset?.virtualListExample
-      if (!example) return
-      const state = served.get(list) ?? { pages: 0, failed: false }
-      served.set(list, state)
-      // A short delay stands in for the network, so the loading row shows.
-      setTimeout(() => {
-        // The failing feed never answers with a page, so its card stays on the `more-error` slot after a retry.
-        if (example === 'failing') {
-          list.loadMoreError = true
-          return
-        }
-        // The flaky feed fails its second page once, so the Retry row shows.
-        if (example === 'flaky' && state.pages === 1 && !state.failed) {
-          state.failed = true
-          list.loadMoreError = true
-          return
-        }
-        state.pages++
-        list.items = [...list.items, ...page(list.items.length, 15)]
-        if (state.pages >= (example === 'flaky' ? 3 : 5)) list.hasMore = false
-      }, 700)
+  interface Product {
+    id: string
+    name: string
+    size: string
+    stock: number
+    soldOut: boolean
+    photo: string
+  }
+  const COLOURS = ['Clay', 'Sea', 'Moss', 'Plum', 'Corn', 'Chalk']
+  const FINISHES = ['plain', 'speckled', 'striped', 'matt', 'glossy']
+  const products: Product[] = Array.from({ length: 240 }, (_, index) => {
+    const colour = COLOURS[index % 6]
+    const stock = index % 7 === 3 ? 0 : 3 + ((index * 11) % 28)
+    return {
+      id: String(index + 1),
+      name: `${colour} cup, ${FINISHES[Math.floor(index / 6) % 5]}`,
+      size: `${200 + Math.floor(index / 30) * 50} ml`,
+      stock,
+      soldOut: stock === 0,
+      photo: `/web-components/images/cup-${colour.toLowerCase()}.svg`,
+    }
+  })
+
+  const outputOf = (list: VirtualList) => list.closest('.example')!.querySelector('output')!
+  const inside = <T extends Element>(list: VirtualList, selector: string) => list.querySelector<T>(selector)!
+
+  function setUpProducts(list: VirtualList) {
+    list.items = products
+    list.renderItem = ({ item }) => {
+      const { id, name, size, stock, photo } = item as Product
+      return html`
+        <img slot="prefix-icon" part="photo" src=${photo} alt="" />
+        ${name}
+        <span slot="description">${size}, ${stock ? `${stock} in stock` : 'sold out'}</span>
+        <span slot="suffix-icon" part=${list.isSelected(id) ? 'box box-on' : 'box'}>
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 7 10 17l-5-5" />
+          </svg>
+        </span>
+      `
+    }
+    const count = inside(list, '[slot="footer"] span')
+    const show = () => (count.textContent = list.value.length ? `${list.value.length} chosen` : 'Nothing chosen')
+    list.addEventListener('selection-change', show)
+    // A press chooses that row alone, unless Ctrl or Shift is held. With a box on every row, it adds or removes it.
+    list.addEventListener('item-click', ({ detail: { key } }) => {
+      const before = list.value
+      queueMicrotask(() => {
+        if (list.value.length === 1 && list.value[0] === key) list.value = before.includes(key) ? before.filter((other) => other !== key) : [...before, key]
+        show()
+      })
+    })
+    inside(list, 'c2-button').addEventListener('click', () => list.clearSelection())
+    const inStock = inside<Switch>(list, 'c2-switch')
+    inStock.addEventListener('change', () => (list.items = inStock.checked ? products.filter((product) => !product.soldOut) : products))
+  }
+
+  const TOTAL = 120
+  /** The answer of the server, after a moment. */
+  const answer = (run: () => void) => setTimeout(run, 700)
+
+  const SETUP: Record<string, (list: VirtualList) => void> = {
+    customers: (list) => {
+      list.items = customers(5000)
+      list.addEventListener('selection-change', ({ detail }) => {
+        const [customer] = detail.items as { label: string }[]
+        if (customer) outputOf(list).textContent = `${customer.label} is chosen.`
+      })
     },
-    true,
-  )
+    orders: (list) => {
+      list.renderItem = drawOrder
+      list.items = orders(0, 20)
+      list.addEventListener('load-more', () =>
+        answer(() => {
+          list.items = [...list.items, ...orders(list.items.length, 20)]
+          list.hasMore = list.items.length < TOTAL
+          outputOf(list).textContent = list.hasMore ? `${list.items.length} of ${TOTAL} orders.` : `All ${TOTAL} orders.`
+        }),
+      )
+    },
+    products: setUpProducts,
+    failing: (list) => {
+      list.renderItem = drawOrder
+      list.items = orders(24, 6)
+      list.addEventListener('load-more', () =>
+        answer(() => {
+          list.items = [...list.items, ...orders(30, 6)]
+          list.hasMore = false
+          outputOf(list).textContent = 'All 12 orders.'
+        }),
+      )
+    },
+    empty: (list) => inside(list, 'c2-button').addEventListener('click', () => (list.items = customers(12))),
+    nobody: (list) => {
+      list.items = customers(200)
+      inside(list, 'c2-button').addEventListener('click', () => (list.search = ''))
+    },
+  }
+  const ready = new WeakSet<Element>()
+
+  // Drawn in the browser only, so each list is set up as it comes into the page.
+  function setUp() {
+    for (const list of document.querySelectorAll<VirtualList>('c2-virtual-list[data-virtual-list-example]')) {
+      if (ready.has(list)) continue
+      ready.add(list)
+      SETUP[list.dataset.virtualListExample!]?.(list)
+    }
+  }
+  setUp()
+  new MutationObserver(setUp).observe(document.documentElement, { childList: true, subtree: true })
 </script>

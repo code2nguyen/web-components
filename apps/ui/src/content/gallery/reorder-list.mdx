@@ -1,5 +1,6 @@
 ---
-description: 'Production-shaped queues with fixed rows, public feedback styling, rank badges and ranking form controls.'
+title: 'Reorder list gallery'
+description: 'Rows to drag: orders to pack, photos whose first one is the cover, a ranking in a form, steps where two stay in place, and two lists that trade rows.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
@@ -10,284 +11,428 @@ import ReorderListExamplesRuntime from '../../components/ReorderListExamplesRunt
 import { Button } from '@c2n/components/button'
 import { ReorderList } from '@c2n/components/reorder-list'
 
-## Presets
-
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-reorder-list client:only="lit" editable aria-label="Release queue">
-  <div data-reorder-key="verify" data-reorder-label="Verify release">Verify release</div>
-  <div data-fixed data-reorder-key="approval" data-reorder-label="Required approval">Required approval · pinned</div>
-  <div data-reorder-key="publish" data-reorder-label="Publish package">Publish package</div>
-</c2-reorder-list>
-```
-
-```html tag=MdxCodeBlock,label=Operations queue
+```html tag=MdxCodeBlock,label=Default,bare=true
 <style>
-  .operations-queue {
-    --c2-reorder-list--container-gap: 10px;
-    --c2-reorder-list--container-padding: 12px;
-    --c2-reorder-list__item__focus--outline-color: #7c3aed;
-    --c2-reorder-list__placeholder--border-color: #7c3aed;
-    --c2-reorder-list__dragging-item--box-shadow: 0 18px 40px rgb(76 29 149 / 28%);
-  }
-  .operations-queue::part(container) {
-    border: 1px solid light-dark(#ddd6fe, #1d1254);
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 2%, var(--c2-theme--color-surface, #ffffff));
-  }
-  .operations-queue::part(item),
-  .operations-queue::part(dragging-item) {
-    border-radius: 10px;
-  }
-  .operation {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 14px;
-    border: 1px solid light-dark(#ddd6fe, #1d1254);
-    border-radius: 10px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    color: light-dark(#2e1065, #9182ad);
-  }
-  .operation[data-fixed] {
-    background: light-dark(#f3e8ff, #26153c);
-  }
-</style>
-<c2-reorder-list client:only="lit" class="operations-queue" editable aria-label="Incident response queue">
-  <article class="operation" data-reorder-key="triage" data-reorder-label="Triage incident"><strong>Triage incident</strong><span>Now</span></article>
-  <article class="operation" data-fixed data-reorder-key="review" data-reorder-label="Security review">
-    <strong>Security review</strong><span>Pinned</span>
-  </article>
-  <article class="operation" data-reorder-key="notify" data-reorder-label="Notify customers"><strong>Notify customers</strong><span>Waiting</span></article>
-  <div class="operation" slot="placeholder">Drop response step here</div>
-  <div class="operation" slot="dragging-item">Moving response step</div>
-</c2-reorder-list>
-```
-
-```html tag=MdxCodeBlock,label=Compact backlog
-<style>
-  .compact-backlog {
-    --c2-reorder-list--container-gap: 4px;
-    --c2-reorder-list--item-padding: 8px 10px;
-    --c2-reorder-list__motion--duration: 100ms;
-  }
-  .compact-backlog::part(item) {
-    border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-    border-radius: 7px;
-    background: var(--c2-theme--color-surface, #ffffff);
-  }
-</style>
-<c2-reorder-list client:only="lit" class="compact-backlog" editable aria-label="Compact backlog">
-  <span data-reorder-key="one">Confirm scope</span>
-  <span data-reorder-key="two">Ship implementation</span>
-  <span data-reorder-key="three">Review metrics</span>
-</c2-reorder-list>
-```
-
-```html tag=MdxCodeBlock,label=Ranking
-<style>
-  .feature-ranking {
-    --c2-reorder-list--container-gap: 6px;
-    --c2-reorder-list__rank--min-width: 28px;
-    --c2-reorder-list__rank--height: 28px;
-    --c2-reorder-list__rank--background-color: var(--c2-theme--color-primary-container, #edf1fe);
-    --c2-reorder-list__rank--color: light-dark(#0154b8, #9cc9ff);
-    --c2-reorder-list__rank--font-size: 13px;
-  }
-  .feature-choice {
-    padding: 10px 12px;
-    border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-    border-radius: 8px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    color: var(--c2-theme--color-on-surface, #18181b);
-  }
-</style>
-<c2-reorder-list client:only="lit" class="feature-ranking" editable ranked aria-label="Rank what matters most">
-  <div class="feature-choice" data-reorder-key="speed">Speed</div>
-  <div class="feature-choice" data-reorder-key="price">Price</div>
-  <div class="feature-choice" data-reorder-key="support">Support</div>
-  <div class="feature-choice" data-reorder-key="design">Design</div>
-</c2-reorder-list>
-```
-
-```html tag=MdxCodeBlock,label=Ranking form
-<style>
-  .survey {
-    display: grid;
-    gap: 10px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-  }
-  .survey-question {
-    font-weight: 600;
-  }
-  .survey-list {
-    --c2-reorder-list--container-gap: 4px;
-    --c2-reorder-list--divider-height: 0px;
-  }
-  .survey-option {
-    padding: 8px 10px;
-    border-radius: 6px;
-    background: var(--c2-theme--color-surface-container, #f4f4f5);
-  }
-  .survey-actions {
+  .reorder-list-row {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
+    box-sizing: border-box;
+    min-height: 60px;
+    padding: 0 16px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
   }
-  .survey-actions output {
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 12px;
+  c2-reorder-list::part(container) {
+    border-radius: 0;
+  }
+  c2-reorder-list::part(item) {
+    box-shadow: 0 1px var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .reorder-list-row svg {
+    touch-action: none;
+    flex: none;
+    width: 16px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .reorder-list-row :last-child {
+    margin-left: auto;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
 </style>
-<form class="survey">
-  <label class="survey-question" for="commute-ranking">Rank how you get to work</label>
-  <c2-reorder-list client:only="lit" id="commute-ranking" class="survey-list" name="commute" value="train;bike" editable ranked data-reorder-list-example="form">
-    <div class="survey-option" data-reorder-key="bike">Bike</div>
-    <div class="survey-option" data-reorder-key="train">Train</div>
-    <div class="survey-option" data-reorder-key="car">Car</div>
-    <div class="survey-option" data-reorder-key="walk">Walk</div>
+<c2-reorder-list client:only="lit" editable aria-label="To pack today" data-reorder-list-example="order">
+  <div class="reorder-list-row" data-reorder-key="A-1042" data-reorder-label="A-1042">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>
+    <span>A-1042</span>
+    <span>Mira Olsen</span>
+    <span>3 items</span>
+  </div>
+  <div class="reorder-list-row" data-reorder-key="A-1041" data-reorder-label="A-1041">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>
+    <span>A-1041</span>
+    <span>Jonas Reyes</span>
+    <span>1 item</span>
+  </div>
+  <div class="reorder-list-row" data-reorder-key="A-1040" data-reorder-label="A-1040">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>
+    <span>A-1040</span>
+    <span>Amara Lind</span>
+    <span>2 items</span>
+  </div>
+  <div class="reorder-list-row" data-reorder-key="A-1039" data-reorder-label="A-1039">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>
+    <span>A-1039</span>
+    <span>Noor Haddad</span>
+    <span>5 items</span>
+  </div>
+  <div class="reorder-list-row" data-reorder-key="A-1037" data-reorder-label="A-1037">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>
+    <span>A-1037</span>
+    <span>Tomas Berg</span>
+    <span>1 item</span>
+  </div>
+</c2-reorder-list>
+<output>Drag a row, or press Space and the arrow keys.</output>
+```
+
+```html tag=MdxCodeBlock,label=Photos,bare=true
+<style>
+  .reorder-list-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    min-height: 60px;
+    padding: 0 16px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  c2-reorder-list::part(container) {
+    border-radius: 0;
+  }
+  c2-reorder-list::part(item) {
+    box-shadow: 0 1px var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .reorder-list-row svg {
+    touch-action: none;
+    flex: none;
+    width: 16px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .reorder-list-row img {
+    width: 64px;
+    height: 48px;
+    border-radius: 6px;
+    object-fit: cover;
+  }
+  .reorder-list-photos {
+    --c2-reorder-list__rank--margin-inline-end: 16px;
+  }
+  .reorder-list-photos::part(rank) {
+    order: 1;
+  }
+</style>
+<c2-reorder-list client:only="lit" class="reorder-list-photos" editable ranked aria-label="Photos of Quay House" data-reorder-list-example="photos">
+  <div class="reorder-list-row" data-reorder-key="living">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>
+    <img src="/web-components/images/compare-after.svg" alt="" draggable="false" />
+    Living room
+  </div>
+  <div class="reorder-list-row" data-reorder-key="harbour">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>
+    <img src="/web-components/images/image-harbour.svg" alt="" draggable="false" />
+    The harbour
+  </div>
+  <div class="reorder-list-row" data-reorder-key="table">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>
+    <img src="/web-components/images/image-office-room.svg" alt="" draggable="false" />
+    Work table
+  </div>
+  <div class="reorder-list-row" data-reorder-key="lighthouse">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>
+    <img src="/web-components/images/image-harbour-boats.svg" alt="" draggable="false" />
+    Walk to the lighthouse
+  </div>
+  <div class="reorder-list-row" data-reorder-key="desk">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>
+    <img src="/web-components/images/image-workspace.svg" alt="" draggable="false" />
+    Desk by the window
+  </div>
+</c2-reorder-list>
+<output>Drag a row, or press Space and the arrow keys.</output>
+```
+
+```html tag=MdxCodeBlock,label=Ranking,bare=true
+<style>
+  .reorder-list-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    min-height: 60px;
+    padding: 0 16px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  c2-reorder-list::part(container) {
+    border-radius: 0;
+  }
+  c2-reorder-list::part(item) {
+    box-shadow: 0 1px var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .reorder-list-row svg {
+    touch-action: none;
+    flex: none;
+    width: 16px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .reorder-list-form {
+    font-size: 14px;
+  }
+  .reorder-list-form label {
+    display: block;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    font-weight: 600;
+  }
+  .reorder-list-form .reorder-list-row {
+    min-height: 51px;
+    padding-left: 0;
+  }
+  .reorder-list-form c2-reorder-list {
+    --c2-reorder-list__rank--margin-inline-end: 12px;
+  }
+  .reorder-list-form c2-reorder-list::part(rank) {
+    margin-inline-start: 44px;
+  }
+  .reorder-list-form .reorder-list-row svg {
+    position: absolute;
+    left: 16px;
+  }
+  .reorder-list-form__buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 8px 16px;
+    --c2-button__container--height: 32px;
+  }
+  .reorder-list-form [type='reset'] {
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+</style>
+<form class="reorder-list-form">
+  <label for="cup-ranking">What matters most in a cup?</label>
+  <c2-reorder-list client:only="lit" id="cup-ranking" name="matters" editable ranked data-reorder-list-example="form">
+    <div class="reorder-list-row" data-reorder-key="hand"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>Feels good in the hand</div>
+    <div class="reorder-list-row" data-reorder-key="warm"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>Keeps the tea warm</div>
+    <div class="reorder-list-row" data-reorder-key="dishwasher"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>Goes in the dishwasher</div>
+    <div class="reorder-list-row" data-reorder-key="price"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>Price</div>
   </c2-reorder-list>
-  <div class="survey-actions">
-    <c2-button client:only="lit" type="reset">Reset</c2-button>
-    <output aria-live="polite"></output>
+  <div class="reorder-list-form__buttons">
+    <c2-button type="reset">Start again</c2-button>
+    <c2-button type="submit">Send</c2-button>
   </div>
 </form>
+<output>Drag a row, or press Space and the arrow keys.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Podium ranks
+```html tag=MdxCodeBlock,label=Rows that stay,bare=true
 <style>
-  .podium {
-    --c2-reorder-list--container-gap: 6px;
-    --c2-reorder-list__rank--min-width: 40px;
-    --c2-reorder-list__rank--height: 28px;
-    --c2-reorder-list__rank--background-color: transparent;
-    --c2-reorder-list__rank--color: var(--c2-theme--color-on-surface-variant, #71717a);
+  .reorder-list-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    min-height: 60px;
+    padding: 0 16px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
   }
-  .podium-entry {
-    padding: 10px 12px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-    color: var(--c2-theme--color-on-surface, #18181b);
+  c2-reorder-list::part(container) {
+    border-radius: 0;
+  }
+  c2-reorder-list::part(item) {
+    box-shadow: 0 1px var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .reorder-list-row svg {
+    touch-action: none;
+    flex: none;
+    width: 16px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .reorder-list-row[data-fixed] {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .reorder-list-row[data-fixed] svg {
+    fill: none;
+    stroke-width: 1.4;
   }
 </style>
-<c2-reorder-list client:only="lit" class="podium" editable ranked aria-label="Finalists" data-reorder-list-example="podium">
-  <div class="podium-entry" data-reorder-key="aria">Aria Chen</div>
-  <div class="podium-entry" data-reorder-key="malik">Malik Osei</div>
-  <div class="podium-entry" data-reorder-key="sofia">Sofia Reyes</div>
-  <div class="podium-entry" data-reorder-key="jonas">Jonas Berg</div>
+<c2-reorder-list client:only="lit" editable aria-label="Steps of every order" data-reorder-list-example="order">
+  <div class="reorder-list-row" data-reorder-key="paid" data-fixed><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2M3.5 7h9v6h-9z" /></svg>Paid</div>
+  <div class="reorder-list-row" data-reorder-key="pack"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>Pack</div>
+  <div class="reorder-list-row" data-reorder-key="check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>Check</div>
+  <div class="reorder-list-row" data-reorder-key="card"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>Add a card</div>
+  <div class="reorder-list-row" data-reorder-key="sent" data-fixed><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2M3.5 7h9v6h-9z" /></svg>Sent</div>
 </c2-reorder-list>
-```
-
-```html tag=MdxCodeBlock,label=Classement (français)
-<style>
-  .classement {
-    --c2-reorder-list--container-gap: 4px;
-    --c2-reorder-list__rank--min-width: 36px;
-  }
-  .classement-ligne {
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    color: var(--c2-theme--color-on-surface, #18181b);
-  }
-</style>
-<div lang="fr">
-  <c2-reorder-list client:only="lit" class="classement" editable ranked aria-label="Vos destinations préférées">
-    <div class="classement-ligne" data-reorder-key="lisbonne">Lisbonne</div>
-    <div class="classement-ligne" data-reorder-key="kyoto">Kyoto</div>
-    <div class="classement-ligne" data-reorder-key="montreal">Montréal</div>
-  </c2-reorder-list>
-</div>
+<output>Drag a row, or press Space and the arrow keys.</output>
 ```
 
 </GalleryGrid>
-
-## Moving rows between lists
-
-A list with `drop-kind` takes rows from outside it; a list with `drag-kind` lets its rows leave: a pointer drag carried
-off the list drops the row on the list under the pointer, each row's handle starts a drag the browser carries (a
-drop back on its own list reorders it; a drop outside c2n, in another window too, takes a copy), and `moveItemTo(target, key)` is the keyboard path an application wires to a command. The list
-under the row lights up (red for another kind, under a handle drag) and fires `item-drop` with the row to insert before; the list the row
-left fires `item-move-out`. The lists draw no rows of their own: the page adds and removes them. Drag a task to the
-other list, or use its arrow button.
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Move rows between lists
+```html tag=MdxCodeBlock,label=Two lists,bare=true
 <style>
-  .task-lists {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    --c2-button__container--height: 24px;
-    --c2-button__container--padding-left: 6px;
-    --c2-button__container--padding-right: 6px;
-  }
-  .task-lists c2-reorder-list {
-    flex: 1 1 220px;
-    --c2-reorder-list--container-gap: 6px;
-    /* Two boxes, so the two lists read as two. */
-    --c2-reorder-list--container-border-width: 1px;
-    --c2-reorder-list--container-border-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 12%, var(--c2-theme--color-surface, #ffffff));
-    --c2-reorder-list--container-border-radius: 8px;
-    --c2-reorder-list--container-padding: 8px;
-  }
-  .task-lists .transfer-from {
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 55%, var(--c2-theme--color-surface, #ffffff));
-    font-size: 12px;
-  }
-  .task-lists [data-reorder-key] {
+  .reorder-list-row {
     display: flex;
     align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    min-height: 60px;
+    padding: 0 16px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  c2-reorder-list::part(container) {
+    border-radius: 0;
+  }
+  c2-reorder-list::part(item) {
+    box-shadow: 0 1px var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .reorder-list-row svg {
+    touch-action: none;
+    flex: none;
+    width: 16px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .reorder-list-days {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    font-size: 14px;
+  }
+  .reorder-list-days section {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .reorder-list-days section + section {
+    border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .reorder-list-days h3 {
+    margin: 0;
+    padding: 12px 16px;
+    box-shadow: 0 1px var(--c2-theme--color-outline-variant, #e4e4e7);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+  }
+  .reorder-list-days h3 span,
+  .reorder-list-days p {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-weight: 400;
+  }
+  .reorder-list-days p {
+    display: none;
+    position: absolute;
+    inset: 82px 0 auto;
+    margin: 0;
+    text-align: center;
+    pointer-events: none;
+  }
+  .reorder-list-days section:not(:has([data-reorder-key])) p {
+    display: block;
+  }
+  .reorder-list-days c2-reorder-list {
+    flex: 1;
+    min-height: 96px;
+    --c2-reorder-list__drag-handle--color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-reorder-list__container__drop-target--outline-offset: -4px;
+  }
+  .reorder-list-days c2-reorder-list::part(drag-handle) {
+    margin-left: 16px;
+  }
+  .reorder-list-days .reorder-list-row {
     justify-content: space-between;
-    gap: 8px;
+    padding-left: 4px;
+  }
+  .reorder-list-days c2-icon-button {
+    --c2-icon-button--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-icon-button--border-radius: 6px;
+    --c2-icon-button__state-layer--size: 32px;
+    --c2-icon-button__icon--width: 16px;
+    --c2-icon-button__icon--height: 16px;
+  }
+  @media (max-width: 640px) {
+    .reorder-list-days {
+      grid-template-columns: 1fr;
+    }
+    .reorder-list-days section + section {
+      border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+      border-left: none;
+    }
+    .reorder-list-days c2-icon-button > * {
+      rotate: 90deg;
+    }
   }
 </style>
-<div class="task-lists">
-  <c2-reorder-list client:only="lit" editable drag-kind="task" drop-kind="task" data-reorder-list-example="transfer" aria-label="Inbox">
-    <div data-reorder-key="invoice" data-reorder-label="Send the invoice"><span>Send the invoice</span></div>
-    <div data-reorder-key="review" data-reorder-label="Review the contract"><span>Review the contract</span></div>
-    <div data-reorder-key="call" data-reorder-label="Call the supplier"><span>Call the supplier</span></div>
-  </c2-reorder-list>
-  <c2-reorder-list client:only="lit" editable drag-kind="task" drop-kind="task" data-reorder-list-example="transfer" aria-label="Today">
-    <div data-reorder-key="standup" data-reorder-label="Team stand-up"><span>Team stand-up</span></div>
-  </c2-reorder-list>
+<div class="reorder-list-days">
+  <section>
+    <h3>Today <span>3</span></h3>
+    <c2-reorder-list client:only="lit" editable drag-kind="task" drop-kind="task" aria-label="Today" data-reorder-list-example="days">
+      <div class="reorder-list-row" data-reorder-key="invoice" data-reorder-label="Send the invoice">
+        <span>Send the invoice</span>
+        <c2-icon-button aria-label="Move Send the invoice to Later"><c2-feather-arrow-right></c2-feather-arrow-right></c2-icon-button>
+      </div>
+      <div class="reorder-list-row" data-reorder-key="linen" data-reorder-label="Order more linen">
+        <span>Order more linen</span>
+        <c2-icon-button aria-label="Move Order more linen to Later"><c2-feather-arrow-right></c2-feather-arrow-right></c2-icon-button>
+      </div>
+      <div class="reorder-list-row" data-reorder-key="window" data-reorder-label="Change the shop window">
+        <span>Change the shop window</span>
+        <c2-icon-button aria-label="Move Change the shop window to Later"><c2-feather-arrow-right></c2-feather-arrow-right></c2-icon-button>
+      </div>
+    </c2-reorder-list>
+    <p>Drop a task here</p>
+  </section>
+  <section>
+    <h3>Later <span>2</span></h3>
+    <c2-reorder-list client:only="lit" editable drag-kind="task" drop-kind="task" aria-label="Later" data-reorder-list-example="days">
+      <div class="reorder-list-row" data-reorder-key="supplier" data-reorder-label="Call the clay supplier">
+        <span>Call the clay supplier</span>
+        <c2-icon-button aria-label="Move Call the clay supplier to Today"><c2-feather-arrow-left></c2-feather-arrow-left></c2-icon-button>
+      </div>
+      <div class="reorder-list-row" data-reorder-key="photos" data-reorder-label="Take photos of the new cups">
+        <span>Take photos of the new cups</span>
+        <c2-icon-button aria-label="Move Take photos of the new cups to Today"><c2-feather-arrow-left></c2-feather-arrow-left></c2-icon-button>
+      </div>
+    </c2-reorder-list>
+    <p>Drop a task here</p>
+  </section>
 </div>
+<output>Drag a task to the other list, or press its arrow.</output>
 ```
 
 </GalleryGrid>
 
+Code for "Photos":
+
 ```ts tag=CodeBlock
-// <c2-reorder-list editable drag-kind="task" drop-kind="task"> on both lists. A row carries { id, label }, or what
-// dragData returns: here also the list it leaves, which the row shows where it lands.
-inbox.dragData = ({ key, element }) => ({ id: key, label: element.dataset.reorderLabel, from: inbox.getAttribute('aria-label') })
+photos.renderRank = ({ rank }) => (rank === 1 ? 'Cover' : String(rank))
+```
 
-// The page adds the row where it landed, and removes it from the list it left. Read detail.items and detail.rows in
-// the listener itself: a list counts the move only once they are read, not later in a state update.
-today.addEventListener('item-drop', ({ detail }) => {
-  for (const task of detail.items) today.insertBefore(rowFor(task), detail.before)
+Code for "Two lists":
+
+```ts tag=CodeBlock
+// The page adds the row where it landed, and removes it from the list it left.
+later.addEventListener('item-drop', ({ detail }) => {
+  for (const task of detail.items) later.insertBefore(rowFor(task), detail.before)
 })
-inbox.addEventListener('item-move-out', ({ detail }) => detail.rows.forEach((row) => row.remove()))
+today.addEventListener('item-move-out', ({ detail }) => detail.rows.forEach((row) => row.remove()))
 
-// The keyboard path: a command in each row.
-moveButton.addEventListener('click', () => inbox.moveItemTo(today, row.dataset.reorderKey))
+// The arrow makes the same move without dragging.
+arrow.addEventListener('click', () => today.moveItemTo(later, 'invoice'))
 ```
 
 <ReorderListExamplesRuntime />
-
-`ranked` draws each row's position; `renderRank` replaces the number with your own content, and `name` makes the list a form control that submits the item keys in their displayed order. The `value` attribute (keys separated by `;`) sets the order it starts in, which the Ranking form card uses for a saved answer and which a form reset returns to:
-
-```ts tag=CodeBlock
-import { html } from 'lit'
-import type { ReorderList } from '@c2n/components/reorder-list'
-
-const list = document.querySelector<ReorderList>('c2-reorder-list')!
-const ordinals = new Intl.PluralRules('en', { type: 'ordinal' })
-const suffixes: Record<string, string> = { one: 'st', two: 'nd', few: 'rd', other: 'th' }
-list.renderRank = ({ rank }) => html`${rank}<sup>${suffixes[ordinals.select(rank)]}</sup>`
-
-// <form><c2-reorder-list name="commute" value="train;bike" editable ranked>…</c2-reorder-list></form>
-list.addEventListener('input', () => {
-  const ranking = new FormData(list.closest('form')!).getAll('commute') // ['train', 'bike', …]
-})
-```

@@ -1,571 +1,296 @@
 ---
-description: 'Ready-made looks for c2-description-list: a detail-page grid, a bordered card, a side-by-side ledger, a two-column ledger, a plan comparison, a month-over-month report, opening hours without a header row, a striped table, a compact summary and a highlighted stats strip. Open any card in the studio to start from it.'
+title: 'Description list gallery'
+description: 'The facts of one record: an order in columns, a stay with its labels beside, a receipt, three cups compared, a customer edited in place and what changed in an order.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import DescriptionListExamplesRuntime from '../../components/DescriptionListExamplesRuntime.astro'
 
-import { DescriptionList, DescriptionItem, DescriptionValue } from '@c2n/components/description-list'
-import { DescriptionGroup } from '@c2n/components/description-list/description-group'
-import { Button } from '@c2n/components/button'
-
-<DescriptionListExamplesRuntime />
 import { Badge } from '@c2n/components/badge'
-import { Timeline, TimelineItem } from '@c2n/components/timeline'
-
-## Presets
-
-`--c2-description-list__grid--*` decides the columns: the most there may be, the narrowest one may get, and the gaps. `--c2-description-item__label--width` switches a label from above its value to beside it, and the `__container`, `__label` and `__value` parts of the item carry the dividers, padding and type. Set item variables on the list and every item picks them up. Items with several `c2-description-value` children line up in columns named by `value-labels`; `--c2-description-item__value-column--*` sizes them, and below the minimum column width the values stack with their column names. `--c2-description-list__value-header--*` styles the column names (`--display: none` removes the row) and `--c2-description-value__caption--*` the names beside stacked values. `highlight` marks the best value of each item (`max`, `min` on an item that wants the lowest) or what changed from the first column (`different`), `differences-only` hides the rows that are all equal, and `column-selectable` makes the column names buttons that select a column; `--c2-description-value__highlighted--*` and `__selected--*` style the marked values.
+import { DescriptionItem, DescriptionList, DescriptionValue } from '@c2n/components/description-list'
+import { DescriptionGroup } from '@c2n/components/description-list/description-group'
 
 <GalleryGrid columns="1">
 
 ```html tag=MdxCodeBlock,label=Default
-<style>
-  .dl-default {
-    width: 100%;
-  }
-</style>
-<c2-description-list class="dl-default" aria-label="Customer">
-  <c2-description-item label="Name">Ada Lovelace</c2-description-item>
-  <c2-description-item label="Email">ada@example.com</c2-description-item>
-  <c2-description-item label="Plan">Business</c2-description-item>
-  <c2-description-item label="Phone"></c2-description-item>
-</c2-description-list>
-```
-
-```html tag=MdxCodeBlock,label=Bordered card
-<style>
-  .dl-card {
-    width: 100%;
-    --c2-description-list__grid--min-column-width: 160px;
-    --c2-description-list__container--padding: 20px;
-    --c2-description-list__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-description-list__container--border-radius: 8px;
-    --c2-description-list__container--background-color: var(--c2-theme--color-surface, #ffffff);
-    --c2-description-list__header--padding: 0 0 12px;
-    --c2-description-list__header--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-  }
-  .dl-card .wide {
-    --c2-description-item--grid-column: 1 / -1;
-  }
-</style>
-<c2-description-list class="dl-card" aria-label="Billing details">
-  <span slot="heading">Billing details</span>
-  <c2-description-item label="Company">Analytical Engines Ltd</c2-description-item>
-  <c2-description-item label="VAT number">GB 123 4567 89</c2-description-item>
-  <c2-description-item class="wide" label="Address">12 St James's Square, London SW1Y 4JH</c2-description-item>
-</c2-description-list>
-```
-
-```html tag=MdxCodeBlock,label=Side-by-side ledger
-<style>
-  .dl-ledger {
-    width: 100%;
-    --c2-description-list__grid--columns: 1;
-    --c2-description-list__grid--row-gap: 0px;
-    --c2-description-item__label--width: 140px;
-    --c2-description-item__value--min-width: 140px;
-    --c2-description-item__container--padding: 10px 0;
-    --c2-description-item__container--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-  }
-</style>
-<c2-description-list class="dl-ledger" aria-label="Payment">
-  <c2-description-item label="Amount">€1,240.00</c2-description-item>
-  <c2-description-item label="Status"><c2-badge tone="success">Succeeded</c2-badge></c2-description-item>
-  <c2-description-item label="Payment method">Visa •••• 4242</c2-description-item>
-  <c2-description-item label="Descriptor">ACME*SUBSCRIPTION</c2-description-item>
-</c2-description-list>
-```
-
-```html tag=MdxCodeBlock,label=Two-column ledger
-<style>
-  .dl-two-column {
-    width: 100%;
-    --c2-description-list__grid--columns: 2;
-    --c2-description-list__grid--min-column-width: 100px;
-    --c2-description-list__grid--row-gap: 0px;
-    --c2-description-list__grid--column-gap: 16px;
-    --c2-description-item__container--column-gap: 8px;
-    --c2-description-item__label--width: 52px;
-    --c2-description-item__value--min-width: 40px;
-    --c2-description-item__container--padding: 8px 0;
-    --c2-description-item__container--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-description-item__label--font-size: 13px;
-    --c2-description-item__value--font-size: 13px;
-  }
-</style>
-<c2-description-list class="dl-two-column" aria-label="Order">
-  <c2-description-item label="Order">#10482</c2-description-item>
-  <c2-description-item label="Placed">Sep 12</c2-description-item>
-  <c2-description-item label="Carrier">DHL</c2-description-item>
-  <c2-description-item label="Total">€86.40</c2-description-item>
-</c2-description-list>
-```
-
-```html tag=MdxCodeBlock,label=Plan comparison
-<style>
-  .dl-plans {
-    width: 100%;
-    --c2-description-list__grid--row-gap: 0px;
-    --c2-description-list__value-header--padding-bottom: 12px;
-    --c2-description-item__label--width: 140px;
-    --c2-description-item__container--padding: 12px 0;
-    --c2-description-item__container--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-description-item__value--font-weight: 400;
-  }
-</style>
-<c2-description-list class="dl-plans" aria-label="Plans" value-labels="Starter;Pro;Enterprise">
-  <c2-description-item label="Price">
-    <c2-description-value>€0</c2-description-value>
-    <c2-description-value>€20 / month</c2-description-value>
-    <c2-description-value>Custom</c2-description-value>
-  </c2-description-item>
-  <c2-description-item label="Seats">
-    <c2-description-value>1</c2-description-value>
-    <c2-description-value>10</c2-description-value>
-    <c2-description-value>Unlimited</c2-description-value>
-  </c2-description-item>
-  <c2-description-item label="Storage">
-    <c2-description-value>5 GB</c2-description-value>
-    <c2-description-value>100 GB</c2-description-value>
-    <c2-description-value>2 TB</c2-description-value>
-  </c2-description-item>
-  <c2-description-item label="Support">
-    <c2-description-value>Community</c2-description-value>
-    <c2-description-value>Email</c2-description-value>
-    <c2-description-value>24/7 phone</c2-description-value>
-  </c2-description-item>
-</c2-description-list>
-```
-
-```html tag=MdxCodeBlock,label=Month over month
-<style>
-  .dl-mom {
-    width: 100%;
-    --c2-description-list__container--padding: 16px 20px;
-    --c2-description-list__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-description-list__container--border-radius: 8px;
-    --c2-description-list__grid--row-gap: 0px;
-    --c2-description-list__value-header--border-bottom: none;
-    --c2-description-list__value-header--color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-description-list__value-header--font-size: 12px;
-    --c2-description-list__value-header--font-weight: 500;
-    --c2-description-item__label--width: 160px;
-    --c2-description-item__container--padding: 8px 0;
-    --c2-description-item__value-column--min-width: 96px;
-  }
-  .dl-mom .up {
-    color: light-dark(#15803d, #4ade80);
-  }
-  .dl-mom .down {
-    color: light-dark(#b91c1c, #f87171);
-  }
-</style>
-<c2-description-list class="dl-mom" aria-label="Revenue" value-labels="September;August;Change" label-heading="Metric">
-  <c2-description-item label="Revenue">
-    <c2-description-value>€48,200</c2-description-value>
-    <c2-description-value>€44,900</c2-description-value>
-    <c2-description-value class="up">+7.3%</c2-description-value>
-  </c2-description-item>
-  <c2-description-item label="New customers">
-    <c2-description-value>312</c2-description-value>
-    <c2-description-value>298</c2-description-value>
-    <c2-description-value class="up">+4.7%</c2-description-value>
-  </c2-description-item>
-  <c2-description-item label="Churn">
-    <c2-description-value>2.1%</c2-description-value>
-    <c2-description-value>1.8%</c2-description-value>
-    <c2-description-value class="down">+0.3 pt</c2-description-value>
-  </c2-description-item>
-</c2-description-list>
-```
-
-```html tag=MdxCodeBlock,label=Comparison matrix
-<style>
-  .dl-compare {
-    width: 100%;
-    --c2-description-list__grid--row-gap: 0px;
-    --c2-description-list__value-header--padding-bottom: 12px;
-    --c2-description-item__label--width: 140px;
-    --c2-description-item__container--padding: 12px 0;
-    --c2-description-item__container--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-description-item__value--font-weight: 400;
-    --c2-description-list__value-header__cell__selected--background-color: var(--c2-theme--color-primary-container, #edf1fe);
-    --c2-description-list__value-header__cell__selected--color: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 80%, var(--c2-theme--color-on-surface, #18181b));
-  }
-</style>
-<c2-description-list class="dl-compare" aria-label="Plans" value-labels="Starter;Pro;Enterprise" label-heading="Pick a plan" highlight="max" column-selectable selected-column="1">
-  <c2-description-item label="Price" highlight="min">
-    <c2-description-value>€9 / month</c2-description-value>
-    <c2-description-value>€20 / month</c2-description-value>
-    <c2-description-value>Custom</c2-description-value>
-  </c2-description-item>
-  <c2-description-item label="Seats">
-    <c2-description-value>1</c2-description-value>
-    <c2-description-value>10</c2-description-value>
-    <c2-description-value>50</c2-description-value>
-  </c2-description-item>
-  <c2-description-item label="Storage">
-    <c2-description-value value="5">5 GB</c2-description-value>
-    <c2-description-value value="100">100 GB</c2-description-value>
-    <c2-description-value value="2000">2 TB</c2-description-value>
-  </c2-description-item>
-  <c2-description-item label="Single sign-on">
-    <c2-description-value>Included</c2-description-value>
-    <c2-description-value>Included</c2-description-value>
-    <c2-description-value>Included</c2-description-value>
-  </c2-description-item>
-</c2-description-list>
-```
-
-```html tag=MdxCodeBlock,label=Record diff
-<style>
-  .dl-diff {
-    width: 100%;
-    --c2-description-list__grid--row-gap: 0px;
-    --c2-description-item__label--width: 140px;
-    --c2-description-item__container--padding: 10px 0;
-    --c2-description-item__container--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-description-item__value--font-weight: 400;
-    --c2-description-value__highlighted--background-color: light-dark(#dcfce7, #14361f);
-    --c2-description-value__highlighted--color: light-dark(#166534, #86efac);
-  }
-</style>
-<c2-description-list class="dl-diff" aria-label="Changes to opportunity" value-labels="Before;After" label-heading="Field" highlight="different" differences-only>
-  <c2-description-item label="Stage">
-    <c2-description-value>Proposal</c2-description-value>
-    <c2-description-value>Negotiation</c2-description-value>
-  </c2-description-item>
-  <c2-description-item label="Owner">
-    <c2-description-value>Ada Lovelace</c2-description-value>
-    <c2-description-value>Ada Lovelace</c2-description-value>
-  </c2-description-item>
-  <c2-description-item label="Amount">
-    <c2-description-value>€12,000</c2-description-value>
-    <c2-description-value>€14,500</c2-description-value>
-  </c2-description-item>
-  <c2-description-item label="Close date">
-    <c2-description-value>Oct 31, 2026</c2-description-value>
-    <c2-description-value>Oct 31, 2026</c2-description-value>
-  </c2-description-item>
-</c2-description-list>
-```
-
-```html tag=MdxCodeBlock,label=Field history
-<style>
-  .dl-history {
-    width: 100%;
-  }
-  .dl-history c2-description-list {
-    margin-top: 8px;
-    --c2-description-list__value-header--font-size: 12px;
-    --c2-description-list__value-header--padding-bottom: 4px;
-    --c2-description-item__label--width: 96px;
-    --c2-description-item__container--padding: 6px 0;
-    --c2-description-value__content--outset: 2px;
-    --c2-description-list__grid--row-gap: 0px;
-    --c2-description-item__value--font-weight: 400;
-  }
-</style>
-<c2-timeline class="dl-history" aria-label="History">
-  <c2-timeline-item label="Grace Hopper" timestamp="Nov 10, 14:32">
-    <c2-description-list aria-label="Changes by Grace Hopper" value-labels="Before;After" highlight="different">
-      <c2-description-item label="Stage">
-        <c2-description-value>Proposal</c2-description-value>
-        <c2-description-value>Negotiation</c2-description-value>
-      </c2-description-item>
-      <c2-description-item label="Amount">
-        <c2-description-value>€12,000</c2-description-value>
-        <c2-description-value>€14,500</c2-description-value>
-      </c2-description-item>
-    </c2-description-list>
-  </c2-timeline-item>
-  <c2-timeline-item label="Ada Lovelace" timestamp="Nov 3, 09:05">
-    <c2-description-list aria-label="Changes by Ada Lovelace" value-labels="Before;After" highlight="different">
-      <c2-description-item label="Owner">
-        <c2-description-value>Alan Turing</c2-description-value>
-        <c2-description-value>Ada Lovelace</c2-description-value>
-      </c2-description-item>
-    </c2-description-list>
-  </c2-timeline-item>
-</c2-timeline>
-```
-
-```html tag=MdxCodeBlock,label=No header row
-<style>
-  .dl-no-header {
-    width: 100%;
-    --c2-description-list__grid--row-gap: 0px;
-    --c2-description-list__value-header--display: none;
-    --c2-description-item__label--width: 140px;
-    --c2-description-item__label--font-weight: 600;
-    --c2-description-item__label--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-description-item__container--padding: 10px 0;
-    --c2-description-item__container--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-description-item__value--font-weight: 400;
-  }
-</style>
-<c2-description-list class="dl-no-header" aria-label="Opening hours" value-labels="Morning;Afternoon">
-  <c2-description-item label="Monday – Friday">
-    <c2-description-value>08:00 – 12:00</c2-description-value>
-    <c2-description-value>13:30 – 18:00</c2-description-value>
-  </c2-description-item>
-  <c2-description-item label="Saturday">
-    <c2-description-value>09:00 – 12:00</c2-description-value>
-    <c2-description-value>Closed</c2-description-value>
-  </c2-description-item>
-  <c2-description-item label="Sunday">
-    <c2-description-value>Closed</c2-description-value>
-    <c2-description-value>Closed</c2-description-value>
-  </c2-description-item>
-</c2-description-list>
-```
-
-```html tag=MdxCodeBlock,label=Striped table
-<style>
-  .dl-table {
-    width: 100%;
-    --c2-description-list__grid--columns: 1;
-    --c2-description-list__grid--row-gap: 0px;
-    --c2-description-list__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-description-list__container--border-radius: 6px;
-    --c2-description-item__label--width: 120px;
-    --c2-description-item__value--min-width: 120px;
-    --c2-description-item__container--padding: 10px 14px;
-    --c2-description-item__label--font-weight: 500;
-    --c2-description-item__value--font-weight: 400;
-  }
-  .dl-table c2-description-item:nth-child(odd) {
-    --c2-description-item__container--background-color: var(--c2-theme--color-surface-container-low, #fafafa);
-  }
-</style>
-<c2-description-list class="dl-table" aria-label="Deployment">
-  <c2-description-item label="Environment">Production</c2-description-item>
-  <c2-description-item label="Branch">main</c2-description-item>
-  <c2-description-item label="Commit">9f2c1ab</c2-description-item>
-  <c2-description-item label="Duration">1m 42s</c2-description-item>
-</c2-description-list>
-```
-
-```html tag=MdxCodeBlock,label=Compact summary
-<style>
-  .dl-compact {
-    width: 100%;
-    --c2-description-list__grid--columns: 2;
-    --c2-description-list__grid--min-column-width: 120px;
-    --c2-description-list__grid--column-gap: 16px;
-    --c2-description-list__grid--row-gap: 10px;
-    --c2-description-item__container--row-gap: 2px;
-    --c2-description-item__label--font-size: 12px;
-    --c2-description-item__label--line-height: 16px;
-    --c2-description-item__value--font-size: 13px;
-    --c2-description-item__value--line-height: 18px;
-  }
-</style>
-<c2-description-list class="dl-compact" aria-label="Order">
-  <c2-description-item label="Order">#10482</c2-description-item>
-  <c2-description-item label="Placed">Sep 12</c2-description-item>
-  <c2-description-item label="Items">3</c2-description-item>
-  <c2-description-item label="Total">€86.40</c2-description-item>
-</c2-description-list>
-```
-
-```html tag=MdxCodeBlock,label=Stats strip
-<style>
-  .dl-stats {
-    width: 100%;
-    --c2-description-list__grid--min-column-width: 110px;
-    --c2-description-list__grid--column-gap: 12px;
-    --c2-description-item__container--padding: 12px 14px;
-    --c2-description-item__container--background-color: light-dark(#eff6ff, #14243a);
-    --c2-description-item__label--font-size: 12px;
-    --c2-description-item__label--color: light-dark(#1d4ed8, #7fb0ff);
-    --c2-description-item__value--font-size: 20px;
-    --c2-description-item__value--line-height: 28px;
-    --c2-description-item__value--font-weight: 600;
-  }
-  .dl-stats c2-description-item {
-    border-radius: 8px;
-    overflow: hidden;
-  }
-</style>
-<c2-description-list class="dl-stats" aria-label="Usage this month">
-  <c2-description-item label="Requests">1.2M</c2-description-item>
-  <c2-description-item label="Errors">0.04%</c2-description-item>
-  <c2-description-item label="p95 latency">182 ms</c2-description-item>
+<c2-description-list aria-label="Order A-1042" style="width: 100%">
+  <c2-description-item label="Customer">Mira Olsen</c2-description-item>
+  <c2-description-item label="Placed">Today, 09:12</c2-description-item>
+  <c2-description-item label="Payment">Card ending in 4242</c2-description-item>
+  <c2-description-item label="Delivery">Standard, two to four days</c2-description-item>
+  <c2-description-item label="Tracking"></c2-description-item>
+  <c2-description-item label="Total">€184.50</c2-description-item>
 </c2-description-list>
 ```
 
 </GalleryGrid>
-
-## Sections, breakdowns and properties
-
-`c2-description-group` titles a section of items, and closes it on demand with `collapsible`. `kind="subtotal"` and
-`kind="total"` turn items into the lines of a calculation, and the value columns carry a current and a year-to-date
-amount. An `editor` on an item makes it a property edited in place; these cards write the committed value back as an
-app does.
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Record sections
+```html tag=MdxCodeBlock,label=Label beside,bare=true
 <style>
-  .dl-sections {
-    --c2-description-item__label--width: 120px;
+  .description-list-lines {
     --c2-description-list__grid--columns: 1;
-    --c2-description-list__grid--row-gap: 10px;
+    --c2-description-list__grid--row-gap: 0px;
+    --c2-description-item__label--width: 112px;
+    --c2-description-item__container--padding: 12px 16px;
+    --c2-description-item__container--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-description-item__value--font-weight: 400;
+  }
+  .description-list-lines > :last-child {
+    --c2-description-item__container--border-bottom: none;
   }
 </style>
-<c2-description-list class="dl-sections" aria-label="Customer">
-  <c2-description-group label="Contact">
-    <c2-description-item label="Email">ada@example.com</c2-description-item>
-    <c2-description-item label="Phone">+44 20 7946 0000</c2-description-item>
-  </c2-description-group>
-  <c2-description-group label="Billing" collapsible>
-    <c2-description-item label="Plan">Business</c2-description-item>
-    <c2-description-item label="Card">Visa ending 4242</c2-description-item>
-  </c2-description-group>
-  <c2-description-group label="Notes" collapsible collapsed>
-    <c2-description-item label="Source">Referral from the Q3 webinar</c2-description-item>
-  </c2-description-group>
+<c2-description-list class="description-list-lines" aria-label="A stay at Quay House">
+  <c2-description-item label="Arrive">Fri 12 June, from 15:00</c2-description-item>
+  <c2-description-item label="Leave">Mon 15 June, by 11:00</c2-description-item>
+  <c2-description-item label="Guests">2 adults</c2-description-item>
+  <c2-description-item label="Status"><c2-badge tone="success">Confirmed</c2-badge></c2-description-item>
+  <c2-description-item label="Total">€420.00</c2-description-item>
 </c2-description-list>
 ```
 
-```html tag=MdxCodeBlock,label=No chevron
+```html tag=MdxCodeBlock,label=Receipt,bare=true
 <style>
-  .dl-plain-sections {
-    --c2-description-item__label--width: 120px;
+  .description-list-lines {
     --c2-description-list__grid--columns: 1;
-    --c2-description-list__grid--row-gap: 10px;
+    --c2-description-list__grid--row-gap: 0px;
+    --c2-description-item__label--width: 112px;
+    --c2-description-item__container--padding: 12px 16px;
+    --c2-description-item__container--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-description-item__value--font-weight: 400;
   }
-  .dl-plain-sections c2-description-group::part(chevron) {
-    display: none;
-  }
-</style>
-<c2-description-list class="dl-plain-sections" aria-label="Customer">
-  <c2-description-group label="Billing" collapsible>
-    <c2-description-item label="Plan">Business</c2-description-item>
-    <c2-description-item label="Card">Visa ending 4242</c2-description-item>
-  </c2-description-group>
-  <c2-description-group label="Notes" collapsible collapsed>
-    <c2-description-item label="Source">Referral from the Q3 webinar</c2-description-item>
-  </c2-description-group>
-</c2-description-list>
-```
-
-```html tag=MdxCodeBlock,label=Fee breakdown
-<style>
-  .dl-breakdown {
-    --c2-description-item__label--width: 60%;
-    --c2-description-list__grid--columns: 1;
-    --c2-description-list__grid--row-gap: 8px;
-  }
-  .dl-breakdown .amount {
-    display: block;
+  .description-list-receipt {
+    --c2-description-item__container--border-bottom: none;
+    --c2-description-item__label--width: 240px;
+    --c2-description-item__label--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-description-item__total--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-description-item__total--padding-top: 12px;
+    --c2-description-item__total--font-weight: 600;
     text-align: end;
   }
+  .description-list-receipt ::part(label) {
+    text-align: start;
+  }
+  .description-list-receipt ::part(value) {
+    font-variant-numeric: tabular-nums;
+  }
+  .description-list-receipt .is-quiet {
+    --c2-description-item__label--color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-description-item__value--color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
 </style>
-<c2-description-list class="dl-breakdown" aria-label="Fee breakdown">
-  <c2-description-group label="Charge">
-    <c2-description-item label="Amount charged"><span class="amount">$250.00</span></c2-description-item>
-    <c2-description-item label="Processing 2.9% + 30¢"><span class="amount">−$7.55</span></c2-description-item>
-    <c2-description-item label="International card 1.5%"><span class="amount">−$3.75</span></c2-description-item>
-    <c2-description-item label="Fees" kind="subtotal"><span class="amount">−$11.30</span></c2-description-item>
-  </c2-description-group>
-  <c2-description-item label="Net to you" kind="total"><span class="amount">$238.70</span></c2-description-item>
+<c2-description-list class="description-list-lines description-list-receipt" aria-label="Receipt">
+  <c2-description-item label="Oak side table">€129.00</c2-description-item>
+  <c2-description-item label="Linen cushion">€34.50</c2-description-item>
+  <c2-description-item label="Candle, fig">€21.00</c2-description-item>
+  <c2-description-item label="Total" kind="total">€184.50</c2-description-item>
+  <c2-description-item label="of which VAT 19%" class="is-quiet">€29.46</c2-description-item>
 </c2-description-list>
-```
-
-```html tag=MdxCodeBlock,label=Pay stub
-<style>
-  .dl-pay {
-    --c2-description-item__label--width: 44%;
-    --c2-description-list__grid--row-gap: 6px;
-    --c2-description-item__value-column--min-width: 84px;
-    --c2-description-item__value-column--gap: 12px;
-  }
-  .dl-pay c2-description-value {
-    text-align: end;
-  }
-</style>
-<c2-description-list class="dl-pay" aria-label="Pay stub, November 14" value-labels="Current;Year to date" label-heading="Line">
-  <c2-description-group label="Earnings">
-    <c2-description-item label="Salary, 80 h × $52.50"><c2-description-value>$4,200.00</c2-description-value><c2-description-value>$42,000.00</c2-description-value></c2-description-item>
-    <c2-description-item label="Overtime, 4 h × $78.75"><c2-description-value>$315.00</c2-description-value><c2-description-value>$1,890.00</c2-description-value></c2-description-item>
-    <c2-description-item label="Gross pay" kind="subtotal"><c2-description-value>$4,515.00</c2-description-value><c2-description-value>$43,890.00</c2-description-value></c2-description-item>
-  </c2-description-group>
-  <c2-description-group label="Taxes and deductions">
-    <c2-description-item label="Federal income tax"><c2-description-value>−$632.10</c2-description-value><c2-description-value>−$6,144.60</c2-description-value></c2-description-item>
-    <c2-description-item label="Social Security and Medicare"><c2-description-value>−$345.40</c2-description-value><c2-description-value>−$3,357.59</c2-description-value></c2-description-item>
-    <c2-description-item label="401(k) 5%"><c2-description-value>−$225.75</c2-description-value><c2-description-value>−$2,194.50</c2-description-value></c2-description-item>
-    <c2-description-item label="Deductions" kind="subtotal"><c2-description-value>−$1,203.25</c2-description-value><c2-description-value>−$11,696.69</c2-description-value></c2-description-item>
-  </c2-description-group>
-  <c2-description-item label="Net pay" kind="total"><c2-description-value>$3,311.75</c2-description-value><c2-description-value>$32,193.31</c2-description-value></c2-description-item>
-</c2-description-list>
-```
-
-```html tag=MdxCodeBlock,label=Property list
-<style>
-  .dl-properties {
-    --c2-description-item__label--width: 110px;
-    --c2-description-list__grid--columns: 1;
-    --c2-description-list__grid--row-gap: 6px;
-  }
-</style>
-<c2-description-list class="dl-properties" data-description-list-example="properties" aria-label="Deal">
-  <span slot="heading">Acme renewal</span>
-  <c2-button slot="actions">Add property</c2-button>
-  <c2-description-group label="Deal">
-    <c2-description-item label="Amount" name="amount" editor="number" edit-value="12000">$12,000</c2-description-item>
-    <c2-description-item label="Stage" name="stage" editor="select" options="Lead;Qualified;Proposal;Won;Lost">Proposal</c2-description-item>
-    <c2-description-item label="Close date" name="close" editor="date">2026-12-15</c2-description-item>
-  </c2-description-group>
-  <c2-description-group label="Contact" collapsible>
-    <c2-description-item label="Champion" name="champion" editor="text">Grace Hopper</c2-description-item>
-    <c2-description-item label="Website" name="website" editor="url">https://acme.example</c2-description-item>
-    <c2-description-item label="Notes" name="notes" editor="textarea">Wants SSO before signing.</c2-description-item>
-  </c2-description-group>
-</c2-description-list>
-```
-
-```html tag=MdxCodeBlock,label=Propriétés (French)
-<style>
-  .dl-properties-fr {
-    --c2-description-item__label--width: 110px;
-    --c2-description-list__grid--columns: 1;
-  }
-</style>
-<div lang="fr">
-  <c2-description-list client:only="lit" class="dl-properties-fr" data-description-list-example="properties" aria-label="Affaire">
-    <c2-description-group label="Affaire">
-      <c2-description-item label="Nom" editor="text">Renouvellement Acme</c2-description-item>
-      <c2-description-item label="Étape" editor="select" options="Prospect;Qualifié;Gagné">Qualifié</c2-description-item>
-    </c2-description-group>
-  </c2-description-list>
-</div>
 ```
 
 </GalleryGrid>
-
-## Slots
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Slotted content
+```html tag=MdxCodeBlock,label=Compare,bare=true
 <style>
-  .dl-default {
-    width: 100%;
+  .description-list-lines {
+    --c2-description-list__grid--columns: 1;
+    --c2-description-list__grid--row-gap: 0px;
+    --c2-description-item__label--width: 112px;
+    --c2-description-item__container--padding: 12px 16px;
+    --c2-description-item__container--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-description-item__value--font-weight: 400;
+  }
+  .description-list-lines > :last-child {
+    --c2-description-item__container--border-bottom: none;
+  }
+  .description-list-cups {
+    --c2-description-item__container--padding: 12px 12px 12px 16px;
+    --c2-description-item__value-column--gap: 24px;
+    --c2-description-value__content--outset: 12px;
+    --c2-description-value__content--border-radius: 0px;
+    --c2-description-value__selected--background-color: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 7%, transparent);
+    --c2-description-list__value-header--padding-bottom: 12px;
+    --c2-description-list__value-header__cell--outset: 12px;
+    --c2-description-list__value-header__cell--border-radius: 0px;
+    --c2-description-list__value-header__cell__selected--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-description-list__value-header__cell__selected--background-color: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 7%, transparent);
+  }
+  @media (max-width: 640px) {
+    .description-list-cups {
+      --c2-description-value__content--outset: 3px;
+    }
+  }
+  .description-list-cups .is-picture {
+    --c2-description-item__label--font-size: 0px;
+    --c2-description-item__label--line-height: 0px;
+  }
+  .description-list-cups img {
+    display: block;
+    width: 96px;
+    height: 72px;
+    border-radius: 6px;
+    object-fit: cover;
   }
 </style>
-<c2-description-list class="dl-default" aria-label="Customer">
-  <c2-description-item label="Name">
-    Ada Lovelace
-    <span slot="label">Plan <small>(billed yearly)</small></span>
+<c2-description-list
+  class="description-list-lines description-list-cups"
+  aria-label="Three cups"
+  value-labels="Clay cup;Moss cup;Chalk cup"
+  column-selectable
+  selected-column="1"
+  data-description-list-example="cups"
+>
+  <c2-description-item label="Picture" class="is-picture">
+    <c2-description-value><img src="/web-components/images/cup-clay.svg" alt="" /></c2-description-value>
+    <c2-description-value><img src="/web-components/images/cup-moss.svg" alt="" /></c2-description-value>
+    <c2-description-value><img src="/web-components/images/cup-chalk.svg" alt="" /></c2-description-value>
   </c2-description-item>
-  <c2-description-item label="Email">ada@example.com</c2-description-item>
-  <c2-description-item label="Plan">Business</c2-description-item>
-  <c2-description-item label="Phone"></c2-description-item>
+  <c2-description-item label="Holds">
+    <c2-description-value>300 ml</c2-description-value>
+    <c2-description-value>400 ml</c2-description-value>
+    <c2-description-value>250 ml</c2-description-value>
+  </c2-description-item>
+  <c2-description-item label="Weighs">
+    <c2-description-value>340 g</c2-description-value>
+    <c2-description-value>420 g</c2-description-value>
+    <c2-description-value>290 g</c2-description-value>
+  </c2-description-item>
+  <c2-description-item label="Dishwasher">
+    <c2-description-value>Yes</c2-description-value>
+    <c2-description-value>Yes</c2-description-value>
+    <c2-description-value>No</c2-description-value>
+  </c2-description-item>
+  <c2-description-item label="Price">
+    <c2-description-value>€18.00</c2-description-value>
+    <c2-description-value>€20.00</c2-description-value>
+    <c2-description-value>€18.00</c2-description-value>
+  </c2-description-item>
+</c2-description-list>
+<output>Moss cup is chosen.</output>
+```
+
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Edit in place,bare=true
+<style>
+  .description-list-lines {
+    --c2-description-list__grid--columns: 1;
+    --c2-description-list__grid--row-gap: 0px;
+    --c2-description-item__label--width: 112px;
+    --c2-description-item__container--padding: 12px 16px;
+    --c2-description-item__container--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-description-item__value--font-weight: 400;
+  }
+  .description-list-customer {
+    --c2-description-item__container--border-bottom: none;
+    --c2-description-item__container--padding: 4px 16px;
+    --c2-description-item__editor--padding: 1px 8px;
+    --c2-description-group__heading--margin-bottom: 0px;
+    --c2-description-group__heading--padding: 11px 16px 6px;
+    --c2-description-group__heading--border-bottom: none;
+  }
+  .description-list-customer ::part(edit-button) {
+    opacity: 0;
+  }
+  .description-list-customer c2-description-item:is(:hover, :focus-within)::part(edit-button) {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .description-list-customer ::part(edit-button) {
+      opacity: 1;
+    }
+  }
+</style>
+<c2-description-list class="description-list-lines description-list-customer" aria-label="Mira Olsen" data-description-list-example="customer">
+  <c2-description-group label="Contact">
+    <c2-description-item label="Email" editor="email">mira@example.com</c2-description-item>
+    <c2-description-item label="Phone" editor="text">+47 555 01 234</c2-description-item>
+    <c2-description-item label="City" editor="text">Bergen</c2-description-item>
+  </c2-description-group>
+  <c2-description-group label="Delivery">
+    <c2-description-item label="Address" editor="text">14 Harbour Street</c2-description-item>
+    <c2-description-item label="Message" editor="text">Leave it with a neighbour</c2-description-item>
+  </c2-description-group>
+  <c2-description-group label="Notes" collapsible collapsed>
+    <c2-description-item label="Prefers" editor="text">Email to phone calls</c2-description-item>
+  </c2-description-group>
+</c2-description-list>
+<output>Press a value to change it.</output>
+```
+
+```html tag=MdxCodeBlock,label=What changed,bare=true
+<style>
+  .description-list-lines {
+    --c2-description-list__grid--columns: 1;
+    --c2-description-list__grid--row-gap: 0px;
+    --c2-description-item__label--width: 112px;
+    --c2-description-item__container--padding: 12px 16px;
+    --c2-description-item__container--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-description-item__value--font-weight: 400;
+  }
+  .description-list-changes {
+    overflow: clip;
+    border-radius: 0 0 11px 11px;
+    --c2-description-item__container--padding: 12px 12px 12px 16px;
+    --c2-description-item__value-column--gap: 24px;
+    --c2-description-value__content--outset: 12px;
+    --c2-description-value__content--border-radius: 0px;
+    --c2-description-value__highlighted--background-color: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 7%, transparent);
+    --c2-description-value__highlighted--font-weight: 400;
+    --c2-description-list__value-header--padding-bottom: 12px;
+    --c2-description-list__value-header--font-weight: 400;
+    --c2-description-list__value-header--color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-description-group__heading--margin-bottom: 0px;
+    --c2-description-group__heading--padding: 12px 16px;
+  }
+  @media (max-width: 640px) {
+    .description-list-changes {
+      --c2-description-item__label--width: 64px;
+      --c2-description-item__value-column--min-width: 96px;
+    }
+  }
+  .description-list-changes c2-description-item > :first-child {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .description-list-changes > :last-child > :last-child {
+    --c2-description-item__container--border-bottom: none;
+  }
+</style>
+<c2-description-list
+  class="description-list-lines description-list-changes"
+  aria-label="Changes to order A-1042"
+  value-labels="Before;After"
+  highlight="different"
+>
+  <c2-description-group label="Mira Olsen, today at 09:20">
+    <c2-description-item label="Address">
+      <c2-description-value>12 Harbour Street</c2-description-value>
+      <c2-description-value>14 Harbour Street</c2-description-value>
+    </c2-description-item>
+    <c2-description-item label="Delivery">
+      <c2-description-value>Express</c2-description-value>
+      <c2-description-value>Standard</c2-description-value>
+    </c2-description-item>
+    <c2-description-item label="Total">
+      <c2-description-value>€196.50</c2-description-value>
+      <c2-description-value>€184.50</c2-description-value>
+    </c2-description-item>
+  </c2-description-group>
+  <c2-description-group label="Priya Nair, today at 09:31">
+    <c2-description-item label="Packing">
+      <c2-description-value>Paper</c2-description-value>
+      <c2-description-value>Gift box</c2-description-value>
+    </c2-description-item>
+  </c2-description-group>
 </c2-description-list>
 ```
 
 </GalleryGrid>
+
+<DescriptionListExamplesRuntime />

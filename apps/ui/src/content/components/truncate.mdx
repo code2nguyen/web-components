@@ -26,27 +26,23 @@ import '@c2n/components/truncate'
 
 ```html tag=UsageBlock,package=@c2n/truncate
 <style>
-  .usage-truncate {
-    display: block;
-    max-width: 360px;
-  }
-  .usage-truncate.one-line {
+  .truncate-one {
     --c2-truncate__content--line-clamp: 1;
   }
-  .usage-truncate.two-lines {
+  .truncate-two {
     --c2-truncate__content--line-clamp: 2;
   }
 </style>
 <div data-label="Show more">
-  <c2-truncate class="usage-truncate" expandable>Quarterly revenue grew 18% year over year, led by the enterprise segment, while churn in the self-serve tier fell for the third quarter in a row. Gross margin held at 72% despite higher infrastructure spend, and the team expects the new pricing to lift average contract value in the second half.</c2-truncate>
+  <c2-truncate style="max-width: 400px" expandable>Each cup is thrown by hand from river clay. It dries for a week and goes into the kiln twice, with its colour painted on between the two. The glaze runs a little towards the foot, so no two cups are quite the same.</c2-truncate>
 </div>
 <div data-label="One line">
-  <c2-truncate class="usage-truncate one-line" expandable>Quarterly revenue grew 18% year over year, led by the enterprise segment, while churn in the self-serve tier fell for the third quarter in a row. Gross margin held at 72% despite higher infrastructure spend, and the team expects the new pricing to lift average contract value in the second half.</c2-truncate>
+  <c2-truncate class="truncate-one" style="max-width: 400px">Could you wrap the moss cup as a present, with a card that says thank you?</c2-truncate>
 </div>
-<div data-label="Two lines, custom labels">
-  <c2-truncate class="usage-truncate two-lines" expandable more-label="Read more" less-label="Read less">Quarterly revenue grew 18% year over year, led by the enterprise segment, while churn in the self-serve tier fell for the third quarter in a row. Gross margin held at 72% despite higher infrastructure spend, and the team expects the new pricing to lift average contract value in the second half.</c2-truncate>
+<div data-label="Your own words">
+  <c2-truncate class="truncate-two" style="max-width: 400px" expandable more-label="Read the review" less-label="Close the review">We woke up to the sound of the boats and had breakfast on the balcony every morning. The kitchen has all you need, sharp knives included, and the stove warms the house in an hour.</c2-truncate>
 </div>
 <div data-label="Text that fits">
-  <c2-truncate class="usage-truncate" expandable>Short notes are left alone: no ellipsis, no button.</c2-truncate>
+  <c2-truncate style="max-width: 400px" expandable>A short text stays as it is, without a button.</c2-truncate>
 </div>
 ```

@@ -1,5 +1,5 @@
 ---
-title: 'Sortable Tree'
+title: 'Sortable tree'
 description: 'A tree whose rows people drag to reorder, nest and carry to another tree, with the same moves from the keyboard.'
 category: 'Data display'
 package: '@c2n/tree'
@@ -19,6 +19,8 @@ import CodeBlock from '../../components/CodeBlock.astro'
 import { SortableTree } from '@c2n/components/tree/sortable-tree'
 import { TreeItem } from '@c2n/components/tree/tree-item'
 
+Use a sortable tree to put levels in an order. For rows without levels, see [Reorder list](../reorder-list); to choose in levels, [Tree](../tree).
+
 `c2-sortable-tree` is a [`c2-tree`](../tree) whose rows people move. Everything the tree does stays the same: rows in markup or from `items`, selection, expansion, lazy loading, the renderers, the keyboard and the `--c2-tree--*` variables.
 
 ## Import
@@ -31,37 +33,50 @@ import '@c2n/components/tree/sortable-tree'
 
 ```html tag=UsageBlock,package=@c2n/tree
 <style>
-  .files {
-    width: 230px;
+  .usage-tree {
+    flex: 1 1 100%;
     --c2-tree--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-tree--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-tree--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-tree--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-tree--padding-left: 4px;
+    --c2-tree--padding-right: 4px;
   }
 </style>
-<div data-label="Markup">
-  <c2-sortable-tree client:only="lit" class="files" aria-label="Menu" expanded-items="shop">
+<div data-label="Any depth">
+  <c2-sortable-tree client:only="lit" class="usage-tree" drag-kind="chapter" aria-label="Handbook" expanded-items="shop;till">
+    <c2-tree-item value="welcome" label="Welcome"></c2-tree-item>
+    <c2-tree-item value="shop" label="Shop floor">
+      <c2-tree-item value="till" label="The till">
+        <c2-tree-item value="returns" label="Returns"></c2-tree-item>
+      </c2-tree-item>
+      <c2-tree-item value="closing" label="Closing"></c2-tree-item>
+    </c2-tree-item>
+    <c2-tree-item value="contacts" label="Who to call"></c2-tree-item>
+  </c2-sortable-tree>
+</div>
+<div data-label="Two levels at most">
+  <c2-sortable-tree client:only="lit" class="usage-tree" drag-kind="page" max-depth="1" aria-label="Menu" expanded-items="shop">
     <c2-tree-item value="home" label="Home"></c2-tree-item>
     <c2-tree-item value="shop" label="Shop">
-      <c2-tree-item value="new" label="New arrivals"></c2-tree-item>
-      <c2-tree-item value="sale" label="Sale"></c2-tree-item>
+      <c2-tree-item value="new" label="New"></c2-tree-item>
+      <c2-tree-item value="cups" label="Cups"></c2-tree-item>
+      <c2-tree-item value="textiles" label="Textiles"></c2-tree-item>
     </c2-tree-item>
     <c2-tree-item value="about" label="About"></c2-tree-item>
   </c2-sortable-tree>
 </div>
-<div data-label="Two levels at most">
-  <c2-sortable-tree
-    client:only="lit"
-    class="files"
-    max-depth="1"
-    aria-label="Chapters"
-    expanded-items="intro"
-    items='[{"value":"intro","label":"Introduction","children":[{"value":"why","label":"Why it matters"},{"value":"who","label":"Who it is for"}]},{"value":"setup","label":"Setting up"},{"value":"next","label":"Next steps"}]'
-  ></c2-sortable-tree>
+<div data-label="A row that may not move">
+  <c2-sortable-tree client:only="lit" class="usage-tree" drag-kind="step" max-depth="0" aria-label="Steps of every order">
+    <c2-tree-item value="paid" label="Paid" disabled></c2-tree-item>
+    <c2-tree-item value="pack" label="Pack"></c2-tree-item>
+    <c2-tree-item value="check" label="Check"></c2-tree-item>
+    <c2-tree-item value="card" label="Add a card"></c2-tree-item>
+  </c2-sortable-tree>
 </div>
 ```
 
-Drag a row up or down to reorder it, right past the row above to nest it there, or left to move it out of its parent. A line shows where the row will land, a collapsed branch opens when a dragged row rests on it, and Escape cancels.
+Drag a row up or down to reorder it, right past the row above to nest it there, or left to move it out of its parent. A line shows where the row will land, a collapsed branch opens when a dragged row rests on it, and Escape cancels. With a `drag-kind`, each row shows a grip: set one, so that people see that the rows move.
 
 From the keyboard, Alt with Arrow Up or Down moves the focused row among its siblings, Alt with Arrow Right nests it under the row above and Alt with Arrow Left moves it out. Each move is announced.
 
@@ -83,6 +98,28 @@ tree.addEventListener('item-move', (event) => {
 
 `drop-kind` names the items the tree takes from outside, and `drag-kind` the kind its own rows leave as. Two trees with the same kind trade rows; so do a tree and a [kanban board](../kanban) or a [reorder list](../reorder-list). `moveItemTo(target, value)` makes the same move from code: wire it to a button or a menu, so the move works without a pointer. The [gallery](../sortable-tree/gallery/) shows both sides.
 
+The middle of a row nests what is dropped under it, its top or bottom quarter puts it before or after the row, and a value the tree already holds is refused. A tree built from `items` adds the nodes itself and fires `item-drop`; one written in markup hands your app the `parentElement` and the row `before` which to add them. The tree a row left fires `item-move-out`.
+
 ## Styling
 
 `--c2-tree__drop-indicator--color` and `--c2-tree__drop-indicator--height` style the line, `--c2-tree-item__dragging--opacity` dims the dragged row and `--c2-tree-item__drop-target--background` tints the row it would land under.
+
+## Language
+
+The sentences a screen reader hears after a move are messages of the `sortable-tree` catalog:
+
+```ts tag=CodeBlock
+import { addTranslations } from '@c2n/core/localize.js'
+
+addTranslations({
+  fr: {
+    'sortable-tree': {
+      moved: '{0} déplacé en position {1} sur {2}.',
+      movedInto: '{0} déplacé dans {1}, position {2} sur {3}.',
+      cannotMove: '{0} ne peut pas aller là.',
+      cancelled: 'Déplacement de {0} annulé.',
+      movedOut: '{0} a quitté l’arbre.',
+    },
+  },
+})
+```

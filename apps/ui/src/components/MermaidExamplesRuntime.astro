@@ -1,0 +1,50 @@
+---
+/**
+ * Plays the application's part in the mermaid gallery: the diagram beside an editor is drawn as the reader types. A text
+ * that is not finished keeps the last good picture and is named in one plain line. Goes at the end of the page.
+ */
+---
+
+<script>
+  import type { CodeEditor } from '@c2n/components/code-editor'
+  import type { Mermaid } from '@c2n/components/mermaid'
+
+  const wired = new WeakSet<Element>()
+
+  function setup() {
+    for (const editor of document.querySelectorAll<CodeEditor>('c2-code-editor[data-mermaid-example]')) {
+      if (wired.has(editor)) continue
+      wired.add(editor)
+      const example = editor.closest('.example')!
+      const picture = example.querySelector<Mermaid>('c2-mermaid')!
+      const output = example.querySelector('output')!
+      const hint = output.textContent!
+
+      // The text is tried out of sight first: the picture only ever gets one that can be drawn.
+      const trial = document.createElement('c2-mermaid') as Mermaid
+      trial.hidden = true
+      trial.style.display = 'none'
+      example.append(trial)
+      trial.addEventListener('mermaid-render', () => {
+        picture.value = trial.value
+        output.textContent = hint
+      })
+      trial.addEventListener('mermaid-error', (event) => {
+        // An open end is reported on the line after the last one.
+        const named = Number(/line (\d+)/i.exec(event.detail.message)?.[1])
+        const line = named && Math.min(named, trial.value!.trimEnd().split('\n').length)
+        output.textContent = line ? `Line ${line} is not finished.` : 'The first line does not name a kind of diagram.'
+      })
+
+      let timer = 0
+      editor.addEventListener('input', () => {
+        clearTimeout(timer)
+        timer = window.setTimeout(() => (trial.value = editor.value), 250)
+      })
+    }
+  }
+
+  const start = () => void Promise.all(['c2-code-editor', 'c2-mermaid'].map((tag) => customElements.whenDefined(tag))).then(setup)
+  start()
+  document.addEventListener('astro:page-load', start)
+</script>

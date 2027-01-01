@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test'
 const root = fileURLToPath(new URL('../../../..', import.meta.url))
 
 let markup = ''
+let broken = ''
 
 test.beforeAll(async () => {
   // A cold Vite transforms the components and their Sass before the first render.
@@ -21,8 +22,12 @@ test.beforeAll(async () => {
     cacheDir: `${root}node_modules/.vite-hydration-test-avatar`,
   })
   try {
-    const server = (await vite.ssrLoadModule(fileURLToPath(new URL('./hydration-server.ts', import.meta.url)))) as { renderAvatars(): Promise<string> }
+    const server = (await vite.ssrLoadModule(fileURLToPath(new URL('./hydration-server.ts', import.meta.url)))) as {
+      renderAvatars(): Promise<string>
+      renderBroken(): Promise<string>
+    }
     markup = await server.renderAvatars()
+    broken = await server.renderBroken()
   } finally {
     await vite.close()
   }
@@ -48,4 +53,16 @@ test('server-rendered avatars hydrate, and the editable ones have their buttons'
 
 test('the avatar alone does not load the editable one', async ({ page }) => {
   expect(await page.evaluate(() => window.loadAvatar())).toEqual(['c2-avatar'])
+})
+
+test('a photo that failed before the avatar hydrated gives way to the initials', async ({ page }) => {
+  // The picture is on the page, and has failed, before the element is defined.
+  await page.evaluate(async (html) => {
+    document.querySelector('main')!.setHTMLUnsafe(html)
+    const image = document.querySelector('c2-avatar')!.shadowRoot!.querySelector('img')!
+    await image.decode().catch(() => undefined)
+  }, broken)
+  await page.evaluate(() => window.loadAvatar())
+  await expect(page.locator('c2-avatar [role="img"]')).toHaveText('G')
+  await expect(page.locator('c2-avatar img')).toHaveCount(0)
 })

@@ -2,113 +2,140 @@ import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { FormatNumber } from '@c2n/components/format-number'
+import { Meter } from '@c2n/components/meter'
+import { FeatherEyeIcon as FeatherEye } from '@c2n/feather-icons/icons/eye.js'
+import { FeatherHeartIcon as FeatherHeart } from '@c2n/feather-icons/icons/heart.js'
+import { FeatherMessageCircleIcon as FeatherMessageCircle } from '@c2n/feather-icons/icons/message-circle.js'
 
-## Presets
+<GalleryGrid columns="3">
 
-Curated looks for `c2-format-number`. Open any card in the studio to start from it. The number inherits the surrounding text, so colour, size and weight do most of the work; the `unit` variables set the currency symbol or suffix apart from the digits, and the negative and positive colours read profit and loss at a glance.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=Default
-<c2-format-number value="1234567.891"></c2-format-number>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<ul class="rows" aria-label="This year">
+  <li><span>Sales</span> <c2-format-number type="currency" currency="EUR" value="184310.5"></c2-format-number></li>
+  <li><span>Orders</span> <c2-format-number value="4218"></c2-format-number></li>
+  <li><span>Returning customers</span> <c2-format-number type="percent" value="0.68"></c2-format-number></li>
+  <li><span>Average parcel</span> <c2-format-number type="unit" unit="kilogram" value="1.4"></c2-format-number></li>
+</ul>
 ```
 
-```html tag=MdxCodeBlock,label=Price tag
+```html tag=MdxCodeBlock,label=Price,bare=true
 <style>
-  .price-tag {
-    --c2-format-number--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-format-number--font-size: 32px;
-    --c2-format-number--font-weight: 600;
-    --c2-format-number__unit--font-size: 16px;
-    --c2-format-number__unit--color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .price-tag-period {
+  .format-number-price {
     font-size: 14px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
+    line-height: 20px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
-</style>
-<div>
-  <c2-format-number class="price-tag" type="currency" value="49"></c2-format-number>
-  <span class="price-tag-period">/ month</span>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Profit and loss
-<style>
-  .pnl-list {
-    display: grid;
-    grid-template-columns: auto auto;
-    gap: 6px 24px;
-    font-size: 14px;
-    color: var(--c2-theme--color-on-surface, #18181b);
+  .format-number-price img {
+    display: block;
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
   }
-  .pnl-list c2-format-number {
-    justify-self: end;
-    --c2-format-number--font-weight: 600;
-    --c2-format-number__negative--color: light-dark(#dc2626, #f87171);
-    --c2-format-number__positive--color: light-dark(#15803d, #4ade80);
+  .format-number-price div {
+    padding: 16px;
   }
-</style>
-<div class="pnl-list">
-  <span>AAPL</span><c2-format-number type="percent" sign-display="exceptZero" minimum-fraction-digits="2" value="0.0142"></c2-format-number>
-  <span>MSFT</span><c2-format-number type="percent" sign-display="exceptZero" minimum-fraction-digits="2" value="-0.0087"></c2-format-number>
-  <span>NVDA</span><c2-format-number type="percent" sign-display="exceptZero" minimum-fraction-digits="2" value="0.0315"></c2-format-number>
-  <span>TSLA</span><c2-format-number type="percent" sign-display="exceptZero" minimum-fraction-digits="2" value="0"></c2-format-number>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=KPI tile
-<style>
-  .kpi-tile {
-    display: grid;
-    gap: 4px;
-    font-size: 12px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .kpi-tile c2-format-number {
+  .format-number-price c2-format-number {
+    line-height: 36px;
     --c2-format-number--color: var(--c2-theme--color-on-surface, #18181b);
     --c2-format-number--font-size: 28px;
     --c2-format-number--font-weight: 600;
+    --c2-format-number__unit--font-size: 16px;
   }
 </style>
-<div class="kpi-tile">
-  <span>Monthly active users</span>
-  <c2-format-number notation="compact" value="1284310"></c2-format-number>
+<div class="format-number-price">
+  <img src="/web-components/images/compare-after.svg" alt="Living room with a coral sofa" />
+  <div>
+    Quay House<br />
+    <c2-format-number type="currency" currency="EUR" maximum-fraction-digits="0" value="140"></c2-format-number> a night
+  </div>
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=Storage usage
+```html tag=MdxCodeBlock,label=Short counts,bare=true
 <style>
-  .storage-usage {
+  .format-number-post {
     font-size: 14px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
+    line-height: 20px;
+    --c2-feather-icon--size: 16px;
   }
-  .storage-usage c2-format-number {
-    --c2-format-number--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-format-number--font-weight: 600;
-  }
-</style>
-<p class="storage-usage">
-  <c2-format-number type="bytes" value="4831838208"></c2-format-number> of <c2-format-number type="bytes" value="15000000000"></c2-format-number> used
-</p>
-```
-
-```html tag=MdxCodeBlock,label=Accounting column
-<style>
-  .ledger {
+  .format-number-post__pictures {
     display: grid;
-    justify-items: end;
-    gap: 4px;
-    font-size: 14px;
-    --c2-format-number--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-format-number__negative--color: light-dark(#b91c1c, #f87171);
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+  }
+  .format-number-post img {
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+  }
+  .format-number-post__counts {
+    display: flex;
+    gap: 24px;
+    padding: 14px 16px;
+  }
+  .format-number-post span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
 </style>
-<div class="ledger">
-  <c2-format-number type="currency" currency-sign="accounting" value="12500"></c2-format-number>
-  <c2-format-number type="currency" currency-sign="accounting" value="-3420.5"></c2-format-number>
-  <c2-format-number type="currency" currency-sign="accounting" value="980.25"></c2-format-number>
+<div class="format-number-post">
+  <div class="format-number-post__pictures">
+    <img src="/web-components/images/cup-clay.svg" alt="Clay cup" />
+    <img src="/web-components/images/cup-moss.svg" alt="Moss cup" />
+    <img src="/web-components/images/cup-plum.svg" alt="Plum cup" />
+  </div>
+  <div class="format-number-post__counts">
+    <span role="group" aria-label="Views"><c2-feather-eye></c2-feather-eye><c2-format-number notation="compact" maximum-fraction-digits="1" value="12384"></c2-format-number></span>
+    <span role="group" aria-label="Likes"><c2-feather-heart></c2-feather-heart><c2-format-number notation="compact" maximum-fraction-digits="1" value="1207"></c2-format-number></span>
+    <span role="group" aria-label="Comments"><c2-feather-message-circle></c2-feather-message-circle><c2-format-number notation="compact" value="86"></c2-format-number></span>
+  </div>
 </div>
+<output class="on-hover">Point at a number to see it in full.</output>
+```
+
+```html tag=MdxCodeBlock,label=File sizes,bare=true
+<style>
+  .format-number-files c2-meter {
+    --c2-meter--gap: 6px;
+    --c2-meter__track--height: 4px;
+    --c2-meter__label--font-size: 13px;
+    --c2-meter__label--font-weight: 400;
+    --c2-meter__label--color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-meter__value--display: none;
+  }
+</style>
+<ul class="rows format-number-files" aria-label="Files">
+  <li><span>Price list.pdf</span> <c2-format-number type="bytes" value="240000"></c2-format-number></li>
+  <li><span>Spring photos.zip</span> <c2-format-number type="bytes" value="1200000000"></c2-format-number></li>
+  <li><span>Shop tour.mp4</span> <c2-format-number type="bytes" value="860000000"></c2-format-number></li>
+  <li>
+    <c2-meter value="4.8" max="15"><c2-format-number type="bytes" value="4800000000"></c2-format-number> of <c2-format-number type="bytes" value="15000000000"></c2-format-number> used</c2-meter>
+  </li>
+</ul>
+```
+
+```html tag=MdxCodeBlock,label=Payout,bare=true
+<style>
+  .format-number-payout li:last-child {
+    font-weight: 600;
+  }
+</style>
+<ul class="rows format-number-payout" aria-label="Payout of this week">
+  <li><span>Sales</span> <c2-format-number type="currency" currency="EUR" currency-sign="accounting" value="3415"></c2-format-number></li>
+  <li><span>Refunds</span> <c2-format-number type="currency" currency="EUR" currency-sign="accounting" value="-58.9"></c2-format-number></li>
+  <li><span>Fees</span> <c2-format-number type="currency" currency="EUR" currency-sign="accounting" value="-49.52"></c2-format-number></li>
+  <li><span>Payout</span> <c2-format-number type="currency" currency="EUR" currency-sign="accounting" value="3306.58"></c2-format-number></li>
+</ul>
+```
+
+```html tag=MdxCodeBlock,label=Sizes and weights,bare=true
+<ul class="rows" aria-label="Clay cup">
+  <li><span>Holds</span> <c2-format-number locale="en-GB" type="unit" unit="milliliter" value="300"></c2-format-number></li>
+  <li><span>Weighs</span> <c2-format-number locale="en-GB" type="unit" unit="gram" value="340"></c2-format-number></li>
+  <li><span>Height</span> <c2-format-number locale="en-GB" type="unit" unit="centimeter" value="9"></c2-format-number></li>
+  <li><span>Oven, up to</span> <c2-format-number locale="en-GB" type="unit" unit="celsius" value="220"></c2-format-number></li>
+</ul>
 ```
 
 </GalleryGrid>

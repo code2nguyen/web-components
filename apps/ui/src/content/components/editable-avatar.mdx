@@ -1,5 +1,5 @@
 ---
-title: 'Editable Avatar'
+title: 'Editable avatar'
 description: 'A profile photo that people choose, replace or remove in place, with an immediate preview.'
 category: 'Data display'
 package: '@c2n/avatar'
@@ -18,9 +18,9 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { EditableAvatar } from '@c2n/components/avatar/editable-avatar'
 
-`c2-editable-avatar` is an [avatar](../avatar) whose photo people choose, replace or remove themselves. A click on it opens the image picker and shows the chosen file at once. An avatar with an image has a remove button at its corner, which brings back the initials or the slotted content.
+`c2-editable-avatar` is an [avatar](../avatar) whose photo people choose, replace or remove themselves. A click on it opens the image picker and shows the chosen file at once. An avatar with an image has a remove button at its corner, which brings back the initials or the slotted content. A small camera at the lower corner says, also on a touch screen, that the photo can be changed: it is the `edit-badge` part, its icon is the `edit-badge` slot, and `--c2-avatar__edit-badge--*` set its size and colours.
 
-Everything else is the avatar: `name`, `src`, `status`, the `badge` slot and the `--c2-avatar--*` variables. It also fits in a `c2-avatar-group`.
+The avatar is 64px wide unless `--c2-avatar--size` says otherwise. Everything else is the avatar: `name`, `src`, `status`, the `badge` slot and the `--c2-avatar--*` variables. It also fits in a `c2-avatar-group`.
 
 ## Import
 
@@ -31,22 +31,17 @@ import '@c2n/components/avatar/editable-avatar'
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/avatar
-<style>
-  .editable-avatar {
-    --c2-avatar--size: 72px;
-  }
-</style>
 <div data-label="With a photo">
-  <c2-editable-avatar class="editable-avatar" name="Elisa Jasmin" src="/web-components/chat.avif"></c2-editable-avatar>
+  <c2-editable-avatar name="Maya Lind" src="/web-components/media/avatars/maya.jpg"></c2-editable-avatar>
 </div>
 <div data-label="Without one">
-  <c2-editable-avatar class="editable-avatar" auto-color name="Ada Lovelace" initial-count="2"></c2-editable-avatar>
+  <c2-editable-avatar name="Tom Becker" initial-count="2"></c2-editable-avatar>
 </div>
 <div data-label="PNG or JPEG, up to 2 MB">
-  <c2-editable-avatar class="editable-avatar" name="Grace Hopper" initial-count="2" accept="image/png, image/jpeg" max-size="2000000"></c2-editable-avatar>
+  <c2-editable-avatar name="Jordan Reyes" src="/web-components/media/avatars/jordan.jpg" accept="image/png, image/jpeg" max-size="2000000"></c2-editable-avatar>
 </div>
 <div data-label="Disabled">
-  <c2-editable-avatar class="editable-avatar" disabled name="Elisa Jasmin" src="/web-components/chat.avif"></c2-editable-avatar>
+  <c2-editable-avatar disabled name="Lin Aoki" src="/web-components/media/avatars/lin.jpg"></c2-editable-avatar>
 </div>
 ```
 
@@ -64,4 +59,6 @@ avatar.addEventListener('avatar-remove', () => {
 })
 ```
 
-A file that does not match `accept` or `max-size` is not shown: it fires `file-reject`, whose `detail.reason` is `type` or `size`. Call `browse()` or `removeImage()` when buttons of your own do the same work, and change the icons with the `edit-icon` and `remove-icon` slots.
+A file that does not match `accept` or `max-size` is not shown: it fires `file-reject`, whose `detail.reason` is `type` or `size`. Call `browse()` or `removeImage()` when buttons of your own do the same work, and hide the built-in ones with `::part(remove-button)` and `::part(edit-badge)`. The `edit-icon`, `edit-badge` and `remove-icon` slots take icons of your own.
+
+The photo is shown as it was chosen. To let people crop it first, open the [image cropper](../image-cropper) with the chosen file.

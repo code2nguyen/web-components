@@ -40,10 +40,11 @@ Ordinary items do not need `slot` attributes. The component assigns private proj
 
 ## Interaction
 
-- Pointer: press a movable row, cross `dragStartThreshold`, move to the visible placeholder, and release inside the list. Mouse, touch, and pen use the same Pointer Events path.
+- Mouse and pen: press a movable row, cross `dragStartThreshold`, move to the visible placeholder, and release inside the list.
+- Touch: hold a movable row for a moment, then move it. A finger that moves at once scrolls the page. The list's own drag handle starts at once, without a hold.
 - Keyboard: focus a movable placement, press Space to pick it up, move with ArrowUp/ArrowDown or Home/End, press Space to commit, or Escape to cancel.
 - Interactive descendants such as buttons, links, inputs, and editable content keep their native pointer and keyboard behavior.
-- Whole-row touch reordering owns vertical direct manipulation while editing is enabled. Automatic scrolling moves the nearest eligible vertical scroll container. Set `autoScrollDisabled` (`auto-scroll-disabled`) when the application must own scrolling.
+- Automatic scrolling moves the nearest eligible vertical scroll container. Set `autoScrollDisabled` (`auto-scroll-disabled`) when the application must own scrolling.
 - Fixed items reject pickup and retain their absolute indexes. Movable items can cross them.
 
 Provide `aria-label` or `aria-labelledby` when surrounding context does not already give the editable list an accessible name. `data-reorder-label` supplies concise announcement text; otherwise the component uses the item's accessible or visible text.
@@ -61,6 +62,7 @@ Direct-child markers:
 - `data-fixed`: empty presence or any value except literal `false`/`0` pins the item.
 - `data-reorder-key`: optional non-empty stable persistence identity. Duplicate keys block pickup and fire `reorder-error`.
 - `data-reorder-label`: optional human-readable announcement label.
+- A grip drawn inside an item: with `touch-action: none`, a finger on it drags at once, without a hold.
 
 Special slots `placeholder` and `dragging-item` are feedback only and never participate in item order. Their built-in fallbacks remain visible when custom content is absent.
 

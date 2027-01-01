@@ -1,5 +1,5 @@
 ---
-title: 'Payment Card'
+title: 'Payment card'
 description: 'A company card face that stays masked until the reader asks, then shows each detail with a copy button.'
 category: 'Data display'
 intents:
@@ -11,11 +11,11 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import CodesExamplesRuntime from '../../components/CodesExamplesRuntime.astro'
 
 import { PaymentCard } from '@c2n/components/payment-card'
-import { Button } from '@c2n/components/button'
 
-`c2-payment-card` shows a card the way Brex, Mercury and Ramp do: the face is masked down to the last four digits until the reader asks to see it, and then the number, expiry and security code each get a copy button.
+`c2-payment-card` shows a company card the way a spending app does: the face is masked down to the last four digits until the reader asks to see it, and then the number, expiry and security code each get a copy button.
 
 ## Import
 
@@ -27,28 +27,28 @@ import '@c2n/components/payment-card'
 
 ```html tag=UsageBlock,package=@c2n/payment-card
 <style>
-  .card-blue {
-    --c2-payment-card__face--background: radial-gradient(120% 140% at 0% 0%, #2563eb 0%, #1e3a8a 70%);
+  .payment-card-demo {
+    --c2-payment-card--width: 320px;
   }
-  .card-compact {
+  .payment-card-compact {
     --c2-payment-card--width: 220px;
     --c2-payment-card__face--padding: 14px;
     --c2-payment-card__face--border-radius: 10px;
+    --c2-payment-card__face--background: linear-gradient(160deg, #2563eb, #1e3a8a);
     --c2-payment-card__number--font-size: 15px;
     --c2-payment-card__chip--display: none;
     --c2-payment-card__fields--display: none;
     --c2-payment-card__actions--display: none;
   }
 </style>
-<div data-label="Masked, reveal on request">
-  <c2-payment-card id="card-demo" label="Marketing team · Virtual" holder="Ada Lovelace" last4="4242"></c2-payment-card>
-  <c2-button onclick="const card = document.getElementById('card-demo'); if (!card.wired) { card.wired = true; card.addEventListener('reveal-request', () => setTimeout(() => { card.details = { number: '4242 4242 4242 4242', expiry: '08/29', cvc: '314' } }, 600)) } card.reveal()">Show through the API</c2-button>
+<div data-label="Masked">
+  <c2-payment-card class="payment-card-demo" label="Studio · Virtual" holder="Mira Olsen" last4="4242"></c2-payment-card>
 </div>
 <div data-label="Frozen">
-  <c2-payment-card class="card-blue" label="Travel · Physical" holder="Ada Lovelace" last4="9010" frozen></c2-payment-card>
+  <c2-payment-card class="payment-card-demo" label="Travel · Physical" holder="Jonas Reyes" last4="4444" frozen></c2-payment-card>
 </div>
-<div data-label="Compact, for a list">
-  <c2-payment-card class="card-compact card-blue" label="Travel" last4="4242"></c2-payment-card>
+<div data-label="Compact">
+  <c2-payment-card class="payment-card-compact" label="Packing" last4="1117"></c2-payment-card>
 </div>
 ```
 
@@ -76,3 +76,5 @@ Each shown field has a `c2-copy-button` ("Copy card number", "Copy expiry date",
 ### Styling
 
 The face is designed dark, so its colours stay in both themes. `--c2-payment-card__face--background` takes any colour or gradient, and the chip, the expiry row and the button row each have a display variable, which is how the compact card above drops them. The `brand` slot takes the network's or issuer's logo, as your app is licensed to show it; `actions` takes more buttons ("Freeze") beside "Show details".
+
+<CodesExamplesRuntime />

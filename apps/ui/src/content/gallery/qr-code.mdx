@@ -1,57 +1,256 @@
 ---
-title: 'QR Code gallery'
-description: 'Scan-ready codes for links, tickets, contact cards, and branded flows.'
+title: 'QR code gallery'
+description: 'Codes people scan with a phone: a link, the Wi-Fi of a house, a ticket, a business card, two-step sign-in, and a form that makes one.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodesExamplesRuntime from '../../components/CodesExamplesRuntime.astro'
 
+import { Button } from '@c2n/components/button'
+import { CopyButton } from '@c2n/components/copy-button'
+import { FormField } from '@c2n/components/form-field'
 import { QrCode } from '@c2n/components/qr-code'
+import { TextField } from '@c2n/components/text-field'
 
-<GalleryGrid>
+<GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default,description=A crisp high-contrast code with the recommended quiet zone,useWhen=Links and general-purpose payloads
-<c2-qr-code value="https://github.com/code2nguyen/web-components" aria-label="Project QR code"></c2-qr-code>
+```html tag=MdxCodeBlock,label=Default
+<c2-qr-code value="https://example.com/quay-house" aria-label="Link to Quay House"></c2-qr-code>
 ```
 
-```html tag=MdxCodeBlock,label=Ocean blue,description=A restrained brand color on a pale background,useWhen=The brand palette still provides strong contrast
+```html tag=MdxCodeBlock,label=Guest Wi-Fi,tinted=true
 <style>
-  .ocean-code {
-    --c2-qr-code__module--color: #075985;
-    --c2-qr-code__background--color: #ecfeff;
-    --c2-qr-code__container--border-radius: 14px;
+  .qr-code-wifi {
+    padding: 20px 24px;
+    text-align: center;
   }
-</style>
-<c2-qr-code class="ocean-code" value="https://example.com/ocean" aria-label="Ocean campaign QR code"></c2-qr-code>
-```
-
-```html tag=MdxCodeBlock,label=Event ticket,description=High error correction protects a code with a small center mark,useWhen=Tickets, passes, and branded handoffs
-<style>
-  .ticket-code {
-    --c2-qr-code__module--color: #4c1d95;
-    --c2-qr-code__background--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 2%, var(--c2-theme--color-surface, #ffffff));
-    --c2-qr-code__center--background-color: var(--c2-theme--color-surface, #ffffff);
-    --c2-qr-code__center--border-radius: 999px;
+  .qr-code-wifi strong {
+    display: block;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 24px;
   }
-
-  .ticket-mark {
+  .qr-code-wifi dl {
     display: grid;
-    width: 100%;
-    height: 100%;
-    place-items: center;
-    border-radius: 999px;
-    background: #6d28d9;
-    color: var(--c2-theme--color-on-fill, #ffffff);
-    font: 700 9px/1 system-ui;
+    grid-template-columns: auto auto;
+    gap: 4px 16px;
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+    text-align: start;
+  }
+  .qr-code-wifi dt {
+    color: #52525b;
+  }
+  .qr-code-wifi dd {
+    margin: 0;
+    font-weight: 500;
   }
 </style>
-<c2-qr-code class="ticket-code" value="https://example.com/tickets/C2N-2048" error-correction="H" aria-label="Event ticket QR code">
-  <span class="ticket-mark" slot="center">VIP</span>
-</c2-qr-code>
+<div class="paper qr-code-wifi">
+  <strong>Guest Wi-Fi</strong>
+  <c2-qr-code size="180" value="WIFI:T:WPA;S:Quay House;P:boats-and-bread;;" aria-label="Join the Wi-Fi of Quay House"></c2-qr-code>
+  <dl>
+    <dt>Network</dt><dd>Quay House</dd>
+    <dt>Password</dt><dd>boats-and-bread</dd>
+  </dl>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Compact contact,description=A smaller code suitable for a contact card,useWhen=Space is limited but the code remains physically scannable
-<c2-qr-code value="MECARD:N:Nguyen,Vinh;EMAIL:hello@example.com;;" size="128" error-correction="Q" aria-label="Contact details QR code"></c2-qr-code>
+```html tag=MdxCodeBlock,label=Ticket,tinted=true
+<style>
+  .qr-code-ticket {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    width: 440px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .qr-code-ticket strong {
+    display: block;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+  .qr-code-ticket dl {
+    display: flex;
+    gap: 24px;
+    margin: 20px 0 0;
+  }
+  .qr-code-ticket dt {
+    color: #52525b;
+    font-size: 12px;
+  }
+  .qr-code-ticket dd {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+  .qr-code-ticket__stub {
+    margin-inline-start: 16px;
+    padding-inline-start: 8px;
+    border-inline-start: 2px dotted #a1a1aa;
+  }
+  .qr-code-ticket__mark {
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+    background: #18181b;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  @media (max-width: 600px) {
+    .qr-code-ticket {
+      grid-template-columns: 1fr;
+    }
+    .qr-code-ticket__stub {
+      margin: 16px 0 0;
+      padding: 8px 0 0;
+      border-inline-start: none;
+      border-top: 2px dotted #a1a1aa;
+      text-align: center;
+    }
+  }
+</style>
+<div class="paper qr-code-ticket">
+  <div>
+    <strong>Songs on the quay</strong>
+    Fri 12 June, 19:30
+    <dl>
+      <div><dt>Row</dt><dd>C</dd></div>
+      <div><dt>Seat</dt><dd>8</dd></div>
+    </dl>
+  </div>
+  <div class="qr-code-ticket__stub">
+    <c2-qr-code size="180" error-correction="H" value="https://example.com/t/QH-0612-C8" aria-label="Your ticket">
+      <span slot="center" class="qr-code-ticket__mark">QH</span>
+    </c2-qr-code>
+  </div>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Business card,tinted=true
+<style>
+  .qr-code-person {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 340px;
+    padding: 24px 12px 24px 24px;
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .qr-code-person strong {
+    display: block;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+  .qr-code-person strong ~ div {
+    margin-top: 24px;
+  }
+  .qr-code-person c2-qr-code {
+    flex: none;
+  }
+</style>
+<div class="paper qr-code-person">
+  <div>
+    <strong>Mira Olsen</strong>
+    Head of the studio
+    <div>Acme<br />mira@example.com</div>
+  </div>
+  <c2-qr-code size="128" error-correction="L" value="MECARD:N:Olsen,Mira;ORG:Acme;EMAIL:mira@example.com;NOTE:Head of the studio;;" aria-label="Save Mira Olsen as a contact"></c2-qr-code>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Two-step sign-in
+<style>
+  .qr-code-signin {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 16px 24px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .qr-code-signin > div {
+    width: 224px;
+  }
+  .qr-code-signin strong {
+    display: block;
+    margin-bottom: 16px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+  .qr-code-signin small {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+  }
+  .qr-code-signin__key {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font: 500 14px/24px ui-monospace, monospace;
+    white-space: nowrap;
+  }
+</style>
+<div class="qr-code-signin">
+  <c2-qr-code size="180" error-correction="Q" value="otpauth://totp/Acme:mira@example.com?secret=JBSWY3DPEHPK3PXP&amp;issuer=Acme" aria-label="Add Acme to your authenticator app"></c2-qr-code>
+  <div>
+    <strong>Scan this with your authenticator app</strong>
+    <small>Or type this key</small>
+    <div class="qr-code-signin__key">JBSW Y3DP EHPK 3PXP <c2-copy-button reveal="always" value="JBSWY3DPEHPK3PXP" label="Copy the key"></c2-copy-button></div>
+  </div>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Make one,bare=true
+<style>
+  .qr-code-maker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 24px;
+    box-sizing: border-box;
+    padding: 24px;
+    --c2-button__container--height: 32px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-qr-code__module--color: #1e3a8a;
+  }
+  .qr-code-maker > div {
+    flex: 1 1 240px;
+  }
+  .qr-code-maker c2-qr-code {
+    margin: auto;
+  }
+  .qr-code-maker__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+</style>
+<div class="qr-code-maker" data-codes-example="qr">
+  <div>
+    <c2-form-field label="Link or text"><c2-text-field value="https://example.com/orders/A-1042" maxlength="300"></c2-text-field></c2-form-field>
+    <div class="qr-code-maker__buttons"><c2-button data-codes-action="svg">Download SVG</c2-button><c2-button data-codes-action="png">Download PNG</c2-button></div>
+  </div>
+  <c2-qr-code size="180" value="https://example.com/orders/A-1042" aria-label="The code of your text"></c2-qr-code>
+</div>
+<output>Write something: the code follows.</output>
 ```
 
 </GalleryGrid>
+
+<CodesExamplesRuntime />

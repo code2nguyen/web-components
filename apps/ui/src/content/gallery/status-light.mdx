@@ -1,203 +1,129 @@
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
-import StatusLightExamplesRuntime from '../../components/StatusLightExamplesRuntime.astro'
+import FigureExamplesRuntime from '../../components/FigureExamplesRuntime.astro'
 
 import { Button } from '@c2n/components/button'
 import { StatusLight } from '@c2n/components/status-light'
-
-## Presets
-
-Curated looks for `c2-status-light`. Open any card in the studio to start from it. `--c2-status-light--background` with the paddings turns the light into a pill, `--c2-status-light__dot--clip-path` and `--border-radius` code each tone with a shape as well as a colour, and the per-tone `--c2-status-light__dot__<tone>--background` variables recolour a tone everywhere.
-
-<StatusLightExamplesRuntime />
+import { Textarea } from '@c2n/components/textarea'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-status-light tone="success">Live</c2-status-light>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<ul class="rows" aria-label="How the shop is doing">
+  <li><span>Online shop</span> <c2-status-light tone="success">Working</c2-status-light></li>
+  <li><span>Card payments</span> <c2-status-light tone="warning">Slow</c2-status-light></li>
+  <li><span>Parcel labels</span> <c2-status-light tone="danger" pulse>Down since 09:40</c2-status-light></li>
+  <li><span>Stock list</span> <c2-status-light tone="success">Working</c2-status-light></li>
+</ul>
 ```
 
-```html tag=MdxCodeBlock,label=Subtle pill
+```html tag=MdxCodeBlock,label=Saved or not,bare=true
 <style>
-  .pill {
+  .status-light-note {
+    font-size: 14px;
+  }
+  .status-light-note header {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    align-items: center;
+    gap: 12px;
+    height: 48px;
+    padding: 0 16px;
   }
-  .pill c2-status-light {
-    --c2-status-light--padding-left: 8px;
-    --c2-status-light--padding-right: 10px;
-    --c2-status-light--padding-top: 2px;
-    --c2-status-light--padding-bottom: 2px;
-    --c2-status-light--gap: 6px;
-    --c2-status-light--font-size: 12px;
-    --c2-status-light--font-weight: 500;
-    --c2-status-light__dot--size: 6px;
+  .status-light-note strong {
+    flex: 1;
+    font-weight: 600;
   }
-  .pill [tone='neutral'] {
-    --c2-status-light--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff));
-    --c2-status-light--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 80%, var(--c2-theme--color-surface, #ffffff));
+  .status-light-note c2-textarea {
+    display: block;
+    --c2-textarea__container--min-height: 109px;
+    --c2-textarea__container--padding: 4px 16px 12px;
+    --c2-textarea__container--border: none;
+    --c2-textarea__container__hover--border: none;
+    --c2-textarea__container__focus--border: none;
+    --c2-textarea__container--border-radius: 0;
+    --c2-textarea__container--background: transparent;
+    --c2-textarea__container--line-height: 22px;
   }
-  .pill [tone='success'] {
-    --c2-status-light--background: light-dark(#dcfce7, #0f2e1b);
-    --c2-status-light--color: light-dark(#166534, #6fd596);
-  }
-  .pill [tone='warning'] {
-    --c2-status-light--background: light-dark(#fef3c7, #33270a);
-    --c2-status-light--color: light-dark(#92400e, #e6b85c);
-  }
-  .pill [tone='danger'] {
-    --c2-status-light--background: light-dark(#fee2e2, #3a1414);
-    --c2-status-light--color: light-dark(#991b1b, #f29a9a);
+  .status-light-buttons,
+  .status-light-note {
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<div class="pill">
-  <c2-status-light tone="neutral">Draft</c2-status-light>
-  <c2-status-light tone="success">Paid</c2-status-light>
-  <c2-status-light tone="warning">Overdue</c2-status-light>
-  <c2-status-light tone="danger">Refused</c2-status-light>
+<div class="status-light-note" data-figure-example="note">
+  <header>
+    <strong>Monday</strong>
+    <c2-button data-action="retry" hidden>Try again</c2-button>
+    <span role="status"><c2-status-light tone="success">Saved</c2-status-light></span>
+  </header>
+  <c2-textarea aria-label="Note" resize="none" value="Glaze the plum cups. Ask the parcel service about the labels. Tomas has the key of the studio."></c2-textarea>
+</div>
+<div class="status-light-buttons" role="toolbar" aria-label="Try it">
+  <c2-button data-action="offline">Go offline</c2-button>
+  <c2-button data-action="fail">Fail a save</c2-button>
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=Shape-coded
+```html tag=MdxCodeBlock,label=Open now,bare=true
 <style>
-  .shapes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
+  ul.status-light-shops li {
+    min-height: 70px;
+    line-height: 20px;
   }
-  .shapes [tone='warning'] {
-    --c2-status-light__dot--size: 9px;
-    --c2-status-light__dot--border-radius: 1px;
+  .status-light-shops div {
+    display: grid;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .status-light-shops strong {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+</style>
+<ul class="rows status-light-shops" aria-label="Shops">
+  <li><div><strong>Harbour shop</strong>Until 18:00</div> <c2-status-light tone="success">Open</c2-status-light></li>
+  <li><div><strong>Old town</strong>Until 17:30</div> <c2-status-light tone="warning">Closes soon</c2-status-light></li>
+  <li><div><strong>Studio</strong>Until Monday</div> <c2-status-light>Closed</c2-status-light></li>
+</ul>
+```
+
+```html tag=MdxCodeBlock,label=Told apart by shape,bare=true
+<style>
+  .status-light-kilns {
+    font-variant-numeric: tabular-nums;
+    --c2-status-light__dot--size: 10px;
+  }
+  .status-light-kilns .cooling {
+    --c2-status-light__dot--border-radius: 0;
     --c2-status-light__dot--clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   }
-  .shapes [tone='danger'] {
-    --c2-status-light__dot--size: 10px;
+  .status-light-kilns .fault {
     --c2-status-light__dot--border-radius: 0;
     --c2-status-light__dot--clip-path: polygon(50% 0, 100% 100%, 0 100%);
   }
-  .shapes [tone='neutral'] {
+  .status-light-kilns .off {
     --c2-status-light__dot--background: transparent;
     --c2-status-light__dot--box-shadow: inset 0 0 0 2px var(--c2-theme--color-on-surface-variant, #71717a);
   }
-</style>
-<div class="shapes">
-  <c2-status-light tone="success">Healthy</c2-status-light>
-  <c2-status-light tone="warning">Warning</c2-status-light>
-  <c2-status-light tone="danger">Critical</c2-status-light>
-  <c2-status-light tone="neutral">Paused</c2-status-light>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Service list
-<style>
-  .services {
-    display: grid;
-    grid-template-columns: auto auto;
-    gap: 10px 32px;
-    font-size: 14px;
-    color: var(--c2-theme--color-on-surface, #18181b);
-  }
-  .services c2-status-light {
-    --c2-status-light--color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-status-light--font-size: 13px;
+  .status-light-kilns span:last-child {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
 </style>
-<div class="services">
-  <span>API gateway</span>
-  <c2-status-light tone="success">Operational</c2-status-light>
-  <span>Search index</span>
-  <c2-status-light tone="warning">Degraded</c2-status-light>
-  <span>Payments webhook</span>
-  <c2-status-light tone="danger" pulse>Incident</c2-status-light>
-  <span>Image CDN</span>
-  <c2-status-light tone="info">Maintenance</c2-status-light>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=No dot
-<style>
-  .no-dot {
-    --c2-status-light--color: light-dark(#15803d, #4ade80);
-    --c2-status-light--font-weight: 600;
-  }
-  .no-dot::part(mark) {
-    display: none;
-  }
-</style>
-<c2-status-light class="no-dot" tone="success">Live</c2-status-light>
-```
-
-```html tag=MdxCodeBlock,label=Bold caps
-<style>
-  .caps {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
-  }
-  .caps c2-status-light {
-    --c2-status-light--font-size: 12px;
-    --c2-status-light--font-weight: 600;
-    --c2-status-light--gap: 6px;
-    --c2-status-light__dot--size: 10px;
-    --c2-status-light__dot--border-radius: 2px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-</style>
-<div class="caps">
-  <c2-status-light tone="primary" pulse>Building</c2-status-light>
-  <c2-status-light tone="success">Ready</c2-status-light>
-  <c2-status-light tone="danger">Error</c2-status-light>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Sync status
-<style>
-  .sync-status {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-  }
-  .sync-status__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-</style>
-<div class="sync-status" data-status-light-example="sync">
-  <span role="status"><c2-status-light tone="success">Saved</c2-status-light></span>
-  <c2-button data-sync="retry" hidden>Retry</c2-button>
-  <div class="sync-status__actions">
-    <c2-button data-sync="edit">Edit</c2-button>
-    <c2-button data-sync="fail">Edit, save fails</c2-button>
-    <c2-button data-sync="offline">Go offline</c2-button>
-  </div>
-</div>
+<ul class="rows status-light-kilns" aria-label="Kilns">
+  <li><span>Kiln 1</span> <c2-status-light tone="primary" pulse>Firing</c2-status-light> <span>1,060 °C</span></li>
+  <li><span>Kiln 2</span> <c2-status-light class="cooling" tone="info">Cooling</c2-status-light> <span>420 °C</span></li>
+  <li><span>Kiln 3</span> <c2-status-light class="fault" tone="danger">Fault</c2-status-light> <span>90 °C</span></li>
+  <li><span>Kiln 4</span> <c2-status-light class="off">Off</c2-status-light> <span>20 °C</span></li>
+</ul>
 ```
 
 </GalleryGrid>
 
-The Sync status card feeds the light from `SyncStatus` in `@c2n/core`, the model behind the "Saved" indicator of an editor or a form: the app reports each change and wraps each save, and the model works out saved, unsaved changes, saving, offline (changes wait and are saved once the connection is back) or a failed save with a retry. Its text is translated under `sync-status`. In a Lit component, `SyncStatusController` redraws the host on each change and gives the text and the tone:
-
-```ts tag=CodeBlock
-import { SyncStatusController } from '@c2n/core/controllers/sync-status.js'
-
-class DraftHeader extends LitElement {
-  // Follows the browser's online and offline events while connected; retries the save when it is back.
-  private readonly sync = new SyncStatusController(this, { retry: () => this.saveDraft() })
-
-  edited() {
-    this.sync.model.change()
-    void this.sync.model.save(() => this.saveDraft()).catch(() => {})
-  }
-
-  render() {
-    const sync = this.sync
-    return html`<span role="status"><c2-status-light tone=${sync.tone} ?pulse=${sync.state === 'saving'}>${sync.text}</c2-status-light></span>
-      ${sync.state === 'error' ? html`<c2-button @click=${() => sync.model.retry()}>${sync.retryLabel}</c2-button>` : nothing}`
-  }
-}
-```
+<FigureExamplesRuntime />

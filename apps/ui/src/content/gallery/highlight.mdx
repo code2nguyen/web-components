@@ -1,300 +1,118 @@
----
-description: 'Ready-made looks for c2-highlight and c2-find-bar: search suggestions, highlighter strokes, tinted chips, and a find bar with replace. Open any card in the studio to start from it.'
----
-
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import FindBarExamplesRuntime from '../../components/FindBarExamplesRuntime.astro'
+import TextExamplesRuntime from '../../components/TextExamplesRuntime.astro'
 
 import { Highlight, FindBar } from '@c2n/components/highlight'
-import { Button } from '@c2n/components/button'
-import FindBarExamplesRuntime from '../../components/FindBarExamplesRuntime.astro'
-
-## Presets
-
-Every match is one `<mark>`, styled by the `--c2-highlight__mark--*` variables; the match at `active-index` adds the `--c2-highlight__mark__active--*` ones on top.
+import { List } from '@c2n/components/list'
+import { ListItem } from '@c2n/components/list-item'
+import { SearchField } from '@c2n/components/search-field'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-highlight query="apple">Apple pie, apple tart and pineapple crumble.</c2-highlight>
-```
-
-```html tag=MdxCodeBlock,label=Search suggestions
-<style>
-  .highlight-suggest {
-    display: grid;
-    gap: 6px;
-    font-size: 14px;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 60%, var(--c2-theme--color-surface, #ffffff));
-  }
-  .highlight-suggest c2-highlight {
-    --c2-highlight__mark--background-color: transparent;
-    --c2-highlight__mark--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-highlight__mark--font-weight: 600;
-  }
-</style>
-<div class="highlight-suggest">
-  <c2-highlight query="cal">Calendar settings</c2-highlight>
-  <c2-highlight query="cal">Local time zone</c2-highlight>
-  <c2-highlight query="cal">Scale invoices to the fiscal year</c2-highlight>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<div role="toolbar" aria-label="Search">
+  <c2-search-field aria-label="Search the shop" placeholder="Search the shop" value="cup"></c2-search-field>
 </div>
+<ul class="rows" aria-label="Results" data-text-example="search">
+  <li><div><strong><c2-highlight query="cup">Clay cup</c2-highlight></strong><br /><c2-highlight query="cup">The cup we started with, 300 ml</c2-highlight></div></li>
+  <li><div><strong><c2-highlight query="cup">Moss cup</c2-highlight></strong><br /><c2-highlight query="cup">Deep green, wider than the clay cup</c2-highlight></div></li>
+  <li><div><strong><c2-highlight query="cup">Beech lid</c2-highlight></strong><br /><c2-highlight query="cup">Fits every cup of 300 ml</c2-highlight></div></li>
+  <li><div><strong><c2-highlight query="cup">Gift box</c2-highlight></strong><br /><c2-highlight query="cup">Room for two cups and a card</c2-highlight></div></li>
+</ul>
+<output>4 results</output>
 ```
 
-```html tag=MdxCodeBlock,label=Highlighter stroke
+```html tag=MdxCodeBlock,label=Suggestions,bare=true
 <style>
-  .highlight-stroke {
-    font-size: 15px;
-    line-height: 1.6;
-    max-width: 320px;
+  .highlight-suggestions {
+    --c2-list-item--min-height: 38px;
     --c2-highlight__mark--background-color: transparent;
-    --c2-highlight__mark--box-shadow: inset 0 -0.45em 0 rgba(250, 204, 21, 0.55);
-    --c2-highlight__mark--border-radius: 0;
+    --c2-highlight__mark--font-weight: 700;
   }
 </style>
-<c2-highlight class="highlight-stroke" query="renewable energy" words>Renewable sources supplied 41% of the grid this quarter, and energy storage covered the evening peak for the first time.</c2-highlight>
+<div role="toolbar" aria-label="Search">
+  <c2-search-field aria-label="Search the shop" placeholder="Search the shop" value="gla"></c2-search-field>
+</div>
+<c2-list class="highlight-suggestions" aria-label="Suggestions" data-text-example="suggest">
+  <c2-list-item value="Glaze colours"><c2-highlight query="gla">Glaze colours</c2-highlight></c2-list-item>
+  <c2-list-item value="Dark glaze"><c2-highlight query="gla">Dark glaze</c2-highlight></c2-list-item>
+  <c2-list-item value="Glazing for beginners"><c2-highlight query="gla">Glazing for beginners</c2-highlight></c2-list-item>
+  <c2-list-item value="Glass lids"><c2-highlight query="gla">Glass lids</c2-highlight></c2-list-item>
+  <c2-list-item value="Tiles with a sea glaze"><c2-highlight query="gla">Tiles with a sea glaze</c2-highlight></c2-list-item>
+  <c2-list-item value="Vase with a white glaze"><c2-highlight query="gla">Vase with a white glaze</c2-highlight></c2-list-item>
+</c2-list>
+<output>Pick one to put it in the field.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Tinted chip
+```html tag=MdxCodeBlock,label=Find in a page,bare=true
 <style>
-  .highlight-chip {
+  .highlight-bar {
+    --c2-find-bar--background-color: transparent;
+    --c2-find-bar--border: none;
+    --c2-find-bar--box-shadow: none;
+    --c2-find-bar--padding: 8px 12px;
+    --c2-find-bar__field--width: calc(100% - 96px);
+  }
+  .highlight-page {
+    box-sizing: border-box;
+    height: 232px;
+    scroll-padding-block: 16px;
+    padding: 16px;
+    overflow-y: auto;
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     font-size: 14px;
-    --c2-highlight__mark--background-color: var(--c2-theme--color-primary-container, #edf1fe);
-    --c2-highlight__mark--color: var(--c2-theme--color-primary, rgb(2, 101, 220));
-    --c2-highlight__mark--font-weight: 500;
-    --c2-highlight__mark--padding: 1px 3px;
-    --c2-highlight__mark--border-radius: 4px;
+    line-height: 22px;
   }
-</style>
-<c2-highlight class="highlight-chip" query="#design" words>Moved the onboarding flow to #design review; ask in #design if anything is blocked.</c2-highlight>
-```
-
-```html tag=MdxCodeBlock,label=Spell check
-<style>
-  .highlight-squiggle {
-    font-size: 15px;
-    --c2-highlight__mark--background-color: transparent;
-    --c2-highlight__mark--text-decoration: underline wavy rgb(211, 21, 16) 1px;
-  }
-</style>
-<c2-highlight class="highlight-squiggle" query="recieve definately" words whole-word>You will recieve the parcel definately by Friday.</c2-highlight>
-```
-
-```html tag=MdxCodeBlock,label=Find bar
-<style>
-  .highlight-find {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 13px;
-    line-height: 1.7;
-    white-space: pre;
-    --c2-highlight__mark--background-color: rgba(2, 101, 220, 0.18);
-    --c2-highlight__mark__active--background-color: rgba(2, 101, 220, 0.45);
-    --c2-highlight__mark__active--box-shadow: 0 0 0 1px rgb(2, 101, 220);
-  }
-</style>
-<c2-highlight class="highlight-find" query="user" active-index="2">const user = await getUser(id)
-if (!user.active) return null
-return formatUser(user)</c2-highlight>
-```
-
-</GalleryGrid>
-
-## Find bar
-
-`c2-find-bar` drives the highlights inside the element its `for` names. Type in a card's field: Enter and Shift+Enter step through the matches, Alt+C and Alt+W toggle match case and whole word, Escape clears.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Find in a list
-<style>
-  .find-list {
-    display: grid;
-    gap: 10px;
-    max-width: 420px;
-  }
-  .find-list ul {
-    display: grid;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 14px;
-  }
-  .find-list li {
+  .highlight-page p {
+    margin: 0 0 12px;
     color: var(--c2-theme--color-on-surface, #18181b);
   }
 </style>
-<div class="find-list">
-  <c2-find-bar for="find-list-items" value="invoice"></c2-find-bar>
-  <ul id="find-list-items">
-    <li><c2-highlight>Invoice #1042 sent to Northwind</c2-highlight></li>
-    <li><c2-highlight>Payment received for invoice #1039</c2-highlight></li>
-    <li><c2-highlight>Credit note issued against an invoice</c2-highlight></li>
-    <li><c2-highlight>Quarterly report shared</c2-highlight></li>
-  </ul>
+<c2-find-bar class="highlight-bar" for="highlight-rules" value="key"></c2-find-bar>
+<div class="highlight-page" id="highlight-rules" tabindex="0" role="region" aria-label="Rules of Quay House">
+  <p><c2-highlight query="key" active-index="0">The key is in the grey box beside the door. The code comes by message on the morning you arrive.</c2-highlight></p>
+  <p><c2-highlight>Turn the key twice to the left: the old lock needs both turns.</c2-highlight></p>
+  <p><c2-highlight>The small key opens the shed, with two bicycles and the wood for the stove.</c2-highlight></p>
+  <p><c2-highlight>It is quiet after 22:00. Voices carry far over the water.</c2-highlight></p>
+  <p><c2-highlight>Shoes stay in the hall. The floor is from 1912 and remembers everything.</c2-highlight></p>
+  <p><c2-highlight>Take the key with you when you swim: the door locks by itself.</c2-highlight></p>
+  <p><c2-highlight>The stove likes dry wood, two logs at a time. Never leave it burning alone.</c2-highlight></p>
+  <p><c2-highlight>On the day you leave, put the key back in the box before 11:00.</c2-highlight></p>
+  <p><c2-highlight>Lost the key? Tomas next door has another one.</c2-highlight></p>
 </div>
 ```
 
-```html tag=MdxCodeBlock,label=No step buttons
+```html tag=MdxCodeBlock,label=Find and replace,bare=true
 <style>
-  .find-bare {
-    display: grid;
-    gap: 10px;
-    max-width: 420px;
+  .highlight-replace {
+    --c2-find-bar--background-color: transparent;
+    --c2-find-bar--border: none;
+    --c2-find-bar--box-shadow: none;
+    --c2-find-bar--padding: 8px 12px;
+    --c2-find-bar__field--width: max(148px, calc(100% - 184px));
   }
-  /* Enter and Shift+Enter still step through the matches. */
-  .find-bare c2-find-bar::part(previous),
-  .find-bare c2-find-bar::part(next),
-  .find-bare c2-find-bar::part(close) {
-    display: none;
-  }
-  .find-bare p {
-    margin: 0;
+  .highlight-letter {
+    padding: 16px 16px 4px;
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     font-size: 14px;
+    line-height: 22px;
+  }
+  .highlight-letter p {
+    margin: 0 0 12px;
     color: var(--c2-theme--color-on-surface, #18181b);
   }
 </style>
-<div class="find-bare">
-  <c2-find-bar for="find-bare-text" value="order"></c2-find-bar>
-  <p><c2-highlight id="find-bare-text">Order #2210 shipped. The order before it is still waiting, and a third order was cancelled.</c2-highlight></p>
+<c2-find-bar class="highlight-replace" for="highlight-letter" value="Friday" replace replacement="Saturday" data-find-bar-example="replace"></c2-find-bar>
+<div class="highlight-letter" id="highlight-letter">
+  <p><c2-highlight>Hello Jonas,</c2-highlight></p>
+  <p><c2-highlight query="Friday" active-index="0">Your cups are ready on Friday. If Friday does not suit you, write to me before Thursday evening.</c2-highlight></p>
+  <p><c2-highlight>See you on Friday, Lea</c2-highlight></p>
 </div>
-```
-
-```html tag=MdxCodeBlock,label=Find and replace
-<style>
-  .find-replace {
-    display: grid;
-    gap: 10px;
-    max-width: 460px;
-  }
-  /* c2-highlight is inline text with no box of its own: the code frame is a plain wrapper. */
-  .find-replace-code {
-    padding: 10px 12px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 13px;
-    line-height: 1.7;
-    white-space: pre;
-    overflow-x: auto;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-  }
-</style>
-<div class="find-replace">
-  <c2-find-bar for="find-replace-code" value="user" replace replacement="account" data-find-bar-example="replace"></c2-find-bar>
-  <div class="find-replace-code"><c2-highlight id="find-replace-code">const user = await getUser(id)
-if (!user.active) return null
-return formatUser(user)</c2-highlight></div>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Editor find widget
-<style>
-  .find-editor {
-    display: grid;
-    gap: 10px;
-    max-width: 460px;
-  }
-  .find-editor c2-find-bar {
-    --c2-find-bar--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-find-bar--border: 0;
-    --c2-find-bar--border-radius: 4px;
-    --c2-find-bar--box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
-    --c2-find-bar--padding: 4px;
-    --c2-find-bar--font-size: 13px;
-    --c2-find-bar__field--width: 200px;
-    --c2-find-bar__field--height: 26px;
-    --c2-find-bar__field--border-radius: 2px;
-    --c2-find-bar__button--size: 24px;
-    --c2-find-bar__button--border-radius: 4px;
-    --c2-find-bar__toggle--size: 20px;
-  }
-  .find-editor c2-highlight {
-    display: block;
-    overflow-x: auto;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 13px;
-    line-height: 1.7;
-    white-space: pre;
-    --c2-highlight__mark--background-color: rgba(2, 101, 220, 0.18);
-    --c2-highlight__mark__active--background-color: rgba(2, 101, 220, 0.45);
-    --c2-highlight__mark__active--box-shadow: 0 0 0 1px rgb(2, 101, 220);
-  }
-</style>
-<div class="find-editor">
-  <c2-find-bar for="find-editor-code" value="item" match-case></c2-find-bar>
-  <c2-highlight id="find-editor-code">const items = await loadCart(id)
-const total = items.reduce((sum, item) => sum + item.price, 0)
-return total / items.length</c2-highlight>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Extra actions
-<style>
-  .find-actions {
-    display: grid;
-    gap: 10px;
-    max-width: 480px;
-    font-size: 14px;
-  }
-  .find-actions-log {
-    display: grid;
-    gap: 4px;
-  }
-  .find-actions c2-find-bar {
-    --c2-find-bar__field--width: 200px;
-  }
-  .find-actions c2-button {
-    --c2-button__container--height: 28px;
-    --c2-button__container--padding-left: 10px;
-    --c2-button__container--padding-right: 10px;
-    --c2-button__container--font-size: 13px;
-  }
-</style>
-<div class="find-actions">
-  <c2-find-bar for="find-actions-log" value="error">
-    <c2-button slot="actions" toggle>Errors</c2-button>
-  </c2-find-bar>
-  <div id="find-actions-log" class="find-actions-log">
-    <c2-highlight>12:01 request served in 84 ms</c2-highlight>
-    <c2-highlight>12:02 error: payment provider timed out</c2-highlight>
-    <c2-highlight>12:02 retrying after error</c2-highlight>
-  </div>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Translated (French)
-<style>
-  .find-french {
-    display: grid;
-    gap: 10px;
-    max-width: 420px;
-    font-size: 14px;
-  }
-</style>
-<div class="find-french" lang="fr">
-  <c2-find-bar for="find-french-text" value="pain" replace></c2-find-bar>
-  <c2-highlight id="find-french-text">Pain au levain, pain de mie et pain d’épices.</c2-highlight>
-</div>
+<output>Nothing replaced yet.</output>
 ```
 
 </GalleryGrid>
-
-The application performs the replace on the `replace` event, then the highlights re-read their text and the bar recounts:
-
-```ts tag=CodeBlock
-import { findMatches } from '@c2n/components/highlight'
-
-findBar.addEventListener('replace', ({ detail }) => {
-  const { query, replacement, all, highlights, highlight, index } = detail
-  for (const item of all ? highlights : [highlight]) {
-    // Match with the highlight's own options, which the bar counted with.
-    const { matchCase, wholeWord, ignoreAccents, words } = item
-    let text = item.textContent
-    const matches = findMatches(text, query, { matchCase, wholeWord, ignoreAccents, words })
-    for (const { start, end } of (all ? matches : [matches[index]]).reverse()) text = text.slice(0, start) + replacement + text.slice(end)
-    item.textContent = text
-  }
-})
-```
 
 <FindBarExamplesRuntime />
+<TextExamplesRuntime />

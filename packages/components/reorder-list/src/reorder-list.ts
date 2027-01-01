@@ -22,6 +22,7 @@ import {
   type ItemDropTarget,
 } from '@c2n/core/controllers/drop-zone.js'
 import { trackRead } from '@c2n/core/dom-helper.js'
+import { CONTEXT_MENU_REQUEST_EVENT } from '@c2n/core/context-menu-helper.js'
 import { reorderListMessages } from './messages'
 import styles from './reorder-list.scss?inline'
 
@@ -171,6 +172,12 @@ interface ReorderSession {
   out?: { drag: ItemDrag; target: ItemDropTarget | null }
   /** The row could not leave when the drag first went for it (`dragData` threw, say): it is not tried again. */
   stays?: boolean
+  /** A finger rests on the row: it is picked up when this ends, and a move before that is a scroll. */
+  hold?: ReturnType<typeof setTimeout>
+  /** What the finger landed on: its touches still go there when the row is drawn elsewhere, and no longer reach the list. */
+  touched?: EventTarget
+  /** The trees the press went through: a menu around the list opens in one of them. */
+  roots?: EventTarget[]
 }
 
 interface SwipeState {
@@ -187,6 +194,15 @@ const SWIPE_ICONS: Record<Exclude<ReorderSwipeIcon, 'none'>, string> = {
   pin: 'M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
 }
 const SWIPE_START_THRESHOLD = 8
+/** How long a finger must rest on a row before it picks the row up; a shorter touch scrolls as usual. As in the sortable tree. */
+const TOUCH_DELAY = 350
+/** How far a resting finger may slip. */
+const TOUCH_SLIP = 8
+
+/** After this no click follows the touch. */
+const preventTap = (event: Event): void => {
+  if (event.cancelable) event.preventDefault()
+}
 /** Past this share of the item's width, releasing a swipe runs the outermost action instead of revealing the actions. */
 const FULL_SWIPE_RATIO = 0.55
 
@@ -229,9 +245,10 @@ function parseMotionDuration(value: string): number {
  * Escape or tap elsewhere to close it again. A vertical drag still reorders; a horizontal one swipes.
  *
  * Use `data-fixed` to pin an item at its absolute position, `data-reorder-key` for optional stable application
- * identity, and `data-reorder-label` for announcements. Non-empty keys must be unique. Editable lists need an
- * accessible name through `aria-label`, `aria-labelledby` or a `<label for>`. Whole-row touch reordering owns the vertical gesture;
- * interactive descendants retain their native behavior and never arm a reorder.
+ * identity, and `data-reorder-label` for announcements. A finger on a grip drawn inside an item with
+ * `touch-action: none` drags at once, without a hold. Non-empty keys must be unique. Editable lists need an
+ * accessible name through `aria-label`, `aria-labelledby` or a `<label for>`. A finger scrolls the page as
+ * everywhere else: held on a row for a moment, it picks the row up. Interactive descendants retain their native behavior and never arm a reorder.
  *
  * With `ranked`, each row shows its position in a `rank` badge. With a `name`, the list is a form control: it submits
  * the `data-reorder-key` of each keyed row in the displayed order, and `value` reads or sets that order (the `value`
@@ -242,14 +259,14 @@ function parseMotionDuration(value: string): number {
  *
  * @slot - Ordinary direct-child items. Numeric or private slot metadata is assigned internally and is not consumer API.
  * @slot placeholder - Optional destination feedback shown only during pointer reordering.
- * @slot dragging-item - Optional pointer preview shown only during pointer reordering.
+ * @slot dragging-item - Optional pointer preview shown only during pointer reordering, in place of the row itself.
  *
  * @csspart container - Ordered-list layout and component-owned spacing boundary.
  * @csspart rank - With `ranked`, the badge region before each row's content, containing the row's position or what `renderRank` returns; hidden from assistive technology, which already announces the position.
  * @csspart item - Repeated component-owned placement wrapper around the default slot's assigned ordinary item; styles placement, not assigned content.
  * @csspart drag-handle - With a `drag-kind`, the grip at the start of each movable row: the browser carries the row from it, to another list, a board or a tree; elsewhere, another window too, the drop is a copy.
  * @csspart placeholder - Component-owned destination marker wrapping the `placeholder` slot or its visible fallback; styles placement, not assigned content.
- * @csspart dragging-item - Fixed-position component-owned preview region wrapping the `dragging-item` slot or its recognizable fallback; styles placement, not assigned content.
+ * @csspart dragging-item - Fixed-position component-owned preview region wrapping the `dragging-item` slot or the row being dragged; styles placement, not assigned content.
  * @csspart swipe-content - With `swipeable`, the sliding layer around an item's slot; styles placement, not assigned content.
  * @csspart swipe-actions - With `swipeable`, the layer behind an item holding its revealed actions.
  * @csspart swipe-action - One revealed swipe action button.
@@ -279,6 +296,7 @@ function parseMotionDuration(value: string): number {
  * @cssproperty {color} [--c2-reorder-list--divider-color=#bcbcc6] - Colour of the divider between items.
  * @cssproperty {color} [--c2-reorder-list--placeholder-background=rgb(37 99 235 / 8%)] - Background of the gap that shows where a dragged item will land.
  * @cssproperty {color} [--c2-reorder-list--dragging-item-background=transparent] - Background of the item while it is dragged.
+ * @cssproperty {color} [--c2-reorder-list__dragging-row--background-color=#ffffff] - Surface of the row in the hand, which lies over the others. Unless it is set, the row takes the background the list stands on. Not used under a `dragging-item` slot.
  * @cssproperty {length} [--c2-reorder-list__item__focus--outline-width=2px] - Keyboard focus-ring width.
  * @cssproperty {color} [--c2-reorder-list__item__focus--outline-color=#2563eb] - Keyboard focus-ring color.
  * @cssproperty {length} [--c2-reorder-list__item__focus--outline-offset=2px] - Keyboard focus-ring offset.
@@ -287,10 +305,9 @@ function parseMotionDuration(value: string): number {
  * @cssproperty {string} [--c2-reorder-list__placeholder--border-style=dashed] - Destination border style.
  * @cssproperty {color} [--c2-reorder-list__placeholder--border-color=#2563eb] - Destination border color.
  * @cssproperty {length} [--c2-reorder-list__placeholder--border-radius=0px] - Destination corner radius.
- * @cssproperty {number} [--c2-reorder-list__dragging-item--opacity=0.92] - Pointer-preview opacity.
+ * @cssproperty {number} [--c2-reorder-list__dragging-item--opacity=1] - Pointer-preview opacity.
  * @cssproperty {box-shadow} [--c2-reorder-list__dragging-item--box-shadow=0 12px 28px rgb(15 23 42 / 24%)] - Pointer-preview shadow.
  * @cssproperty {length} [--c2-reorder-list__dragging-item--border-radius=0px] - Pointer-preview corner radius.
- * @cssproperty {length} [--c2-reorder-list__dragging-item--padding=var(--c2-reorder-list--item-padding, 0px)] - Padding of the pointer preview's fallback label; follows the item padding by default.
  * @cssproperty {time} [--c2-reorder-list__motion--duration=160ms] - Decorative transition duration; zero under reduced motion.
  * @cssproperty {easing-function} [--c2-reorder-list__motion--timing-function=ease] - Decorative transition easing.
  * @cssproperty {length} [--c2-reorder-list__swipe-action--width=76px] - Width of each revealed swipe action.
@@ -357,7 +374,10 @@ export class ReorderList extends LitElement {
   /** What a row carries when it leaves the list (`drag-kind`). Unset, `{ id, label }`: its `data-reorder-key` and label. */
   @property({ attribute: false }) dragData?: ReorderListDragData
 
-  /** Minimum summed pointer movement in CSS pixels before pickup. Invalid values use 10. */
+  /**
+   * Minimum summed pointer movement in CSS pixels before pickup. Invalid values use 10. For a mouse, a pen,
+   * and a finger on a grip: a finger on the rest of the row picks it up by holding it still for a moment, and scrolls otherwise.
+   */
   @property({ type: Number, attribute: 'drag-start-threshold' }) dragStartThreshold: number = 10
 
   /** Prevents component-driven scrolling of the nearest eligible vertical ancestor. */
@@ -521,13 +541,21 @@ export class ReorderList extends LitElement {
     if (this.session) this.observeSessionVisibility()
     this.restorePendingFocus()
     if (this.session?.phase === 'dragging-pointer') this.positionPointerPreview()
+    if (this.reorderable) {
+      this.addEventListener('touchmove', this.handleTouchMove, { passive: false })
+      this.addEventListener('contextmenu', this.handleContextMenu, { capture: true })
+      this.addEventListener('dragstart', this.handleContentDrag)
+    } else {
+      this.removeEventListener('touchmove', this.handleTouchMove)
+      this.removeEventListener('contextmenu', this.handleContextMenu, { capture: true })
+      this.removeEventListener('dragstart', this.handleContentDrag)
+    }
   }
 
   protected override render(): TemplateResult {
     const order = this.session?.candidateOrder ?? this.visualOrder
     const pointerItem = this.session?.phase === 'dragging-pointer' ? this.session.item : null
     const entries: Array<HTMLElement | 'placeholder'> = order.map((item) => (item === pointerItem ? 'placeholder' : item))
-    const activeLabel = this.session ? this.getItemLabel(this.session.item) : ''
 
     return html`
       <p id=${this.instructionsId} class="visually-hidden">${this.msg.t('instructions')}</p>
@@ -546,6 +574,9 @@ export class ReorderList extends LitElement {
         @pointerup=${this.handlePointerUp}
         @pointercancel=${this.handlePointerCancel}
         @lostpointercapture=${this.handleLostPointerCapture}
+        @c2-context-menu-request=${this.handleMenuRequest}
+        @pointerover=${this.handlePointerOver}
+        @pointerout=${this.handlePointerOver}
         @dragenter=${this.dropZone.handleDragEnter}
         @dragover=${this.dropZone.handleDragOver}
         @dragleave=${this.dropZone.handleDragLeave}
@@ -560,7 +591,9 @@ export class ReorderList extends LitElement {
         )}
       </div>
       <div part="dragging-item" class=${classMap({ 'dragging-item': true, 'dragging-item--active': pointerItem !== null })} aria-hidden="true" inert>
-        <slot name="dragging-item" ${assignSlot(this.getSpecialChildren('dragging-item'))}><span class="dragging-item__fallback">${activeLabel}</span></slot>
+        <slot name="dragging-item" ${assignSlot(this.getSpecialChildren('dragging-item'))}
+          >${pointerItem ? html`<div class="dragging-item__fallback">${this.renderContent(pointerItem, order)}</div>` : nothing}</slot
+        >
       </div>
       <p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">${this.announcement || nothing}</p>
       ${this.field.renderDescription()}
@@ -575,15 +608,7 @@ export class ReorderList extends LitElement {
     const swipe = this.canSwipe(item)
     const tabbable = this.isKeyboardItem(item) && (this.focusedItem === item || (!this.focusedItem && this.firstKeyboardItem(order) === item))
     const describedBy = [draggable ? this.instructionsId : '', swipe && this.swipeShortcutText ? this.swipeInstructionsId : ''].filter(Boolean).join(' ')
-    const assigned = html`<slot name=${this.getAssignmentId(item)} ${assignSlot([item])}></slot>`
-    const ranked = this.ranked ? this.renderRanked(item, index, order.length, active, assigned) : assigned
-    const slot =
-      draggable && this.dragKind
-        ? html`<div class="handled">
-            <span part="drag-handle" class="drag-handle" draggable="true" aria-hidden="true">${grip}</span>
-            <div class="handled__content">${ranked}</div>
-          </div>`
-        : ranked
+    const slot = this.renderContent(item, order)
     return html`
       <div
         ${animate(() => this.itemMotionOptions())}
@@ -601,6 +626,17 @@ export class ReorderList extends LitElement {
         ${swipe ? this.renderSwipe(item, slot) : slot}
       </div>
     `
+  }
+
+  /** The row without its place in the list: its grip, its rank and the application's element. In the hand, it is this that moves. */
+  private renderContent(item: HTMLElement, order: readonly HTMLElement[]): TemplateResult {
+    const assigned = html`<slot name=${this.getAssignmentId(item)} ${assignSlot([item])}></slot>`
+    const ranked = this.ranked ? this.renderRanked(item, order.indexOf(item), order.length, this.session?.item === item, assigned) : assigned
+    if (!this.reorderable || this.isFixedItem(item) || !this.dragKind) return ranked
+    return html`<div class="handled">
+      <span part="drag-handle" class="drag-handle" draggable="true" aria-hidden="true">${grip}</span>
+      <div class="handled__content">${ranked}</div>
+    </div>`
   }
 
   private renderRanked(item: HTMLElement, index: number, count: number, active: boolean, slot: TemplateResult): TemplateResult {
@@ -835,6 +871,151 @@ export class ReorderList extends LitElement {
     }
     this.observeSessionVisibility()
     document.addEventListener('keydown', this.handleDocumentKeyDown)
+    const { session } = this
+    if (canDrag && event.pointerType === 'pen') {
+      // One that does not hover: the browser has already chosen to scroll with it, and asks before it does.
+      session.touched = event.composedPath()[0]
+      session.touched?.addEventListener('touchmove', this.handleTouchMove as EventListener, { passive: false })
+    }
+    // The list's own grip does nothing but drag, so it starts at once.
+    if (!canDrag || event.pointerType !== 'touch' || this.fromHandle(event)) return
+    session.hold = setTimeout(() => {
+      session.hold = undefined
+      if (this.session === session && session.phase === 'armed-pointer') this.pickUp(session)
+    }, TOUCH_DELAY)
+    session.touched = event.composedPath()[0]
+    session.roots = event.composedPath().filter((node) => node instanceof ShadowRoot || node instanceof Document)
+    session.touched?.addEventListener('touchmove', this.handleTouchMove as EventListener, { passive: false })
+    session.touched?.addEventListener(CONTEXT_MENU_REQUEST_EVENT, this.handleMenuRequest)
+  }
+
+  /**
+   * Only a drag that has started may stop the page from scrolling under a finger; a pen on a row does nothing else. Not passive, and on the list for as long as
+   * its rows move (`updated`): a browser asks who may stop a scroll when the finger lands, not later.
+   */
+  private readonly handleTouchMove = (event: TouchEvent): void => {
+    const { phase, inputMethod, canDrag } = this.session ?? {}
+    if ((phase === 'dragging-pointer' || (phase === 'armed-pointer' && inputMethod === 'pen' && canDrag)) && event.cancelable) event.preventDefault()
+  }
+
+  /** A finger or a pen rests on a row, or has it. */
+  private get byHand(): boolean {
+    return !!this.session?.hold || (this.session?.phase === 'dragging-pointer' && this.session.inputMethod !== 'mouse')
+  }
+
+  private askedForMenu?: Event
+
+  /**
+   * The browser asks for its menu in the middle of a hold, and at the place of the row, which is in the hand by then. The row
+   * is asked instead, as long as it has not moved: one that opens a menu of its own goes back to its place, any other stays
+   * in the hand.
+   */
+  private readonly handleContextMenu = (event: Event): void => {
+    const { session } = this
+    if (!session || !this.byHand || event === this.askedForMenu) return
+    event.preventDefault()
+    event.stopPropagation()
+    const { originPoint: from, latestPoint: to, touched, item } = session
+    if (!from || !to || Math.hypot(to.x - from.x, to.y - from.y) > TOUCH_SLIP) return
+    const target = touched instanceof Node && touched.isConnected ? touched : item
+    this.askedForMenu = new MouseEvent('contextmenu', { bubbles: true, composed: true, cancelable: true, clientX: from.x, clientY: from.y })
+    // It goes all the way up, as frameworks listen at the root of the application. What the document itself cancels is a page
+    // that wants no menu of the browser anywhere, and the row stays.
+    let below: boolean | undefined
+    const heard = (asked: Event) => (below = asked.defaultPrevented)
+    document.documentElement.addEventListener('contextmenu', heard)
+    const cancelled = !target.dispatchEvent(this.askedForMenu)
+    document.documentElement.removeEventListener('contextmenu', heard)
+    this.askedForMenu = undefined
+    if ((below ?? cancelled) && this.session === session) this.finishSession()
+  }
+
+  /**
+   * A `c2-context-menu` around the list opens on a longer press than the hold. It asks what was pressed first, and tells
+   * whether it opens right after, in an event that the application can cancel: only then the row goes back to its place.
+   */
+  private readonly handleMenuRequest = (): void => {
+    const { session } = this
+    if (!session?.roots || !this.byHand) return
+    // On its way down, `defaultPrevented` is not known yet: read once every listener has run.
+    const heard = (event: Event): void =>
+      queueMicrotask(() => {
+        if (!event.defaultPrevented && this.session === session) this.finishSession()
+      })
+    const { roots } = session
+    for (const root of roots) root.addEventListener('context-menu-open', heard, { capture: true })
+    queueMicrotask(() => {
+      for (const root of roots) root.removeEventListener('context-menu-open', heard, { capture: true })
+    })
+  }
+
+  /** A row in the hand keeps the colour of its text, so its surface is the one it stood on, unless the application or its theme names another. */
+  private showSurface(): void {
+    const preview = this.draggingElement
+    if (!preview) return
+    preview.style.removeProperty('--_surface')
+    if (getComputedStyle(this).getPropertyValue('--c2-reorder-list__dragging-row--background-color')) return
+    // A row that can be swiped stands on a layer of its own.
+    const swiped = this.session && this.getWrapperForItem(this.session.item)?.querySelector('.swipe-content')
+    const above = (node: Node): Node | null =>
+      node === swiped ? this : ((node as Element).assignedSlot ?? node.parentNode ?? (node as ShadowRoot).host ?? null)
+    for (let node: Node | null = swiped ?? this; node; node = above(node)) {
+      if (!(node instanceof Element)) continue
+      const { backgroundColor: color, backgroundImage } = getComputedStyle(node)
+      const translucent = color.startsWith('rgba') || color.includes(' / ')
+      if (backgroundImage === 'none' && /^rgba\(.*, 0\)$/.test(color)) continue
+      // A picture, a gradient or a colour that lets something else through is no surface to copy: one the text is read on.
+      if (backgroundImage !== 'none' || translucent) {
+        preview.style.setProperty('--_surface', 'oklch(from currentColor clamp(0.25, (0.6 - l) * 1000, 1) 0 0)')
+        return
+      }
+      // In the dark a shadow cannot be seen: a lighter surface lifts the row.
+      preview.style.setProperty('--_surface', `oklch(from ${color} calc(l + 0.1 * clamp(0, (0.42 - l) * 1000, 1)) c h)`)
+      return
+    }
+    preview.style.setProperty('--_surface', 'Canvas')
+  }
+
+  /** The armed row leaves its place for the pointer. Returns whether it did. */
+  private pickUp(session: ReorderSession): boolean {
+    const point = session.latestPoint
+    const { pointerId } = session
+    if (!point || pointerId === undefined) return false
+    if (!this.validateKeys()) {
+      this.finishSession()
+      return false
+    }
+    const itemRect = this.getWrapperForItem(session.item)?.getBoundingClientRect()
+    if (!itemRect || itemRect.width <= 0 || itemRect.height <= 0) {
+      this.cancelSession(this.msg.t('canceledItemHidden'))
+      return false
+    }
+    // A row does not go into the hand with its actions open, nor leaves another open behind it.
+    this.closeSwipe()
+    session.phase = 'dragging-pointer'
+    session.pickupOffset = { x: point.x - itemRect.left, y: point.y - itemRect.top }
+    this.placeholderSize = { width: `${itemRect.width}px`, height: `${itemRect.height}px` }
+    this.scrollContainer = this.findScrollContainer()
+    this.showSurface()
+    this.releasingCapture = false
+    this.containerElement?.setPointerCapture(pointerId)
+    this.requestUpdate()
+    return true
+  }
+
+  /** The row a pen hovers over. */
+  private penRow: HTMLElement | null = null
+
+  /**
+   * A pen drags a row at once, as a mouse does: told apart from a finger while it hovers, before the browser decides what
+   * its next move is.
+   */
+  private handlePointerOver(event: PointerEvent): void {
+    const wrapper = this.reorderable && event.type === 'pointerover' && event.pointerType === 'pen' ? this.getWrapperFromEvent(event) : null
+    const item = wrapper ? this.getItemByAssignmentId(wrapper.dataset.assignmentId) : null
+    this.penRow?.style.removeProperty('touch-action')
+    this.penRow = item && !this.isFixedItem(item) && !this.hasInteractiveOrigin(event, wrapper) ? wrapper : null
+    if (this.penRow) this.penRow.style.touchAction = 'none'
   }
 
   private readonly handleDocumentKeyDown = (event: KeyboardEvent): void => {
@@ -867,23 +1048,17 @@ export class ReorderList extends LitElement {
         return
       }
       const distance = Math.abs(deltaX) + Math.abs(deltaY)
+      if (session.hold) {
+        if (distance <= TOUCH_SLIP) return
+        // The finger moved before the hold ended: it scrolls, or swipes a row that can, and no longer picks the row up.
+        clearTimeout(session.hold)
+        session.hold = undefined
+        session.canDrag = false
+        if (!session.canSwipe || Math.abs(deltaX) <= Math.abs(deltaY)) this.finishSession()
+        return
+      }
       if (distance < this.normalizedThreshold) return
-      if (!this.validateKeys()) {
-        this.finishSession()
-        return
-      }
-      const itemRect = this.getWrapperForItem(session.item)?.getBoundingClientRect()
-      if (!itemRect || itemRect.width <= 0 || itemRect.height <= 0) {
-        this.cancelSession(this.msg.t('canceledItemHidden'))
-        return
-      }
-      session.phase = 'dragging-pointer'
-      session.pickupOffset = { x: event.clientX - itemRect.left, y: event.clientY - itemRect.top }
-      this.placeholderSize = { width: `${itemRect.width}px`, height: `${itemRect.height}px` }
-      this.scrollContainer = this.findScrollContainer()
-      this.releasingCapture = false
-      this.containerElement?.setPointerCapture(event.pointerId)
-      this.requestUpdate()
+      if (!this.pickUp(session)) return
     }
 
     if (session.phase !== 'dragging-pointer') return
@@ -916,6 +1091,12 @@ export class ReorderList extends LitElement {
     if (session.phase === 'dragging-pointer') {
       const point = { x: event.clientX, y: event.clientY }
       session.latestPoint = point
+      // A row that was held, and put down where it was, was not tapped.
+      if (session.touched) {
+        session.touched.addEventListener('touchend', preventTap, { once: true })
+        const { touched } = session
+        setTimeout(() => touched.removeEventListener('touchend', preventTap))
+      }
       if (this.dragKind) this.carryOut(session)
       const out = session.out
       // On the list, and over no zone drawn on top of it: a reorder. The margin that keeps the drag the list's own while
@@ -1066,6 +1247,17 @@ export class ReorderList extends LitElement {
   /** The row being carried by the browser from its drag handle, and what it carries. */
   private nativeDrag: { drag: ItemDrag; row: HTMLElement } | null = null
 
+  /**
+   * The browser drags a picture by itself, which would take the row's own drag away. What the list or the application made
+   * draggable on purpose (`draggable="true"`) keeps its drag.
+   */
+  private readonly handleContentDrag = (event: DragEvent): void => {
+    if (!this.session) return
+    const path = event.composedPath()
+    if (path.slice(0, path.indexOf(this)).some((node) => node instanceof Element && node.getAttribute('draggable') === 'true')) return
+    event.preventDefault()
+  }
+
   /** A row's drag handle: the browser carries the row, as JSON under the `drag-kind` and a line of text. */
   private readonly handleHandleDragStart = (event: DragEvent): void => {
     // The list's own grip only: an app's element of the same class in a row keeps its own drag.
@@ -1117,10 +1309,14 @@ export class ReorderList extends LitElement {
       if (this.swipeState?.item === item) this.closeSwipe()
       return
     }
-    this.cancelSession(this.msg.t('canceled'))
+    // The finger scrolls: no row was picked up, so there is nothing to tell.
+    if (this.session.phase === 'armed-pointer') this.finishSession()
+    else this.cancelSession(this.msg.t('canceled'))
   }
 
   private handleLostPointerCapture(event: PointerEvent): void {
+    // A finger is held by the row it landed on until the list takes it: it is the row that has lost it then.
+    if (event.target !== this.containerElement) return
     if (!this.releasingCapture && this.session?.phase === 'swiping-pointer' && this.session.pointerId === event.pointerId) {
       const item = this.session.item
       this.finishSession()
@@ -1273,6 +1469,8 @@ export class ReorderList extends LitElement {
 
   private startSwipe(session: ReorderSession, event: PointerEvent): void {
     if (this.swipeState && this.swipeState.item !== session.item) this.closeSwipe()
+    clearTimeout(session.hold)
+    session.hold = undefined
     session.phase = 'swiping-pointer'
     session.swipeBase = this.swipeState?.item === session.item ? this.swipeState.offset : 0
     this.releasingCapture = false
@@ -1419,6 +1617,8 @@ export class ReorderList extends LitElement {
   /** Shows `nextOrder`, says so and fires `reorder`, `input` and `change`: the end of every reorder that changed it. */
   private commitOrder(item: HTMLElement, nextOrder: readonly HTMLElement[], fromIndex: number, toIndex: number, inputMethod: ReorderInputMethod): void {
     this.visualOrder = [...nextOrder]
+    // Before the events: a listener reads the form with the new order in it.
+    this.syncFormValue()
     const order = Object.freeze(nextOrder.map((candidate) => Object.freeze(this.itemReference(candidate))))
     const detail: ReorderEventDetail = Object.freeze({
       item: Object.freeze(this.itemReference(item)),
@@ -1466,6 +1666,9 @@ export class ReorderList extends LitElement {
       out.target?.hover(null)
       endItemDrag(out.drag)
     }
+    clearTimeout(this.session?.hold)
+    this.session?.touched?.removeEventListener('touchmove', this.handleTouchMove as EventListener)
+    this.session?.touched?.removeEventListener(CONTEXT_MENU_REQUEST_EVENT, this.handleMenuRequest)
     document.removeEventListener('keydown', this.handleDocumentKeyDown)
     this.visibilityObserver?.disconnect()
     this.stopAutoScroll()
@@ -1665,6 +1868,15 @@ export class ReorderList extends LitElement {
       if (node instanceof Element && node.matches(INTERACTIVE_SELECTOR)) return true
     }
     return false
+  }
+
+  /** Whether a press is on the list's own grip, or on one of the application: what does not scroll under a finger is there to be dragged. */
+  private fromHandle(event: Event): boolean {
+    const path = event.composedPath()
+    return path.slice(0, path.indexOf(this)).some((node) => {
+      if (!(node instanceof Element)) return false
+      return node.getRootNode() === this.renderRoot ? node.part.contains('drag-handle') : getComputedStyle(node).touchAction === 'none'
+    })
   }
 
   private pointerInputMethod(pointerType: string): ReorderInputMethod {

@@ -885,6 +885,13 @@
       "fixture": "<c2-notification-center group-by=\"none\" notifications='[{\"id\":\"1\",\"title\":\"Export failed\",\"time\":\"2026-10-27T09:40:00Z\",\"actionLabel\":\"Retry\"}]'></c2-notification-center>",
       "settledWhen": "c2-notification-center .action",
       "modules": ["/packages/components/notification-center/src/notification-center.ts"]
+    },
+    {
+      "id": "editable-avatar-initials",
+      "tag": "c2-editable-avatar",
+      "fixture": "<c2-editable-avatar name=\"Ada Lovelace\"></c2-editable-avatar>",
+      "settledWhen": "c2-editable-avatar .edit-badge",
+      "modules": ["/packages/components/avatar/src/editable-avatar.ts"]
     }
   ],
   "cases": [
@@ -10123,6 +10130,72 @@
       "browsers": ["chromium"],
       "reset": "remove-property",
       "syntaxRationale": "A length: the least height of the shell."
+    },
+    {
+      "id": "editable-avatar-edit-badge-size-base",
+      "tag": "c2-editable-avatar",
+      "name": "--c2-avatar__edit-badge--size",
+      "context": "editable-avatar-initials",
+      "state": "base",
+      "value": "31px",
+      "target": "c2-editable-avatar .edit-badge",
+      "assertion": "computed-style",
+      "declaration": "width",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "editable-avatar-edit-badge-background-base",
+      "tag": "c2-editable-avatar",
+      "name": "--c2-avatar__edit-badge--background",
+      "context": "editable-avatar-initials",
+      "state": "base",
+      "value": "rgb(231, 17, 73)",
+      "target": "c2-editable-avatar .edit-badge",
+      "assertion": "computed-style",
+      "declaration": "background-color",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "editable-avatar-edit-badge-color-base",
+      "tag": "c2-editable-avatar",
+      "name": "--c2-avatar__edit-badge--color",
+      "context": "editable-avatar-initials",
+      "state": "base",
+      "value": "rgb(231, 17, 73)",
+      "target": "c2-editable-avatar .edit-badge",
+      "assertion": "computed-style",
+      "declaration": "color",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "editable-avatar-edit-badge-border-base",
+      "tag": "c2-editable-avatar",
+      "name": "--c2-avatar__edit-badge--border",
+      "context": "editable-avatar-initials",
+      "state": "base",
+      "value": "4px solid rgb(231, 17, 73)",
+      "target": "c2-editable-avatar .edit-badge",
+      "assertion": "computed-style",
+      "declaration": "border-top-width",
+      "valueSyntax": "border",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "editable-avatar-edit-badge-box-shadow-base",
+      "tag": "c2-editable-avatar",
+      "name": "--c2-avatar__edit-badge--box-shadow",
+      "context": "editable-avatar-initials",
+      "state": "base",
+      "value": "0 0 0 5px rgb(231, 17, 73)",
+      "target": "c2-editable-avatar .edit-badge",
+      "assertion": "computed-style",
+      "declaration": "box-shadow",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
     }
   ]
 }

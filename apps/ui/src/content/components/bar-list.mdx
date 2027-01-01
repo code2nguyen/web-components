@@ -1,6 +1,6 @@
 ---
-title: 'Bar List'
-description: 'A ranked list whose rows carry their own bar: top pages, referrers, countries, or the changes between two periods.'
+title: 'Bar list'
+description: 'Many rows on one scale, the longest first: products, countries, pages.'
 category: 'Data display'
 intents:
   - 'Rank items like top pages, referrers or countries by their value.'
@@ -14,7 +14,9 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { BarList } from '@c2n/components/bar-list'
 
-`c2-bar-list` is the ranking of an analytics dashboard, as in Vercel Analytics, Plausible and Stripe: each row's background is a bar as long as its share of the largest value, with the label (and an icon or a link) on it and the value at the end. Its `diverging` mode draws changes instead, growing right or left from a centre line.
+`c2-bar-list` answers one question: which one is the biggest? For the parts of a whole in one bar, use [`c2-distribution-bar`](/web-components/components/distribution-bar); for two or three sides face to face, [`c2-comparison-bar`](/web-components/components/comparison-bar).
+
+It is the ranking of an analytics dashboard: each row's background is a bar as long as its share of the largest value, with the label (and an icon or a link) on it and the value at the end. Its `diverging` mode draws changes instead, growing right or left from a centre line.
 
 ## Import
 
@@ -24,23 +26,23 @@ import '@c2n/components/bar-list'
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/bar-list
+```html tag=UsageBlock,package=@c2n/bar-list,columns=1
 <style>
   .bar-list-demo {
-    --c2-bar-list--width: 420px;
+    --c2-bar-list--width: 640px;
   }
 </style>
-<div data-label="Top pages">
-  <c2-bar-list class="bar-list-demo" label="Top pages" label-header="Page" value-header="Visitors" max-items="4"
-    items='[{"label":"/","value":12840,"href":"#"},{"label":"/pricing","value":6420,"href":"#"},{"label":"/blog/lit-ssr","value":3190,"href":"#"},{"label":"/docs","value":2280,"href":"#"},{"label":"/changelog","value":940,"href":"#"},{"label":"/careers","value":410,"href":"#"}]'></c2-bar-list>
+<div data-label="Top countries">
+  <c2-bar-list class="bar-list-demo" label="Orders by country" label-header="Country" value-header="Orders" max-items="4"
+    items='[{"label":"Norway","value":48,"href":"#norway"},{"label":"Germany","value":41,"href":"#germany"},{"label":"Denmark","value":33,"href":"#denmark"},{"label":"Netherlands","value":27,"href":"#netherlands"},{"label":"France","value":21,"href":"#france"},{"label":"Ireland","value":16,"href":"#ireland"}]'></c2-bar-list>
 </div>
 <div data-label="Shares">
-  <c2-bar-list class="bar-list-demo" label="Traffic sources" value-format='{"style":"percent","maximumFractionDigits":0}'
+  <c2-bar-list class="bar-list-demo" label="How people found Acme" value-format='{"style":"percent","maximumFractionDigits":0}'
     items='[{"label":"Search","value":0.46},{"label":"Direct","value":0.27},{"label":"Social","value":0.15},{"label":"Email","value":0.12}]'></c2-bar-list>
 </div>
 <div data-label="Diverging">
-  <c2-bar-list class="bar-list-demo" diverging label="Revenue change by region" value-format='{"style":"percent","maximumFractionDigits":1}'
-    items='[{"label":"Europe","value":0.124},{"label":"North America","value":0.061},{"label":"Asia Pacific","value":-0.032},{"label":"Latin America","value":-0.087}]'></c2-bar-list>
+  <c2-bar-list class="bar-list-demo" diverging label="Cups sold, June against May" label-header="Cup" value-header="Since May" value-format='{"style":"percent","maximumFractionDigits":0}'
+    items='[{"label":"Clay","value":0.1746},{"label":"Moss","value":0.083},{"label":"Corn","value":-0.121},{"label":"Chalk","value":-0.182}]'></c2-bar-list>
 </div>
 ```
 

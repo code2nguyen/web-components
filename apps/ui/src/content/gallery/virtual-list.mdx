@@ -1,412 +1,317 @@
+---
+title: 'Virtual list gallery'
+description: 'Long lists: five thousand customers to search, orders that load as people scroll, products to choose from, a page that fails, and what stands there while nothing does.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 import VirtualListExamplesRuntime from '../../components/VirtualListExamplesRuntime.astro'
 
 import { VirtualList } from '@c2n/components/virtual-list'
-import { Button } from '@c2n/components/button'
-
-<VirtualListExamplesRuntime />
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default,description=Baseline virtual list without component CSS-variable overrides,useWhen=Start here before selecting a styled preset,accessibility=Provide an aria-label that describes the collection
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-virtual-list
+  client:only="lit"
+  style="height: 390px"
+  searchable
+  highlight
+  selection="single"
+  item-key="id"
+  search-placeholder="Search 5,000 customers"
+  aria-label="Customers"
+  data-virtual-list-example="customers"
+></c2-virtual-list>
+<output>Search by name or by town.</output>
+```
+
+```html tag=MdxCodeBlock,label=Loads as you scroll,bare=true
 <style>
-  .default-list {
-    width: 100%;
-    height: 220px;
+  .virtual-list-lines {
+    --c2-virtual-list__viewport--padding: 0px;
+    --c2-virtual-list__item--height: 52px;
+    --c2-list-item--min-height: 52px;
+    --c2-list-item--gap: 12px;
+    --c2-list-item--padding-right: 16px;
+    --c2-list-item--padding-left: 16px;
+    --c2-list-item--border-top-left-radius: 0px;
+    --c2-list-item--border-top-right-radius: 0px;
+    --c2-list-item--border-bottom-left-radius: 0px;
+    --c2-list-item--border-bottom-right-radius: 0px;
+    --c2-list-item--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-list-item__selected--background: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 7%, transparent);
+    --c2-list-item__selected__hover--background: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 10%, transparent);
+  }
+  .virtual-list-orders {
+    height: 390px;
+  }
+  .virtual-list-orders::part(total) {
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+<c2-virtual-list client:only="lit" class="virtual-list-lines virtual-list-orders" has-more item-key="id" aria-label="Orders" data-virtual-list-example="orders"></c2-virtual-list>
+<output>20 of 120 orders.</output>
+```
+
+```html tag=MdxCodeBlock,label=Choose several,bare=true
+<style>
+  .virtual-list-lines {
+    --c2-virtual-list__viewport--padding: 0px;
+    --c2-virtual-list__item--height: 52px;
+    --c2-list-item--min-height: 52px;
+    --c2-list-item--gap: 12px;
+    --c2-list-item--padding-right: 16px;
+    --c2-list-item--padding-left: 16px;
+    --c2-list-item--border-top-left-radius: 0px;
+    --c2-list-item--border-top-right-radius: 0px;
+    --c2-list-item--border-bottom-left-radius: 0px;
+    --c2-list-item--border-bottom-right-radius: 0px;
+    --c2-list-item--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-list-item__selected--background: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 7%, transparent);
+    --c2-list-item__selected__hover--background: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 10%, transparent);
+  }
+  .virtual-list-products {
+    height: 401px;
+  }
+  .virtual-list-products::part(photo) {
+    width: 48px;
+    height: 36px;
+    border-radius: 6px;
+    object-fit: cover;
+  }
+  .virtual-list-products::part(box) {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid var(--c2-theme--color-outline, #d4d4d8);
+    border-radius: 50%;
+    color: transparent;
+  }
+  .virtual-list-products::part(box-on) {
+    border-color: var(--c2-theme--color-primary, #0265dc);
+    background: var(--c2-theme--color-primary, #0265dc);
+    color: var(--c2-theme--color-on-primary, #ffffff);
+  }
+  .virtual-list-products [slot='toolbar'] {
+    padding: 4px 8px;
+  }
+  .virtual-list-products [slot='footer'] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 32px;
+    padding: 0 4px;
+  }
+  .virtual-list-products c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
 <c2-virtual-list
   client:only="lit"
-  class="default-list"
-  aria-label="People"
+  class="virtual-list-lines virtual-list-products"
+  selection="multiple"
+  value="2;3;5"
   item-key="id"
-  label-field="name"
-  items='[{"id":"1","name":"Ada Lovelace"},{"id":"2","name":"Grace Hopper"},{"id":"3","name":"Alan Turing"}]'
-></c2-virtual-list>
+  disabled-field="soldOut"
+  aria-label="Products"
+  data-virtual-list-example="products"
+>
+  <c2-switch slot="toolbar" label="Only in stock"></c2-switch>
+  <div slot="footer"><span>3 chosen</span><c2-button>Clear</c2-button></div>
+</c2-virtual-list>
 ```
 
-</GalleryGrid>
-
-## Presets
-
-Curated looks for `c2-virtual-list`. Open any card in the studio to start from it. `--c2-virtual-list__item--height`
-and the border and radius group shape the box; the search-field variables theme the composed `c2-text-field`; and
-everything inside a row — padding, type, hover and selected colours, dividers — comes from `c2-list-item`'s own
-variables. A run of adjacent selected rows squares the corners between them on its own.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Bordered
+```html tag=MdxCodeBlock,label=A page that fails,bare=true
 <style>
-  .bordered {
-    width: 100%;
-    height: 220px;
-    --c2-virtual-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-  }
-</style>
-<c2-virtual-list client:only="lit" class="bordered" aria-label="People" item-key="id" label-field="name" items='[{"id":"1","name":"Ada Lovelace 1","team":"Analytics","score":10000},{"id":"2","name":"Grace Hopper 2","team":"Compilers","score":17919},{"id":"3","name":"Alan Turing 3","team":"Research","score":25838},{"id":"4","name":"Katherine Johnson 4","team":"Flight","score":33757},{"id":"5","name":"Radia Perlman 5","team":"Networks","score":41676},{"id":"6","name":"Barbara Liskov 6","team":"Analytics","score":49595},{"id":"7","name":"Margaret Hamilton 7","team":"Compilers","score":57514},{"id":"8","name":"Ada Lovelace 8","team":"Research","score":65433},{"id":"9","name":"Grace Hopper 9","team":"Flight","score":73352},{"id":"10","name":"Alan Turing 10","team":"Networks","score":81271},{"id":"11","name":"Katherine Johnson 11","team":"Analytics","score":89190},{"id":"12","name":"Radia Perlman 12","team":"Compilers","score":97109},{"id":"13","name":"Barbara Liskov 13","team":"Research","score":15028},{"id":"14","name":"Margaret Hamilton 14","team":"Flight","score":22947},{"id":"15","name":"Ada Lovelace 15","team":"Networks","score":30866},{"id":"16","name":"Grace Hopper 16","team":"Analytics","score":38785},{"id":"17","name":"Alan Turing 17","team":"Compilers","score":46704},{"id":"18","name":"Katherine Johnson 18","team":"Research","score":54623},{"id":"19","name":"Radia Perlman 19","team":"Flight","score":62542},{"id":"20","name":"Barbara Liskov 20","team":"Networks","score":70461},{"id":"21","name":"Margaret Hamilton 21","team":"Analytics","score":78380},{"id":"22","name":"Ada Lovelace 22","team":"Compilers","score":86299},{"id":"23","name":"Grace Hopper 23","team":"Research","score":94218},{"id":"24","name":"Alan Turing 24","team":"Flight","score":12137},{"id":"25","name":"Katherine Johnson 25","team":"Networks","score":20056},{"id":"26","name":"Radia Perlman 26","team":"Analytics","score":27975},{"id":"27","name":"Barbara Liskov 27","team":"Compilers","score":35894},{"id":"28","name":"Margaret Hamilton 28","team":"Research","score":43813},{"id":"29","name":"Ada Lovelace 29","team":"Flight","score":51732},{"id":"30","name":"Grace Hopper 30","team":"Networks","score":59651},{"id":"31","name":"Alan Turing 31","team":"Analytics","score":67570},{"id":"32","name":"Katherine Johnson 32","team":"Compilers","score":75489},{"id":"33","name":"Radia Perlman 33","team":"Research","score":83408},{"id":"34","name":"Barbara Liskov 34","team":"Flight","score":91327},{"id":"35","name":"Margaret Hamilton 35","team":"Networks","score":99246},{"id":"36","name":"Ada Lovelace 36","team":"Analytics","score":17165},{"id":"37","name":"Grace Hopper 37","team":"Compilers","score":25084},{"id":"38","name":"Alan Turing 38","team":"Research","score":33003},{"id":"39","name":"Katherine Johnson 39","team":"Flight","score":40922},{"id":"40","name":"Radia Perlman 40","team":"Networks","score":48841},{"id":"41","name":"Barbara Liskov 41","team":"Analytics","score":56760},{"id":"42","name":"Margaret Hamilton 42","team":"Compilers","score":64679},{"id":"43","name":"Ada Lovelace 43","team":"Research","score":72598},{"id":"44","name":"Grace Hopper 44","team":"Flight","score":80517},{"id":"45","name":"Alan Turing 45","team":"Networks","score":88436},{"id":"46","name":"Katherine Johnson 46","team":"Analytics","score":96355},{"id":"47","name":"Radia Perlman 47","team":"Compilers","score":14274},{"id":"48","name":"Barbara Liskov 48","team":"Research","score":22193},{"id":"49","name":"Margaret Hamilton 49","team":"Flight","score":30112},{"id":"50","name":"Ada Lovelace 50","team":"Networks","score":38031},{"id":"51","name":"Grace Hopper 51","team":"Analytics","score":45950},{"id":"52","name":"Alan Turing 52","team":"Compilers","score":53869},{"id":"53","name":"Katherine Johnson 53","team":"Research","score":61788},{"id":"54","name":"Radia Perlman 54","team":"Flight","score":69707},{"id":"55","name":"Barbara Liskov 55","team":"Networks","score":77626},{"id":"56","name":"Margaret Hamilton 56","team":"Analytics","score":85545},{"id":"57","name":"Ada Lovelace 57","team":"Compilers","score":93464},{"id":"58","name":"Grace Hopper 58","team":"Research","score":11383},{"id":"59","name":"Alan Turing 59","team":"Flight","score":19302},{"id":"60","name":"Katherine Johnson 60","team":"Networks","score":27221}]'></c2-virtual-list>
-```
-
-```html tag=MdxCodeBlock,label=Two-line rows
-<style>
-  .two-line {
-    width: 100%;
-    height: 240px;
-    --c2-virtual-list__item--height: 56px;
-    --c2-virtual-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list-item--border-bottom: 1px solid var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-list-item--border-top-left-radius: 0;
-    --c2-list-item--border-top-right-radius: 0;
-    --c2-list-item--border-bottom-left-radius: 0;
-    --c2-list-item--border-bottom-right-radius: 0;
-  }
-</style>
-<c2-virtual-list client:only="lit" class="two-line" aria-label="People" item-key="id" label-field="name" description-field="team" items='[{"id":"1","name":"Ada Lovelace 1","team":"Analytics","score":10000},{"id":"2","name":"Grace Hopper 2","team":"Compilers","score":17919},{"id":"3","name":"Alan Turing 3","team":"Research","score":25838},{"id":"4","name":"Katherine Johnson 4","team":"Flight","score":33757},{"id":"5","name":"Radia Perlman 5","team":"Networks","score":41676},{"id":"6","name":"Barbara Liskov 6","team":"Analytics","score":49595},{"id":"7","name":"Margaret Hamilton 7","team":"Compilers","score":57514},{"id":"8","name":"Ada Lovelace 8","team":"Research","score":65433},{"id":"9","name":"Grace Hopper 9","team":"Flight","score":73352},{"id":"10","name":"Alan Turing 10","team":"Networks","score":81271},{"id":"11","name":"Katherine Johnson 11","team":"Analytics","score":89190},{"id":"12","name":"Radia Perlman 12","team":"Compilers","score":97109},{"id":"13","name":"Barbara Liskov 13","team":"Research","score":15028},{"id":"14","name":"Margaret Hamilton 14","team":"Flight","score":22947},{"id":"15","name":"Ada Lovelace 15","team":"Networks","score":30866},{"id":"16","name":"Grace Hopper 16","team":"Analytics","score":38785},{"id":"17","name":"Alan Turing 17","team":"Compilers","score":46704},{"id":"18","name":"Katherine Johnson 18","team":"Research","score":54623},{"id":"19","name":"Radia Perlman 19","team":"Flight","score":62542},{"id":"20","name":"Barbara Liskov 20","team":"Networks","score":70461},{"id":"21","name":"Margaret Hamilton 21","team":"Analytics","score":78380},{"id":"22","name":"Ada Lovelace 22","team":"Compilers","score":86299},{"id":"23","name":"Grace Hopper 23","team":"Research","score":94218},{"id":"24","name":"Alan Turing 24","team":"Flight","score":12137},{"id":"25","name":"Katherine Johnson 25","team":"Networks","score":20056},{"id":"26","name":"Radia Perlman 26","team":"Analytics","score":27975},{"id":"27","name":"Barbara Liskov 27","team":"Compilers","score":35894},{"id":"28","name":"Margaret Hamilton 28","team":"Research","score":43813},{"id":"29","name":"Ada Lovelace 29","team":"Flight","score":51732},{"id":"30","name":"Grace Hopper 30","team":"Networks","score":59651},{"id":"31","name":"Alan Turing 31","team":"Analytics","score":67570},{"id":"32","name":"Katherine Johnson 32","team":"Compilers","score":75489},{"id":"33","name":"Radia Perlman 33","team":"Research","score":83408},{"id":"34","name":"Barbara Liskov 34","team":"Flight","score":91327},{"id":"35","name":"Margaret Hamilton 35","team":"Networks","score":99246},{"id":"36","name":"Ada Lovelace 36","team":"Analytics","score":17165},{"id":"37","name":"Grace Hopper 37","team":"Compilers","score":25084},{"id":"38","name":"Alan Turing 38","team":"Research","score":33003},{"id":"39","name":"Katherine Johnson 39","team":"Flight","score":40922},{"id":"40","name":"Radia Perlman 40","team":"Networks","score":48841},{"id":"41","name":"Barbara Liskov 41","team":"Analytics","score":56760},{"id":"42","name":"Margaret Hamilton 42","team":"Compilers","score":64679},{"id":"43","name":"Ada Lovelace 43","team":"Research","score":72598},{"id":"44","name":"Grace Hopper 44","team":"Flight","score":80517},{"id":"45","name":"Alan Turing 45","team":"Networks","score":88436},{"id":"46","name":"Katherine Johnson 46","team":"Analytics","score":96355},{"id":"47","name":"Radia Perlman 47","team":"Compilers","score":14274},{"id":"48","name":"Barbara Liskov 48","team":"Research","score":22193},{"id":"49","name":"Margaret Hamilton 49","team":"Flight","score":30112},{"id":"50","name":"Ada Lovelace 50","team":"Networks","score":38031},{"id":"51","name":"Grace Hopper 51","team":"Analytics","score":45950},{"id":"52","name":"Alan Turing 52","team":"Compilers","score":53869},{"id":"53","name":"Katherine Johnson 53","team":"Research","score":61788},{"id":"54","name":"Radia Perlman 54","team":"Flight","score":69707},{"id":"55","name":"Barbara Liskov 55","team":"Networks","score":77626},{"id":"56","name":"Margaret Hamilton 56","team":"Analytics","score":85545},{"id":"57","name":"Ada Lovelace 57","team":"Compilers","score":93464},{"id":"58","name":"Grace Hopper 58","team":"Research","score":11383},{"id":"59","name":"Alan Turing 59","team":"Flight","score":19302},{"id":"60","name":"Katherine Johnson 60","team":"Networks","score":27221}]'></c2-virtual-list>
-```
-
-```html tag=MdxCodeBlock,label=Multi-select run
-<style>
-  .run {
-    width: 100%;
-    height: 240px;
-    --c2-virtual-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list-item__selected--background: light-dark(#dbeafe, #132b4d);
-    --c2-list-item__selected--color: light-dark(#1d4ed8, #7e99e5);
-    --c2-list-item__selected__hover--background: light-dark(#bfdbfe, #11325e);
-  }
-</style>
-<c2-virtual-list client:only="lit" class="run" aria-label="People" selection="multiple" item-key="id" label-field="name" value="2;3;4;7" items='[{"id":"1","name":"Ada Lovelace 1","team":"Analytics","role":"Engineer","score":10000},{"id":"2","name":"Grace Hopper 2","team":"Compilers","role":"Researcher","score":17919},{"id":"3","name":"Alan Turing 3","team":"Research","role":"Designer","score":25838},{"id":"4","name":"Katherine Johnson 4","team":"Flight","role":"Analyst","score":33757},{"id":"5","name":"Radia Perlman 5","team":"Networks","role":"Architect","score":41676},{"id":"6","name":"Barbara Liskov 6","team":"Analytics","role":"Engineer","score":49595},{"id":"7","name":"Margaret Hamilton 7","team":"Compilers","role":"Researcher","score":57514},{"id":"8","name":"Ada Lovelace 8","team":"Research","role":"Designer","score":65433},{"id":"9","name":"Grace Hopper 9","team":"Flight","role":"Analyst","score":73352},{"id":"10","name":"Alan Turing 10","team":"Networks","role":"Architect","score":81271},{"id":"11","name":"Katherine Johnson 11","team":"Analytics","role":"Engineer","score":89190},{"id":"12","name":"Radia Perlman 12","team":"Compilers","role":"Researcher","score":97109},{"id":"13","name":"Barbara Liskov 13","team":"Research","role":"Designer","score":15028},{"id":"14","name":"Margaret Hamilton 14","team":"Flight","role":"Analyst","score":22947},{"id":"15","name":"Ada Lovelace 15","team":"Networks","role":"Architect","score":30866},{"id":"16","name":"Grace Hopper 16","team":"Analytics","role":"Engineer","score":38785},{"id":"17","name":"Alan Turing 17","team":"Compilers","role":"Researcher","score":46704},{"id":"18","name":"Katherine Johnson 18","team":"Research","role":"Designer","score":54623},{"id":"19","name":"Radia Perlman 19","team":"Flight","role":"Analyst","score":62542},{"id":"20","name":"Barbara Liskov 20","team":"Networks","role":"Architect","score":70461},{"id":"21","name":"Margaret Hamilton 21","team":"Analytics","role":"Engineer","score":78380},{"id":"22","name":"Ada Lovelace 22","team":"Compilers","role":"Researcher","score":86299},{"id":"23","name":"Grace Hopper 23","team":"Research","role":"Designer","score":94218},{"id":"24","name":"Alan Turing 24","team":"Flight","role":"Analyst","score":12137},{"id":"25","name":"Katherine Johnson 25","team":"Networks","role":"Architect","score":20056},{"id":"26","name":"Radia Perlman 26","team":"Analytics","role":"Engineer","score":27975},{"id":"27","name":"Barbara Liskov 27","team":"Compilers","role":"Researcher","score":35894},{"id":"28","name":"Margaret Hamilton 28","team":"Research","role":"Designer","score":43813},{"id":"29","name":"Ada Lovelace 29","team":"Flight","role":"Analyst","score":51732},{"id":"30","name":"Grace Hopper 30","team":"Networks","role":"Architect","score":59651},{"id":"31","name":"Alan Turing 31","team":"Analytics","role":"Engineer","score":67570},{"id":"32","name":"Katherine Johnson 32","team":"Compilers","role":"Researcher","score":75489},{"id":"33","name":"Radia Perlman 33","team":"Research","role":"Designer","score":83408},{"id":"34","name":"Barbara Liskov 34","team":"Flight","role":"Analyst","score":91327},{"id":"35","name":"Margaret Hamilton 35","team":"Networks","role":"Architect","score":99246},{"id":"36","name":"Ada Lovelace 36","team":"Analytics","role":"Engineer","score":17165},{"id":"37","name":"Grace Hopper 37","team":"Compilers","role":"Researcher","score":25084},{"id":"38","name":"Alan Turing 38","team":"Research","role":"Designer","score":33003},{"id":"39","name":"Katherine Johnson 39","team":"Flight","role":"Analyst","score":40922},{"id":"40","name":"Radia Perlman 40","team":"Networks","role":"Architect","score":48841},{"id":"41","name":"Barbara Liskov 41","team":"Analytics","role":"Engineer","score":56760},{"id":"42","name":"Margaret Hamilton 42","team":"Compilers","role":"Researcher","score":64679},{"id":"43","name":"Ada Lovelace 43","team":"Research","role":"Designer","score":72598},{"id":"44","name":"Grace Hopper 44","team":"Flight","role":"Analyst","score":80517},{"id":"45","name":"Alan Turing 45","team":"Networks","role":"Architect","score":88436},{"id":"46","name":"Katherine Johnson 46","team":"Analytics","role":"Engineer","score":96355},{"id":"47","name":"Radia Perlman 47","team":"Compilers","role":"Researcher","score":14274},{"id":"48","name":"Barbara Liskov 48","team":"Research","role":"Designer","score":22193},{"id":"49","name":"Margaret Hamilton 49","team":"Flight","role":"Analyst","score":30112},{"id":"50","name":"Ada Lovelace 50","team":"Networks","role":"Architect","score":38031},{"id":"51","name":"Grace Hopper 51","team":"Analytics","role":"Engineer","score":45950},{"id":"52","name":"Alan Turing 52","team":"Compilers","role":"Researcher","score":53869},{"id":"53","name":"Katherine Johnson 53","team":"Research","role":"Designer","score":61788},{"id":"54","name":"Radia Perlman 54","team":"Flight","role":"Analyst","score":69707},{"id":"55","name":"Barbara Liskov 55","team":"Networks","role":"Architect","score":77626},{"id":"56","name":"Margaret Hamilton 56","team":"Analytics","role":"Engineer","score":85545},{"id":"57","name":"Ada Lovelace 57","team":"Compilers","role":"Researcher","score":93464},{"id":"58","name":"Grace Hopper 58","team":"Research","role":"Designer","score":11383},{"id":"59","name":"Alan Turing 59","team":"Flight","role":"Analyst","score":19302},{"id":"60","name":"Katherine Johnson 60","team":"Networks","role":"Architect","score":27221}]'></c2-virtual-list>
-```
-
-```html tag=MdxCodeBlock,label=Dense
-<style>
-  .dense {
-    width: 100%;
-    height: 240px;
-    --c2-virtual-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list__item--height: 26px;
-    --c2-virtual-list--font-size: 12px;
-    --c2-list-item--font-size: 12px;
-    --c2-list-item--line-height: 16px;
-    --c2-list-item--padding-top: 2px;
-    --c2-list-item--padding-bottom: 2px;
-  }
-</style>
-<c2-virtual-list client:only="lit" class="dense" aria-label="People" item-key="id" label-field="name" items='[{"id":"1","name":"Ada Lovelace 1","team":"Analytics","role":"Engineer","score":10000},{"id":"2","name":"Grace Hopper 2","team":"Compilers","role":"Researcher","score":17919},{"id":"3","name":"Alan Turing 3","team":"Research","role":"Designer","score":25838},{"id":"4","name":"Katherine Johnson 4","team":"Flight","role":"Analyst","score":33757},{"id":"5","name":"Radia Perlman 5","team":"Networks","role":"Architect","score":41676},{"id":"6","name":"Barbara Liskov 6","team":"Analytics","role":"Engineer","score":49595},{"id":"7","name":"Margaret Hamilton 7","team":"Compilers","role":"Researcher","score":57514},{"id":"8","name":"Ada Lovelace 8","team":"Research","role":"Designer","score":65433},{"id":"9","name":"Grace Hopper 9","team":"Flight","role":"Analyst","score":73352},{"id":"10","name":"Alan Turing 10","team":"Networks","role":"Architect","score":81271},{"id":"11","name":"Katherine Johnson 11","team":"Analytics","role":"Engineer","score":89190},{"id":"12","name":"Radia Perlman 12","team":"Compilers","role":"Researcher","score":97109},{"id":"13","name":"Barbara Liskov 13","team":"Research","role":"Designer","score":15028},{"id":"14","name":"Margaret Hamilton 14","team":"Flight","role":"Analyst","score":22947},{"id":"15","name":"Ada Lovelace 15","team":"Networks","role":"Architect","score":30866},{"id":"16","name":"Grace Hopper 16","team":"Analytics","role":"Engineer","score":38785},{"id":"17","name":"Alan Turing 17","team":"Compilers","role":"Researcher","score":46704},{"id":"18","name":"Katherine Johnson 18","team":"Research","role":"Designer","score":54623},{"id":"19","name":"Radia Perlman 19","team":"Flight","role":"Analyst","score":62542},{"id":"20","name":"Barbara Liskov 20","team":"Networks","role":"Architect","score":70461},{"id":"21","name":"Margaret Hamilton 21","team":"Analytics","role":"Engineer","score":78380},{"id":"22","name":"Ada Lovelace 22","team":"Compilers","role":"Researcher","score":86299},{"id":"23","name":"Grace Hopper 23","team":"Research","role":"Designer","score":94218},{"id":"24","name":"Alan Turing 24","team":"Flight","role":"Analyst","score":12137},{"id":"25","name":"Katherine Johnson 25","team":"Networks","role":"Architect","score":20056},{"id":"26","name":"Radia Perlman 26","team":"Analytics","role":"Engineer","score":27975},{"id":"27","name":"Barbara Liskov 27","team":"Compilers","role":"Researcher","score":35894},{"id":"28","name":"Margaret Hamilton 28","team":"Research","role":"Designer","score":43813},{"id":"29","name":"Ada Lovelace 29","team":"Flight","role":"Analyst","score":51732},{"id":"30","name":"Grace Hopper 30","team":"Networks","role":"Architect","score":59651},{"id":"31","name":"Alan Turing 31","team":"Analytics","role":"Engineer","score":67570},{"id":"32","name":"Katherine Johnson 32","team":"Compilers","role":"Researcher","score":75489},{"id":"33","name":"Radia Perlman 33","team":"Research","role":"Designer","score":83408},{"id":"34","name":"Barbara Liskov 34","team":"Flight","role":"Analyst","score":91327},{"id":"35","name":"Margaret Hamilton 35","team":"Networks","role":"Architect","score":99246},{"id":"36","name":"Ada Lovelace 36","team":"Analytics","role":"Engineer","score":17165},{"id":"37","name":"Grace Hopper 37","team":"Compilers","role":"Researcher","score":25084},{"id":"38","name":"Alan Turing 38","team":"Research","role":"Designer","score":33003},{"id":"39","name":"Katherine Johnson 39","team":"Flight","role":"Analyst","score":40922},{"id":"40","name":"Radia Perlman 40","team":"Networks","role":"Architect","score":48841},{"id":"41","name":"Barbara Liskov 41","team":"Analytics","role":"Engineer","score":56760},{"id":"42","name":"Margaret Hamilton 42","team":"Compilers","role":"Researcher","score":64679},{"id":"43","name":"Ada Lovelace 43","team":"Research","role":"Designer","score":72598},{"id":"44","name":"Grace Hopper 44","team":"Flight","role":"Analyst","score":80517},{"id":"45","name":"Alan Turing 45","team":"Networks","role":"Architect","score":88436},{"id":"46","name":"Katherine Johnson 46","team":"Analytics","role":"Engineer","score":96355},{"id":"47","name":"Radia Perlman 47","team":"Compilers","role":"Researcher","score":14274},{"id":"48","name":"Barbara Liskov 48","team":"Research","role":"Designer","score":22193},{"id":"49","name":"Margaret Hamilton 49","team":"Flight","role":"Analyst","score":30112},{"id":"50","name":"Ada Lovelace 50","team":"Networks","role":"Architect","score":38031},{"id":"51","name":"Grace Hopper 51","team":"Analytics","role":"Engineer","score":45950},{"id":"52","name":"Alan Turing 52","team":"Compilers","role":"Researcher","score":53869},{"id":"53","name":"Katherine Johnson 53","team":"Research","role":"Designer","score":61788},{"id":"54","name":"Radia Perlman 54","team":"Flight","role":"Analyst","score":69707},{"id":"55","name":"Barbara Liskov 55","team":"Networks","role":"Architect","score":77626},{"id":"56","name":"Margaret Hamilton 56","team":"Analytics","role":"Engineer","score":85545},{"id":"57","name":"Ada Lovelace 57","team":"Compilers","role":"Researcher","score":93464},{"id":"58","name":"Grace Hopper 58","team":"Research","role":"Designer","score":11383},{"id":"59","name":"Alan Turing 59","team":"Flight","role":"Analyst","score":19302},{"id":"60","name":"Katherine Johnson 60","team":"Networks","role":"Architect","score":27221}]'></c2-virtual-list>
-```
-
-```html tag=MdxCodeBlock,label=Divided rows
-<style>
-  .divided {
-    width: 100%;
-    height: 240px;
-    --c2-virtual-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list__viewport--padding: 0;
-    --c2-list-item--border-bottom: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 6%, var(--c2-theme--color-surface, #ffffff));
-    --c2-list-item--border-top-left-radius: 0;
-    --c2-list-item--border-top-right-radius: 0;
-    --c2-list-item--border-bottom-left-radius: 0;
-    --c2-list-item--border-bottom-right-radius: 0;
-    --c2-list-item--padding-left: 14px;
-    --c2-list-item--padding-right: 14px;
-  }
-</style>
-<c2-virtual-list client:only="lit" class="divided" aria-label="People" item-key="id" label-field="name" items='[{"id":"1","name":"Ada Lovelace 1","team":"Analytics","role":"Engineer","score":10000},{"id":"2","name":"Grace Hopper 2","team":"Compilers","role":"Researcher","score":17919},{"id":"3","name":"Alan Turing 3","team":"Research","role":"Designer","score":25838},{"id":"4","name":"Katherine Johnson 4","team":"Flight","role":"Analyst","score":33757},{"id":"5","name":"Radia Perlman 5","team":"Networks","role":"Architect","score":41676},{"id":"6","name":"Barbara Liskov 6","team":"Analytics","role":"Engineer","score":49595},{"id":"7","name":"Margaret Hamilton 7","team":"Compilers","role":"Researcher","score":57514},{"id":"8","name":"Ada Lovelace 8","team":"Research","role":"Designer","score":65433},{"id":"9","name":"Grace Hopper 9","team":"Flight","role":"Analyst","score":73352},{"id":"10","name":"Alan Turing 10","team":"Networks","role":"Architect","score":81271},{"id":"11","name":"Katherine Johnson 11","team":"Analytics","role":"Engineer","score":89190},{"id":"12","name":"Radia Perlman 12","team":"Compilers","role":"Researcher","score":97109},{"id":"13","name":"Barbara Liskov 13","team":"Research","role":"Designer","score":15028},{"id":"14","name":"Margaret Hamilton 14","team":"Flight","role":"Analyst","score":22947},{"id":"15","name":"Ada Lovelace 15","team":"Networks","role":"Architect","score":30866},{"id":"16","name":"Grace Hopper 16","team":"Analytics","role":"Engineer","score":38785},{"id":"17","name":"Alan Turing 17","team":"Compilers","role":"Researcher","score":46704},{"id":"18","name":"Katherine Johnson 18","team":"Research","role":"Designer","score":54623},{"id":"19","name":"Radia Perlman 19","team":"Flight","role":"Analyst","score":62542},{"id":"20","name":"Barbara Liskov 20","team":"Networks","role":"Architect","score":70461},{"id":"21","name":"Margaret Hamilton 21","team":"Analytics","role":"Engineer","score":78380},{"id":"22","name":"Ada Lovelace 22","team":"Compilers","role":"Researcher","score":86299},{"id":"23","name":"Grace Hopper 23","team":"Research","role":"Designer","score":94218},{"id":"24","name":"Alan Turing 24","team":"Flight","role":"Analyst","score":12137},{"id":"25","name":"Katherine Johnson 25","team":"Networks","role":"Architect","score":20056},{"id":"26","name":"Radia Perlman 26","team":"Analytics","role":"Engineer","score":27975},{"id":"27","name":"Barbara Liskov 27","team":"Compilers","role":"Researcher","score":35894},{"id":"28","name":"Margaret Hamilton 28","team":"Research","role":"Designer","score":43813},{"id":"29","name":"Ada Lovelace 29","team":"Flight","role":"Analyst","score":51732},{"id":"30","name":"Grace Hopper 30","team":"Networks","role":"Architect","score":59651},{"id":"31","name":"Alan Turing 31","team":"Analytics","role":"Engineer","score":67570},{"id":"32","name":"Katherine Johnson 32","team":"Compilers","role":"Researcher","score":75489},{"id":"33","name":"Radia Perlman 33","team":"Research","role":"Designer","score":83408},{"id":"34","name":"Barbara Liskov 34","team":"Flight","role":"Analyst","score":91327},{"id":"35","name":"Margaret Hamilton 35","team":"Networks","role":"Architect","score":99246},{"id":"36","name":"Ada Lovelace 36","team":"Analytics","role":"Engineer","score":17165},{"id":"37","name":"Grace Hopper 37","team":"Compilers","role":"Researcher","score":25084},{"id":"38","name":"Alan Turing 38","team":"Research","role":"Designer","score":33003},{"id":"39","name":"Katherine Johnson 39","team":"Flight","role":"Analyst","score":40922},{"id":"40","name":"Radia Perlman 40","team":"Networks","role":"Architect","score":48841},{"id":"41","name":"Barbara Liskov 41","team":"Analytics","role":"Engineer","score":56760},{"id":"42","name":"Margaret Hamilton 42","team":"Compilers","role":"Researcher","score":64679},{"id":"43","name":"Ada Lovelace 43","team":"Research","role":"Designer","score":72598},{"id":"44","name":"Grace Hopper 44","team":"Flight","role":"Analyst","score":80517},{"id":"45","name":"Alan Turing 45","team":"Networks","role":"Architect","score":88436},{"id":"46","name":"Katherine Johnson 46","team":"Analytics","role":"Engineer","score":96355},{"id":"47","name":"Radia Perlman 47","team":"Compilers","role":"Researcher","score":14274},{"id":"48","name":"Barbara Liskov 48","team":"Research","role":"Designer","score":22193},{"id":"49","name":"Margaret Hamilton 49","team":"Flight","role":"Analyst","score":30112},{"id":"50","name":"Ada Lovelace 50","team":"Networks","role":"Architect","score":38031},{"id":"51","name":"Grace Hopper 51","team":"Analytics","role":"Engineer","score":45950},{"id":"52","name":"Alan Turing 52","team":"Compilers","role":"Researcher","score":53869},{"id":"53","name":"Katherine Johnson 53","team":"Research","role":"Designer","score":61788},{"id":"54","name":"Radia Perlman 54","team":"Flight","role":"Analyst","score":69707},{"id":"55","name":"Barbara Liskov 55","team":"Networks","role":"Architect","score":77626},{"id":"56","name":"Margaret Hamilton 56","team":"Analytics","role":"Engineer","score":85545},{"id":"57","name":"Ada Lovelace 57","team":"Compilers","role":"Researcher","score":93464},{"id":"58","name":"Grace Hopper 58","team":"Research","role":"Designer","score":11383},{"id":"59","name":"Alan Turing 59","team":"Flight","role":"Analyst","score":19302},{"id":"60","name":"Katherine Johnson 60","team":"Networks","role":"Architect","score":27221}]'></c2-virtual-list>
-```
-
-```html tag=MdxCodeBlock,label=Filter box
-<style>
-  .filter {
-    width: 100%;
-    height: 240px;
-    --c2-virtual-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list__search--background: var(--c2-theme--color-surface-container-low, #fafafa);
-    --c2-virtual-list__search--padding: 10px;
-    --c2-virtual-list__highlight--background: light-dark(#fde68a, #713f12);
-    --c2-list-item__selected--background: light-dark(#fef3c7, #451a03);
-    --c2-list-item__selected--color: light-dark(#92400e, #fcd34d);
-  }
-</style>
-<c2-virtual-list client:only="lit" class="filter" aria-label="People" searchable highlight selection="single" item-key="id" label-field="name" search-placeholder="Filter people" items='[{"id":"1","name":"Ada Lovelace 1","team":"Analytics","role":"Engineer","score":10000},{"id":"2","name":"Grace Hopper 2","team":"Compilers","role":"Researcher","score":17919},{"id":"3","name":"Alan Turing 3","team":"Research","role":"Designer","score":25838},{"id":"4","name":"Katherine Johnson 4","team":"Flight","role":"Analyst","score":33757},{"id":"5","name":"Radia Perlman 5","team":"Networks","role":"Architect","score":41676},{"id":"6","name":"Barbara Liskov 6","team":"Analytics","role":"Engineer","score":49595},{"id":"7","name":"Margaret Hamilton 7","team":"Compilers","role":"Researcher","score":57514},{"id":"8","name":"Ada Lovelace 8","team":"Research","role":"Designer","score":65433},{"id":"9","name":"Grace Hopper 9","team":"Flight","role":"Analyst","score":73352},{"id":"10","name":"Alan Turing 10","team":"Networks","role":"Architect","score":81271},{"id":"11","name":"Katherine Johnson 11","team":"Analytics","role":"Engineer","score":89190},{"id":"12","name":"Radia Perlman 12","team":"Compilers","role":"Researcher","score":97109},{"id":"13","name":"Barbara Liskov 13","team":"Research","role":"Designer","score":15028},{"id":"14","name":"Margaret Hamilton 14","team":"Flight","role":"Analyst","score":22947},{"id":"15","name":"Ada Lovelace 15","team":"Networks","role":"Architect","score":30866},{"id":"16","name":"Grace Hopper 16","team":"Analytics","role":"Engineer","score":38785},{"id":"17","name":"Alan Turing 17","team":"Compilers","role":"Researcher","score":46704},{"id":"18","name":"Katherine Johnson 18","team":"Research","role":"Designer","score":54623},{"id":"19","name":"Radia Perlman 19","team":"Flight","role":"Analyst","score":62542},{"id":"20","name":"Barbara Liskov 20","team":"Networks","role":"Architect","score":70461},{"id":"21","name":"Margaret Hamilton 21","team":"Analytics","role":"Engineer","score":78380},{"id":"22","name":"Ada Lovelace 22","team":"Compilers","role":"Researcher","score":86299},{"id":"23","name":"Grace Hopper 23","team":"Research","role":"Designer","score":94218},{"id":"24","name":"Alan Turing 24","team":"Flight","role":"Analyst","score":12137},{"id":"25","name":"Katherine Johnson 25","team":"Networks","role":"Architect","score":20056},{"id":"26","name":"Radia Perlman 26","team":"Analytics","role":"Engineer","score":27975},{"id":"27","name":"Barbara Liskov 27","team":"Compilers","role":"Researcher","score":35894},{"id":"28","name":"Margaret Hamilton 28","team":"Research","role":"Designer","score":43813},{"id":"29","name":"Ada Lovelace 29","team":"Flight","role":"Analyst","score":51732},{"id":"30","name":"Grace Hopper 30","team":"Networks","role":"Architect","score":59651},{"id":"31","name":"Alan Turing 31","team":"Analytics","role":"Engineer","score":67570},{"id":"32","name":"Katherine Johnson 32","team":"Compilers","role":"Researcher","score":75489},{"id":"33","name":"Radia Perlman 33","team":"Research","role":"Designer","score":83408},{"id":"34","name":"Barbara Liskov 34","team":"Flight","role":"Analyst","score":91327},{"id":"35","name":"Margaret Hamilton 35","team":"Networks","role":"Architect","score":99246},{"id":"36","name":"Ada Lovelace 36","team":"Analytics","role":"Engineer","score":17165},{"id":"37","name":"Grace Hopper 37","team":"Compilers","role":"Researcher","score":25084},{"id":"38","name":"Alan Turing 38","team":"Research","role":"Designer","score":33003},{"id":"39","name":"Katherine Johnson 39","team":"Flight","role":"Analyst","score":40922},{"id":"40","name":"Radia Perlman 40","team":"Networks","role":"Architect","score":48841},{"id":"41","name":"Barbara Liskov 41","team":"Analytics","role":"Engineer","score":56760},{"id":"42","name":"Margaret Hamilton 42","team":"Compilers","role":"Researcher","score":64679},{"id":"43","name":"Ada Lovelace 43","team":"Research","role":"Designer","score":72598},{"id":"44","name":"Grace Hopper 44","team":"Flight","role":"Analyst","score":80517},{"id":"45","name":"Alan Turing 45","team":"Networks","role":"Architect","score":88436},{"id":"46","name":"Katherine Johnson 46","team":"Analytics","role":"Engineer","score":96355},{"id":"47","name":"Radia Perlman 47","team":"Compilers","role":"Researcher","score":14274},{"id":"48","name":"Barbara Liskov 48","team":"Research","role":"Designer","score":22193},{"id":"49","name":"Margaret Hamilton 49","team":"Flight","role":"Analyst","score":30112},{"id":"50","name":"Ada Lovelace 50","team":"Networks","role":"Architect","score":38031},{"id":"51","name":"Grace Hopper 51","team":"Analytics","role":"Engineer","score":45950},{"id":"52","name":"Alan Turing 52","team":"Compilers","role":"Researcher","score":53869},{"id":"53","name":"Katherine Johnson 53","team":"Research","role":"Designer","score":61788},{"id":"54","name":"Radia Perlman 54","team":"Flight","role":"Analyst","score":69707},{"id":"55","name":"Barbara Liskov 55","team":"Networks","role":"Architect","score":77626},{"id":"56","name":"Margaret Hamilton 56","team":"Analytics","role":"Engineer","score":85545},{"id":"57","name":"Ada Lovelace 57","team":"Compilers","role":"Researcher","score":93464},{"id":"58","name":"Grace Hopper 58","team":"Research","role":"Designer","score":11383},{"id":"59","name":"Alan Turing 59","team":"Flight","role":"Analyst","score":19302},{"id":"60","name":"Katherine Johnson 60","team":"Networks","role":"Architect","score":27221}]'></c2-virtual-list>
-```
-
-```html tag=MdxCodeBlock,label=Roomy rows
-<style>
-  .roomy {
-    width: 100%;
-    height: 240px;
-    --c2-virtual-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list__item--height: 60px;
-    --c2-list-item--font-size: 15px;
-    --c2-list-item--padding-left: 16px;
+  .virtual-list-lines {
+    --c2-virtual-list__viewport--padding: 0px;
+    --c2-virtual-list__item--height: 52px;
+    --c2-list-item--min-height: 52px;
+    --c2-list-item--gap: 12px;
     --c2-list-item--padding-right: 16px;
-    --c2-list-item__description--font-size: 13px;
-    --c2-list-item__hover--background: color-mix(in srgb, #7c3aed 6%, var(--c2-theme--color-surface, #ffffff));
-    --c2-list-item__selected--background: color-mix(in srgb, #7c3aed 12%, var(--c2-theme--color-surface, #ffffff));
-    --c2-list-item__selected--color: color-mix(in srgb, #5b21b6 60%, var(--c2-theme--color-on-surface, #18181b));
+    --c2-list-item--padding-left: 16px;
+    --c2-list-item--border-top-left-radius: 0px;
+    --c2-list-item--border-top-right-radius: 0px;
+    --c2-list-item--border-bottom-left-radius: 0px;
+    --c2-list-item--border-bottom-right-radius: 0px;
+    --c2-list-item--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-list-item__selected--background: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 7%, transparent);
+    --c2-list-item__selected__hover--background: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 10%, transparent);
+  }
+  .virtual-list-failed {
+    height: 360px;
+  }
+  .virtual-list-failed::part(total) {
+    font-variant-numeric: tabular-nums;
   }
 </style>
-<c2-virtual-list client:only="lit" class="roomy" aria-label="People" selection="single" item-key="id" label-field="name" description-field="role" value="3" items='[{"id":"1","name":"Ada Lovelace 1","team":"Analytics","role":"Engineer","score":10000},{"id":"2","name":"Grace Hopper 2","team":"Compilers","role":"Researcher","score":17919},{"id":"3","name":"Alan Turing 3","team":"Research","role":"Designer","score":25838},{"id":"4","name":"Katherine Johnson 4","team":"Flight","role":"Analyst","score":33757},{"id":"5","name":"Radia Perlman 5","team":"Networks","role":"Architect","score":41676},{"id":"6","name":"Barbara Liskov 6","team":"Analytics","role":"Engineer","score":49595},{"id":"7","name":"Margaret Hamilton 7","team":"Compilers","role":"Researcher","score":57514},{"id":"8","name":"Ada Lovelace 8","team":"Research","role":"Designer","score":65433},{"id":"9","name":"Grace Hopper 9","team":"Flight","role":"Analyst","score":73352},{"id":"10","name":"Alan Turing 10","team":"Networks","role":"Architect","score":81271},{"id":"11","name":"Katherine Johnson 11","team":"Analytics","role":"Engineer","score":89190},{"id":"12","name":"Radia Perlman 12","team":"Compilers","role":"Researcher","score":97109},{"id":"13","name":"Barbara Liskov 13","team":"Research","role":"Designer","score":15028},{"id":"14","name":"Margaret Hamilton 14","team":"Flight","role":"Analyst","score":22947},{"id":"15","name":"Ada Lovelace 15","team":"Networks","role":"Architect","score":30866},{"id":"16","name":"Grace Hopper 16","team":"Analytics","role":"Engineer","score":38785},{"id":"17","name":"Alan Turing 17","team":"Compilers","role":"Researcher","score":46704},{"id":"18","name":"Katherine Johnson 18","team":"Research","role":"Designer","score":54623},{"id":"19","name":"Radia Perlman 19","team":"Flight","role":"Analyst","score":62542},{"id":"20","name":"Barbara Liskov 20","team":"Networks","role":"Architect","score":70461},{"id":"21","name":"Margaret Hamilton 21","team":"Analytics","role":"Engineer","score":78380},{"id":"22","name":"Ada Lovelace 22","team":"Compilers","role":"Researcher","score":86299},{"id":"23","name":"Grace Hopper 23","team":"Research","role":"Designer","score":94218},{"id":"24","name":"Alan Turing 24","team":"Flight","role":"Analyst","score":12137},{"id":"25","name":"Katherine Johnson 25","team":"Networks","role":"Architect","score":20056},{"id":"26","name":"Radia Perlman 26","team":"Analytics","role":"Engineer","score":27975},{"id":"27","name":"Barbara Liskov 27","team":"Compilers","role":"Researcher","score":35894},{"id":"28","name":"Margaret Hamilton 28","team":"Research","role":"Designer","score":43813},{"id":"29","name":"Ada Lovelace 29","team":"Flight","role":"Analyst","score":51732},{"id":"30","name":"Grace Hopper 30","team":"Networks","role":"Architect","score":59651},{"id":"31","name":"Alan Turing 31","team":"Analytics","role":"Engineer","score":67570},{"id":"32","name":"Katherine Johnson 32","team":"Compilers","role":"Researcher","score":75489},{"id":"33","name":"Radia Perlman 33","team":"Research","role":"Designer","score":83408},{"id":"34","name":"Barbara Liskov 34","team":"Flight","role":"Analyst","score":91327},{"id":"35","name":"Margaret Hamilton 35","team":"Networks","role":"Architect","score":99246},{"id":"36","name":"Ada Lovelace 36","team":"Analytics","role":"Engineer","score":17165},{"id":"37","name":"Grace Hopper 37","team":"Compilers","role":"Researcher","score":25084},{"id":"38","name":"Alan Turing 38","team":"Research","role":"Designer","score":33003},{"id":"39","name":"Katherine Johnson 39","team":"Flight","role":"Analyst","score":40922},{"id":"40","name":"Radia Perlman 40","team":"Networks","role":"Architect","score":48841},{"id":"41","name":"Barbara Liskov 41","team":"Analytics","role":"Engineer","score":56760},{"id":"42","name":"Margaret Hamilton 42","team":"Compilers","role":"Researcher","score":64679},{"id":"43","name":"Ada Lovelace 43","team":"Research","role":"Designer","score":72598},{"id":"44","name":"Grace Hopper 44","team":"Flight","role":"Analyst","score":80517},{"id":"45","name":"Alan Turing 45","team":"Networks","role":"Architect","score":88436},{"id":"46","name":"Katherine Johnson 46","team":"Analytics","role":"Engineer","score":96355},{"id":"47","name":"Radia Perlman 47","team":"Compilers","role":"Researcher","score":14274},{"id":"48","name":"Barbara Liskov 48","team":"Research","role":"Designer","score":22193},{"id":"49","name":"Margaret Hamilton 49","team":"Flight","role":"Analyst","score":30112},{"id":"50","name":"Ada Lovelace 50","team":"Networks","role":"Architect","score":38031},{"id":"51","name":"Grace Hopper 51","team":"Analytics","role":"Engineer","score":45950},{"id":"52","name":"Alan Turing 52","team":"Compilers","role":"Researcher","score":53869},{"id":"53","name":"Katherine Johnson 53","team":"Research","role":"Designer","score":61788},{"id":"54","name":"Radia Perlman 54","team":"Flight","role":"Analyst","score":69707},{"id":"55","name":"Barbara Liskov 55","team":"Networks","role":"Architect","score":77626},{"id":"56","name":"Margaret Hamilton 56","team":"Analytics","role":"Engineer","score":85545},{"id":"57","name":"Ada Lovelace 57","team":"Compilers","role":"Researcher","score":93464},{"id":"58","name":"Grace Hopper 58","team":"Research","role":"Designer","score":11383},{"id":"59","name":"Alan Turing 59","team":"Flight","role":"Analyst","score":19302},{"id":"60","name":"Katherine Johnson 60","team":"Networks","role":"Architect","score":27221}]'></c2-virtual-list>
-```
-
-```html tag=MdxCodeBlock,label=Sorted leaderboard
-<style>
-  .board {
-    width: 100%;
-    height: 240px;
-    --c2-virtual-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list__item--height: 44px;
-    --c2-list-item--font-weight: 500;
-    --c2-list-item__description--color: color-mix(in srgb, #15803d 75%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-list-item__description--font-size: 13px;
-    --c2-list-item--border-bottom: 1px solid var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-list-item--border-top-left-radius: 0;
-    --c2-list-item--border-top-right-radius: 0;
-    --c2-list-item--border-bottom-left-radius: 0;
-    --c2-list-item--border-bottom-right-radius: 0;
-  }
-</style>
-<c2-virtual-list client:only="lit" class="board" aria-label="Scores" sort="score:desc" item-key="id" label-field="name" description-field="score" items='[{"id":"1","name":"Ada Lovelace 1","team":"Analytics","role":"Engineer","score":10000},{"id":"2","name":"Grace Hopper 2","team":"Compilers","role":"Researcher","score":17919},{"id":"3","name":"Alan Turing 3","team":"Research","role":"Designer","score":25838},{"id":"4","name":"Katherine Johnson 4","team":"Flight","role":"Analyst","score":33757},{"id":"5","name":"Radia Perlman 5","team":"Networks","role":"Architect","score":41676},{"id":"6","name":"Barbara Liskov 6","team":"Analytics","role":"Engineer","score":49595},{"id":"7","name":"Margaret Hamilton 7","team":"Compilers","role":"Researcher","score":57514},{"id":"8","name":"Ada Lovelace 8","team":"Research","role":"Designer","score":65433},{"id":"9","name":"Grace Hopper 9","team":"Flight","role":"Analyst","score":73352},{"id":"10","name":"Alan Turing 10","team":"Networks","role":"Architect","score":81271},{"id":"11","name":"Katherine Johnson 11","team":"Analytics","role":"Engineer","score":89190},{"id":"12","name":"Radia Perlman 12","team":"Compilers","role":"Researcher","score":97109},{"id":"13","name":"Barbara Liskov 13","team":"Research","role":"Designer","score":15028},{"id":"14","name":"Margaret Hamilton 14","team":"Flight","role":"Analyst","score":22947},{"id":"15","name":"Ada Lovelace 15","team":"Networks","role":"Architect","score":30866},{"id":"16","name":"Grace Hopper 16","team":"Analytics","role":"Engineer","score":38785},{"id":"17","name":"Alan Turing 17","team":"Compilers","role":"Researcher","score":46704},{"id":"18","name":"Katherine Johnson 18","team":"Research","role":"Designer","score":54623},{"id":"19","name":"Radia Perlman 19","team":"Flight","role":"Analyst","score":62542},{"id":"20","name":"Barbara Liskov 20","team":"Networks","role":"Architect","score":70461},{"id":"21","name":"Margaret Hamilton 21","team":"Analytics","role":"Engineer","score":78380},{"id":"22","name":"Ada Lovelace 22","team":"Compilers","role":"Researcher","score":86299},{"id":"23","name":"Grace Hopper 23","team":"Research","role":"Designer","score":94218},{"id":"24","name":"Alan Turing 24","team":"Flight","role":"Analyst","score":12137},{"id":"25","name":"Katherine Johnson 25","team":"Networks","role":"Architect","score":20056},{"id":"26","name":"Radia Perlman 26","team":"Analytics","role":"Engineer","score":27975},{"id":"27","name":"Barbara Liskov 27","team":"Compilers","role":"Researcher","score":35894},{"id":"28","name":"Margaret Hamilton 28","team":"Research","role":"Designer","score":43813},{"id":"29","name":"Ada Lovelace 29","team":"Flight","role":"Analyst","score":51732},{"id":"30","name":"Grace Hopper 30","team":"Networks","role":"Architect","score":59651},{"id":"31","name":"Alan Turing 31","team":"Analytics","role":"Engineer","score":67570},{"id":"32","name":"Katherine Johnson 32","team":"Compilers","role":"Researcher","score":75489},{"id":"33","name":"Radia Perlman 33","team":"Research","role":"Designer","score":83408},{"id":"34","name":"Barbara Liskov 34","team":"Flight","role":"Analyst","score":91327},{"id":"35","name":"Margaret Hamilton 35","team":"Networks","role":"Architect","score":99246},{"id":"36","name":"Ada Lovelace 36","team":"Analytics","role":"Engineer","score":17165},{"id":"37","name":"Grace Hopper 37","team":"Compilers","role":"Researcher","score":25084},{"id":"38","name":"Alan Turing 38","team":"Research","role":"Designer","score":33003},{"id":"39","name":"Katherine Johnson 39","team":"Flight","role":"Analyst","score":40922},{"id":"40","name":"Radia Perlman 40","team":"Networks","role":"Architect","score":48841},{"id":"41","name":"Barbara Liskov 41","team":"Analytics","role":"Engineer","score":56760},{"id":"42","name":"Margaret Hamilton 42","team":"Compilers","role":"Researcher","score":64679},{"id":"43","name":"Ada Lovelace 43","team":"Research","role":"Designer","score":72598},{"id":"44","name":"Grace Hopper 44","team":"Flight","role":"Analyst","score":80517},{"id":"45","name":"Alan Turing 45","team":"Networks","role":"Architect","score":88436},{"id":"46","name":"Katherine Johnson 46","team":"Analytics","role":"Engineer","score":96355},{"id":"47","name":"Radia Perlman 47","team":"Compilers","role":"Researcher","score":14274},{"id":"48","name":"Barbara Liskov 48","team":"Research","role":"Designer","score":22193},{"id":"49","name":"Margaret Hamilton 49","team":"Flight","role":"Analyst","score":30112},{"id":"50","name":"Ada Lovelace 50","team":"Networks","role":"Architect","score":38031},{"id":"51","name":"Grace Hopper 51","team":"Analytics","role":"Engineer","score":45950},{"id":"52","name":"Alan Turing 52","team":"Compilers","role":"Researcher","score":53869},{"id":"53","name":"Katherine Johnson 53","team":"Research","role":"Designer","score":61788},{"id":"54","name":"Radia Perlman 54","team":"Flight","role":"Analyst","score":69707},{"id":"55","name":"Barbara Liskov 55","team":"Networks","role":"Architect","score":77626},{"id":"56","name":"Margaret Hamilton 56","team":"Analytics","role":"Engineer","score":85545},{"id":"57","name":"Ada Lovelace 57","team":"Compilers","role":"Researcher","score":93464},{"id":"58","name":"Grace Hopper 58","team":"Research","role":"Designer","score":11383},{"id":"59","name":"Alan Turing 59","team":"Flight","role":"Analyst","score":19302},{"id":"60","name":"Katherine Johnson 60","team":"Networks","role":"Architect","score":27221}]'></c2-virtual-list>
+<c2-virtual-list
+  client:only="lit"
+  class="virtual-list-lines virtual-list-failed"
+  has-more
+  load-more-error="Could not load more"
+  item-key="id"
+  aria-label="Orders of last week"
+  data-virtual-list-example="failing"
+></c2-virtual-list>
+<output>6 of 12 orders.</output>
 ```
 
 </GalleryGrid>
 
-## Infinite scroll
+<GalleryGrid columns="3">
 
-`has-more` says more items can follow the last one. As the end of the list comes within `load-more-distance` of the view, the list fires `load-more` and shows a loading row; append the page to `items` and clear `has-more` after the last one. A page that fails sets `load-more-error`, which shows the message and a Retry button. These cards answer from the page after a short delay; the second fails its second page once.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Infinite feed
+```html tag=MdxCodeBlock,label=Loading,bare=true
 <style>
-  .feed {
-    height: 300px;
-    width: 100%;
+  .virtual-list-state {
+    height: 176px;
+    --c2-virtual-list__state--padding: 0px;
+    --c2-virtual-list__state--color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .virtual-list-state [slot] {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 12px;
+    min-height: 176px;
   }
 </style>
-<c2-virtual-list client:only="lit" class="feed" data-virtual-list-example="feed" aria-label="Activity" item-key="id" label-field="title" description-field="author" item-height="56" has-more></c2-virtual-list>
+<c2-virtual-list client:only="lit" class="virtual-list-state" loading aria-label="Customers">
+  <div slot="loading"><c2-spinner></c2-spinner>Loading customers</div>
+</c2-virtual-list>
 ```
 
-```html tag=MdxCodeBlock,label=Retry after an error
+```html tag=MdxCodeBlock,label=Nothing yet,bare=true
 <style>
-  .feed-flaky {
-    height: 300px;
-    width: 100%;
+  .virtual-list-state {
+    height: 176px;
+    --c2-virtual-list__state--padding: 0px;
+    --c2-virtual-list__state--color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .virtual-list-state [slot] {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 12px;
+    min-height: 176px;
+  }
+  .virtual-list-state c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<c2-virtual-list client:only="lit" class="feed-flaky" data-virtual-list-example="flaky" aria-label="Activity" item-key="id" label-field="title" has-more></c2-virtual-list>
+<c2-virtual-list client:only="lit" class="virtual-list-state" item-key="id" aria-label="Customers" data-virtual-list-example="empty">
+  <div slot="empty">No customers yet.<c2-button>Import a list</c2-button></div>
+</c2-virtual-list>
 ```
 
-```html tag=MdxCodeBlock,label=Fil (French)
+```html tag=MdxCodeBlock,label=Nothing found,bare=true
 <style>
-  .feed-fr {
-    height: 300px;
-    width: 100%;
+  .virtual-list-state {
+    height: 176px;
+    --c2-virtual-list__state--padding: 0px;
+    --c2-virtual-list__state--color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .virtual-list-state [slot] {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 12px;
+    min-height: 127px;
+  }
+  .virtual-list-state c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<div lang="fr">
-  <c2-virtual-list client:only="lit" class="feed-fr" data-virtual-list-example="flaky" aria-label="Activité" item-key="id" label-field="title" has-more></c2-virtual-list>
-</div>
+<c2-virtual-list
+  client:only="lit"
+  class="virtual-list-state"
+  searchable
+  search="Olufsen"
+  item-key="id"
+  search-placeholder="Search customers"
+  aria-label="Customers"
+  data-virtual-list-example="nobody"
+>
+  <div slot="no-results">Nobody by the name of Olufsen.<c2-button>Clear the search</c2-button></div>
+</c2-virtual-list>
 ```
 
 </GalleryGrid>
+
+Code for "Default":
 
 ```ts tag=CodeBlock
-list.addEventListener('load-more', async () => {
-  try {
-    const { items, next } = await api.page(cursor)
-    list.items = [...list.items, ...items]
-    list.hasMore = Boolean(next)
-    cursor = next
-  } catch {
-    list.loadMoreError = true // Retry clears it and fires load-more again
-  }
+customers.items = await api.customers() // [{ id: '0', label: 'Mira Olsen, Bergen' }, …]
+```
+
+Code for "Loads as you scroll":
+
+```ts tag=CodeBlock
+import { html } from 'lit'
+
+orders.renderItem = ({ item }) => html`
+  ${item.id}
+  <span slot="description">${item.customer}</span>
+  <span slot="suffix-icon" part="total">${item.total}</span>
+`
+
+// Fired when the end of the list comes near.
+orders.addEventListener('load-more', async () => {
+  const page = await api.orders({ after: orders.items.length })
+  orders.items = [...orders.items, ...page.items]
+  orders.hasMore = orders.items.length < page.total
 })
 ```
 
-## Slots
+Code for "Choose several":
 
-`toolbar` sits beside the search field and `footer` under the list; both hide while empty. `empty`, `loading` and `error` replace the built-in message of each state, so a state can carry an action. The same goes for `no-results` (a search that matches nothing), `more-loading` and `more-error` (the row under the last item of an infinite list), and `search` (your own field, such as a `c2-search-field`, in place of the built-in one).
+```ts tag=CodeBlock
+// The rows stand in the shadow root of the list: a `part` is how the page styles them.
+products.renderItem = ({ item }) => html`
+  <img slot="prefix-icon" part="photo" src=${item.photo} alt="" />
+  ${item.name}
+  <span slot="description">${item.size}, ${item.stock} in stock</span>
+  <span slot="suffix-icon" part=${products.isSelected(item.id) ? 'box box-on' : 'box'}>${tick}</span>
+`
 
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Toolbar and footer,description=A count beside the search field and a total under the list,useWhen=The list needs a filter control or a summary that stays in place while the rows scroll
-<style>
-  .slots-bars {
-    width: 100%;
-    height: 260px;
-    --c2-virtual-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-virtual-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-  }
-  .slots-bars .count {
-    flex: none;
-    font-size: 13px;
-    color: var(--c2-theme--color-on-surface-variant, #52525b);
-  }
-  .slots-bars .total {
-    display: block;
-    padding: 8px 12px;
-    font-size: 13px;
-    color: var(--c2-theme--color-on-surface-variant, #52525b);
-  }
-</style>
-<c2-virtual-list client:only="lit" class="slots-bars" aria-label="People" searchable item-key="id" label-field="name" description-field="team" items='[{"id":"1","name":"Ada Lovelace","team":"Analytics"},{"id":"2","name":"Grace Hopper","team":"Compilers"},{"id":"3","name":"Alan Turing","team":"Research"},{"id":"4","name":"Katherine Johnson","team":"Flight"},{"id":"5","name":"Margaret Hamilton","team":"Software"},{"id":"6","name":"Edsger Dijkstra","team":"Algorithms"}]'>
-  <span slot="toolbar" class="count">6 people</span>
-  <span slot="footer" class="total">4 teams · updated today</span>
-</c2-virtual-list>
+// A press chooses that row alone, unless Ctrl or Shift is held. With a box on every row, it adds or removes it.
+products.addEventListener('item-click', ({ detail: { key } }) => {
+  const before = products.value
+  queueMicrotask(() => {
+    if (products.value.length === 1 && products.value[0] === key)
+      products.value = before.includes(key) ? before.filter((other) => other !== key) : [...before, key]
+    count.textContent = `${products.value.length} chosen`
+  })
+})
+clear.addEventListener('click', () => products.clearSelection())
 ```
 
-```html tag=MdxCodeBlock,label=Empty state with an action,description=The empty slot replaces the built-in message,useWhen=An empty list should offer the next step
-<style>
-  .slots-state {
-    width: 100%;
-    height: 200px;
-  }
-  .slots-state .state {
-    display: grid;
-    justify-items: center;
-    gap: 12px;
-  }
-</style>
-<c2-virtual-list client:only="lit" class="slots-state" aria-label="People" items="[]">
-  <div slot="empty" class="state">
-    <span>No one has joined this team yet.</span>
-    <c2-button>Invite people</c2-button>
-  </div>
-</c2-virtual-list>
-```
-
-```html tag=MdxCodeBlock,label=Loading text,description=The loading slot replaces the spinner,useWhen=The first load is slow enough to say what is happening
-<style>
-  .slots-loading {
-    width: 100%;
-    height: 200px;
-  }
-</style>
-<c2-virtual-list client:only="lit" class="slots-loading" aria-label="People" loading items="[]">
-  <span slot="loading">Fetching people from the directory…</span>
-</c2-virtual-list>
-```
-
-```html tag=MdxCodeBlock,label=Error with retry,description=The error slot replaces the message shown while error is set,useWhen=A failed load can be tried again
-<style>
-  .slots-error {
-    width: 100%;
-    height: 200px;
-  }
-  .slots-error .state {
-    display: grid;
-    justify-items: center;
-    gap: 12px;
-  }
-</style>
-<c2-virtual-list client:only="lit" class="slots-error" aria-label="People" error="Could not load people" items="[]">
-  <div slot="error" class="state">
-    <span>The directory did not answer.</span>
-    <c2-button>Try again</c2-button>
-  </div>
-</c2-virtual-list>
-```
-
-```html tag=MdxCodeBlock,label=No results with an action,description=The no-results slot replaces the message of a search that matches nothing,useWhen=A failed search should offer a way out
-<style>
-  .slots-none {
-    width: 100%;
-    height: 240px;
-  }
-  .slots-none .state {
-    display: grid;
-    justify-items: center;
-    gap: 12px;
-  }
-</style>
-<c2-virtual-list client:only="lit" class="slots-none" aria-label="People" searchable search="zuse" item-key="id" label-field="name" description-field="team" items='[{"id":"1","name":"Ada Lovelace","team":"Analytics"},{"id":"2","name":"Grace Hopper","team":"Compilers"},{"id":"3","name":"Alan Turing","team":"Research"},{"id":"4","name":"Katherine Johnson","team":"Flight"},{"id":"5","name":"Margaret Hamilton","team":"Software"},{"id":"6","name":"Edsger Dijkstra","team":"Algorithms"}]'>
-  <div slot="no-results" class="state">
-    <span>Nobody by that name on this team.</span>
-    <c2-button onclick="this.closest('c2-virtual-list').search = ''">Clear the search</c2-button>
-  </div>
-</c2-virtual-list>
-```
-
-```html tag=MdxCodeBlock,label=Your own search field,description=The search slot takes the app's field in place of the built-in one,useWhen=The app already has a search field with its own shortcut or history
-<style>
-  .slots-search {
-    width: 100%;
-    height: 240px;
-  }
-  .slots-search c2-search-field {
-    --c2-search-field--width: 100%;
-  }
-</style>
-<c2-virtual-list client:only="lit" class="slots-search" aria-label="People" searchable item-key="id" label-field="name" description-field="team" items='[{"id":"1","name":"Ada Lovelace","team":"Analytics"},{"id":"2","name":"Grace Hopper","team":"Compilers"},{"id":"3","name":"Alan Turing","team":"Research"},{"id":"4","name":"Katherine Johnson","team":"Flight"},{"id":"5","name":"Margaret Hamilton","team":"Software"},{"id":"6","name":"Edsger Dijkstra","team":"Algorithms"}]'>
-  <c2-search-field slot="search" placeholder="Find a person" oninput="this.closest('c2-virtual-list').search = this.value"></c2-search-field>
-</c2-virtual-list>
-```
-
-```html tag=MdxCodeBlock,label=Loading more text,description=The more-loading slot replaces the spinner under the last item,useWhen=The row should say what is being fetched
-<style>
-  .slots-more {
-    width: 100%;
-    height: 240px;
-  }
-  .slots-more .more {
-    font-size: 13px;
-    color: var(--c2-theme--color-on-surface-variant, #52525b);
-  }
-</style>
-<c2-virtual-list client:only="lit" class="slots-more" aria-label="People" has-more item-key="id" label-field="name" description-field="team" items='[{"id":"1","name":"Ada Lovelace","team":"Analytics"},{"id":"2","name":"Grace Hopper","team":"Compilers"},{"id":"3","name":"Alan Turing","team":"Research"}]'>
-  <span slot="more-loading" class="more">Fetching the next 50 people…</span>
-</c2-virtual-list>
-```
-
-```html tag=MdxCodeBlock,label=Failed page with your own retry,description=The more-error slot replaces the message and Retry button of a failed page,useWhen=The failure needs its own wording or a second action
-<style>
-  .slots-more-error {
-    width: 100%;
-    height: 240px;
-  }
-  .slots-more-error .more {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    font-size: 13px;
-  }
-</style>
-<c2-virtual-list client:only="lit" class="slots-more-error" aria-label="People" data-virtual-list-example="failing" has-more load-more-error item-key="id" label-field="name" description-field="team" items='[{"id":"1","name":"Ada Lovelace","team":"Analytics"},{"id":"2","name":"Grace Hopper","team":"Compilers"},{"id":"3","name":"Alan Turing","team":"Research"}]'>
-  <div slot="more-error" class="more">
-    <span>The directory stopped answering.</span>
-    <c2-button onclick="this.closest('c2-virtual-list').retryLoadMore()">Load the rest</c2-button>
-  </div>
-</c2-virtual-list>
-```
-
-</GalleryGrid>
+<VirtualListExamplesRuntime />

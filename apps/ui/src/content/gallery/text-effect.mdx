@@ -1,86 +1,157 @@
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import TextExamplesRuntime from '../../components/TextExamplesRuntime.astro'
 
+import { CopyButton } from '@c2n/components/copy-button'
+import { IconButton } from '@c2n/components/icon-button'
+import { LinkButton } from '@c2n/components/link-button'
+import { Skeleton } from '@c2n/components/skeleton'
 import { TextEffect } from '@c2n/components/text-effect'
-
-## Presets
-
-Looks for `c2-text-effect`. The text fill and colour carry most of the style; the timings set the mood, from a calm reveal to a quick typewriter.
+import { TextField } from '@c2n/components/text-field'
+import { FeatherArrowUpIcon as FeatherArrowUp } from '@c2n/feather-icons/icons/arrow-up.js'
+import { FeatherRotateCwIcon as FeatherRotateCw } from '@c2n/feather-icons/icons/rotate-cw.js'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .te-default {
-    font-size: 24px;
-    font-weight: 600;
-  }
-</style>
-<span class="te-default"><c2-text-effect loop>Your team's second brain</c2-text-effect></span>
+```html tag=MdxCodeBlock,label=Default,wide=true,bare=true
+<div style="padding: 64px 24px; text-align: center; text-wrap: balance; font-size: 16px; line-height: 24px">
+  <div style="font-size: clamp(30px, 5vw, 44px); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 12px"><c2-text-effect>Cups that keep their warmth</c2-text-effect></div>
+  Thrown by hand in a small studio by the harbour.
+</div>
+<div role="toolbar" aria-label="Animation" style="padding-inline: 16px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b)" data-text-example="replay">
+  <span>Plays once</span>
+  <c2-link-button><c2-feather-rotate-cw slot="prefix-icon"></c2-feather-rotate-cw>Play again</c2-link-button>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Gradient rotate
+```html tag=MdxCodeBlock,label=One word changes
 <style>
-  .te-gradient {
-    font-size: 28px;
+  .text-effect-made {
+    width: 100%;
+    max-width: 256px;
+    font-size: 32px;
     font-weight: 700;
-    --c2-text-effect__text--background: linear-gradient(90deg, #2563eb, #9333ea 55%, #db2777);
-    --c2-text-effect__text--color: transparent;
+    line-height: 40px;
+    letter-spacing: -0.02em;
+    --c2-text-effect__text--color: var(--c2-theme--color-primary, #0265dc);
   }
 </style>
-<span class="te-gradient">Meet <c2-text-effect effect="rotate" words="Copilot;Atlas;Nova"></c2-text-effect></span>
+<div class="text-effect-made">Made for <c2-text-effect effect="rotate" words="coffee;tea;soup"></c2-text-effect></div>
 ```
 
-```html tag=MdxCodeBlock,label=Prompt typewriter
+```html tag=MdxCodeBlock,label=Things to ask,bare=true
 <style>
-  .te-prompt {
-    display: block;
-    padding: 12px 14px;
-    border: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 12%, var(--c2-theme--color-surface, #ffffff));
-    border-radius: 14px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-text-effect__caret--color: var(--c2-theme--color-primary, #2563eb);
+  .text-effect-ask {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 74px 24px;
+    font-size: 14px;
+    line-height: 20px;
+    --c2-text-field--width: 100%;
+    --c2-text-field--min-height: 44px;
+    --c2-text-field--border-top-left-radius: 22px;
+    --c2-text-field--border-top-right-radius: 22px;
+    --c2-text-field--border-bottom-left-radius: 22px;
+    --c2-text-field--border-bottom-right-radius: 22px;
+    --c2-text-field--padding-left: 20px;
+    --c2-icon-button__state-layer--size: 44px;
+    --c2-icon-button__icon--width: 20px;
+    --c2-icon-button__icon--height: 20px;
+    --c2-icon-button--background-color: var(--c2-theme--color-primary, #0265dc);
+    --c2-icon-button__hover--background-color: var(--c2-theme--color-primary-hover, #0154b8);
+    --c2-icon-button__icon--color: var(--c2-theme--color-on-primary, #ffffff);
+    --c2-icon-button__icon__hover--color: var(--c2-theme--color-on-primary, #ffffff);
+  }
+  .text-effect-ask c2-text-field {
+    flex: 1;
+  }
+  .text-effect-ask c2-text-effect {
+    position: absolute;
+    left: 45px;
+    pointer-events: none;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
   }
 </style>
-<span class="te-prompt"><c2-text-effect effect="typewriter" words="Summarise this week's tickets;Draft a reply to Ana;Find unpaid invoices" loop></c2-text-effect></span>
+<div class="text-effect-ask" data-text-example="ask">
+  <c2-text-field aria-label="Ask the shop"></c2-text-field>
+  <c2-text-effect effect="typewriter" words="Where is my order?;Can I return a cup?;Do you ship abroad?"></c2-text-effect>
+  <c2-icon-button aria-label="Send"><c2-feather-arrow-up></c2-feather-arrow-up></c2-icon-button>
+</div>
+<div role="toolbar" aria-label="Animation" style="padding-inline: 16px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b)" data-text-example="replay">
+  <output>Goes away when you type</output>
+  <c2-link-button><c2-feather-rotate-cw slot="prefix-icon"></c2-feather-rotate-cw>Play again</c2-link-button>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Thinking shimmer
+```html tag=MdxCodeBlock,label=Still working
 <style>
-  .te-thinking {
-    font-size: 15px;
-    --c2-text-effect__shimmer--duration: 1.6s;
+  .text-effect-working {
+    display: grid;
+    gap: 16px;
+    width: 100%;
+    max-width: 400px;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 24px;
+    --c2-text-effect__shimmer--color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-text-effect__shimmer__highlight--color: light-dark(#a1a1aa, #ffffff);
+    --c2-skeleton--height: 12px;
+    --c2-skeleton--gap: 12px;
   }
 </style>
-<span class="te-thinking"><c2-text-effect effect="shimmer">Searching 24 sources…</c2-text-effect></span>
+<div class="text-effect-working">
+  <div><c2-text-effect effect="shimmer">Looking through 31 orders</c2-text-effect></div>
+  <c2-skeleton variant="text" lines="3" animation="none"></c2-skeleton>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Terminal scramble
+```html tag=MdxCodeBlock,label=A code appears,bare=true
 <style>
-  .te-terminal {
-    display: block;
-    padding: 12px 14px;
+  .text-effect-gift {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0 24px;
+    padding: 32px 24px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .text-effect-gift img {
+    grid-row: span 3;
+    width: 140px;
+    height: 128px;
     border-radius: 8px;
-    background: #0f172a;
-    color: #4ade80;
-    font: 600 16px ui-monospace, monospace;
-    --c2-text-effect__char--duration: 60ms;
+    object-fit: cover;
+  }
+  .text-effect-gift strong {
+    font-size: 32px;
+    line-height: 48px;
+  }
+  .text-effect-code {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 600 16px/28px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --c2-text-effect__char--duration: 90ms;
   }
 </style>
-<span class="te-terminal">$ <c2-text-effect effect="scramble" loop>ACCESS GRANTED</c2-text-effect></span>
-```
-
-```html tag=MdxCodeBlock,label=Slow reveal
-<style>
-  .te-slow {
-    font-size: 26px;
-    font-weight: 300;
-    letter-spacing: -0.01em;
-    --c2-text-effect__reveal--duration: 900ms;
-    --c2-text-effect__reveal--stagger: 160ms;
-  }
-</style>
-<span class="te-slow"><c2-text-effect loop>Quiet software for calm teams</c2-text-effect></span>
+<div class="text-effect-gift">
+  <span>Thank you, Mira</span>
+  <img src="/web-components/images/cup-moss.svg" alt="" />
+  <strong>€20</strong>
+  <div class="text-effect-code">
+    <c2-text-effect effect="scramble" play="hover">MOSS-2026</c2-text-effect>
+    <c2-copy-button reveal="always" label="Copy the code" value="MOSS-2026"></c2-copy-button>
+  </div>
+</div>
+<div role="toolbar" aria-label="Animation" style="padding-inline: 16px; font-size: 13px; color: var(--c2-theme--color-on-surface-variant, #52525b)" data-text-example="replay">
+  <span class="on-hover">Point at the code</span>
+  <c2-link-button><c2-feather-rotate-cw slot="prefix-icon"></c2-feather-rotate-cw>Play again</c2-link-button>
+</div>
 ```
 
 </GalleryGrid>
+
+<TextExamplesRuntime />

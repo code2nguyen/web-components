@@ -167,3 +167,77 @@ test('avatar group counts and hides editable avatars like the others', async ({ 
   const [first, second] = await Promise.all([page.locator('c2-editable-avatar').first().boundingBox(), page.locator('c2-avatar').boundingBox()])
   expect(second!.x).toBeLessThan(first!.x + first!.width)
 })
+
+test('a small camera says at rest that the photo can be changed, unless it cannot', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-editable-avatar name="Grace Hopper"></c2-editable-avatar>')
+  const host = page.locator('c2-editable-avatar')
+  const badge = host.locator('[part="edit-badge"]')
+  await expect(badge).toBeVisible()
+  const [photo, corner] = await Promise.all([host.locator('.c2-avatar').boundingBox(), badge.boundingBox()])
+  expect(photo!.width).toBe(64)
+  expect(corner!.x + corner!.width).toBeGreaterThanOrEqual(photo!.x + photo!.width)
+  await host.evaluate((element) => element.toggleAttribute('disabled', true))
+  await expect(badge).toBeHidden()
+})
+
+test('the camera leaves its corner to a badge of the application, also to one that comes later', async ({ page, renderScenario }) => {
+  await renderScenario(
+    '<c2-editable-avatar name="Ada Lovelace"><span slot="badge">3</span></c2-editable-avatar><c2-editable-avatar name="Ada Lovelace"></c2-editable-avatar>',
+  )
+  const [first, second] = [page.locator('c2-editable-avatar').first(), page.locator('c2-editable-avatar').last()]
+  const apart = async (host: typeof first) => {
+    const [camera, badge] = await Promise.all([host.locator('.edit-badge').boundingBox(), host.locator('[slot="badge"]').boundingBox()])
+    return camera!.x + camera!.width <= badge!.x
+  }
+  expect(await apart(first)).toBe(true)
+  await second.evaluate((host) => host.insertAdjacentHTML('beforeend', '<span slot="badge">3</span>'))
+  await expect.poll(() => apart(second)).toBe(true)
+  await second.evaluate((host) => host.querySelector('[slot="badge"]')!.remove())
+  const [box, camera] = await Promise.all([second.boundingBox(), second.locator('.edit-badge').boundingBox()])
+  await expect.poll(async () => (await second.locator('.edit-badge').boundingBox())!.x).toBeGreaterThan(box!.x + box!.width / 2)
+  expect(camera).not.toBeNull()
+})
+
+test('the camera leaves its corner to a status', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-editable-avatar name="Ada Lovelace" status="busy"></c2-editable-avatar>')
+  const camera = (await page.locator('c2-editable-avatar .edit-badge').boundingBox())!
+  const status = (await page.locator('c2-editable-avatar .c2-avatar-status').boundingBox())!
+  expect(camera.x + camera.width).toBeLessThan(status.x)
+})
+
+test('on a small avatar the camera is smaller too, and clear of the remove button', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-editable-avatar name="Ada Lovelace" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'></svg>" style="--c2-avatar--size: 32px"></c2-editable-avatar>`,
+  )
+  const host = page.locator('c2-editable-avatar')
+  const [camera, remove] = await Promise.all([host.locator('.edit-badge').boundingBox(), host.locator('.remove-action').boundingBox()])
+  expect(camera!.width).toBeLessThan(16)
+  expect(camera!.width).toBeCloseTo(camera!.height, 0)
+  expect(camera!.y).toBeGreaterThanOrEqual(remove!.y + remove!.height - 1)
+})
+
+test('in a group, an editable avatar is as large as the others, unless a size is set', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-avatar-group><c2-editable-avatar name="Ada Lovelace"></c2-editable-avatar><c2-avatar name="Grace Hopper"></c2-avatar></c2-avatar-group>`,
+  )
+  const width = (tag: string) => page.locator(tag).evaluate((host) => host.getBoundingClientRect().width)
+  expect(await width('c2-editable-avatar')).toBe(32)
+  await page.locator('c2-avatar-group').evaluate((group: HTMLElement) => group.style.setProperty('--c2-avatar--size', '40px'))
+  expect(await width('c2-editable-avatar')).toBe(40)
+  expect(await width('c2-avatar')).toBe(40)
+})
+
+test('the camera leaves its corner to a badge forwarded late from another component', async ({ page, renderScenario }) => {
+  await renderScenario('<div id="around"></div>')
+  await page.locator('#around').evaluate((around) => {
+    around.attachShadow({ mode: 'open' }).innerHTML = '<c2-editable-avatar name="Ada Lovelace"><slot name="count" slot="badge"></slot></c2-editable-avatar>'
+  })
+  const camera = page.locator('#around .edit-badge')
+  const right = async () => {
+    const [host, badge] = await Promise.all([page.locator('#around c2-editable-avatar').boundingBox(), camera.boundingBox()])
+    return badge!.x > host!.x + host!.width / 2
+  }
+  await expect.poll(right).toBe(true)
+  await page.locator('#around').evaluate((around) => around.insertAdjacentHTML('beforeend', '<span slot="count">3</span>'))
+  await expect.poll(right).toBe(false)
+})

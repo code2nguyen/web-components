@@ -121,6 +121,7 @@ function stripIndent(text: string): string {
  * @cssproperty {font-family} [--c2-mermaid__source--font-family=ui-monospace, SFMono-Regular, Menlo, Consolas, monospace]
  * @cssproperty {pixel} [--c2-mermaid__source--font-size=12px]
  * @cssproperty {color} [--c2-mermaid__error--color=rgb(211, 21, 16)]
+ * @cssproperty {number} [--c2-mermaid__diagram--min-scale=0.8] - The smallest share of its own size a diagram shrinks to before it scrolls sideways, so its words stay readable.
  * @cssproperty {outline} [--c2-mermaid__diagram__focus--outline=2px solid rgba(2, 101, 220, 0.4)] - Focus ring of a diagram that overflows and scrolls.
  */
 @customElement('c2-mermaid')
@@ -182,7 +183,7 @@ export class Mermaid extends LitElement {
     return html`<span class="probe" aria-hidden="true" @transitionend=${this.handleThemeChange}></span>
       ${this.status === 'rendered' ? nothing : html`<pre class="source" part="source">${source}</pre>`}
       ${this.status === 'error' ? html`<p class="error" part="error">${this.error}</p>` : nothing}
-      <div class="diagram" part="diagram" tabindex=${this.overflowing ? '0' : nothing} ?hidden=${this.status !== 'rendered'}></div>`
+      <div class="frame"><div class="diagram" part="diagram" tabindex=${this.overflowing ? '0' : nothing} ?hidden=${this.status !== 'rendered'}></div></div>`
   }
 
   protected override updated(changed: PropertyValues): void {
@@ -255,6 +256,10 @@ export class Mermaid extends LitElement {
       if (!svg) throw new Error('Mermaid returned no diagram')
       if (this.label) svg.setAttribute('aria-label', this.label)
       else if (!svg.querySelector(':scope > title')) svg.setAttribute('aria-label', 'Diagram')
+      // Firefox has no `baseVal` for a diagram without a `viewBox`.
+      // A Gantt chart has no width of its own: it is drawn as wide as the page.
+      const width = (svg.viewBox.baseVal as DOMRect | null)?.width
+      if (width && result.diagramType !== 'gantt') svg.style.setProperty('--_width', `${width}px`)
       this.status = 'rendered'
       await this.updateComplete
       const container = this.renderRoot.querySelector<HTMLElement>('.diagram')

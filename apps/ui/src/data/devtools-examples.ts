@@ -1,11 +1,8 @@
-import type { FileBrowser, FileBrowserItem } from '@c2n/components/file-browser'
 import type { Terminal, TerminalCommand, TerminalCommandContext, TerminalHandler } from '@c2n/components/terminal'
 
 /**
- * Makes the developer-tool examples live. A `c2-terminal[data-terminal-demo]` gets a pretend command line for its handler,
- * and the commands of `data-terminal-run` (separated by `;`) fill its first screen as if they had been typed. A
- * `c2-file-browser` in an example plays the application: the browser never changes `items`, so each rename, move, delete
- * and desktop drop is applied here.
+ * Makes the terminal examples live: a `c2-terminal[data-terminal-demo]` gets a pretend command line for its handler, and the
+ * commands of `data-terminal-run` (separated by `;`) fill its first screen as if they had been typed.
  */
 
 const seeded = new WeakSet<Element>()
@@ -160,53 +157,6 @@ async function wireTerminal(terminal: Terminal): Promise<void> {
   instant = false
 }
 
-function wireFileBrowser(browser: FileBrowser): void {
-  let next = 1
-  const update = (change: (items: FileBrowserItem[]) => FileBrowserItem[]) => (browser.items = change(browser.items))
-  const inside = (items: FileBrowserItem[], ids: Set<string>): Set<string> => {
-    // A deleted folder takes everything inside it along.
-    let grown = true
-    while (grown) {
-      grown = false
-      for (const item of items) {
-        if (item.parent && ids.has(item.parent) && !ids.has(item.id)) {
-          ids.add(item.id)
-          grown = true
-        }
-      }
-    }
-    return ids
-  }
-  browser.addEventListener('item-rename', ({ detail }) =>
-    update((items) => items.map((item) => (item.id === detail.item.id ? { ...item, name: detail.name } : item))),
-  )
-  browser.addEventListener('item-move', ({ detail }) => {
-    const moving = new Set(detail.items.map((item) => item.id))
-    update((items) => items.map((item) => (moving.has(item.id) ? { ...item, parent: detail.target || null } : item)))
-  })
-  browser.addEventListener('item-action', ({ detail }) => {
-    if (detail.action !== 'delete') return
-    update((items) => {
-      const gone = inside(items, new Set(detail.items.map((item) => item.id)))
-      return items.filter((item) => !gone.has(item.id))
-    })
-  })
-  browser.addEventListener('files-drop', ({ detail }) =>
-    update((items) => [
-      ...items,
-      ...detail.files.map((file) => ({
-        id: `upload-${next++}`,
-        name: file.name,
-        parent: detail.folder || null,
-        kind: 'file' as const,
-        size: file.size,
-        type: file.type,
-        modified: Date.now(),
-      })),
-    ]),
-  )
-}
-
 function seedExamples(): void {
   // An element not upgraded yet is skipped: its module loads independently of this one, and its whenDefined below seeds it.
   document.querySelectorAll<Terminal>('c2-terminal[data-terminal-demo]').forEach((terminal) => {
@@ -214,14 +164,9 @@ function seedExamples(): void {
     seeded.add(terminal)
     void wireTerminal(terminal)
   })
-  document.querySelectorAll<FileBrowser>('.example c2-file-browser, c2-file-browser[data-file-browser-demo="editable"]').forEach((browser) => {
-    if (seeded.has(browser) || !browser.matches(':defined')) return
-    wireFileBrowser(browser)
-    seeded.add(browser)
-  })
 }
 
 seedExamples()
-for (const tag of ['c2-terminal', 'c2-file-browser']) void customElements.whenDefined(tag).then(seedExamples)
+void customElements.whenDefined('c2-terminal').then(seedExamples)
 new MutationObserver(seedExamples).observe(document.documentElement, { childList: true, subtree: true })
 document.addEventListener('astro:page-load', seedExamples)

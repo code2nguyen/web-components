@@ -1,33 +1,61 @@
 ---
 /**
- * Plays the application's part in the galleries of the avatars: the French of their En français cards, under `lang="fr"`.
+ * Plays the application's part in the editable avatar gallery: the line that says what happened to the photo, and the
+ * buttons and the message about a wrong file of the settings row. Goes at the end of the page.
  */
 ---
 
 <script>
-  import { addTranslations } from '@c2n/core/localize.js'
+  import type { EditableAvatar } from '@c2n/components/avatar/editable-avatar'
+  import type { Button } from '@c2n/components/button'
 
-  addTranslations({
-    fr: {
-      avatar: {
-        group: "Groupe d'avatars",
-        hidden: {
-          one: '{0} autre avatar',
-          other: '{0} autres avatars',
-        },
-        total: '{0} avatars au total',
-        online: 'En ligne',
-        away: 'Absent',
-        busy: 'Occupé',
-        offline: 'Hors ligne',
-      },
-      'editable-avatar': {
-        subject: 'avatar de {0}',
-        subjectUnnamed: "l'avatar",
-        upload: 'Téléverser {0}',
-        change: 'Changer {0}',
-        remove: 'Retirer {0}',
-      },
-    },
+  // The events of the avatar bubble: one listener on the page serves every card, also after a client navigation.
+  const exampleOf = (event: Event) => (event.target as Element | null)?.closest<HTMLElement>('.example')
+
+  /** Writes `text` in the element of the card that carries `[data-avatar-note]`, with an error or without one. */
+  function note(example: HTMLElement | null | undefined, text: string, error = false) {
+    const line = example?.querySelector<HTMLElement>('[data-avatar-note]')
+    if (!line) return
+    line.textContent = text
+    line.classList.toggle('error', error)
+  }
+
+  const remove = (example: HTMLElement) => example.querySelector<Button>('[data-avatar-action="remove"]')
+  const change = (example: HTMLElement) => example.querySelector<Button>('[data-avatar-action="change"]')
+
+  document.addEventListener('avatar-change', (event) => {
+    const example = exampleOf(event)
+    if (!example) return
+    note(example, `${(event as CustomEvent<{ file: File }>).detail.file.name} is chosen.`)
+    const button = remove(example)
+    if (button) button.hidden = false
+    const again = change(example)
+    if (again) again.textContent = 'Change'
+  })
+
+  document.addEventListener('avatar-remove', (event) => {
+    const example = exampleOf(event)
+    if (!example) return
+    note(example, 'The photo is gone. Choose another any time.')
+    const button = remove(example)
+    if (!button) return
+    // The button leaves with the photo: the keyboard goes on from the one beside it.
+    const first = change(example)!
+    first.textContent = 'Choose'
+    if (document.activeElement === button) first.focus()
+    button.hidden = true
+  })
+
+  document.addEventListener('file-reject', (event) => {
+    const { reason } = (event as CustomEvent<{ reason: 'type' | 'size' }>).detail
+    note(exampleOf(event), reason === 'size' ? 'That file is larger than 2 MB.' : 'That file is not a PNG or a JPEG.', true)
+  })
+
+  document.addEventListener('click', (event) => {
+    const action = (event.target as Element | null)?.closest<HTMLElement>('[data-avatar-action]')?.dataset.avatarAction
+    const avatar = action && exampleOf(event)?.querySelector<EditableAvatar>('c2-editable-avatar')
+    if (!avatar) return
+    if (action === 'remove') avatar.removeImage()
+    else avatar.browse()
   })
 </script>

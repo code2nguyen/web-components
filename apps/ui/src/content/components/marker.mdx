@@ -16,6 +16,8 @@ import { Marker } from '@c2n/components/marker'
 
 `c2-marker` draws attention to a few words inside running text the way a pen would. `variant` picks the mark: `highlight` (the default) paints a translucent stroke behind the text, `underline` and `strike-through` draw a line under or through it, and `box` and `circle` draw an outline around it. The highlight and the lines follow the text when it wraps; the box and circle keep their text on one line. Add `animated` and the mark is drawn the first time it scrolls into view, or appears at once when the reader prefers reduced motion. Colours, stroke width, padding and timing are CSS variables. The element is announced as a mark (a deletion for `strike-through`), and the drawn outline is decorative.
 
+A marker stands on words that a writer chose. For words found by a search, use [`c2-highlight`](/web-components/components/highlight).
+
 ## Import
 
 ```typescript tag=CodeBlock
@@ -26,40 +28,40 @@ import '@c2n/components/marker'
 
 ```html tag=UsageBlock,package=@c2n/marker
 <style>
-  .marker-copy {
-    max-width: 440px;
-    margin: 0;
+  .marker-line {
     font-size: 16px;
-    line-height: 1.7;
+    line-height: 28px;
   }
-  .marker-red {
-    --c2-marker__stroke--color: var(--c2-theme--color-error, #dc2626);
-  }
-  .marker-mint {
-    --c2-marker__mark--background-color: rgba(16, 185, 129, 0.3);
-    --c2-marker__mark--border-radius: 999px;
+  .marker-room {
+    margin: 0 4px;
     --c2-marker__mark--padding: 0 6px;
   }
-  .marker-slow {
-    --c2-marker__mark--transition-duration: 1.2s;
+  .marker-old {
+    --c2-marker__stroke--color: currentColor;
+  }
+  .marker-mint {
+    --c2-marker__mark--background-color: light-dark(#bbf7d0, #14532d);
   }
 </style>
 <div data-label="Highlight">
-  <p class="marker-copy">Deploys are <c2-marker>fully automated</c2-marker> from the moment a pull request is merged.</p>
+  <span class="marker-line">The balcony is <c2-marker>as good as in the pictures</c2-marker>.</span>
 </div>
-<div data-label="Variants">
-  <p class="marker-copy">
-    <c2-marker variant="underline">Reviewed</c2-marker>, <c2-marker variant="box">tested</c2-marker> and
-    <c2-marker variant="circle">reversible</c2-marker>. The <c2-marker variant="strike-through">manual checklist</c2-marker> is gone.
-  </p>
+<div data-label="Underline">
+  <span class="marker-line">Bring the key back <c2-marker variant="underline">before 11:00</c2-marker>.</span>
 </div>
-<div data-label="Animated">
-  <p class="marker-copy">
-    Onboarding is now <c2-marker animated class="marker-slow">twice as fast</c2-marker> and
-    <c2-marker animated variant="circle" class="marker-red marker-slow">free</c2-marker>.
-  </p>
+<div data-label="Strike through">
+  <span class="marker-line">Open until <c2-marker variant="strike-through" class="marker-old">17:00</c2-marker> 18:00.</span>
 </div>
-<div data-label="Themed">
-  <p class="marker-copy"><c2-marker class="marker-mint">Shipped</c2-marker> the release, <c2-marker variant="underline" class="marker-red">three days early</c2-marker>.</p>
+<div data-label="Box">
+  <span class="marker-line">The code of the door is <c2-marker variant="box" class="marker-room">4812</c2-marker> this week.</span>
+</div>
+<div data-label="Circle">
+  <span class="marker-line">Breakfast is <c2-marker variant="circle" class="marker-room">included</c2-marker> in May.</span>
+</div>
+<div data-label="Drawn when it is seen">
+  <span class="marker-line">Two nights, and <c2-marker animated>the third one is free</c2-marker>.</span>
+</div>
+<div data-label="Your own colour">
+  <span class="marker-line">All three rooms are <c2-marker class="marker-mint">free in October</c2-marker>.</span>
 </div>
 ```

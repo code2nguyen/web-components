@@ -242,6 +242,16 @@
   color: css.cssVar(spread__label--color);
 }
 
+// Wide where the book is as wide as its content, and no reason for a column to grow.
+.room {
+  display: grid;
+  grid-template-columns: minmax(0, var(--_room));
+
+  &::before {
+    content: '';
+  }
+}
+
 .sides {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

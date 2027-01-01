@@ -1,5 +1,5 @@
 ---
-title: 'Google Map'
+title: 'Google map'
 description: 'Google Maps with markers, a road route from A to B, and Street View, loaded once per page from a browser key.'
 category: 'Data display'
 intents:
@@ -17,8 +17,6 @@ import { GoogleMapMarker } from '@c2n/components/google-map/google-map-marker'
 import { GoogleMapRoute } from '@c2n/components/google-map/google-map-route'
 import { GoogleStreetView } from '@c2n/components/google-map/google-street-view'
 import GoogleMapExamplesRuntime from '../../components/GoogleMapExamplesRuntime.astro'
-
-<GoogleMapExamplesRuntime />
 
 `c2-google-map` shows an interactive Google map. Declare what goes on it as children: `c2-google-map-marker` for a
 pin, `c2-google-map-route` for the road route between an `origin` and a `destination` (with its distance and travel
@@ -44,36 +42,41 @@ the whole page, before or after the maps render:
 ```ts tag=CodeBlock
 import { configureGoogleMaps } from '@c2n/components/google-map'
 
-configureGoogleMaps({ apiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY, language: 'en', region: 'VN' })
+configureGoogleMaps({ apiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY, language: 'en' })
 ```
 
 An `api-key` attribute on the element works too, when there is only one map. Markers and route markers need a map
 ID: without `map-id` the map uses Google's `DEMO_MAP_ID`, which is for development only.
 
+<figure style="margin: 0 0 32px">
+  <img src="/web-components/images/harbour-map.svg" alt="A town by the water with a park, a few streets and three numbered pins" width="960" height="400" style="width: 100%; height: auto; border-radius: 12px" />
+  <figcaption style="margin-top: 8px; font-size: 13px">A drawing of what you get, not a live map.</figcaption>
+</figure>
+
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/google-map
+```html tag=UsageBlock,package=@c2n/google-map,columns=1
 <style>
   .usage-map {
     width: 100%;
-    --c2-google-map__container--height: 320px;
-    --c2-google-street-view__container--height: 320px;
+    --c2-google-map__container--height: 240px;
+    --c2-google-street-view__container--height: 240px;
   }
 </style>
 <div data-label="Markers">
-  <c2-google-map class="usage-map" center="10.7769,106.7009" zoom="14" gesture-handling="cooperative">
-    <c2-google-map-marker position="10.7725,106.6980" label="Ben Thanh Market" glyph="1"></c2-google-map-marker>
-    <c2-google-map-marker position="10.7798,106.6990" label="Notre-Dame Cathedral" glyph="2"></c2-google-map-marker>
-    <c2-google-map-marker position="10.7769,106.7031" label="Saigon Opera House" glyph="3"></c2-google-map-marker>
+  <c2-google-map class="usage-map" center="60.3938,5.3280" zoom="14" gesture-handling="cooperative">
+    <c2-google-map-marker position="60.3971,5.3245" label="Quay House shop" glyph="1"></c2-google-map-marker>
+    <c2-google-map-marker position="60.3942,5.3255" label="Market shop" glyph="2"></c2-google-map-marker>
+    <c2-google-map-marker position="60.3905,5.3318" label="Station shop" glyph="3"></c2-google-map-marker>
   </c2-google-map>
 </div>
-<div data-label="Route A to B">
+<div data-label="Route">
   <c2-google-map class="usage-map" gesture-handling="cooperative">
-    <c2-google-map-route origin="Ben Thanh Market, Ho Chi Minh City" destination="Landmark 81, Ho Chi Minh City"></c2-google-map-route>
+    <c2-google-map-route origin="60.3904,5.3330" destination="60.3971,5.3245" travel-mode="walking"></c2-google-map-route>
   </c2-google-map>
 </div>
 <div data-label="Street View">
-  <c2-google-street-view class="usage-map" position="48.8584,2.2945" heading="320" pitch="10"></c2-google-street-view>
+  <c2-google-street-view class="usage-map" position="60.3971,5.3245" heading="60" pitch="5"></c2-google-street-view>
 </div>
 ```
 
@@ -89,3 +92,9 @@ route.addEventListener('route-change', (event) => {
   console.log(`${distanceText} · ${durationText}`) // "8.1 km · 21 mins"
 })
 ```
+
+## Without a key
+
+A map without a key, or with one Google refuses, shows a message and fires `map-error` with the `reason`. Keep what people need outside the map: a list of the places with their addresses, or the length of the way in words. The notices are messages, translated as the [languages guide](../../guides/languages) shows; `map-error` keeps the English text for the developer.
+
+<GoogleMapExamplesRuntime />

@@ -1,707 +1,330 @@
 ---
-description: 'Ready-made looks for c2-list-item: row shapes, densities, selected treatments, icons and two-line rows, on their own and inside a list, navigation and settings rows. Open any card in the studio to start from it.'
+title: 'List item gallery'
+description: 'Rows without a list around them: links to a guide, settings, the navigation of an app, the chapters of a help page, people with access and channels to tick.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ListItemExamplesRuntime from '../../components/ListItemExamplesRuntime.astro'
 
-import { ListItem, ListGroup } from '@c2n/components/list-item'
-import { List } from '@c2n/components/list'
-import { FeatherInboxIcon as FeatherInbox } from '@c2n/feather-icons/icons/inbox.js'
-import { FeatherSendIcon as FeatherSend } from '@c2n/feather-icons/icons/send.js'
-import { FeatherArchiveIcon as FeatherArchive } from '@c2n/feather-icons/icons/archive.js'
-import { FeatherCheckIcon as FeatherCheck } from '@c2n/feather-icons/icons/check.js'
-import { FeatherHomeIcon as FeatherHome } from '@c2n/feather-icons/icons/home.js'
-import { FeatherSettingsIcon as FeatherSettings } from '@c2n/feather-icons/icons/settings.js'
-import { FeatherUsersIcon as FeatherUsers } from '@c2n/feather-icons/icons/users.js'
-import { FeatherFolderIcon as FeatherFolder } from '@c2n/feather-icons/icons/folder.js'
-import { FeatherBarChartIcon as FeatherBarChart } from '@c2n/feather-icons/icons/bar-chart.js'
-import { FeatherBriefcaseIcon as FeatherBriefcase } from '@c2n/feather-icons/icons/briefcase.js'
-import { FeatherWifiIcon as FeatherWifi } from '@c2n/feather-icons/icons/wifi.js'
-import { FeatherBluetoothIcon as FeatherBluetooth } from '@c2n/feather-icons/icons/bluetooth.js'
-import { FeatherGlobeIcon as FeatherGlobe } from '@c2n/feather-icons/icons/globe.js'
-import { FeatherChevronRightIcon as FeatherChevronRight } from '@c2n/feather-icons/icons/chevron-right.js'
-import { FeatherMoonIcon as FeatherMoon } from '@c2n/feather-icons/icons/moon.js'
-import { FeatherMailIcon as FeatherMail } from '@c2n/feather-icons/icons/mail.js'
-import { FeatherSmartphoneIcon as FeatherSmartphone } from '@c2n/feather-icons/icons/smartphone.js'
-import { FeatherMessageSquareIcon as FeatherMessageSquare } from '@c2n/feather-icons/icons/message-square.js'
-import { FeatherBellIcon as FeatherBell } from '@c2n/feather-icons/icons/bell.js'
-import { FeatherLockIcon as FeatherLock } from '@c2n/feather-icons/icons/lock.js'
-import { Switch } from '@c2n/components/switch'
+import { Avatar } from '@c2n/components/avatar'
+import { Button } from '@c2n/components/button'
 import { Checkbox } from '@c2n/components/checkbox'
+import { IconButton } from '@c2n/components/icon-button'
+import { ListGroup, ListItem } from '@c2n/components/list-item'
 import { Select } from '@c2n/components/select'
-
-## Rows
-
-Padding, radius and the hover / selected colours are all `--c2-list-item--*` variables. Put the class on each row, or on a wrapper: custom properties inherit.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .col {
-    display: flex;
-    flex-direction: column;
-    width: 200px;
-  }
-</style>
-<div class="col"><c2-list-item selected>Selected item</c2-list-item><c2-list-item>Default item</c2-list-item><c2-list-item disabled>Disabled item</c2-list-item></div>
-```
-
-```html tag=MdxCodeBlock,label=Neutral
-<style>
-  .neutral {
-    width: 200px;
-    --c2-list-item__selected--background: var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-list-item__selected__hover--background: var(--c2-theme--color-outline, #d4d4d8);
-  }
-</style>
-<div class="neutral"><c2-list-item selected>Selected item</c2-list-item><c2-list-item>Default item</c2-list-item></div>
-```
-
-```html tag=MdxCodeBlock,label=Rounded rows
-<style>
-  .rounded-rows {
-    width: 200px;
-    --c2-list-item--border-top-left-radius: 10px;
-    --c2-list-item--border-top-right-radius: 10px;
-    --c2-list-item--border-bottom-left-radius: 10px;
-    --c2-list-item--border-bottom-right-radius: 10px;
-    --c2-list-item--padding-top: 8px;
-    --c2-list-item--padding-bottom: 8px;
-    --c2-list-item--padding-left: 14px;
-    --c2-list-item--padding-right: 14px;
-    --c2-list-item__selected--background: light-dark(#dbeafe, #132b4d);
-    --c2-list-item__selected--color: light-dark(#1e3a8a, #94a0c5);
-    --c2-list-item__selected__hover--background: light-dark(#bfdbfe, #11325e);
-  }
-</style>
-<div class="rounded-rows"><c2-list-item selected>Selected item</c2-list-item><c2-list-item>Default item</c2-list-item></div>
-```
-
-```html tag=MdxCodeBlock,label=Pill
-<style>
-  .pill {
-    width: 200px;
-    --c2-list-item--border-top-left-radius: 999px;
-    --c2-list-item--border-top-right-radius: 999px;
-    --c2-list-item--border-bottom-left-radius: 999px;
-    --c2-list-item--border-bottom-right-radius: 999px;
-    --c2-list-item--padding-left: 16px;
-    --c2-list-item--padding-right: 16px;
-    --c2-list-item__selected--background: var(--c2-theme--color-inverse-surface, #18181b);
-    --c2-list-item__selected--color: var(--c2-theme--color-on-primary, #ffffff);
-    --c2-list-item__selected__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 93%, var(--c2-theme--color-surface, #ffffff));
-  }
-</style>
-<div class="pill"><c2-list-item selected>Selected item</c2-list-item><c2-list-item>Default item</c2-list-item></div>
-```
-
-```html tag=MdxCodeBlock,label=Accent bar
-<style>
-  .accent-bar {
-    width: 200px;
-    --c2-list-item--border-top-left-radius: 0px;
-    --c2-list-item--border-top-right-radius: 0px;
-    --c2-list-item--border-bottom-left-radius: 0px;
-    --c2-list-item--border-bottom-right-radius: 0px;
-    --c2-list-item--padding-left: 12px;
-    --c2-list-item--border-left: 3px solid transparent;
-    --c2-list-item__selected--border-left: 3px solid var(--c2-theme--color-primary, #2563eb);
-    --c2-list-item__selected--background: transparent;
-    --c2-list-item__selected--color: var(--c2-theme--color-primary, #2563eb);
-    --c2-list-item__selected__hover--background: var(--c2-theme--color-surface-container, #f4f4f5);
-  }
-</style>
-<div class="accent-bar"><c2-list-item selected>Selected item</c2-list-item><c2-list-item>Default item</c2-list-item></div>
-```
-
-```html tag=MdxCodeBlock,label=Dense
-<style>
-  .dense {
-    width: 200px;
-    --c2-list-item--min-height: 26px;
-    --c2-list-item--padding-top: 2px;
-    --c2-list-item--padding-bottom: 2px;
-    --c2-list-item--padding-left: 8px;
-    --c2-list-item--padding-right: 8px;
-    --c2-list-item--font-size: 13px;
-    --c2-list-item--line-height: 18px;
-    --c2-list-item--border-top-left-radius: 4px;
-    --c2-list-item--border-top-right-radius: 4px;
-    --c2-list-item--border-bottom-left-radius: 4px;
-    --c2-list-item--border-bottom-right-radius: 4px;
-  }
-</style>
-<div class="dense"><c2-list-item selected>Selected item</c2-list-item><c2-list-item>Default item</c2-list-item><c2-list-item>Another item</c2-list-item></div>
-```
-
-```html tag=MdxCodeBlock,label=Spacious
-<style>
-  .spacious {
-    width: 200px;
-    --c2-list-item--min-height: 44px;
-    --c2-list-item--padding-left: 14px;
-    --c2-list-item--padding-right: 14px;
-    --c2-list-item--font-size: 15px;
-    --c2-list-item--border-top-left-radius: 8px;
-    --c2-list-item--border-top-right-radius: 8px;
-    --c2-list-item--border-bottom-left-radius: 8px;
-    --c2-list-item--border-bottom-right-radius: 8px;
-  }
-</style>
-<div class="spacious"><c2-list-item selected>Selected item</c2-list-item><c2-list-item>Default item</c2-list-item></div>
-```
-
-```html tag=MdxCodeBlock,label=Outlined selected
-<style>
-  .outlined {
-    width: 200px;
-    --c2-list-item--border-top: 1px solid transparent;
-    --c2-list-item--border-right: 1px solid transparent;
-    --c2-list-item--border-bottom: 1px solid transparent;
-    --c2-list-item--border-left: 1px solid transparent;
-    --c2-list-item__selected--border-top: 1px solid #476ef9;
-    --c2-list-item__selected--border-right: 1px solid #476ef9;
-    --c2-list-item__selected--border-bottom: 1px solid #476ef9;
-    --c2-list-item__selected--border-left: 1px solid #476ef9;
-    --c2-list-item__selected--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-list-item__selected__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 3%, var(--c2-theme--color-surface, #ffffff));
-  }
-</style>
-<div class="outlined"><c2-list-item selected>Selected item</c2-list-item><c2-list-item>Default item</c2-list-item></div>
-```
-
-</GalleryGrid>
-
-## Icons and content
-
-`prefix-icon` and `suffix-icon` accept an inline SVG, a `c2-feather-*` icon or a `c2-mat-icon`, sized by `--c2-list-item__icon--size`. Anything can go in the default slot; use `label` to give a select a short name for a rich row.
+import { Switch } from '@c2n/components/switch'
+import { FeatherBellIcon as FeatherBell } from '@c2n/feather-icons/icons/bell.js'
+import { FeatherBookOpenIcon as FeatherBookOpen } from '@c2n/feather-icons/icons/book-open.js'
+import { FeatherChevronRightIcon as FeatherChevronRight } from '@c2n/feather-icons/icons/chevron-right.js'
+import { FeatherHomeIcon as FeatherHome } from '@c2n/feather-icons/icons/home.js'
+import { FeatherKeyIcon as FeatherKey } from '@c2n/feather-icons/icons/key.js'
+import { FeatherMailIcon as FeatherMail } from '@c2n/feather-icons/icons/mail.js'
+import { FeatherMapPinIcon as FeatherMapPin } from '@c2n/feather-icons/icons/map-pin.js'
+import { FeatherMessageSquareIcon as FeatherMessageSquare } from '@c2n/feather-icons/icons/message-square.js'
+import { FeatherMonitorIcon as FeatherMonitor } from '@c2n/feather-icons/icons/monitor.js'
+import { FeatherMoonIcon as FeatherMoon } from '@c2n/feather-icons/icons/moon.js'
+import { FeatherPackageIcon as FeatherPackage } from '@c2n/feather-icons/icons/package.js'
+import { FeatherSettingsIcon as FeatherSettings } from '@c2n/feather-icons/icons/settings.js'
+import { FeatherShoppingBagIcon as FeatherShoppingBag } from '@c2n/feather-icons/icons/shopping-bag.js'
+import { FeatherSmartphoneIcon as FeatherSmartphone } from '@c2n/feather-icons/icons/smartphone.js'
+import { FeatherUsersIcon as FeatherUsers } from '@c2n/feather-icons/icons/users.js'
+import { FeatherWifiIcon as FeatherWifi } from '@c2n/feather-icons/icons/wifi.js'
+import { FeatherXIcon as FeatherX } from '@c2n/feather-icons/icons/x.js'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Prefix icons
-<style>
-  .prefix-icons {
-    display: flex;
-    flex-direction: column;
-    width: 200px;
-    --c2-list-item__icon--color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-list-item--gap: 10px;
-  }
-</style>
-<div class="prefix-icons">
-  <c2-list-item selected><c2-feather-inbox slot="prefix-icon"></c2-feather-inbox>Inbox</c2-list-item>
-  <c2-list-item><c2-feather-send slot="prefix-icon"></c2-feather-send>Sent</c2-list-item>
-  <c2-list-item><c2-feather-archive slot="prefix-icon"></c2-feather-archive>Archive</c2-list-item>
-</div>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<nav aria-label="Guide of Quay House" style="padding: 8px" data-list-item-example="open">
+  <c2-list-item href="#arrival">
+    <c2-feather-key slot="prefix-icon"></c2-feather-key>
+    Arrival
+    <span slot="description">From 15:00, key in the box</span>
+    <c2-feather-chevron-right slot="suffix-icon"></c2-feather-chevron-right>
+  </c2-list-item>
+  <c2-list-item href="#wifi">
+    <c2-feather-wifi slot="prefix-icon"></c2-feather-wifi>
+    Wi-Fi
+    <span slot="description">Name and password</span>
+    <c2-feather-chevron-right slot="suffix-icon"></c2-feather-chevron-right>
+  </c2-list-item>
+  <c2-list-item href="#rules">
+    <c2-feather-book-open slot="prefix-icon"></c2-feather-book-open>
+    House rules
+    <span slot="description">Nine short ones</span>
+    <c2-feather-chevron-right slot="suffix-icon"></c2-feather-chevron-right>
+  </c2-list-item>
+  <c2-list-item href="#route">
+    <c2-feather-map-pin slot="prefix-icon"></c2-feather-map-pin>
+    Getting here
+    <span slot="description">Twelve minutes from the station</span>
+    <c2-feather-chevron-right slot="suffix-icon"></c2-feather-chevron-right>
+  </c2-list-item>
+</nav>
+<output>Click a row to open it.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Check indicator
+```html tag=MdxCodeBlock,label=Settings,bare=true
 <style>
-  .check {
-    display: flex;
-    flex-direction: column;
-    width: 200px;
-    --c2-list-item__selected--background: transparent;
-    --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-list-item__selected__hover--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-list-item__icon--color: #476ef9;
-  }
-  .check c2-list-item:not([selected]) c2-feather-check {
-    visibility: hidden;
-  }
-</style>
-<div class="check">
-  <c2-list-item>United States<c2-feather-check slot="suffix-icon"></c2-feather-check></c2-list-item>
-  <c2-list-item selected>France<c2-feather-check slot="suffix-icon"></c2-feather-check></c2-list-item>
-  <c2-list-item>Vietnam<c2-feather-check slot="suffix-icon"></c2-feather-check></c2-list-item>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Shortcut hints
-<style>
-  .shortcuts {
-    display: flex;
-    flex-direction: column;
-    width: 220px;
-    --c2-list-item__icon--color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .shortcuts kbd {
-    font-family: inherit;
-    font-size: 11px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    white-space: nowrap;
-  }
-  .shortcuts c2-list-item[selected] kbd {
-    color: inherit;
-  }
-</style>
-<div class="shortcuts">
-  <c2-list-item><c2-feather-home slot="prefix-icon"></c2-feather-home>Home<kbd slot="suffix-icon">⌘H</kbd></c2-list-item>
-  <c2-list-item selected><c2-feather-users slot="prefix-icon"></c2-feather-users>Members<kbd slot="suffix-icon">⌘M</kbd></c2-list-item>
-  <c2-list-item><c2-feather-settings slot="prefix-icon"></c2-feather-settings>Settings<kbd slot="suffix-icon">⌘,</kbd></c2-list-item>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Two lines
-<style>
-  .two-line {
-    display: flex;
-    flex-direction: column;
-    width: 220px;
-    --c2-list-item--padding-top: 8px;
-    --c2-list-item--padding-bottom: 8px;
-    --c2-list-item--line-height: 18px;
-  }
-  .two-line small {
-    display: block;
-    font-size: 12px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .two-line c2-list-item[selected] small {
-    color: inherit;
-  }
-</style>
-<div class="two-line">
-  <c2-list-item label="Free">Free<small>1 project, community support</small></c2-list-item>
-  <c2-list-item label="Pro" selected>Pro<small>Unlimited projects, priority support</small></c2-list-item>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Avatars
-<style>
-  .avatars {
-    display: flex;
-    flex-direction: column;
-    width: 220px;
-    --c2-list-item__icon--size: 24px;
-    --c2-list-item--gap: 10px;
-  }
-  .avatars .avatar {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 999px;
-    font-size: 10px;
-    font-weight: 600;
-    color: var(--c2-theme--color-on-fill, #ffffff);
-  }
-  .avatars .avatar--violet {
-    background: #7c3aed;
-  }
-  .avatars .avatar--cyan {
-    background: #0e7490;
-  }
-  .avatars small {
-    display: block;
-    font-size: 12px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .avatars c2-list-item[selected] small {
-    color: inherit;
-  }
-</style>
-<div class="avatars">
-  <c2-list-item selected label="Ada Lovelace"><span slot="prefix-icon" class="avatar avatar--violet">AL</span>Ada Lovelace<small>Owner</small></c2-list-item>
-  <c2-list-item label="Grace Hopper"><span slot="prefix-icon" class="avatar avatar--cyan">GH</span>Grace Hopper<small>Editor</small></c2-list-item>
-</div>
-```
-
-</GalleryGrid>
-
-## Inside a list
-
-A `c2-list` gives the rows a shared surface and owns the selection: set `value` on the list, not `selected` on the rows.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=Menu card
-<style>
-  .menu-card {
-    width: 200px;
-    --c2-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-top-left-radius: 10px;
-    --c2-list--border-top-right-radius: 10px;
-    --c2-list--border-bottom-left-radius: 10px;
-    --c2-list--border-bottom-right-radius: 10px;
-    --c2-list--box-shadow: var(--c2-theme--shadow-md, 0 8px 24px rgba(24, 24, 27, 0.08));
-  }
-</style>
-<c2-list value="design" class="menu-card" client:only="lit">
-  <c2-list-item value="inbox">Inbox</c2-list-item>
-  <c2-list-item value="design">Design</c2-list-item>
-  <c2-list-item value="archive">Archive</c2-list-item>
-</c2-list>
-```
-
-```html tag=MdxCodeBlock,label=Sidebar navigation
-<style>
-  .sidebar {
-    width: 200px;
-    --c2-list--background: var(--c2-theme--color-surface-container-low, #fafafa);
-    --c2-list--padding-top: 8px;
-    --c2-list--padding-right: 8px;
-    --c2-list--padding-bottom: 8px;
-    --c2-list--padding-left: 8px;
-    --c2-list--gap: 2px;
-    --c2-list--border-top-left-radius: 12px;
-    --c2-list--border-top-right-radius: 12px;
-    --c2-list--border-bottom-left-radius: 12px;
-    --c2-list--border-bottom-right-radius: 12px;
-    --c2-list-item--font-weight: 500;
-    --c2-list-item--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 74%, var(--c2-theme--color-surface, #ffffff));
-    --c2-list-item__hover--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-list-item__hover--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-list-item__selected--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-list-item__selected--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list-item__selected--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list-item__selected--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list-item__selected--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list-item--border-top: 1px solid transparent;
-    --c2-list-item--border-right: 1px solid transparent;
-    --c2-list-item--border-bottom: 1px solid transparent;
-    --c2-list-item--border-left: 1px solid transparent;
-  }
-</style>
-<c2-list value="members" class="sidebar" client:only="lit">
-  <c2-list-item value="overview">Overview</c2-list-item>
-  <c2-list-item value="members">Members</c2-list-item>
-  <c2-list-item value="billing">Billing</c2-list-item>
-  <c2-list-item value="settings">Settings</c2-list-item>
-</c2-list>
-```
-
-```html tag=MdxCodeBlock,label=Flush rows
-<style>
-  .flush {
-    width: 200px;
-    --c2-list--padding-top: 0px;
-    --c2-list--padding-right: 0px;
-    --c2-list--padding-bottom: 0px;
-    --c2-list--padding-left: 0px;
-    --c2-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list--border-top-left-radius: 8px;
-    --c2-list--border-top-right-radius: 8px;
-    --c2-list--border-bottom-left-radius: 8px;
-    --c2-list--border-bottom-right-radius: 8px;
+  .list-item-lines {
+    --c2-list-item--gap: 12px;
+    --c2-list-item--padding-right: 16px;
+    --c2-list-item--padding-left: 16px;
     --c2-list-item--border-top-left-radius: 0px;
     --c2-list-item--border-top-right-radius: 0px;
     --c2-list-item--border-bottom-left-radius: 0px;
     --c2-list-item--border-bottom-right-radius: 0px;
-    --c2-list-item--padding-left: 12px;
-    --c2-list-item--border-bottom: 1px solid var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  .list-item-lines > :not(:first-child) {
+    --c2-list-item--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .list-item-settings {
+    --c2-list-item--min-height: 48px;
+    --c2-select__button--min-height: 32px;
+    overflow: clip;
+    border-radius: 0 0 11px 11px;
+  }
+  .list-item-settings h3 {
+    margin: 0;
+    padding: 12px 16px 4px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 20px;
+  }
+  .list-item-settings div + h3 {
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .list-item-settings [slot='suffix-icon'] {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .list-item-settings c2-select {
+    width: 144px;
   }
 </style>
-<c2-list value="2" class="flush" client:only="lit">
-  <c2-list-item value="1">First row</c2-list-item>
-  <c2-list-item value="2">Second row</c2-list-item>
-  <c2-list-item value="3">Third row</c2-list-item>
-</c2-list>
+<div class="list-item-settings">
+  <h3>Notifications</h3>
+  <div class="list-item-lines">
+    <c2-list-item><c2-feather-shopping-bag slot="prefix-icon"></c2-feather-shopping-bag>New orders<c2-switch slot="control" checked></c2-switch></c2-list-item>
+    <c2-list-item><c2-feather-package slot="prefix-icon"></c2-feather-package>Low stock<span slot="description">Fewer than five left</span><c2-switch slot="control"></c2-switch></c2-list-item>
+    <c2-list-item href="#quiet-hours"><c2-feather-bell slot="prefix-icon"></c2-feather-bell>Quiet hours<span slot="suffix-icon">22:00 to 07:00</span><c2-feather-chevron-right slot="suffix-icon"></c2-feather-chevron-right></c2-list-item>
+  </div>
+  <h3>Display</h3>
+  <c2-list-item class="list-item-lines">
+    <c2-feather-moon slot="prefix-icon"></c2-feather-moon>
+    Theme
+    <c2-select slot="control" value="system">
+      <c2-list-item value="light">Light</c2-list-item>
+      <c2-list-item value="dark">Dark</c2-list-item>
+      <c2-list-item value="system">Automatic</c2-list-item>
+    </c2-select>
+  </c2-list-item>
+</div>
 ```
 
-</GalleryGrid>
-
-## Navigation
-
-`current` marks the row of the page the reader is on (`aria-current="page"`); it takes the selected look unless the `--c2-list-item__current--*` variables say otherwise. `c2-list-group` folds rows under a heading with an icon and a count, and groups nest. Put the rows in a `<nav>`, not in a `c2-list`: they are links, not options.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=Nav list
+```html tag=MdxCodeBlock,label=Navigation,bare=true
 <style>
-  .nav-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    width: 220px;
-    --c2-list-item--font-weight: 500;
-    --c2-list-group__items--gap: 2px;
-    --c2-list-group__items--padding-top: 2px;
+  .list-item-app {
+    display: grid;
+    grid-template-columns: minmax(0, 232px) minmax(96px, 1fr);
+    overflow: clip;
+    border-radius: 0 0 11px 11px;
   }
-  .nav-list .count {
-    font-size: 12px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
+  .list-item-app nav {
+    padding: 8px;
+    --c2-list-item__current--background: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-list-item__current--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-list-item__current--font-weight: 600;
+  }
+  .list-item-app nav span {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+    font-weight: 400;
+  }
+  .list-item-app__page {
+    padding: 16px;
+    border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    background: var(--c2-theme--color-surface-container-low, #fafafa);
+    font-weight: 600;
   }
 </style>
-<nav class="nav-list" aria-label="Workspace">
-  <c2-list-item href="#overview"><c2-feather-home slot="prefix-icon"></c2-feather-home>Overview</c2-list-item>
-  <c2-list-group label="Projects" open>
-    <c2-feather-folder slot="prefix-icon"></c2-feather-folder>
-    <span slot="suffix" class="count">3</span>
-    <c2-list-item href="#website">Website</c2-list-item>
-    <c2-list-item href="#mobile-app" current>Mobile app</c2-list-item>
-    <c2-list-item href="#design-system">Design system</c2-list-item>
-  </c2-list-group>
-  <c2-list-group label="Reports">
-    <c2-feather-bar-chart slot="prefix-icon"></c2-feather-bar-chart>
-    <c2-list-item href="#revenue">Revenue</c2-list-item>
-    <c2-list-item href="#usage">Usage</c2-list-item>
-  </c2-list-group>
-  <c2-list-item href="#settings"><c2-feather-settings slot="prefix-icon"></c2-feather-settings>Settings</c2-list-item>
-</nav>
+<div class="list-item-app" data-list-item-example="navigation">
+  <nav aria-label="Shop">
+    <c2-list-item href="#home"><c2-feather-home slot="prefix-icon"></c2-feather-home>Home</c2-list-item>
+    <c2-list-item href="#orders"><c2-feather-shopping-bag slot="prefix-icon"></c2-feather-shopping-bag>Orders<span slot="suffix-icon">8</span></c2-list-item>
+    <c2-list-group label="Products" open>
+      <c2-feather-package slot="prefix-icon"></c2-feather-package>
+      <c2-list-item href="#products" current>All products</c2-list-item>
+      <c2-list-item href="#collections">Collections</c2-list-item>
+      <c2-list-item href="#stock">Stock<span slot="suffix-icon">3</span></c2-list-item>
+    </c2-list-group>
+    <c2-list-item href="#customers"><c2-feather-users slot="prefix-icon"></c2-feather-users>Customers</c2-list-item>
+    <c2-list-item href="#settings"><c2-feather-settings slot="prefix-icon"></c2-feather-settings>Settings</c2-list-item>
+  </nav>
+  <div class="list-item-app__page">All products</div>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Guide line
+```html tag=MdxCodeBlock,label=Chapters,bare=true
 <style>
-  .guide-line {
-    display: flex;
-    flex-direction: column;
-    width: 220px;
+  .list-item-help {
+    display: grid;
+    grid-template-columns: minmax(0, 232px) minmax(96px, 1fr);
+    overflow: clip;
+    border-radius: 0 0 11px 11px;
+  }
+  .list-item-help nav {
+    padding: 8px;
+    --c2-list-group__items--margin-left: 14px;
     --c2-list-group__items--padding-left: 8px;
-    --c2-list-group__items--margin-left: 18px;
     --c2-list-group__items--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-list-item--min-height: 32px;
-    --c2-list-item--padding-top: 4px;
-    --c2-list-item--padding-bottom: 4px;
     --c2-list-item__current--background: transparent;
     --c2-list-item__current--font-weight: 600;
   }
+  .list-item-help__page {
+    padding: 16px;
+    border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    background: var(--c2-theme--color-surface-container-low, #fafafa);
+    font-weight: 600;
+  }
 </style>
-<nav class="guide-line" aria-label="Documentation">
-  <c2-list-group label="Getting started" open>
-    <c2-list-item href="#install">Installation</c2-list-item>
-    <c2-list-item href="#theming" current>Theming</c2-list-item>
-    <c2-list-group label="Frameworks" open>
-      <c2-list-item href="#react">React</c2-list-item>
-      <c2-list-item href="#vue">Vue</c2-list-item>
+<div class="list-item-help" data-list-item-example="navigation">
+  <nav aria-label="Help">
+    <c2-list-group label="Your order" open>
+      <c2-list-item href="#track">Track a parcel</c2-list-item>
+      <c2-list-item href="#address">Change the address</c2-list-item>
     </c2-list-group>
-  </c2-list-group>
-  <c2-list-group label="Components">
-    <c2-list-item href="#button">Button</c2-list-item>
-    <c2-list-item href="#table">Table</c2-list-item>
-  </c2-list-group>
-</nav>
+    <c2-list-group label="Returns" open>
+      <c2-list-item href="#send-back" current>Send it back</c2-list-item>
+      <c2-list-item href="#refund">Get a refund</c2-list-item>
+      <c2-list-item href="#swap">Swap for another</c2-list-item>
+    </c2-list-group>
+    <c2-list-group label="Care">
+      <c2-list-item href="#stoneware">Stoneware</c2-list-item>
+      <c2-list-item href="#linen">Linen</c2-list-item>
+    </c2-list-group>
+  </nav>
+  <div class="list-item-help__page">Send it back</div>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Accent bar current
+```html tag=MdxCodeBlock,label=People,bare=true
 <style>
-  .accent-current {
-    display: flex;
-    flex-direction: column;
-    width: 220px;
+  .list-item-lines {
+    --c2-list-item--gap: 12px;
+    --c2-list-item--padding-right: 16px;
+    --c2-list-item--padding-left: 16px;
     --c2-list-item--border-top-left-radius: 0px;
     --c2-list-item--border-top-right-radius: 0px;
     --c2-list-item--border-bottom-left-radius: 0px;
     --c2-list-item--border-bottom-right-radius: 0px;
-    --c2-list-item--border-left: 3px solid transparent;
-    --c2-list-item__current--border-left: 3px solid var(--c2-theme--color-primary, #2563eb);
-    --c2-list-item__current--background: transparent;
-    --c2-list-item__current--color: var(--c2-theme--color-primary, #2563eb);
-    --c2-list-group__header--border-radius: 0px;
-    --c2-list-group__header--padding-left: 13px;
-    --c2-list-group__items--padding-left: 16px;
+  }
+  .list-item-lines > :not(:first-child) {
+    --c2-list-item--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .list-item-people {
+    --c2-list-item--min-height: 64px;
+    --c2-list-item__hover--background: transparent;
+    --c2-avatar--size: 36px;
+    --c2-icon-button__state-layer--size: 32px;
+    --c2-icon-button__icon--width: 16px;
+    --c2-icon-button__icon--height: 16px;
+    --c2-icon-button__icon--color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .list-item-people span[slot='suffix-icon'] {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+  }
+  .list-item-people + output c2-button {
+    --c2-button__container--height: 20px;
+    --c2-button__container--padding-left: 4px;
+    --c2-button__container--padding-right: 4px;
+    --c2-button__container--font-size: 13px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-primary, #0265dc);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<nav class="accent-current" aria-label="Account">
-  <c2-list-item href="#profile"><c2-feather-users slot="prefix-icon"></c2-feather-users>Profile</c2-list-item>
-  <c2-list-group label="Billing" open>
-    <c2-feather-briefcase slot="prefix-icon"></c2-feather-briefcase>
-    <c2-list-item href="#plan" current>Plan</c2-list-item>
-    <c2-list-item href="#invoices">Invoices</c2-list-item>
-  </c2-list-group>
-  <c2-list-item href="#security"><c2-feather-settings slot="prefix-icon"></c2-feather-settings>Security</c2-list-item>
-</nav>
+<div class="list-item-lines list-item-people" role="group" aria-label="People with access" data-list-item-example="people">
+  <c2-list-item data-name="Maya Lind">
+    <c2-avatar slot="prefix-icon" name="Maya Lind" src="/web-components/media/avatars/maya.jpg" aria-hidden="true"></c2-avatar>
+    Maya Lind
+    <span slot="description">maya@example.com</span>
+    <span slot="suffix-icon">Owner</span>
+    <c2-icon-button slot="control" disabled aria-label="Remove Maya Lind" style="visibility: hidden"><c2-feather-x></c2-feather-x></c2-icon-button>
+  </c2-list-item>
+  <c2-list-item data-name="Jordan Reyes">
+    <c2-avatar slot="prefix-icon" name="Jordan Reyes" src="/web-components/media/avatars/jordan.jpg" aria-hidden="true"></c2-avatar>
+    Jordan Reyes
+    <span slot="description">jordan@example.com</span>
+    <span slot="suffix-icon">Can edit</span>
+    <c2-icon-button slot="control" aria-label="Remove Jordan Reyes"><c2-feather-x></c2-feather-x></c2-icon-button>
+  </c2-list-item>
+  <c2-list-item data-name="Lin Aoki">
+    <c2-avatar slot="prefix-icon" name="Lin Aoki" src="/web-components/media/avatars/lin.jpg" aria-hidden="true"></c2-avatar>
+    Lin Aoki
+    <span slot="description">lin@example.com</span>
+    <span slot="suffix-icon">Can edit</span>
+    <c2-icon-button slot="control" aria-label="Remove Lin Aoki"><c2-feather-x></c2-feather-x></c2-icon-button>
+  </c2-list-item>
+  <c2-list-item data-name="Tom Becker">
+    <c2-avatar slot="prefix-icon" name="Tom Becker" aria-hidden="true"></c2-avatar>
+    Tom Becker
+    <span slot="description">tom@example.com</span>
+    <span slot="suffix-icon">Can edit</span>
+    <c2-icon-button slot="control" aria-label="Remove Tom Becker"><c2-feather-x></c2-feather-x></c2-icon-button>
+  </c2-list-item>
+</div>
+<output><span>4 people have access.</span> <c2-button hidden>Undo</c2-button></output>
 ```
 
-</GalleryGrid>
-
-## Settings rows
-
-A control in the `control` slot turns the row into a settings row: the row's text names the control, its `description` describes it, and a click anywhere on the row flips a switch or checkbox or focuses a select. The control keeps its own role, focus and keys. For a row that opens another page with its current value, use an `href` row with the value and a chevron in `suffix-icon`.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Settings group
+```html tag=MdxCodeBlock,label=Checkboxes,bare=true
 <style>
-  .settings {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    width: 100%;
-    max-width: 280px;
-  }
-  .settings .heading {
-    margin: 8px 12px 0;
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .settings .group {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 12px;
-    background: var(--c2-theme--color-surface, #ffffff);
-    --c2-list-item--min-height: 44px;
-    --c2-list-item--padding-left: 10px;
-    --c2-list-item--padding-right: 10px;
-    --c2-list-item--gap: 10px;
+  .list-item-lines {
+    --c2-list-item--gap: 12px;
+    --c2-list-item--padding-right: 16px;
+    --c2-list-item--padding-left: 16px;
     --c2-list-item--border-top-left-radius: 0px;
     --c2-list-item--border-top-right-radius: 0px;
     --c2-list-item--border-bottom-left-radius: 0px;
     --c2-list-item--border-bottom-right-radius: 0px;
-    --c2-list-item--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
   }
-  .settings .last {
-    --c2-list-item--border-bottom: none;
+  .list-item-lines > :not(:first-child) {
+    --c2-list-item--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
   }
-  .settings .value {
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .settings .theme {
-    width: 88px;
+  .list-item-channels {
+    --c2-list-item--min-height: 64px;
   }
 </style>
-<div class="settings">
-  <div class="heading">Connections</div>
-  <div class="group">
-    <c2-list-item><c2-feather-wifi slot="prefix-icon"></c2-feather-wifi>Wi-Fi<c2-switch slot="control" checked></c2-switch></c2-list-item>
-    <c2-list-item><c2-feather-bluetooth slot="prefix-icon"></c2-feather-bluetooth>Bluetooth<c2-switch slot="control"></c2-switch></c2-list-item>
-    <c2-list-item href="#units" class="last"><c2-feather-globe slot="prefix-icon"></c2-feather-globe>Units<span slot="suffix-icon" class="value">Metric</span><c2-feather-chevron-right slot="suffix-icon"></c2-feather-chevron-right></c2-list-item>
-  </div>
-  <div class="heading">Display</div>
-  <div class="group">
-    <c2-list-item class="last">
-      <c2-feather-moon slot="prefix-icon"></c2-feather-moon>
-      Theme
-      <c2-select slot="control" class="theme" value="auto">
-        <c2-list-item value="auto">Auto</c2-list-item>
-        <c2-list-item value="light">Light</c2-list-item>
-        <c2-list-item value="dark">Dark</c2-list-item>
-      </c2-select>
-    </c2-list-item>
-  </div>
+<div class="list-item-lines list-item-channels" role="group" aria-label="Where we write to you" data-list-item-example="channels">
+  <c2-list-item>
+    <c2-feather-mail slot="prefix-icon"></c2-feather-mail>
+    Email
+    <span slot="description">Weekly summary and mentions</span>
+    <c2-checkbox slot="control" value="Email" checked></c2-checkbox>
+  </c2-list-item>
+  <c2-list-item>
+    <c2-feather-smartphone slot="prefix-icon"></c2-feather-smartphone>
+    Phone
+    <span slot="description">Direct messages only</span>
+    <c2-checkbox slot="control" value="Phone" checked></c2-checkbox>
+  </c2-list-item>
+  <c2-list-item>
+    <c2-feather-monitor slot="prefix-icon"></c2-feather-monitor>
+    Computer
+    <span slot="description">New orders, while the shop is open</span>
+    <c2-checkbox slot="control" value="Computer"></c2-checkbox>
+  </c2-list-item>
+  <c2-list-item>
+    <c2-feather-message-square slot="prefix-icon"></c2-feather-message-square>
+    Text message
+    <span slot="description">When a payment fails</span>
+    <c2-checkbox slot="control" value="Text message"></c2-checkbox>
+  </c2-list-item>
 </div>
-```
-
-```html tag=MdxCodeBlock,label=Two-line toggles
-<style>
-  .toggles {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    max-width: 300px;
-    --c2-list-item--padding-top: 10px;
-    --c2-list-item--padding-bottom: 10px;
-    --c2-list-item--gap: 12px;
-    --c2-list-item__description--line-height: 18px;
-    --c2-list-item__description--margin-top: 2px;
-  }
-</style>
-<div class="toggles">
-  <c2-list-item>Auto-update apps<span slot="description">Over Wi-Fi, while charging</span><c2-switch slot="control" checked></c2-switch></c2-list-item>
-  <c2-list-item>Usage reports<span slot="description">Anonymous crash data</span><c2-switch slot="control"></c2-switch></c2-list-item>
-  <c2-list-item>Battery saver<span slot="description">Below 20% charge</span><c2-switch slot="control"></c2-switch></c2-list-item>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Notification channels
-<style>
-  .channels {
-    display: flex;
-    flex-direction: column;
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 280px;
-    padding: 4px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
-    --c2-list-item--gap: 12px;
-  }
-</style>
-<div class="channels">
-  <c2-list-item><c2-feather-mail slot="prefix-icon"></c2-feather-mail>Email<span slot="description">Weekly digest and mentions</span><c2-checkbox slot="control" checked></c2-checkbox></c2-list-item>
-  <c2-list-item><c2-feather-smartphone slot="prefix-icon"></c2-feather-smartphone>Push<span slot="description">Direct messages only</span><c2-checkbox slot="control" checked></c2-checkbox></c2-list-item>
-  <c2-list-item><c2-feather-message-square slot="prefix-icon"></c2-feather-message-square>SMS<span slot="description">Security alerts</span><c2-checkbox slot="control"></c2-checkbox></c2-list-item>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Réglages (français)
-<style>
-  .reglages {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 280px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 12px;
-    --c2-list-item--min-height: 44px;
-    --c2-list-item--gap: 12px;
-    --c2-list-item--border-top-left-radius: 0px;
-    --c2-list-item--border-top-right-radius: 0px;
-    --c2-list-item--border-bottom-left-radius: 0px;
-    --c2-list-item--border-bottom-right-radius: 0px;
-    --c2-list-item--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-  }
-  .reglages .last {
-    --c2-list-item--border-bottom: none;
-  }
-  .reglages .value {
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-</style>
-<div class="reglages" lang="fr">
-  <c2-list-item><c2-feather-bell slot="prefix-icon"></c2-feather-bell>Notifications<c2-switch slot="control" checked></c2-switch></c2-list-item>
-  <c2-list-item><c2-feather-lock slot="prefix-icon"></c2-feather-lock>Verrouillage<span slot="description">Après 5 minutes</span><c2-switch slot="control"></c2-switch></c2-list-item>
-  <c2-list-item href="#langue" class="last"><c2-feather-globe slot="prefix-icon"></c2-feather-globe>Langue<span slot="suffix-icon" class="value">Français</span><c2-feather-chevron-right slot="suffix-icon"></c2-feather-chevron-right></c2-list-item>
-</div>
+<output>On: Email, Phone.</output>
 ```
 
 </GalleryGrid>
 
-## Slots
-
-On a `c2-list-group`, `label` replaces the `label` attribute when the heading needs more than text, and `toggle-icon` replaces the chevron. Draw the icon as it should look while the group is closed and give it its size: the group turns it a quarter while open.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=Group heading and toggle icon
-<style>
-  .nav-slots {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    width: 220px;
-    --c2-list-item--font-weight: 500;
-    --c2-list-group__items--gap: 2px;
-    --c2-list-group__items--padding-top: 2px;
-  }
-  .nav-slots .note {
-    margin-inline-start: 6px;
-    font-size: 12px;
-    font-weight: 400;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-</style>
-<nav class="nav-slots" aria-label="Workspace">
-  <c2-list-group open>
-    <span slot="label">Projects<span class="note">3 active</span></span>
-    <svg slot="toggle-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 6l8 6-8 6z"/></svg>
-    <c2-list-item href="#website">Website</c2-list-item>
-    <c2-list-item href="#mobile-app" current>Mobile app</c2-list-item>
-    <c2-list-item href="#design-system">Design system</c2-list-item>
-  </c2-list-group>
-  <c2-list-group>
-    <span slot="label">Reports<span class="note">monthly</span></span>
-    <svg slot="toggle-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 6l8 6-8 6z"/></svg>
-    <c2-list-item href="#revenue">Revenue</c2-list-item>
-    <c2-list-item href="#usage">Usage</c2-list-item>
-  </c2-list-group>
-</nav>
-```
-
-</GalleryGrid>
+<ListItemExamplesRuntime />

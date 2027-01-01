@@ -11,9 +11,11 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import TerminalExamplesRuntime from '../../components/TerminalExamplesRuntime.astro'
+import FileBrowserExamplesRuntime from '../../components/FileBrowserExamplesRuntime.astro'
 
 import { FileBrowser } from '@c2n/components/file-browser'
+
+Use a file browser to work with files: open, select, rename and move them. To choose a folder alone, or anything else with levels, see [Tree](../tree).
 
 `c2-file-browser` is the folder view of Google Drive, Dropbox or a CMS media library: a folder tree, breadcrumbs, search, sorting, a list and a grid view, selection, a context menu, renaming and drag and drop. It is the interface over your storage and never reads or writes a file itself: each thing the user asks for is an event, and your app updates `items`.
 
@@ -25,45 +27,68 @@ import '@c2n/components/file-browser'
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/file-browser
+```html tag=UsageBlock,package=@c2n/file-browser,columns=1
 <style>
-  .file-browser-demo {
-    flex: 1 1 0;
+  .usage-files {
+    flex: 1 1 100%;
+    width: 100%;
     min-width: 0;
-  }
-  .file-browser-narrow {
-    width: 360px;
-    max-width: 100%;
-    --c2-file-browser--height: 380px;
+    --c2-file-browser__tree--width: 172px;
   }
 </style>
 <div data-label="List">
   <c2-file-browser
-    class="file-browser-demo"
-    data-file-browser-demo="editable"
-    folder="q4"
-    locale="en-US"
-    value="roadmap;budget"
-    actions='[{"id":"download","label":"Download","multiple":true},{"id":"rename","label":"Rename"},{"id":"move","label":"Move to…","multiple":true},{"id":"delete","label":"Delete","multiple":true,"destructive":true}]'
-    items='[{"id":"projects","name":"Projects","kind":"folder","modified":"2026-11-03"},{"id":"photos","name":"Photos","kind":"folder","modified":"2026-10-14"},{"id":"invoices","name":"Invoices","kind":"folder","modified":"2026-10-30"},{"id":"q3","name":"Q3 launch","parent":"projects","kind":"folder","modified":"2026-09-12"},{"id":"q4","name":"Q4 planning","parent":"projects","kind":"folder","modified":"2026-11-02"},{"id":"assets","name":"Assets","parent":"q4","kind":"folder","modified":"2026-11-03"},{"id":"research","name":"Research","parent":"q4","kind":"folder","modified":"2026-10-28"},{"id":"roadmap","name":"Q4 roadmap.pdf","parent":"q4","kind":"file","size":2400000,"modified":"2026-11-02","type":"application/pdf"},{"id":"budget","name":"Budget 2027.xlsx","parent":"q4","kind":"file","size":318000,"modified":"2026-11-01"},{"id":"notes","name":"Kick-off notes.docx","parent":"q4","kind":"file","size":46000,"modified":"2026-10-30"},{"id":"mood","name":"Moodboard.png","parent":"q4","kind":"file","size":5100000,"modified":"2026-10-29"},{"id":"exports","name":"Exports.zip","parent":"q4","kind":"file","size":88000000,"modified":"2026-10-21"},{"id":"schema","name":"schema.json","parent":"q4","kind":"file","size":12000,"modified":"2026-10-20"}]'
+    class="usage-files"
+    folder="spring"
+    root-label="Acme"
+    locale="en-GB"
+    data-file-browser-example
+    actions='[
+      {"id": "rename", "label": "Rename"},
+      {"id": "download", "label": "Download", "multiple": true},
+      {"id": "archive", "label": "Move to Archive", "multiple": true},
+      {"id": "delete", "label": "Delete", "multiple": true, "destructive": true}
+    ]'
+    items='[
+      {"id": "invoices", "name": "Invoices", "kind": "folder", "modified": "2026-04-30"},
+      {"id": "spring", "name": "Spring 2026", "kind": "folder", "modified": "2026-04-28"},
+      {"id": "archive", "name": "Archive", "kind": "folder", "modified": "2026-01-12"},
+      {"id": "photos", "name": "Photos", "kind": "folder", "parent": "spring", "modified": "2026-04-20"},
+      {"id": "suppliers", "name": "Suppliers", "kind": "folder", "parent": "spring", "modified": "2026-04-14"},
+      {"id": "catalogue", "name": "Catalogue.pdf", "parent": "spring", "kind": "file", "size": 8400000, "modified": "2026-04-28"},
+      {"id": "prices", "name": "Clay prices.xlsx", "parent": "spring", "kind": "file", "size": 64000, "modified": "2026-04-14"},
+      {"id": "linen", "name": "Linen samples.pdf", "parent": "spring", "kind": "file", "size": 2100000, "modified": "2026-04-09"},
+      {"id": "hours", "name": "Opening hours.docx", "parent": "spring", "kind": "file", "size": 22000, "modified": "2026-03-30"},
+      {"id": "window", "name": "Shop window.jpg", "parent": "spring", "kind": "file", "size": 3200000, "modified": "2026-04-22"},
+      {"id": "plan", "name": "Spring plan.pptx", "parent": "spring", "kind": "file", "size": 5600000, "modified": "2026-03-18"},
+      {"id": "table", "name": "Side table.jpg", "parent": "photos", "kind": "file", "size": 2700000, "modified": "2026-04-20"},
+      {"id": "april", "name": "April.pdf", "parent": "invoices", "kind": "file", "size": 182000, "modified": "2026-04-30"}
+    ]'
   ></c2-file-browser>
 </div>
-<div data-label="Grid">
+<div data-label="Pictures">
   <c2-file-browser
-    class="file-browser-demo"
+    class="usage-files"
     view="grid"
     folder="photos"
-    locale="en-US"
-    root-label="Media library"
-    items='[{"id":"photos","name":"Photos","kind":"folder"},{"id":"docs","name":"Documents","kind":"folder"},{"id":"trips","name":"Trips","parent":"photos","kind":"folder","modified":"2026-09-01"},{"id":"m1","name":"Mountains.svg","parent":"photos","kind":"file","size":48000,"modified":"2026-10-02","thumbnail":"/web-components/images/image-mountains.svg"},{"id":"m2","name":"Workspace.svg","parent":"photos","kind":"file","size":36000,"modified":"2026-10-11","thumbnail":"/web-components/images/image-workspace.svg"},{"id":"m3","name":"Revenue chart.svg","parent":"photos","kind":"file","size":22000,"modified":"2026-10-18","thumbnail":"/web-components/images/image-chart.svg"},{"id":"m4","name":"Launch teaser.mp4","parent":"photos","kind":"file","size":64000000,"modified":"2026-10-25"},{"id":"m5","name":"Voice note.m4a","parent":"photos","kind":"file","size":1800000,"modified":"2026-10-26"}]'
-  ></c2-file-browser>
-</div>
-<div data-label="Narrow">
-  <c2-file-browser
-    class="file-browser-narrow"
-    folder="q4"
-    locale="en-US"
-    items='[{"id":"projects","name":"Projects","kind":"folder"},{"id":"q4","name":"Q4 planning","parent":"projects","kind":"folder"},{"id":"assets","name":"Assets","parent":"q4","kind":"folder","modified":"2026-11-03"},{"id":"roadmap","name":"Q4 roadmap.pdf","parent":"q4","kind":"file","size":2400000,"modified":"2026-11-02"},{"id":"budget","name":"Budget 2027.xlsx","parent":"q4","kind":"file","size":318000,"modified":"2026-11-01"},{"id":"notes","name":"Kick-off notes.docx","parent":"q4","kind":"file","size":46000,"modified":"2026-10-30"}]'
+    root-label="Acme"
+    locale="en-GB"
+    data-file-browser-example
+    actions='[
+      {"id": "download", "label": "Download", "multiple": true},
+      {"id": "rename", "label": "Rename"}
+    ]'
+    items='[
+      {"id": "photos", "name": "Photos", "kind": "folder"},
+      {"id": "logo", "name": "Logo", "kind": "folder"},
+      {"id": "press", "name": "Press", "kind": "folder"},
+      {"id": "cup-clay", "name": "Clay cup.svg", "parent": "photos", "kind": "file", "modified": "2026-04-20", "thumbnail": "/web-components/images/cup-clay.svg"},
+      {"id": "cup-sea", "name": "Sea cup.svg", "parent": "photos", "kind": "file", "modified": "2026-04-20", "thumbnail": "/web-components/images/cup-sea.svg"},
+      {"id": "cup-corn", "name": "Corn cup.svg", "parent": "photos", "kind": "file", "modified": "2026-04-20", "thumbnail": "/web-components/images/cup-corn.svg"},
+      {"id": "cup-moss", "name": "Moss cup.svg", "parent": "photos", "kind": "file", "modified": "2026-07-03", "thumbnail": "/web-components/images/cup-moss.svg"},
+      {"id": "cup-plum", "name": "Plum cup.svg", "parent": "photos", "kind": "file", "modified": "2026-07-03", "thumbnail": "/web-components/images/cup-plum.svg"},
+      {"id": "cup-chalk", "name": "Chalk cup.svg", "parent": "photos", "kind": "file", "modified": "2026-04-21", "thumbnail": "/web-components/images/cup-chalk.svg"}
+    ]'
   ></c2-file-browser>
 </div>
 ```
@@ -98,4 +123,4 @@ Dragging items onto a folder, in the list, the grid or the tree, fires `item-mov
 
 Both views are a multi-selectable list box with one Tab stop: the arrow keys move through the items (all four in the grid), Shift extends the selection, Ctrl or Cmd moves without selecting, Space toggles, Home and End jump to the ends, and typing jumps to a name. Each item is named by its name, kind, size and date ("Q4 roadmap.pdf, PDF, 2.4 MB, modified Nov 2, 2026"). The folder pane is a tree with its own keyboard, the breadcrumbs a navigation trail, and folder changes and moves are announced.
 
-<TerminalExamplesRuntime />
+<FileBrowserExamplesRuntime />

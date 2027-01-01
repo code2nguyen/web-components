@@ -1,5 +1,5 @@
 ---
-title: 'Video Player'
+title: 'Video player'
 description: 'Themed controls over a real video: chapters on the seek bar, a thumbnail while scrubbing, captions, speed, picture-in-picture and full screen.'
 category: 'Data display'
 intents:
@@ -25,36 +25,27 @@ import '@c2n/components/video-player'
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/video-player,columns=1
-<style>
-  .video-demo {
-    width: 100%;
-    max-width: 560px;
-  }
-</style>
-<div data-label="Chapters, captions, thumbnails">
-  <c2-video-player class="video-demo" label="Product tour" thumbnails="/web-components/media/tour-thumbs.vtt">
-    <video src="/web-components/media/tour.webm" poster="/web-components/media/tour-poster.jpg" preload="metadata" playsinline>
-      <track kind="captions" srclang="en" label="English" src="/web-components/media/tour.en.vtt" />
-      <track kind="captions" srclang="fr" label="Français" src="/web-components/media/tour.fr.vtt" />
-      <track kind="chapters" srclang="en" src="/web-components/media/tour.chapters.vtt" />
+<div data-label="Chapters, captions, pictures">
+  <c2-video-player label="Quay House" thumbnails="/web-components/media/quay-house-thumbs.vtt" rates="[1, 1.25, 1.5, 2]">
+    <video src="/web-components/media/quay-house.webm" poster="/web-components/media/quay-house-poster.jpg" preload="metadata" playsinline>
+      <track kind="captions" srclang="en" label="English" src="/web-components/media/quay-house.en.vtt" />
+      <track kind="captions" srclang="fr" label="Français" src="/web-components/media/quay-house.fr.vtt" />
+      <track kind="chapters" srclang="en" src="/web-components/media/quay-house.chapters.vtt" />
     </video>
   </c2-video-player>
 </div>
 <div data-label="A single file">
   <c2-video-player
-    class="video-demo"
-    label="Release notes"
-    src="/web-components/media/tour.webm"
-    poster="/web-components/media/tour-poster.jpg"
-    chapters='[{"start":0,"title":"What’s new"},{"start":12,"title":"Coming next"}]'
+    label="Quay House, one file"
+    src="/web-components/media/quay-house.webm"
+    poster="/web-components/media/quay-house-poster.jpg"
   ></c2-video-player>
 </div>
-<div data-label="Your own playback speeds">
+<div data-label="Your own speeds">
   <c2-video-player
-    class="video-demo"
-    label="Stand-up recording"
-    src="/web-components/media/tour.webm"
-    poster="/web-components/media/tour-poster.jpg"
+    label="Quay House, faster"
+    src="/web-components/media/quay-house.webm"
+    poster="/web-components/media/quay-house-poster.jpg"
     rates="[1, 1.5, 2, 3]"
   ></c2-video-player>
 </div>
@@ -79,7 +70,7 @@ Hovering or dragging over the bar shows the time and the chapter. With `thumbnai
 WEBVTT
 
 00:00.000 --> 00:02.000
-tour-thumbs.jpg#xywh=0,0,160,90
+thumbs.jpg#xywh=0,0,160,90
 ```
 
 Or set it to a function of the time that returns a URL or `{ url, x, y, w, h }`.

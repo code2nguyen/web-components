@@ -269,11 +269,16 @@ export const overrides: Record<string, Override> = {
   '--c2-status-panel__actions--gap': { exclude: 'status action rhythm' },
   '--c2-status-panel__content--max-width': { exclude: 'readable status detail measure' },
   '--c2-status-panel__content--padding': { exclude: 'status detail spacing' },
-  // QR dimensions protect scan geometry; the white module field follows the active surface token.
+  // A QR code stays dark on white in every theme: many readers do not turn an inverted code round.
   '--c2-qr-code--size': { exclude: 'consumer-controlled QR output size' },
-  '--c2-qr-code__background--color': { token: 'color-surface' },
+  '--c2-qr-code__module--color': { exclude: 'readers need dark modules on a light field' },
+  '--c2-qr-code__background--color': { exclude: 'readers need dark modules on a light field' },
+  '--c2-qr-code__center--background-color': { exclude: 'the centre mark sits on the white code field' },
+  '--c2-qr-code__center--color': { exclude: 'the centre mark sits on the white code field' },
   '--c2-qr-code__center--size': { exclude: 'center mark constrained by QR scan geometry' },
   '--c2-qr-code__center--padding': { exclude: 'center mark quiet spacing' },
+  // A formula needs a math font: the text font draws no root sign and no tall brackets.
+  '--c2-math--font-family': { exclude: 'a math font, not the text font' },
   // A barcode stays dark on white in every theme: many 1D scanners cannot read light bars on a dark field.
   '--c2-barcode__bar--color': { exclude: 'scanners need dark bars on a light field' },
   '--c2-barcode__background--color': { exclude: 'scanners need dark bars on a light field' },
@@ -821,7 +826,7 @@ export const overrides: Record<string, Override> = {
   // Avatar fallback colours identify a person; leave them alone.
   '--c2-avatar--background': { exclude: 'identity colour' },
   '--c2-avatar--color': { exclude: 'identity colour' },
-  '--c2-avatar__editor--color': { token: 'color-on-inverse-surface' },
+  '--c2-avatar__editor--color': { exclude: 'white on the dark scrim over a photo, in every theme' },
   '--c2-avatar__editor__focus--outline-offset': { exclude: 'avatar editor focus geometry' },
   '--c2-avatar__editor-icon--size': { exclude: 'avatar editor icon size' },
   '--c2-avatar__remove--size': { exclude: 'avatar remove action geometry' },
@@ -829,6 +834,7 @@ export const overrides: Record<string, Override> = {
   // so they take the same outline token.
   '--c2-accordion--border-color': { token: 'color-outline' },
   '--c2-avatar__remove--box-shadow': { token: 'shadow-sm' },
+  '--c2-avatar__edit-badge--box-shadow': { token: 'shadow-sm' },
   // Avatar-group width, overlap and item measurements are responsive composition controls. The overflow badge uses
   // the inverse surface pair so it remains legible in both light and dark themes.
   '--c2-avatar-group--max-width': { exclude: 'responsive avatar-group width' },
@@ -1104,6 +1110,7 @@ export const overrides: Record<string, Override> = {
     value: 'color-mix(in srgb, var(--c2-theme--color-primary, #2563eb) 8%, transparent)',
   },
   '--c2-reorder-list__dragging-item--box-shadow': { token: 'shadow-md' },
+  '--c2-reorder-list__dragging-row--background-color': { exclude: 'the row in the hand keeps the surface it was taken from, whatever that is' },
   // Todo list: the pens follow the chart palette and the error colour, so a brand theme and dark mode recolour the
   // ink as they recolour a chart; the highlighters are hues mixed into whatever background the list has, and the
   // swipe actions are semantic colours that stay put.

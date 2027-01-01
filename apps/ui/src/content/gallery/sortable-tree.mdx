@@ -1,5 +1,6 @@
 ---
-description: 'Looks for c2-sortable-tree: a menu editor, an outline built from data, files dropped into folders and two trees that trade rows. Open any card in the studio to start from it.'
+title: 'Sortable tree gallery'
+description: 'Rows with levels that people drag: the menu of a shop, the chapters of a handbook, two trees that trade pages and new files dropped into folders.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
@@ -8,247 +9,314 @@ import ExampleModules from '../../components/ExampleModules.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 import TreeExamplesRuntime from '../../components/TreeExamplesRuntime.astro'
 
+import { IconButton } from '@c2n/components/icon-button'
 import { SortableTree } from '@c2n/components/tree/sortable-tree'
 import { TreeItem } from '@c2n/components/tree/tree-item'
-import { Button } from '@c2n/components/button'
-import { Chip } from '@c2n/components/chip'
+import { FeatherArrowRightIcon as FeatherArrowRight } from '@c2n/feather-icons/icons/arrow-right.js'
+import { FeatherFileTextIcon as FeatherFileText } from '@c2n/feather-icons/icons/file-text.js'
 
-<ExampleModules />
+<GalleryGrid columns="2">
 
-## Presets
-
-The container is `--c2-tree--*` and every row `--c2-tree-item--*`, as on the [tree](../../tree/gallery/). The line that marks the drop is `--c2-tree__drop-indicator--*`.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=Default
-<c2-sortable-tree client:only="lit" aria-label="Menu" expanded-items="shop">
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-sortable-tree client:only="lit" drag-kind="page" max-depth="1" aria-label="Menu of the shop" expanded-items="shop;about" data-tree-example="order">
   <c2-tree-item value="home" label="Home"></c2-tree-item>
   <c2-tree-item value="shop" label="Shop">
-    <c2-tree-item value="new" label="New arrivals"></c2-tree-item>
-    <c2-tree-item value="sale" label="Sale"></c2-tree-item>
+    <c2-tree-item value="new" label="New"></c2-tree-item>
+    <c2-tree-item value="cups" label="Cups"></c2-tree-item>
+    <c2-tree-item value="textiles" label="Textiles"></c2-tree-item>
   </c2-tree-item>
-  <c2-tree-item value="about" label="About"></c2-tree-item>
+  <c2-tree-item value="journal" label="Journal"></c2-tree-item>
+  <c2-tree-item value="about" label="About">
+    <c2-tree-item value="workshop" label="Our workshop"></c2-tree-item>
+    <c2-tree-item value="stores" label="Stores"></c2-tree-item>
+  </c2-tree-item>
+  <c2-tree-item value="help" label="Help"></c2-tree-item>
 </c2-sortable-tree>
+<output>Drag a row. To the right, it goes a level deeper.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Sortable navigation
-<style>
-  .menu-editor {
-    width: 100%;
-    --c2-tree--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-tree--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-tree--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-tree--border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-tree--padding-left: 4px;
-    --c2-tree--padding-right: 4px;
-    --c2-tree-item__row--min-height: 34px;
-    --c2-tree-item__row--indent: 20px;
-    --c2-tree-item__row--border-radius: 6px;
-    --c2-tree-item__dragging--opacity: 0.3;
-    --c2-tree__drop-indicator--height: 3px;
-  }
-</style>
-<c2-sortable-tree client:only="lit" class="menu-editor" max-depth="1" selection="none" children-outline aria-label="Main menu" expanded-items="shop;help">
-  <c2-tree-item value="home" label="Home"></c2-tree-item>
-  <c2-tree-item value="shop" label="Shop">
-    <c2-tree-item value="new" label="New arrivals"></c2-tree-item>
-    <c2-tree-item value="women" label="Women"></c2-tree-item>
-    <c2-tree-item value="men" label="Men"></c2-tree-item>
-  </c2-tree-item>
-  <c2-tree-item value="sale" label="Sale"></c2-tree-item>
-  <c2-tree-item value="help" label="Help">
-    <c2-tree-item value="shipping" label="Shipping"></c2-tree-item>
-    <c2-tree-item value="returns" label="Returns"></c2-tree-item>
-  </c2-tree-item>
-</c2-sortable-tree>
-```
-
-```html tag=MdxCodeBlock,label=Sortable outline
-<style>
-  .outline-editor {
-    width: 100%;
-    --c2-tree--background: transparent;
-    --c2-tree-item__row--min-height: 30px;
-    --c2-tree-item__row--indent: 18px;
-    --c2-tree-item__drop-target--background: light-dark(#fef3c7, #3b2a0c);
-    --c2-tree__drop-indicator--color: light-dark(#d97706, #e8bc89);
-  }
-</style>
+```html tag=MdxCodeBlock,label=Chapters,bare=true
 <c2-sortable-tree
   client:only="lit"
-  class="outline-editor"
-  max-depth="2"
-  aria-label="Chapter outline"
-  expanded-items="intro;setup"
-  items='[{"value":"intro","label":"Introduction","children":[{"value":"why","label":"Why it matters"},{"value":"who","label":"Who it is for"}]},{"value":"setup","label":"Setting up","children":[{"value":"install","label":"Install"},{"value":"config","label":"Configure"}]},{"value":"next","label":"Next steps"}]'
+  drag-kind="chapter"
+  children-outline
+  aria-label="Handbook"
+  expanded-items="shop;till"
+  data-tree-example="order"
+  items='[
+    { "value": "welcome", "label": "Welcome" },
+    { "value": "week", "label": "Your first week" },
+    { "value": "shop", "label": "Shop floor", "children": [
+      { "value": "opening", "label": "Opening" },
+      { "value": "till", "label": "The till", "children": [
+        { "value": "returns", "label": "Returns" },
+        { "value": "cards", "label": "Gift cards" }
+      ] },
+      { "value": "closing", "label": "Closing" }
+    ] },
+    { "value": "workshop", "label": "Workshop", "children": [
+      { "value": "clay", "label": "Clay" },
+      { "value": "kiln", "label": "The kiln" }
+    ] },
+    { "value": "contacts", "label": "Who to call" }
+  ]'
 ></c2-sortable-tree>
+<output>Click a row, then hold Alt and press the arrow keys.</output>
 ```
 
 </GalleryGrid>
-
-## Drops from outside the tree
-
-A tree with `drop-kind` takes nodes dropped from outside it. The source writes them with
-`writeItemPayload` from `@c2n/core/controllers/drop-zone.js` under the same kind. The middle of a row nests them under
-it, its top or bottom quarter puts them before or after it; a value the tree already holds is refused. A tree built from
-`items` adds the nodes itself and fires `item-drop`; one written in markup hands the app `parentElement` and `before`.
-Drag a file onto a folder.
-
-<TreeExamplesRuntime />
 
 <GalleryGrid columns="1">
 
-```html tag=MdxCodeBlock,label=Drop files into folders
+```html tag=MdxCodeBlock,label=Two trees,bare=true
 <style>
-  .tree-transfer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 16px;
+  .sortable-tree-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    font-size: 14px;
   }
-  .tree-transfer c2-sortable-tree {
-    flex: 1 1 220px;
-  }
-  .tree-transfer .tray {
+  .sortable-tree-pair section {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+  }
+  .sortable-tree-pair section + section {
+    border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .sortable-tree-pair h3 {
+    margin: 0;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+  }
+  .sortable-tree-pair h3 span,
+  .sortable-tree-pair [slot='empty'] {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-weight: 400;
+  }
+  .sortable-tree-pair c2-sortable-tree {
+    flex: 1;
+    min-height: 96px;
+    --c2-tree--padding-top: 8px;
+    --c2-tree--padding-right: 8px;
+    --c2-tree--padding-bottom: 8px;
+    --c2-tree--padding-left: 8px;
+    --c2-tree__drop-target--outline-offset: -4px;
+    --c2-tree-item__row--min-height: 36px;
+    --c2-tree-item__actions--opacity: 1;
+    --c2-icon-button--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-icon-button--border-radius: 6px;
+    --c2-icon-button__state-layer--size: 28px;
+    --c2-icon-button__icon--width: 16px;
+    --c2-icon-button__icon--height: 16px;
+  }
+  @media (max-width: 640px) {
+    .sortable-tree-pair {
+      grid-template-columns: 1fr;
+    }
+    .sortable-tree-pair section + section {
+      border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+      border-left: none;
+    }
   }
 </style>
-<div class="tree-transfer" data-tree-transfer>
-  <c2-sortable-tree
-    client:only="lit"
-    aria-label="Project"
-    drop-kind="tree-node"
-    data-tree-example="transfer"
-    expanded-items="src;docs"
-    items='[{"value":"src","label":"src","children":[{"value":"app","label":"app.ts"}]},{"value":"docs","label":"docs","children":[{"value":"intro","label":"intro.md"}]}]'
-  ></c2-sortable-tree>
-  <div class="tray" data-tree-source>
-    <c2-chip data-value="guide">guide.md</c2-chip>
-    <c2-chip data-value="routes">routes.ts</c2-chip>
-    <c2-chip data-value="app">app.ts (already there)</c2-chip>
-  </div>
+<div class="sortable-tree-pair">
+  <section>
+    <h3>In the menu <span>7</span></h3>
+    <c2-sortable-tree
+      client:only="lit"
+      drag-kind="menu-page"
+      drop-kind="menu-page"
+      aria-label="In the menu"
+      expanded-items="shop"
+      data-tree-example="pair"
+      items='[
+        { "value": "home", "label": "Home" },
+        { "value": "shop", "label": "Shop", "children": [
+          { "value": "new", "label": "New" },
+          { "value": "cups", "label": "Cups" },
+          { "value": "textiles", "label": "Textiles" }
+        ] },
+        { "value": "about", "label": "About" },
+        { "value": "help", "label": "Help" }
+      ]'
+    >
+      <span slot="empty">Drag a page here</span>
+    </c2-sortable-tree>
+  </section>
+  <section>
+    <h3>Not in the menu <span>3</span></h3>
+    <c2-sortable-tree
+      client:only="lit"
+      drag-kind="menu-page"
+      drop-kind="menu-page"
+      aria-label="Not in the menu"
+      data-tree-example="pair"
+      items='[
+        { "value": "journal", "label": "Journal" },
+        { "value": "press", "label": "Press" },
+        { "value": "jobs", "label": "Work with us" }
+      ]'
+    >
+      <span slot="empty">Drag a page here</span>
+    </c2-sortable-tree>
+  </section>
 </div>
+<output>Drag a page to the other side, or press its arrow.</output>
+```
+
+```html tag=MdxCodeBlock,label=Files into folders,bare=true
+<style>
+  .sortable-tree-files {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    font-size: 14px;
+    --c2-feather-icon--size: 16px;
+    --c2-icon-button--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-icon-button--border-radius: 6px;
+    --c2-icon-button__state-layer--size: 28px;
+    --c2-icon-button__icon--width: 16px;
+    --c2-icon-button__icon--height: 16px;
+  }
+  .sortable-tree-files section + section {
+    border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .sortable-tree-files h3 {
+    margin: 0;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+  }
+  .sortable-tree-files li {
+    cursor: grab;
+  }
+  .sortable-tree-files li c2-feather-file-text {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .sortable-tree-files li svg {
+    flex: none;
+    width: 16px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .sortable-tree-files c2-sortable-tree {
+    --c2-tree--padding-top: 8px;
+    --c2-tree--padding-right: 8px;
+    --c2-tree--padding-bottom: 8px;
+    --c2-tree--padding-left: 8px;
+    --c2-tree-item__icon--color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-tree-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-tree-item__selected--background: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 7%, transparent);
+    --c2-tree-item__selected__hover--background: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 10%, transparent);
+  }
+  @media (max-width: 640px) {
+    .sortable-tree-files {
+      grid-template-columns: 1fr;
+    }
+    .sortable-tree-files section + section {
+      border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+      border-left: none;
+    }
+    .sortable-tree-files c2-feather-arrow-right {
+      rotate: 90deg;
+    }
+  }
+</style>
+<div class="sortable-tree-files">
+  <section>
+    <h3>New files</h3>
+    <ul class="rows">
+      <li data-value="moss">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>
+        <c2-feather-file-text></c2-feather-file-text>
+        <span>Moss cup.jpg</span>
+        <c2-icon-button aria-label="Put Moss cup.jpg in the chosen folder"><c2-feather-arrow-right></c2-feather-arrow-right></c2-icon-button>
+      </li>
+      <li data-value="june">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>
+        <c2-feather-file-text></c2-feather-file-text>
+        <span>June.pdf</span>
+        <c2-icon-button aria-label="Put June.pdf in the chosen folder"><c2-feather-arrow-right></c2-feather-arrow-right></c2-icon-button>
+      </li>
+      <li data-value="about">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>
+        <c2-feather-file-text></c2-feather-file-text>
+        <span>About us.txt</span>
+        <c2-icon-button aria-label="Put About us.txt in the chosen folder"><c2-feather-arrow-right></c2-feather-arrow-right></c2-icon-button>
+      </li>
+      <li data-value="prices">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" /></svg>
+        <c2-feather-file-text></c2-feather-file-text>
+        <span>Clay prices.pdf</span>
+        <c2-icon-button aria-label="Put Clay prices.pdf in the chosen folder"><c2-feather-arrow-right></c2-feather-arrow-right></c2-icon-button>
+      </li>
+    </ul>
+  </section>
+  <section>
+    <h3>Folders</h3>
+    <c2-sortable-tree
+      client:only="lit"
+      drop-kind="file"
+      children-outline
+      aria-label="Folders"
+      expanded-items="photos;suppliers;invoices"
+      value="photos"
+      data-tree-example="inbox"
+      items='[
+        { "value": "photos", "label": "Photos", "hasChildren": true, "children": [
+          { "value": "clay", "label": "Clay cup.jpg" }
+        ] },
+        { "value": "suppliers", "label": "Suppliers", "hasChildren": true, "children": [
+          { "value": "invoices", "label": "Invoices", "hasChildren": true, "children": [
+            { "value": "may", "label": "May.pdf" }
+          ] },
+          { "value": "prices", "label": "Clay prices.pdf" }
+        ] },
+        { "value": "website", "label": "Website", "hasChildren": true }
+      ]'
+    ></c2-sortable-tree>
+  </section>
+</div>
+<output>Drag a file onto a folder, or choose a folder and press an arrow.</output>
 ```
 
 </GalleryGrid>
+
+Code for "Two trees":
+
+```ts tag=CodeBlock
+// Both trees have the same drag-kind and drop-kind: a dragged row moves from the `items` of one to the `items` of the other.
+// The arrow makes the same move without dragging.
+menu.renderActions = ({ node }) =>
+  html`<c2-icon-button aria-label=${`Move ${node.label} out of the menu`} @click=${() => menu.moveItemTo(others, node.value)}>
+    <c2-feather-arrow-right></c2-feather-arrow-right>
+  </c2-icon-button>`
+
+// Save both sides of a move.
+others.addEventListener('item-drop', () => queueMicrotask(() => save(others.items)))
+menu.addEventListener('item-move-out', () => queueMicrotask(() => save(menu.items)))
+```
+
+Code for "Files into folders":
 
 ```ts tag=CodeBlock
 import { writeItemPayload } from '@c2n/core/controllers/drop-zone.js'
 
-// The source: anything draggable that writes nodes under the tree's drop-kind.
-chip.draggable = true
-chip.addEventListener('dragstart', (event) => writeItemPayload(event.dataTransfer!, 'tree-node', [{ value: 'guide', label: 'guide.md' }]))
+// Anything draggable can write a node under the drop-kind of the tree.
+row.draggable = true
+row.addEventListener('dragstart', (event) => writeItemPayload(event.dataTransfer, 'file', [{ value: 'june', label: 'June.pdf' }]))
 
-// A tree built from `items` adds the nodes itself; the page only clears its tray.
-tree.addEventListener('item-drop', ({ detail }) => {
-  for (const node of detail.items) tray.querySelector(`[data-value="${node.value}"]`)?.remove()
+// The tree adds the file to its `items`. It refuses a value that it already holds, and then this event does not fire.
+folders.addEventListener('item-drop', (event) => {
+  if (event.detail.parent && !event.detail.parent.hasChildren) return event.preventDefault() // a file is not a folder
+  row.remove()
 })
 ```
 
-A tree with `drag-kind` lets its rows leave, each with its subtree: a pointer drag carried off the tree drops the row
-on the tree under the pointer, each row's handle starts a drag the browser carries (dropped back on its own tree it moves the row there; a drop outside c2n, in another window too, takes a copy), and
-`moveItemTo(target, value)` is the keyboard path an application wires to a command. The tree the row left fires
-`item-move-out` and, when built from `items`, takes it out itself. Drag a row to the other tree, or use its arrow button.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Move rows between trees
-<style>
-  .tree-pair {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 16px;
-    --c2-button__container--height: 22px;
-    --c2-button__container--padding-left: 6px;
-    --c2-button__container--padding-right: 6px;
-  }
-  .tree-pair c2-sortable-tree {
-    flex: 1 1 220px;
-    min-block-size: 120px;
-    /* Two boxes, so the two trees read as two. */
-    --c2-tree--border-top: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 12%, var(--c2-theme--color-surface, #ffffff));
-    --c2-tree--border-right: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 12%, var(--c2-theme--color-surface, #ffffff));
-    --c2-tree--border-bottom: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 12%, var(--c2-theme--color-surface, #ffffff));
-    --c2-tree--border-left: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 12%, var(--c2-theme--color-surface, #ffffff));
-    --c2-tree--border-top-left-radius: 8px;
-    --c2-tree--border-top-right-radius: 8px;
-    --c2-tree--border-bottom-left-radius: 8px;
-    --c2-tree--border-bottom-right-radius: 8px;
-    --c2-tree--padding-top: 6px;
-    --c2-tree--padding-bottom: 6px;
-    /* The move button is the keyboard path: keep it shown, not only on hover. */
-    --c2-tree-item__actions--opacity: 1;
-  }
-</style>
-<div class="tree-pair" data-tree-pair>
-  <c2-sortable-tree
-    client:only="lit"
-    aria-label="Drafts"
-    drag-kind="tree-node"
-    drop-kind="tree-node"
-    data-tree-example="trees"
-    expanded-items="ideas"
-    items='[{"value":"ideas","label":"ideas","children":[{"value":"pricing","label":"pricing.md"},{"value":"roadmap","label":"roadmap.md"}]},{"value":"notes","label":"notes.md"}]'
-  ></c2-sortable-tree>
-  <c2-sortable-tree
-    client:only="lit"
-    aria-label="Published"
-    drag-kind="tree-node"
-    drop-kind="tree-node"
-    data-tree-example="trees"
-    items='[{"value":"welcome","label":"welcome.md"}]'
-  ></c2-sortable-tree>
-</div>
-```
-
-</GalleryGrid>
-
-```ts tag=CodeBlock
-// <c2-sortable-tree drag-kind="tree-node" drop-kind="tree-node" items="…"> on both trees: rows move by pointer or
-// handle, and each tree updates its own `items`.
-
-// The keyboard path: a command in each row's actions.
-drafts.renderActions = ({ node }) => html`<c2-button aria-label="Publish ${node.label}" @click=${() => drafts.moveItemTo(published, node.value)}>→</c2-button>`
-
-// Save both sides of a move.
-published.addEventListener('item-drop', () => queueMicrotask(() => save(published.items)))
-drafts.addEventListener('item-move-out', () => queueMicrotask(() => save(drafts.items)))
-```
-
-## Language
-
-The announcements of a moved row are message tokens of the `sortable-tree` catalog; the empty state is in `tree`. An app translates them once with `addTranslations`.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=En français,description=The moves announced in the language of the page,useWhen=The application is translated
-<div lang="fr">
-  <c2-sortable-tree client:only="lit" aria-label="Menu">
-    <c2-tree-item value="accueil" label="Accueil"></c2-tree-item>
-    <c2-tree-item value="boutique" label="Boutique"></c2-tree-item>
-    <c2-tree-item value="contact" label="Contact"></c2-tree-item>
-  </c2-sortable-tree>
-</div>
-```
-
-</GalleryGrid>
-
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({
-  fr: {
-    'sortable-tree': {
-      moved: '{0} déplacé en position {1} sur {2}.',
-      movedInto: '{0} déplacé dans {1}, position {2} sur {3}.',
-      cannotMove: '{0} ne peut pas aller là.',
-      cancelled: 'Déplacement de {0} annulé.',
-      movedOut: '{0} a quitté l’arbre.',
-    },
-  },
-})
-```
+<ExampleModules />
+<TreeExamplesRuntime />

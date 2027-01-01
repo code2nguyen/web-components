@@ -14,10 +14,8 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { List } from '@c2n/components/list'
 import { ListItem } from '@c2n/components/list-item'
-import { FeatherInboxIcon as FeatherInbox } from '@c2n/feather-icons/icons/inbox.js'
-import { FeatherSendIcon as FeatherSend } from '@c2n/feather-icons/icons/send.js'
-import { FeatherArchiveIcon as FeatherArchive } from '@c2n/feather-icons/icons/archive.js'
-import { FeatherSettingsIcon as FeatherSettings } from '@c2n/feather-icons/icons/settings.js'
+
+Use a list to choose one or several rows out of a few. For rows people drag, see [Reorder list](../reorder-list); for thousands of rows, [Virtual list](../virtual-list); for a row that is a link or holds a switch, [List item](../list-item).
 
 `c2-list` stacks `c2-list-item` rows and owns their selection: it compares each row's `value` with its own `value` and marks the matching rows selected. A click updates `value` and fires `selection-change` with the values and each row's `data`. `multiple` allows several rows, `required` keeps at least one, `disabled` freezes the whole list. The list is a `listbox` with a roving `tabindex`: Arrow Up/Down, Home and End move between rows, Enter and Space select, and typing a few letters jumps to the matching row. `<hr>` dividers and `<h1>`–`<h6>` headings can sit between rows to group them. Set `--c2-list--max-height` to make a long list scroll. It is also the dropdown inside `c2-select`. A row may sit inside a wrapper, such as a [`c2-swipe-action`](../swipe-action) that slides it sideways to reveal actions (Archive, Delete) with a keyboard shortcut for each. Swiping is opt-in: set `swipeable` on the list, without which wrapped rows stay still and their actions stay hidden.
 
@@ -33,8 +31,8 @@ In multiple mode, `selectAll()` picks every enabled row. `clearSelection()` keep
 
 ```html tag=UsageBlock,package=@c2n/list
 <style>
-  .menu {
-    width: 220px;
+  .usage-list {
+    flex: 1 1 100%;
     --c2-list--border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-list--border-right: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-list--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
@@ -44,66 +42,54 @@ In multiple mode, `selectAll()` picks every enabled row. `clearSelection()` keep
     --c2-list--border-bottom-left-radius: 8px;
     --c2-list--border-bottom-right-radius: 8px;
   }
-  .scrolling {
-    --c2-list--max-height: 150px;
-  }
 </style>
-<div data-label="Single">
-  <c2-list client:only="lit" value="design" class="menu">
-    <c2-list-item value="inbox">Inbox</c2-list-item>
-    <c2-list-item value="design">Design</c2-list-item>
-    <c2-list-item value="archive">Archive</c2-list-item>
+<div data-label="One">
+  <c2-list value="pack" class="usage-list" aria-label="Orders">
+    <c2-list-item value="all">All orders</c2-list-item>
+    <c2-list-item value="pack">To pack</c2-list-item>
+    <c2-list-item value="way">On the way</c2-list-item>
+    <c2-list-item value="delivered">Delivered</c2-list-item>
   </c2-list>
 </div>
-<div data-label="Multiple">
-  <c2-list client:only="lit" multiple value="bold;italic" class="menu">
-    <c2-list-item value="bold">Bold</c2-list-item>
-    <c2-list-item value="italic">Italic</c2-list-item>
-    <c2-list-item value="underline">Underline</c2-list-item>
+<div data-label="Several">
+  <c2-list multiple value="stoneware;handmade" class="usage-list" aria-label="Tags">
+    <c2-list-item value="stoneware">Stoneware</c2-list-item>
+    <c2-list-item value="handmade">Handmade</c2-list-item>
+    <c2-list-item value="dishwasher">Dishwasher safe</c2-list-item>
+    <c2-list-item value="gift">Gift</c2-list-item>
   </c2-list>
 </div>
-<div data-label="Required">
-  <c2-list client:only="lit" required value="light" class="menu">
+<div data-label="Always one">
+  <c2-list required value="system" class="usage-list" aria-label="Theme">
     <c2-list-item value="light">Light</c2-list-item>
     <c2-list-item value="dark">Dark</c2-list-item>
-    <c2-list-item value="system">System</c2-list-item>
-  </c2-list>
-</div>
-<div data-label="Headings and dividers">
-  <c2-list client:only="lit" value="inbox" class="menu">
-    <h6>Mail</h6>
-    <c2-list-item value="inbox">Inbox</c2-list-item>
-    <c2-list-item value="sent">Sent</c2-list-item>
-    <c2-list-item value="archive">Archive</c2-list-item>
-    <hr />
-    <h6>Account</h6>
-    <c2-list-item value="settings">Settings</c2-list-item>
-    <c2-list-item value="signout">Sign out</c2-list-item>
-  </c2-list>
-</div>
-<div data-label="Descriptions">
-  <c2-list client:only="lit" value="team" class="menu">
-    <c2-list-item value="free">Free<span slot="description">1 project, community support</span></c2-list-item>
-    <c2-list-item value="team">Team<span slot="description">Unlimited projects, SSO</span></c2-list-item>
-    <c2-list-item value="enterprise">Enterprise<span slot="description">Audit log, dedicated support</span></c2-list-item>
+    <c2-list-item value="system">Same as the computer</c2-list-item>
   </c2-list>
 </div>
 <div data-label="Disabled">
-  <c2-list client:only="lit" disabled value="design" class="menu">
-    <c2-list-item value="inbox">Inbox</c2-list-item>
-    <c2-list-item value="design">Design</c2-list-item>
-    <c2-list-item value="archive">Archive</c2-list-item>
+  <c2-list disabled value="standard" class="usage-list" aria-label="Delivery of a sent order">
+    <c2-list-item value="standard">Standard</c2-list-item>
+    <c2-list-item value="express">Express</c2-list-item>
+    <c2-list-item value="pickup">Pick up in the shop</c2-list-item>
   </c2-list>
 </div>
-<div data-label="Scrolling">
-  <c2-list client:only="lit" value="3" class="menu scrolling">
-    <c2-list-item value="1">January</c2-list-item>
-    <c2-list-item value="2">February</c2-list-item>
-    <c2-list-item value="3">March</c2-list-item>
-    <c2-list-item value="4">April</c2-list-item>
-    <c2-list-item value="5">May</c2-list-item>
-    <c2-list-item value="6">June</c2-list-item>
-    <c2-list-item value="7">July</c2-list-item>
+<div data-label="Groups">
+  <c2-list value="suppliers" class="usage-list" aria-label="Move to">
+    <h3>Folders</h3>
+    <c2-list-item value="suppliers">Suppliers</c2-list-item>
+    <c2-list-item value="invoices">Invoices</c2-list-item>
+    <hr />
+    <h3>Labels</h3>
+    <c2-list-item value="urgent">Urgent</c2-list-item>
+    <c2-list-item value="waiting">Waiting</c2-list-item>
+  </c2-list>
+</div>
+<div data-label="Two lines">
+  <c2-list value="moss" class="usage-list" aria-label="Cup">
+    <c2-list-item value="clay">Clay cup<span slot="description">300 ml, 24 in stock</span></c2-list-item>
+    <c2-list-item value="moss">Moss cup<span slot="description">400 ml, 8 in stock</span></c2-list-item>
+    <c2-list-item value="plum">Plum cup<span slot="description">400 ml, 5 in stock</span></c2-list-item>
+    <c2-list-item value="chalk" disabled>Chalk cup<span slot="description">Sold out until Friday</span></c2-list-item>
   </c2-list>
 </div>
 ```

@@ -58,11 +58,11 @@ Requirements where `search_components` did not rank an expected component first.
 
 ## Held-out requirements
 
-Requirements written by an agent that never saw the components or the search (`readiness/heldout.json`), searched the same way: **74.2/100** (hit@1 63%, hit@3 82% over 97 requirements). Not part of the headline, and its misses are deliberately not listed: it measures whether a change to the search, the keywords or the intents generalizes, which it stops doing once anyone tunes against it. A gain on the discovery benchmark above with none here is overfitting.
+Requirements written by an agent that never saw the components or the search (`readiness/heldout.json`), searched the same way: **73.5/100** (hit@1 62%, hit@3 80% over 97 requirements). Not part of the headline, and its misses are deliberately not listed: it measures whether a change to the search, the keywords or the intents generalizes, which it stops doing once anyone tunes against it. A gain on the discovery benchmark above with none here is overfitting.
 
 ## Lab requirements
 
-The requirements the component lab's builds met with c2n components (`lab/specs` for the words, `lab/reports` for the components the build used), searched the same way: **67.9/100** (hit@1 57%, hit@3 78% over 23 requirements). Not part of the headline: nobody tuned the search for these words, so a miss here is a word developers use that the docs do not.
+The requirements the component lab's builds met with c2n components (`lab/specs` for the words, `lab/reports` for the components the build used), searched the same way: **67.5/100** (hit@1 57%, hit@3 74% over 23 requirements). Not part of the headline: nobody tuned the search for these words, so a miss here is a word developers use that the docs do not. Measured by a later changed run than the rest of this report: a lab file or a component's docs moved it.
 
 | Requirement | Build used | Rank | Top 3 |
 | --- | --- | ---: | --- |
@@ -73,8 +73,8 @@ The requirements the component lab's builds met with c2n components (`lab/specs`
 | appointment-booking/R8: On a phone the steps stack and the summary follows them. | card, form | — | steps, month-planner, scheduler |
 | catalog-filter/R4: The price range narrows by a minimum and a maximum, set by dragging, by the arrow keys, or by typing. | slider, number-input | 2 | range-slider, slider, number-input |
 | catalog-filter/R7: "Clear filters" resets search, facets, price and stock in one action. | button | — | facet-list, candlestick-chart, select |
-| catalog-filter/R8: Sort by Featured, Price: low to high, Price: high to low, or Name. | select | 3 | candlestick-chart, border-beam, select |
-| pricing-page/R3: Each FAQ question opens and closes its answer; closed answers are still found by the browser's find-in-page. | details | 2 | accordion, details, form-builder |
+| catalog-filter/R8: Sort by Featured, Price: low to high, Price: high to low, or Name. | select | 4 | range-indicator, candlestick-chart, border-beam |
+| pricing-page/R3: Each FAQ question opens and closes its answer; closed answers are still found by the browser's find-in-page. | details | 2 | accordion, details, streaming-markdown |
 | pricing-page/R4: On a phone the cards stack, Team first, and the comparison table scrolls sideways in its frame with the feature column kept visible. | table, card | 3 | group-table, allocation-grid, table |
 
 ## Agent run

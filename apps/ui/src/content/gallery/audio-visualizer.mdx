@@ -1,103 +1,106 @@
+---
+title: 'Audio visualizer gallery'
+description: 'Bars that listen, a voice assistant and what it does, a microphone to test and who is talking in a call.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import MediaExamplesRuntime from '../../components/MediaExamplesRuntime.astro'
 
 import { AudioVisualizer } from '@c2n/components/audio-visualizer'
+import { Avatar } from '@c2n/components/avatar'
+import { Button } from '@c2n/components/button'
+import { ButtonGroup } from '@c2n/components/button-group'
 
-## Presets
-
-Looks for `c2-audio-visualizer`. The bar width, gap and minimum height shape a meter; the orb takes one colour and mixes its highlight and shade from it.
-
-<GalleryGrid>
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-audio-visualizer level="0.6"></c2-audio-visualizer>
+<div style="display: grid; justify-items: center; gap: 16px; font-size: 14px">
+  Listening to you
+  <c2-audio-visualizer state="speaking"></c2-audio-visualizer>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Fine meter
+```html tag=MdxCodeBlock,label=Voice assistant,description=One orb in three states with a sentence that changes with it,useWhen=People talk with an assistant and wait for its answer,accessibility=Write what the assistant does because the movement alone says it only to some
 <style>
-  .av-fine {
-    --c2-audio-visualizer--height: 40px;
-    --c2-audio-visualizer__bar--width: 2px;
-    --c2-audio-visualizer__bar--gap: 2px;
-    --c2-audio-visualizer__bar--min-height: 2px;
-    --c2-audio-visualizer__bar--color: #0d9488;
+  .visualizer-assistant {
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+    font-size: 14px;
+    line-height: 20px;
   }
 </style>
-<c2-audio-visualizer class="av-fine" bars="21" state="speaking"></c2-audio-visualizer>
+<div class="visualizer-assistant" data-media-example="assistant">
+  <c2-audio-visualizer variant="orb" state="listening" label="Assistant listening"></c2-audio-visualizer>
+  <span role="status">I am listening.</span>
+  <c2-button-group client:only="lit" appearance="segmented" value="listening" aria-label="What the assistant does">
+    <c2-button value="listening">Listening</c2-button>
+    <c2-button value="thinking">Thinking</c2-button>
+    <c2-button value="speaking">Speaking</c2-button>
+  </c2-button-group>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Block meter
+```html tag=MdxCodeBlock,label=Test your microphone,bare=true,description=Thin bars that follow the voice of the visitor once the browser allows it,useWhen=Before a call or a recording,accessibility=Say in words what happened when the microphone is refused
 <style>
-  .av-block {
-    --c2-audio-visualizer--height: 28px;
-    --c2-audio-visualizer__bar--width: 8px;
-    --c2-audio-visualizer__bar--gap: 4px;
-    --c2-audio-visualizer__bar--border-radius: 2px;
-    --c2-audio-visualizer__bar--color: #16a34a;
-  }
-</style>
-<c2-audio-visualizer class="av-block" bars="7" level="0.7"></c2-audio-visualizer>
-```
-
-```html tag=MdxCodeBlock,label=Voice message
-<style>
-  .av-voice {
+  .visualizer-microphone {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 14px;
-    border-radius: 999px;
-    background: var(--c2-theme--color-primary, #2563eb);
-    color: var(--c2-theme--color-on-primary, #ffffff);
-    font-size: 12px;
-    --c2-audio-visualizer__wave--width: 140px;
-    --c2-audio-visualizer__wave--color: var(--c2-theme--color-on-primary, #ffffff);
-    --c2-audio-visualizer--height: 24px;
-  }
-</style>
-<div class="av-voice"><c2-audio-visualizer variant="wave" state="speaking"></c2-audio-visualizer> 0:14</div>
-```
-
-```html tag=MdxCodeBlock,label=Violet orb
-<style>
-  .av-violet {
-    --c2-audio-visualizer__orb--size: 72px;
-    --c2-audio-visualizer__orb--color: #7c3aed;
-    --c2-audio-visualizer__orb--glow: 40px;
-  }
-</style>
-<c2-audio-visualizer class="av-violet" variant="orb" state="speaking" label="Assistant speaking"></c2-audio-visualizer>
-```
-
-```html tag=MdxCodeBlock,label=Thinking orb
-<style>
-  .av-amber {
-    --c2-audio-visualizer__orb--size: 64px;
-    --c2-audio-visualizer__orb--color: #d97706;
-  }
-</style>
-<c2-audio-visualizer class="av-amber" variant="orb" state="thinking" label="Assistant thinking"></c2-audio-visualizer>
-```
-
-```html tag=MdxCodeBlock,label=Name pill meter
-<style>
-  .av-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border-radius: 6px;
-    background: rgba(0, 0, 0, 0.7);
-    color: #ffffff;
-    font-size: 12px;
-    --c2-audio-visualizer--height: 14px;
+    justify-content: space-between;
+    gap: 16px;
+    margin-block: auto;
+    padding: 24px;
+    font-size: 14px;
+    --c2-audio-visualizer--height: 40px;
     --c2-audio-visualizer__bar--width: 3px;
-    --c2-audio-visualizer__bar--gap: 2px;
-    --c2-audio-visualizer__bar--min-height: 3px;
-    --c2-audio-visualizer__bar--color: #ffffff;
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<span class="av-pill">Ana Ruiz <c2-audio-visualizer bars="3" level="0.7"></c2-audio-visualizer></span>
+<div class="visualizer-microphone" data-media-example="microphone">
+  <strong>Microphone</strong>
+  <c2-audio-visualizer bars="21"></c2-audio-visualizer>
+  <c2-button>Test</c2-button>
+</div>
+<output>The browser asks first. Nothing is recorded.</output>
+```
+
+```html tag=MdxCodeBlock,label=Who is talking,bare=true,description=A small meter at the end of each row of a call,useWhen=People in a call are listed by name
+<style>
+  .visualizer-people {
+    --c2-avatar--size: 36px;
+    --c2-audio-visualizer--height: 20px;
+  }
+  .visualizer-people li {
+    height: 64px;
+  }
+</style>
+<ul class="rows visualizer-people">
+  <li>
+    <c2-avatar name="Maya Lind" src="/web-components/media/avatars/maya.jpg"></c2-avatar>
+    <strong>Maya Lind</strong>
+    <c2-audio-visualizer bars="3" level="0.7" label="Talking"></c2-audio-visualizer>
+  </li>
+  <li>
+    <c2-avatar name="Lin Aoki" src="/web-components/media/avatars/lin.jpg"></c2-avatar>
+    <strong>Lin Aoki</strong>
+    <c2-audio-visualizer bars="3" level="0.2" label="Quiet"></c2-audio-visualizer>
+  </li>
+  <li>
+    <c2-avatar name="Jordan Reyes" src="/web-components/media/avatars/jordan.jpg"></c2-avatar>
+    <strong>Jordan Reyes</strong>
+    <c2-audio-visualizer bars="3" muted label="Muted"></c2-audio-visualizer>
+  </li>
+</ul>
 ```
 
 </GalleryGrid>
+
+<MediaExamplesRuntime />

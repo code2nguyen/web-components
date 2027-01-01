@@ -29,70 +29,63 @@ import '@c2n/components/avatar'
 
 ```html tag=UsageBlock,package=@c2n/avatar
 <style>
-  .responsive-group {
-    --c2-avatar-group--max-width: 150px;
+  .avatar-people {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-avatar--size: 40px;
+    --c2-avatar__badge--border: 2px solid var(--c2-theme--color-surface, #ffffff);
   }
-  .responsive-group c2-avatar {
-    --c2-avatar--size: 36px;
+  .avatar-people span {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
   }
-  .badge {
-    background: #dc2626;
-    color: #ffffff;
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 1;
-    padding: 2px 5px;
+  .avatar-team {
+    --c2-avatar--size: 40px;
+    --c2-avatar-group__avatar--box-shadow: 0 0 0 2px var(--c2-theme--color-surface, #ffffff);
+    --c2-avatar-group__overflow--size: 44px;
+    --c2-avatar-group__overflow--background: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-avatar-group__overflow--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-avatar-group__overflow--border: 2px solid var(--c2-theme--color-surface, #ffffff);
   }
 </style>
-<div data-label="Initials">
-  <c2-avatar name="Nguyen Thai Vinh"></c2-avatar>
-  <c2-avatar name="Nguyen Thai Vinh" initial-count="2"></c2-avatar>
-  <c2-avatar name="Nguyen Thai Vinh" initials="TV"></c2-avatar>
+<div data-label="Photo, initials, icon">
+  <div class="avatar-people">
+    <span><c2-avatar name="Maya Lind" src="/web-components/media/avatars/maya.jpg"></c2-avatar> Maya</span>
+    <span><c2-avatar name="Tom Becker" initial-count="2"></c2-avatar> Tom</span>
+    <span>
+      <c2-avatar name="Assistant" style="--c2-avatar--background: #18181b">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"></rect><path d="M12 8V4M8 14h.01M16 14h.01"></path></svg>
+      </c2-avatar>
+      Assistant
+    </span>
+  </div>
 </div>
 <div data-label="Sizes">
-  <c2-avatar name="Ada Lovelace" initial-count="2" style="--c2-avatar--size: 20px"></c2-avatar>
-  <c2-avatar name="Ada Lovelace" initial-count="2"></c2-avatar>
-  <c2-avatar name="Ada Lovelace" initial-count="2" style="--c2-avatar--size: 48px"></c2-avatar>
-  <c2-avatar name="Ada Lovelace" initial-count="2" style="--c2-avatar--size: 64px"></c2-avatar>
+  <c2-avatar name="Jordan Reyes" src="/web-components/media/avatars/jordan.jpg" style="--c2-avatar--size: 24px"></c2-avatar>
+  <c2-avatar name="Jordan Reyes" src="/web-components/media/avatars/jordan.jpg"></c2-avatar>
+  <c2-avatar name="Jordan Reyes" src="/web-components/media/avatars/jordan.jpg" style="--c2-avatar--size: 48px"></c2-avatar>
+  <c2-avatar name="Jordan Reyes" src="/web-components/media/avatars/jordan.jpg" style="--c2-avatar--size: 64px"></c2-avatar>
 </div>
-<div data-label="Image and fallbacks">
-  <c2-avatar name="Elisa Jasmin" src="/web-components/chat.avif" style="--c2-avatar--size: 48px"></c2-avatar>
-  <c2-avatar name="Elisa Jasmin" initial-count="2" src="/web-components/missing.png" style="--c2-avatar--size: 48px"></c2-avatar>
-  <c2-avatar name="Assistant" style="--c2-avatar--size: 48px; --c2-avatar--background: #18181b">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"></rect><path d="M12 8V4M8 14h.01M16 14h.01"></path></svg>
-  </c2-avatar>
+<div data-label="Status">
+  <div class="avatar-people">
+    <span><c2-avatar name="Lin Aoki" src="/web-components/media/avatars/lin.jpg" status="online"></c2-avatar> Online</span>
+    <span><c2-avatar name="Maya Lind" src="/web-components/media/avatars/maya.jpg" status="away"></c2-avatar> Away</span>
+    <span><c2-avatar name="Jordan Reyes" src="/web-components/media/avatars/jordan.jpg" status="busy"></c2-avatar> Busy</span>
+    <span><c2-avatar auto-color name="Lea Fontaine" initial-count="2" status="offline"></c2-avatar> Offline</span>
+  </div>
 </div>
-<div data-label="Auto color">
-  <c2-avatar auto-color name="Ada Lovelace" initial-count="2"></c2-avatar>
-  <c2-avatar auto-color name="Grace Hopper" initial-count="2"></c2-avatar>
-  <c2-avatar auto-color name="Alan Turing" initial-count="2"></c2-avatar>
-  <c2-avatar auto-color name="Katherine Johnson" initial-count="2"></c2-avatar>
-  <c2-avatar auto-color name="Linus Torvalds" initial-count="2"></c2-avatar>
-</div>
-<div data-label="Status and badge">
-  <c2-avatar name="Ada Lovelace" initial-count="2" status="online"></c2-avatar>
-  <c2-avatar name="Ada Lovelace" initial-count="2" status="away"></c2-avatar>
-  <c2-avatar name="Ada Lovelace" initial-count="2" status="busy"></c2-avatar>
-  <c2-avatar name="Ada Lovelace" initial-count="2" status="offline"></c2-avatar>
-  <c2-avatar name="Ada Lovelace" initial-count="2" style="--c2-avatar--size: 40px"><span slot="badge" class="badge">3</span></c2-avatar>
-</div>
-<div data-label="Responsive group">
-  <c2-avatar-group class="responsive-group" aria-label="Project contributors" client:only="lit">
-    <c2-avatar auto-color name="Ada Lovelace" initial-count="2"></c2-avatar>
-    <c2-avatar auto-color name="Grace Hopper" initial-count="2"></c2-avatar>
-    <c2-avatar auto-color name="Alan Turing" initial-count="2"></c2-avatar>
-    <c2-avatar auto-color name="Katherine Johnson" initial-count="2"></c2-avatar>
-    <c2-avatar auto-color name="Margaret Hamilton" initial-count="2"></c2-avatar>
-    <c2-avatar auto-color name="Radia Perlman" initial-count="2"></c2-avatar>
-  </c2-avatar-group>
-</div>
-<div data-label="Total count">
-  <c2-avatar-group class="responsive-group" count-mode="total" max-visible="3" aria-label="Design team" client:only="lit">
-    <c2-avatar auto-color name="Dieter Rams" initial-count="2"></c2-avatar>
-    <c2-avatar auto-color name="Susan Kare" initial-count="2"></c2-avatar>
-    <c2-avatar auto-color name="Paula Scher" initial-count="2"></c2-avatar>
-    <c2-avatar auto-color name="Don Norman" initial-count="2"></c2-avatar>
-    <c2-avatar auto-color name="Irene Au" initial-count="2"></c2-avatar>
+<div data-label="Group">
+  <c2-avatar-group class="avatar-team" max-visible="4" aria-label="Six people in the workshop" client:only="lit">
+    <c2-avatar name="Maya Lind" src="/web-components/media/avatars/maya.jpg"></c2-avatar>
+    <c2-avatar name="Jordan Reyes" src="/web-components/media/avatars/jordan.jpg"></c2-avatar>
+    <c2-avatar name="Lin Aoki" src="/web-components/media/avatars/lin.jpg"></c2-avatar>
+    <c2-avatar auto-color name="Tom Becker"></c2-avatar>
+    <c2-avatar auto-color name="Lea Fontaine"></c2-avatar>
+    <c2-avatar auto-color name="Noor Haddad"></c2-avatar>
   </c2-avatar-group>
 </div>
 ```
@@ -100,3 +93,5 @@ import '@c2n/components/avatar'
 For a photo that people choose, replace or remove themselves, use the [editable avatar](../editable-avatar). A group takes both.
 
 `c2-avatar-group` never marks the avatars it hides with an attribute, so the markup your page rendered stays exactly as written. A hidden avatar matches the custom state `:state(group-hidden)` instead (earlier releases wrote a `data-c2-avatar-group-hidden` attribute on it), and the group's `visible`, `hiddenCount` and `overflow-change` report the counts.
+
+The names a screen reader hears (the group, its `+N` and each status dot) are messages, translated as the [languages guide](../../guides/languages) shows.

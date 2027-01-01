@@ -1,192 +1,151 @@
 ---
 title: 'Attachment gallery'
-description: 'File cards, image previews, upload states, and responsive attachment groups.'
+description: 'A file to remove, files before a message is sent and in the message, files that open in the page, photos and a small list to download.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
 import AttachmentExamplesRuntime from '../../components/AttachmentExamplesRuntime.astro'
+
 import { Attachment, AttachmentGroup } from '@c2n/components/attachment'
-import { Button } from '@c2n/components/button'
+import { Avatar } from '@c2n/components/avatar'
+import { ChatInput } from '@c2n/components/chat-input'
+import { LinkButton } from '@c2n/components/link-button'
+import { FeatherDownloadIcon as FeatherDownload } from '@c2n/feather-icons/icons/download.js'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default,description=Baseline file row with metadata and a remove action,useWhen=Start here before applying component overrides,accessibility=Give the attachment an accessible name and keep removal keyboard operable
-<c2-attachment name="project-brief.pdf" type="PDF" size="2.4 MB" removable></c2-attachment>
+```html tag=MdxCodeBlock,label=Default,bare=true,wide=true,description=One file with its type and its size and a button that takes it away,useWhen=Start here before applying component overrides,accessibility=After a removal move the focus to the way back
+<div data-attachment-example="one" style="min-height: 124px; padding: 24px">
+  <c2-attachment name="floor-plan.svg" type="SVG" size="5 KB" removable></c2-attachment>
+</div>
+<output>Press the cross to take the file away.</output>
 ```
 
-</GalleryGrid>
-
-Use classes for assigned thumbnail, name, metadata, and action nodes. The matching attachment parts style their component-owned regions; `c2-attachment-group::part(list)` styles the group wrapper.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Image,description=Image attachment using the built-in media preview,useWhen=The file has a safe thumbnail URL
-<c2-attachment name="team-photo.jpg" type="JPG" size="1.8 MB" src="/web-components/chat.avif" removable></c2-attachment>
-```
-
-```html tag=MdxCodeBlock,label=Uploading,description=File row reporting upload progress,useWhen=An upload is still in progress,accessibility=Keep progress synchronized with the real upload state
-<c2-attachment name="research.zip" type="ZIP" size="18.6 MB" status="uploading" progress="64" removable></c2-attachment>
-```
-
-```html tag=MdxCodeBlock,label=Failed,description=Failed upload with a visible error state,useWhen=The upload failed and the user can retry or remove it
-<c2-attachment name="invoice.csv" type="CSV" size="84 KB" status="error" removable></c2-attachment>
-```
-
-```html tag=MdxCodeBlock,label=No buttons,description=A failed upload without the built-in retry and remove buttons or the dot between type and size,useWhen=The surrounding form owns retry and removal
+```html tag=MdxCodeBlock,label=Before you send,bare=true,description=Three files over a message field: one uploads and one is ready and one failed,useWhen=People attach files to a message or to a form,accessibility=Keep progress synchronized with the real upload state
 <style>
-  .attachment-bare::part(actions),
-  .attachment-bare::part(separator) {
-    display: none;
+  .attachment-draft {
+    display: grid;
+    gap: 12px;
+    padding: 24px;
   }
 </style>
-<c2-attachment class="attachment-bare" name="invoice.csv" type="CSV" size="84 KB" status="error" removable></c2-attachment>
-```
-
-```html tag=MdxCodeBlock,label=Compact,description=Dense attachment row for constrained surfaces,useWhen=Several files must fit in a compact list
-<style>
-  .compact {
-    --c2-attachment--min-height: 48px;
-    --c2-attachment--padding: 6px 8px;
-    --c2-attachment--gap: 8px;
-    --c2-attachment__media--size: 34px;
-  }
-</style>
-<c2-attachment class="compact" name="notes.txt" type="TXT" size="3 KB" removable></c2-attachment>
-```
-
-</GalleryGrid>
-
-## Groups
-
-Groups provide spacing and collection semantics without changing the attachments themselves. Use the default list for narrow surfaces and `layout="grid"` when the available width should determine the column count.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=List,description=Related file rows with list semantics,useWhen=Attachments should span the available width
-<style>
-  .attachment-list {
-    --c2-attachment__status__complete--color: color-mix(in srgb, #007a4d 75%, var(--c2-theme--color-on-surface, #18181b));
-  }
-</style>
-<c2-attachment-group class="attachment-list">
-  <c2-attachment name="contract.pdf" type="PDF" size="820 KB" status="complete" removable></c2-attachment>
-  <c2-attachment name="appendix.xlsx" type="Spreadsheet" size="1.2 MB" removable></c2-attachment>
-</c2-attachment-group>
-```
-
-```html tag=MdxCodeBlock,label=Responsive grid,description=Responsive attachment tiles sized by the available width,useWhen=Several visual files should scan as a gallery
-<style>
-  .attachment-grid {
-    --c2-attachment-group--min-column-width: 190px;
-  }
-</style>
-<c2-attachment-group class="attachment-grid" layout="grid">
-  <c2-attachment name="cover.jpg" type="JPG" size="640 KB" src="/web-components/chat.avif"></c2-attachment>
-  <c2-attachment name="copy.md" type="Markdown" size="8 KB"></c2-attachment>
-  <c2-attachment name="sources.zip" type="ZIP" size="4.3 MB"></c2-attachment>
-</c2-attachment-group>
-```
-
-</GalleryGrid>
-
-## Mixed media
-
-The mixed layout follows the reference composition: visual files form a tile row, while ordinary attachments and upload states span the full width below it.
-
-## Preview
-
-With `preview`, the name and the thumbnail open the file in a `c2-file-preview` dialog, and previous and next move through the group's previewable attachments. The viewer loads the first time a preview opens.
-
-<AttachmentExamplesRuntime />
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Preview a group,description=Each file opens in the preview with previous and next across the group,useWhen=Readers check a file before downloading it
-<c2-attachment-group>
-  <c2-attachment preview name="mountains.svg" type="SVG" size="3 KB" src="/web-components/images/image-mountains.svg" layout="row"></c2-attachment>
-  <c2-attachment preview name="quarterly-report.pdf" type="PDF" size="1 KB" href="/web-components/media/quarterly-report.pdf"></c2-attachment>
-  <c2-attachment preview name="tour.webm" type="Video" size="1.1 MB" href="/web-components/media/tour.webm"></c2-attachment>
-  <c2-attachment preview name="voice-note.webm" type="audio/webm" size="96 KB" href="/web-components/media/voice-note.webm"></c2-attachment>
-  <c2-attachment preview name="tour.en.vtt" type="Text" size="1 KB" href="/web-components/media/tour.en.vtt"></c2-attachment>
-</c2-attachment-group>
-```
-
-```html tag=MdxCodeBlock,label=Styled preview,description=The preview dialog themed through its variables on the attachment,useWhen=The preview should match a darker media surface
-<style>
-  .attachment-preview-styled {
-    --c2-file-preview--border-radius: 8px;
-    --c2-file-preview__viewer--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 88%, var(--c2-theme--color-surface, #ffffff));
-    --c2-file-preview__backdrop--background: rgba(24, 24, 27, 0.85);
-    --c2-file-preview__dialog--width: min(720px, calc(100vw - 32px));
-  }
-</style>
-<c2-attachment class="attachment-preview-styled" preview name="mountains.svg" type="SVG" size="3 KB" src="/web-components/images/image-mountains.svg"></c2-attachment>
-```
-
-```html tag=MdxCodeBlock,label=Own preview action,description=A button in the actions slot opens the preview through openPreview(),useWhen=The row needs a visible Preview command
-<c2-attachment preview name="quarterly-report.pdf" type="PDF" size="1 KB" href="/web-components/media/quarterly-report.pdf">
-  <c2-button slot="actions" data-attachment-example="open">Preview</c2-button>
-</c2-attachment>
-```
-
-```html tag=MdxCodeBlock,label=Uploaded file,description=The preview reads the File an upload started from through the file property,useWhen=The file is local and has no URL yet
-<c2-attachment preview name="expenses.csv" type="CSV" size="1 KB" status="complete" data-attachment-example="file"></c2-attachment>
-```
-
-```html tag=MdxCodeBlock,label=En français,description=The attachments' and the preview's text in the language of the page,useWhen=The application is translated
-<div lang="fr">
-  <c2-attachment-group>
-    <c2-attachment preview name="notes.vtt" type="Texte" size="1 Ko" href="/web-components/media/tour.fr.vtt"></c2-attachment>
-    <c2-attachment preview name="montagnes.svg" type="SVG" size="3 Ko" src="/web-components/images/image-mountains.svg" layout="row"></c2-attachment>
-    <c2-attachment name="visite.mp4" type="MP4" size="18 Mo" status="uploading" progress="42" removable></c2-attachment>
+<div class="attachment-draft" data-attachment-example="draft">
+  <c2-attachment-group aria-label="Files to send">
+    <c2-attachment name="autumn-photos.zip" type="ZIP" size="18 MB" status="uploading" progress="64" removable></c2-attachment>
+    <c2-attachment name="price-list.pdf" type="PDF" size="84 KB" status="complete" removable></c2-attachment>
+    <c2-attachment name="shelf-plan.png" type="PNG" size="1.2 MB" status="error" removable></c2-attachment>
   </c2-attachment-group>
+  <c2-chat-input aria-label="Message" placeholder="Write a message" value="Here is everything for Friday."></c2-chat-input>
+</div>
+<output>shelf-plan.png did not upload. Try again or take it away.</output>
+```
+
+```html tag=MdxCodeBlock,label=In a message,description=Two pictures side by side with an ordinary file under them,useWhen=A message has pictures and documents
+<style>
+  .attachment-message {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    width: 100%;
+    font-size: 14px;
+    line-height: 20px;
+    --c2-attachment-group--min-column-width: 40%;
+    --c2-attachment__tile--width: 100%;
+    --c2-attachment__tile--media-aspect-ratio: 4 / 3;
+  }
+  .attachment-message small {
+    margin-inline-start: 4px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .attachment-message c2-attachment-group {
+    margin-top: 12px;
+  }
+</style>
+<div class="attachment-message">
+  <c2-avatar auto-color name="Amara Lind" initial-count="2"></c2-avatar>
+  <div>
+    <strong>Amara Lind</strong> <small>09:12</small><br />
+    Here is the room, and the plan.
+    <c2-attachment-group client:only="lit" layout="mixed" aria-label="Files of the message">
+      <c2-attachment name="before.svg" type="SVG" size="1 KB" src="/web-components/images/compare-before.svg" alt="The room before the work"></c2-attachment>
+      <c2-attachment name="after.svg" type="SVG" size="1 KB" src="/web-components/images/compare-after.svg" alt="The room with a coral sofa"></c2-attachment>
+      <c2-attachment name="floor-plan.svg" type="SVG" size="5 KB"></c2-attachment>
+    </c2-attachment-group>
+  </div>
 </div>
 ```
 
 </GalleryGrid>
 
-`file` and `openPreview()` are set from script:
+<GalleryGrid columns="1">
 
-```ts tag=CodeBlock
-const attachment = document.querySelector('c2-attachment')!
-attachment.file = new File([csv], 'expenses.csv', { type: 'text/csv' })
-attachment.querySelector('c2-button')!.addEventListener('click', () => attachment.openPreview())
-```
-
-## Slots
-
-`name` and `metadata` replace the text built from the attributes, and `media` replaces the thumbnail or the built-in file icon: a file-type badge, a brand icon or the app's own preview image.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Slotted content
-<c2-attachment name="project-brief.pdf" type="PDF" size="2.4 MB" removable>
-  <span slot="name">Q3-report-final.pdf</span>
-  <span slot="metadata">PDF · 2.4 MB · shared by Ada</span>
-</c2-attachment>
-```
-
-```html tag=MdxCodeBlock,label=Custom file icon
+```html tag=MdxCodeBlock,label=Opens in the page,bare=true,description=Each file opens in a preview with previous and next across the group,useWhen=Readers check a file before they download it
 <style>
-  .file-kind {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    height: 100%;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    color: light-dark(#b91c1c, #f0a3a3);
-    background: light-dark(#fee2e2, #3b1717);
+  .attachment-open {
+    padding: 24px;
   }
 </style>
-<c2-attachment name="project-brief.pdf" type="PDF" size="2.4 MB" removable>
-  <span slot="media" class="file-kind">PDF</span>
-</c2-attachment>
+<c2-attachment-group class="attachment-open" layout="grid" aria-label="Files of the harbour project">
+  <c2-attachment preview layout="row" name="image-harbour.svg" type="SVG" size="7 KB" src="/web-components/images/image-harbour.svg"></c2-attachment>
+  <c2-attachment preview name="q3-report.pdf" type="PDF" size="4 KB" href="/web-components/media/q3-report.pdf"></c2-attachment>
+  <c2-attachment preview name="voice-note.webm" type="audio/webm" size="28 KB" href="/web-components/media/voice-note.webm"></c2-attachment>
+</c2-attachment-group>
+<output>Press a name to open it. The voice note is a sample recording.</output>
+```
+
+```html tag=MdxCodeBlock,label=Photos,description=Tiles of equal width that keep one shape,useWhen=Several pictures should be compared at a glance
+<style>
+  .attachment-photos {
+    width: 100%;
+    --c2-attachment-group--gap: 16px;
+    --c2-attachment-group--min-column-width: max(130px, 20%);
+    --c2-attachment__tile--width: 100%;
+    --c2-attachment__tile--media-aspect-ratio: 4 / 3;
+  }
+</style>
+<c2-attachment-group class="attachment-photos" layout="grid" aria-label="Photos">
+  <c2-attachment name="harbour.svg" type="SVG" size="6 KB" src="/web-components/images/image-harbour-boats.svg" alt="Boats in the harbour"></c2-attachment>
+  <c2-attachment name="living-room.svg" type="SVG" size="1 KB" src="/web-components/images/compare-after.svg" alt="Living room with a coral sofa"></c2-attachment>
+  <c2-attachment name="desk.svg" type="SVG" size="1 KB" src="/web-components/images/image-workspace.svg" alt="Desk with a screen and a plant"></c2-attachment>
+  <c2-attachment name="mountains.svg" type="SVG" size="1 KB" src="/web-components/images/image-mountains.svg" alt="Mountains at sunset"></c2-attachment>
+</c2-attachment-group>
+```
+
+```html tag=MdxCodeBlock,label=Small,description=Low rows in two columns with a link that downloads each file,useWhen=A page lists many files to take away,accessibility=Name the file in the label of each link
+<style>
+  .attachment-small {
+    width: 100%;
+    --c2-attachment-group--min-column-width: max(260px, 40%);
+    --c2-attachment--min-height: 48px;
+    --c2-attachment--padding: 6px 8px;
+    --c2-attachment--gap: 10px;
+    --c2-attachment--border-radius: 10px;
+    --c2-attachment__media--size: 34px;
+    --c2-attachment__media--border-radius: 6px;
+    --c2-link-button__container--padding-top: 8px;
+    --c2-link-button__container--padding-right: 8px;
+    --c2-link-button__container--padding-bottom: 8px;
+    --c2-link-button__container--padding-left: 8px;
+    --c2-link-button__container--gap: 0;
+  }
+</style>
+<c2-attachment-group class="attachment-small" layout="grid" aria-label="Files to download">
+  <c2-attachment name="brand-assets.zip" type="ZIP" size="1 KB">
+    <c2-link-button slot="actions" href="/web-components/media/brand-assets.zip" download="brand-assets.zip" aria-label="Download brand-assets.zip"><c2-feather-download slot="prefix-icon"></c2-feather-download></c2-link-button>
+  </c2-attachment>
+  <c2-attachment name="q3-report.pdf" type="PDF" size="4 KB">
+    <c2-link-button slot="actions" href="/web-components/media/q3-report.pdf" download="q3-report.pdf" aria-label="Download q3-report.pdf"><c2-feather-download slot="prefix-icon"></c2-feather-download></c2-link-button>
+  </c2-attachment>
+  <c2-attachment name="floor-plan.svg" type="SVG" size="5 KB">
+    <c2-link-button slot="actions" href="/web-components/images/floor-plan.svg" download="floor-plan.svg" aria-label="Download floor-plan.svg"><c2-feather-download slot="prefix-icon"></c2-feather-download></c2-link-button>
+  </c2-attachment>
+  <c2-attachment name="quay-house.webm" type="Video" size="397 KB">
+    <c2-link-button slot="actions" href="/web-components/media/quay-house.webm" download="quay-house.webm" aria-label="Download quay-house.webm"><c2-feather-download slot="prefix-icon"></c2-feather-download></c2-link-button>
+  </c2-attachment>
+</c2-attachment-group>
 ```
 
 </GalleryGrid>
 
-
+<AttachmentExamplesRuntime />

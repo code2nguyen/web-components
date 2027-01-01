@@ -3,6 +3,10 @@
 @use '@c2n/sass/css-variable' as css with (
   $prefix: c2-avatar,
   $theme: (
+    size: 'var(--_c2-avatar-group-size, 64px)',
+    width: null,
+    height: null,
+    font-size: 'calc(var(--c2-avatar--size, var(--_c2-avatar-group-size, 64px)) * 0.4)',
     border-top-left-radius: 999px,
     border-top-right-radius: 999px,
     border-bottom-left-radius: 999px,
@@ -13,6 +17,11 @@
     editor__focus--outline: 2px solid rgba(2, 101, 220, 0.45),
     editor__focus--outline-offset: 2px,
     editor-icon--size: 18px,
+    edit-badge--size: #{'min(22px, 44%)'},
+    edit-badge--background: #ffffff,
+    edit-badge--color: #52525b,
+    edit-badge--border: 1px solid #e4e4e7,
+    edit-badge--box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18),
     remove--size: 22px,
     remove--background: #ffffff,
     remove--color: #52525b,
@@ -20,6 +29,13 @@
     remove--box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18),
   )
 );
+
+// Large enough to see the photo that is being chosen, beside its two controls.
+.c2-avatar {
+  width: css.cssVar(width, size);
+  height: css.cssVar(height, size);
+  font-size: css.cssVar(font-size);
+}
 
 input {
   position: absolute;
@@ -77,6 +93,43 @@ input {
 .avatar-trigger:hover:not(:disabled) .edit-overlay,
 .avatar-trigger:focus-visible .edit-overlay {
   opacity: 1;
+}
+
+.avatar-trigger:disabled .edit-badge {
+  display: none;
+}
+
+// Says at rest, and on a touch screen, that the photo can be changed.
+.edit-badge {
+  position: absolute;
+  z-index: 1;
+  right: -2px;
+  bottom: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: css.cssVar(edit-badge--size);
+  height: css.cssVar(edit-badge--size);
+  border: css.cssVar(edit-badge--border);
+  border-radius: 999px;
+  background: css.cssVar(edit-badge--background);
+  color: css.cssVar(edit-badge--color);
+  box-shadow: css.cssVar(edit-badge--box-shadow);
+
+  svg,
+  ::slotted(*) {
+    display: block;
+    width: 60%;
+    height: 60%;
+  }
+}
+
+// A status or a badge keeps its corner.
+:host([status]) .edit-badge,
+.edit-badge--aside {
+  right: auto;
+  left: -2px;
 }
 
 .remove-action {

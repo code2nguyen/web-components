@@ -1,0 +1,276 @@
+---
+/**
+ * Plays the application's part in the pages about film, sound and calls: gives the element that plays to the transcript
+ * and the list of chapters beside it, writes the live captions, changes the state of the assistant, reads the
+ * microphone, answers the menu of a tile and finds a word. Goes at the end of the page.
+ */
+---
+
+<script>
+  import type { AudioPlayer } from '@c2n/components/audio-player'
+  import type { AudioVisualizer, AudioVisualizerState } from '@c2n/components/audio-visualizer'
+  import type { Button } from '@c2n/components/button'
+  import type { ButtonGroup } from '@c2n/components/button-group'
+  import type { IconButton } from '@c2n/components/icon-button'
+  import type { LinkButton } from '@c2n/components/link-button'
+  import type { List } from '@c2n/components/list'
+  import type { SearchField } from '@c2n/components/search-field'
+  import type { Transcript, TranscriptSegment } from '@c2n/components/transcript'
+  import type { VideoPlayer } from '@c2n/components/video-player'
+  import type { VideoTile } from '@c2n/components/video-tile'
+  import '@c2n/components/link-button'
+  import '@c2n/feather-icons/icons/more-horizontal.js'
+
+  type Player = AudioPlayer | VideoPlayer
+
+  /** The card of an example, or its row in the Docs. */
+  const cardOf = (element: Element) => element.closest<HTMLElement>('.example, .usage [data-label]')!
+
+  /** An element of the example, waited for: the ones drawn in the browser only come after this script. */
+  function find<T extends HTMLElement>(host: HTMLElement, selector: string): Promise<T | null> {
+    const found = host.querySelector<T>(selector)
+    if (found) return Promise.resolve(found)
+    return new Promise((resolve) => {
+      const observer = new MutationObserver(() => {
+        const element = host.querySelector<T>(selector)
+        if (!element) return
+        observer.disconnect()
+        resolve(element)
+      })
+      observer.observe(host, { childList: true, subtree: true })
+    })
+  }
+
+  /** An element once it is defined and has drawn itself: only then does a player have its `media`. */
+  async function ready<T extends HTMLElement>(element: T | null): Promise<T | null> {
+    if (!element) return null
+    await customElements.whenDefined(element.localName)
+    await (element as T & { updateComplete: Promise<boolean> }).updateComplete
+    return element
+  }
+
+  /** A line of text with a button after it. */
+  function lineWithButton(line: HTMLElement, onPress: () => void) {
+    const text = document.createElement('span')
+    const button = document.createElement('c2-link-button') as LinkButton
+    button.style.cssText =
+      'margin-inline-start:8px;vertical-align:baseline;--c2-link-button__container--padding-top:0;--c2-link-button__container--padding-bottom:0;--c2-link-button__container--font-size:13px;--c2-link-button__container--color:var(--c2-theme--color-primary,#0265dc)'
+    button.addEventListener('click', onPress)
+    line.replaceChildren(text, button)
+    return (words: string, action: string) => {
+      text.textContent = words
+      button.textContent = action
+    }
+  }
+
+  const SETUP: Record<string, (host: HTMLElement) => void | Promise<void>> = {
+    /** A transcript follows the player of its card, and a press on a sentence moves the player. */
+    async follow(host) {
+      const player = await ready(await find<Player>(host, 'c2-video-player, c2-audio-player'))
+      const transcript = await ready(await find<Transcript>(host, 'c2-transcript'))
+      if (player && transcript) transcript.media = player.media
+    },
+
+    /** The list of chapters beside a film: a press goes there, and the list follows the film. */
+    async chapters(host) {
+      const player = await ready(await find<VideoPlayer>(host, 'c2-video-player'))
+      const list = await ready(await find<List>(host, 'c2-list'))
+      if (!player || !list) return
+      list.addEventListener('selection-change', (event) => {
+        if (player.media) player.media.currentTime = Number(event.detail.value[0])
+        player.play()
+      })
+      player.addEventListener('chapter-change', (event) => (list.value = [String(event.detail.chapter.start)]))
+    },
+
+    /** A film whose file is damaged: the button of the player asks again, and this time the file is whole. */
+    async missing(host) {
+      const player = await ready(host as VideoPlayer)
+      const line = cardOf(host).querySelector('output')
+      if (!player?.media || !line) return
+      const media = player.media
+      media.addEventListener('emptied', () => {
+        if (player.src?.includes('quay-house.webm')) return
+        player.src = '/web-components/media/quay-house.webm'
+        line.textContent = 'The file is whole again: press play.'
+      })
+    },
+
+    /** Live captions: each sentence comes in two steps, first grey and unfinished, then final. */
+    async live(host) {
+      const transcript = await ready(host as Transcript)
+      const line = cardOf(host).querySelector<HTMLElement>('output')
+      if (!transcript || !line) return
+      const all = transcript.segments.map((segment): TranscriptSegment => ({ ...segment, interim: false }))
+      let step = 2
+      let timer = 0
+      const draw = () => {
+        const full = all.slice(0, Math.ceil(step / 2))
+        const last = full.at(-1)
+        // Half of the words of the last sentence, until it is final.
+        if (step % 2 && last) {
+          const words = last.text.split(' ')
+          full[full.length - 1] = { ...last, text: words.slice(0, Math.ceil(words.length / 2)).join(' '), interim: true }
+        }
+        transcript.segments = full
+      }
+      const stop = (words: string, action: string) => {
+        clearInterval(timer)
+        timer = 0
+        say(words, action)
+      }
+      const start = () => {
+        if (step >= all.length * 2) step = 1
+        draw()
+        say('Three people are talking.', 'Pause')
+        timer = window.setInterval(() => {
+          if (!host.isConnected) return clearInterval(timer)
+          step += 1
+          draw()
+          if (step >= all.length * 2) stop('The call is over.', 'Start again')
+        }, 1000)
+      }
+      const say = lineWithButton(line, () => (timer ? stop('Paused.', 'Go on') : start()))
+      say('Three people are talking.', 'Pause')
+      draw()
+      new IntersectionObserver((entries, observer) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        observer.disconnect()
+        start()
+      }).observe(host)
+    },
+
+    /** A search field, the place among the matches, and two buttons to move. */
+    async find(host) {
+      const card = cardOf(host)
+      const transcript = await ready(await find<Transcript>(card, 'c2-transcript'))
+      const field = await ready(await find<SearchField>(host, 'c2-search-field'))
+      const place = host.querySelector('[role="status"]')
+      if (!transcript || !field || !place) return
+      const moves = host.querySelectorAll<IconButton>('[data-find]')
+      const show = ({ count, index }: { count: number; index: number }) => {
+        for (const move of moves) move.disabled = !count
+        place.textContent = !field.value.trim() ? '' : count ? `${index + 1} of ${count}` : 'No match'
+      }
+      transcript.addEventListener('match-change', (event) => show(event.detail))
+      field.addEventListener('input', () => {
+        transcript.query = field.value
+        void transcript.updateComplete.then(() => show({ count: transcript.matchCount, index: transcript.currentMatch }))
+      })
+      field.addEventListener('keydown', (event) => event.key === 'Enter' && transcript.nextMatch())
+      host.querySelector('[data-find="previous"]')?.addEventListener('click', () => transcript.previousMatch())
+      host.querySelector('[data-find="next"]')?.addEventListener('click', () => transcript.nextMatch())
+      show({ count: transcript.matchCount, index: transcript.currentMatch })
+    },
+
+    /** What the assistant does, chosen with the buttons, and what it says meanwhile. */
+    async assistant(host) {
+      const orb = await ready(await find<AudioVisualizer>(host, 'c2-audio-visualizer'))
+      const group = await ready(await find<ButtonGroup>(host, 'c2-button-group'))
+      const line = host.querySelector('[role="status"]')
+      if (!orb || !group || !line) return
+      const says: Record<string, string> = { listening: 'I am listening.', thinking: 'One moment.', speaking: 'The shop opens at ten.' }
+      group.addEventListener('change', (event) => {
+        const { value } = (event as CustomEvent<{ value: string }>).detail
+        orb.state = value as AudioVisualizerState
+        orb.label = `Assistant ${value}`
+        line.textContent = says[value]
+      })
+    },
+
+    /** The microphone of the visitor, asked for by a press and let go by the next one. */
+    async microphone(host) {
+      const meters = [...host.querySelectorAll<AudioVisualizer>('c2-audio-visualizer')]
+      const button = await ready(await find<Button>(host, 'c2-button'))
+      const line = cardOf(host).querySelector('output')
+      if (!button || !line) return
+      const [name, hint] = [button.textContent, line.textContent]
+      button.addEventListener('click', async () => {
+        const running = meters[0].stream
+        if (running) {
+          running.getTracks().forEach((track) => track.stop())
+          for (const meter of meters) meter.stream = null
+          button.textContent = name
+          line.textContent = hint
+          return
+        }
+        // One question at a time: a second press while the browser asks would leave a microphone on.
+        button.disabled = true
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+          for (const meter of meters) meter.stream = stream
+          button.textContent = 'Stop'
+          line.textContent = 'Say something: the bars follow your voice.'
+        } catch (error) {
+          line.textContent =
+            (error as DOMException).name === 'NotAllowedError' ? 'The browser did not allow the microphone.' : 'No microphone was found.'
+        }
+        button.disabled = false
+      })
+    },
+
+    /** The camera of the visitor in their own tile. */
+    async camera(host) {
+      const tile = await ready(await find<VideoTile>(host, 'c2-video-tile'))
+      const button = await ready(await find<Button>(host, 'c2-button'))
+      const line = host.querySelector('[role="status"]')
+      if (!tile || !button || !line) return
+      const [name, hint] = [button.textContent, line.textContent]
+      button.addEventListener('click', async () => {
+        if (tile.stream) {
+          tile.stream.getTracks().forEach((track) => track.stop())
+          tile.stream = null
+          button.textContent = name
+          line.textContent = hint
+          return
+        }
+        button.disabled = true
+        try {
+          tile.stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+          button.textContent = 'Stop the camera'
+          line.textContent = hint
+        } catch (error) {
+          line.textContent = (error as DOMException).name === 'NotAllowedError' ? 'The browser did not allow the camera.' : 'No camera was found.'
+        }
+        button.disabled = false
+      })
+    },
+
+    /** The menu of a tile: each row turns something on or off, and its name says what the next press does. */
+    async tile(host) {
+      const tile = await ready(host as VideoTile)
+      const line = cardOf(host).querySelector('output')
+      const badge = host.querySelector<HTMLElement>('[slot="badge"]')
+      if (!tile || !line || !badge) return
+      tile.addEventListener('menu-select', (event) => {
+        const row = event.target as HTMLElement
+        const { value } = (event as CustomEvent<{ value: string }>).detail
+        if (value === 'pin') {
+          tile.pinned = !tile.pinned
+          row.textContent = tile.pinned ? 'Unpin' : 'Pin'
+          line.textContent = tile.pinned ? 'Lin Aoki is pinned.' : 'Lin Aoki is no longer pinned.'
+        } else if (value === 'mute') {
+          tile.muted = !tile.muted
+          row.textContent = tile.muted ? 'Ask to unmute' : 'Mute'
+          line.textContent = tile.muted ? 'Lin Aoki is muted.' : 'Lin Aoki is no longer muted.'
+        } else {
+          badge.hidden = !badge.hidden
+          row.textContent = badge.hidden ? 'Make host' : 'Remove as host'
+          line.textContent = badge.hidden ? 'Lin Aoki is no longer the host.' : 'Lin Aoki is the host.'
+        }
+      })
+    },
+  }
+
+  // Each example is set up once, also when the page is opened again by a client navigation.
+  const done = new WeakSet<Element>()
+  function setup() {
+    for (const host of document.querySelectorAll<HTMLElement>('[data-media-example]')) {
+      if (done.has(host)) continue
+      done.add(host)
+      void SETUP[host.dataset.mediaExample!]?.(host)
+    }
+  }
+  setup()
+  document.addEventListener('astro:page-load', setup)
+</script>

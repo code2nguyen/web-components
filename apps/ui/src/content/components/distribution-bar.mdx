@@ -1,6 +1,6 @@
 ---
-title: 'Distribution Bar'
-description: 'One 100% stacked bar of a breakdown, with a legend of shares and the hovered part brought forward.'
+title: 'Distribution bar'
+description: 'What a whole is made of, part by part, with the share of each.'
 category: 'Data display'
 intents:
   - 'Show how a whole splits into parts in one thin bar.'
@@ -14,9 +14,11 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { DistributionBar } from '@c2n/components/distribution-bar'
 
-`c2-distribution-bar` splits a whole into its parts in one thin bar: the languages of a repository, the browsers behind an error, the statuses of a project's tasks. Each item's segment is as wide as its share of the total, and the legend underneath lists every item with its share. Hovering a segment or a legend entry brings that part forward, dims the others and shows its share and value in a bubble over the bar.
+`c2-distribution-bar` answers one question: what is it made of? It splits a whole into its parts in one thin bar: the orders of a month by status, the languages of a project, the ways people paid. Each item's segment is as wide as its share of the total, and the legend underneath lists every item with its share. Hovering a segment or a legend entry brings that part forward, dims the others and shows its share and value in a bubble over the bar.
 
-It is not `c2-meter`: nothing is measured against a range, the parts always fill the bar. Give it `items` as `{ label, value, color?, key? }` in any unit; an item without a `color` takes the next of eight palette variables, which follow the theme's chart series, so a part reads the same here as in a chart.
+It is not [`c2-meter`](/web-components/components/meter): there is no limit and nothing is left, the parts always fill the bar. To rank many rows, use [`c2-bar-list`](/web-components/components/bar-list); for two or three sides face to face, [`c2-comparison-bar`](/web-components/components/comparison-bar).
+
+Give it `items` as `{ label, value, color?, key? }` in any unit; an item without a `color` takes the next of eight palette variables, which follow the theme's chart series, so a part reads the same here as in a chart.
 
 ## Import
 
@@ -26,40 +28,27 @@ import '@c2n/components/distribution-bar'
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/distribution-bar
+```html tag=UsageBlock,package=@c2n/distribution-bar,columns=1
 <style>
-  .distribution-row {
-    display: grid;
-    gap: 16px;
-    width: 100%;
-    max-width: 420px;
+  .distribution-demo {
+    --c2-distribution-bar--width: min(100%, 640px);
   }
-  .distribution-total {
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-    font-size: 12px;
+  .distribution-demo span {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
   }
 </style>
-<div data-label="Languages">
-  <div class="distribution-row">
-    <c2-distribution-bar
-      items='[{"label":"TypeScript","value":812400,"color":"#3178c6"},{"label":"SCSS","value":96200,"color":"#c6538c"},{"label":"Astro","value":51800,"color":"#ff5a03"},{"label":"JavaScript","value":24100,"color":"#f1e05a"},{"label":"Shell","value":3100,"color":"#89e051"}]'>Languages</c2-distribution-bar>
-  </div>
-</div>
-<div data-label="Top values, the rest as Other">
-  <div class="distribution-row">
-    <c2-distribution-bar
-      max-items="4"
-      interactive
-      items='[{"label":"Chrome 131","value":4120},{"label":"Safari 18","value":1830},{"label":"Firefox 133","value":760},{"label":"Edge 131","value":410},{"label":"Samsung Internet","value":120},{"label":"Opera","value":60}]'>browser<span slot="header-end" class="distribution-total">7,300 events</span></c2-distribution-bar>
-  </div>
+<div data-label="Shares">
+  <c2-distribution-bar class="distribution-demo"
+    items='[{"label":"Delivered","value":142},{"label":"On the way","value":23},{"label":"Packed","value":9},{"label":"New","value":8},{"label":"Returned","value":4}]'>Orders by status in June</c2-distribution-bar>
 </div>
 <div data-label="Shares and counts">
-  <div class="distribution-row">
-    <c2-distribution-bar
-      legend-content="both"
-      precision="0"
-      items='[{"label":"Done","value":18,"color":"#16a34a"},{"label":"In progress","value":7,"color":"#0265dc"},{"label":"Todo","value":11,"color":"#a1a1aa"}]'>Project progress</c2-distribution-bar>
-  </div>
+  <c2-distribution-bar class="distribution-demo" legend-content="both" precision="0"
+    items='[{"label":"Done","value":21,"color":"light-dark(#16a34a, #4ade80)"},{"label":"In review","value":6,"color":"light-dark(#d97706, #fbbf24)"},{"label":"Blocked","value":2,"color":"light-dark(#dc2626, #f87171)"},{"label":"To do","value":9,"color":"light-dark(#d4d4d8, #52525b)"}]'>Tasks of the new shop</c2-distribution-bar>
+</div>
+<div data-label="The rest as Other">
+  <c2-distribution-bar class="distribution-demo" max-items="4"
+    items='[{"label":"Card","value":97},{"label":"Bank transfer","value":40},{"label":"Phone wallet","value":33},{"label":"Invoice","value":9},{"label":"Gift card","value":5},{"label":"On pick-up","value":2}]'>Paid with<span slot="header-end">186 orders</span></c2-distribution-bar>
 </div>
 ```
 
@@ -77,4 +66,4 @@ With `interactive`, every legend entry is a button and every segment clickable, 
 
 ### Accessibility
 
-The bar is one image named by its label followed by every part's share ("Languages TypeScript 82.3%, SCSS 9.7%, …"), so a screen reader hears the whole breakdown once. The label comes from the default slot or `label`, else a translatable "Distribution". With `interactive` the legend's buttons carry the same information and the bar is left out, so nothing is read twice.
+The bar is one image named by its label followed by every part's share ("Orders by status in June Delivered 76.3%, On the way 12.4%, …"), so a screen reader hears the whole breakdown once. The label comes from the default slot or `label`, else a translatable "Distribution". With `interactive` the legend's buttons carry the same information and the bar is left out, so nothing is read twice.

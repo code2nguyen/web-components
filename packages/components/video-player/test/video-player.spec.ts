@@ -13,6 +13,11 @@ const player = (page: Page) => page.locator('c2-video-player')
 const video = (page: Page) => page.locator('c2-video-player video').first()
 const seek = (locator: Locator) => locator.locator('[part="seek"]')
 const ready = (page: Page) => expect.poll(() => video(page).evaluate((element) => (element as HTMLVideoElement).readyState >= 1)).toBe(true)
+/** With the English captions on. Not a `default` track: in WebKit the settings of the viewer decide about that one. */
+const captioned = async (page: Page) => {
+  await ready(page)
+  await video(page).evaluate((element) => ((element as HTMLVideoElement).textTracks[0].mode = 'showing'))
+}
 const mediaTime = (page: Page) => video(page).evaluate((element) => (element as HTMLVideoElement).currentTime)
 const events = async (locator: Locator) => JSON.parse((await locator.getAttribute('data-events')) ?? '[]')
 
@@ -392,4 +397,75 @@ test('each bar button, the spinner and the error icon hide through their parts, 
   expect((await message.boundingBox())!.y).toBeCloseTo(before - 20, 0)
   expect((await message.boundingBox())!.y).toBeGreaterThan(iconTop)
   expect(await gap()).toBeCloseTo(textHeight, 0)
+})
+
+test('captions stand above the controls while these show, and take their own place back after', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-video-player label="Tour">${VIDEO}</c2-video-player>`)
+  await captioned(page)
+  const lines = () =>
+    video(page).evaluate((element) => [...((element as HTMLVideoElement).textTracks[0].cues ?? [])].slice(0, 1).map((cue) => (cue as VTTCue).line))
+  // Paused: the controls show.
+  await expect.poll(async () => typeof (await lines())[0]).toBe('number')
+  expect((await lines())[0]).toBeLessThan(-2)
+  await video(page).evaluate((element) => (element as HTMLVideoElement).play())
+  await page.mouse.move(1, 1)
+  await expect.poll(() => player(page).evaluate((element: Element) => element.matches(':state(idle)'))).toBe(true)
+  await expect.poll(lines).toEqual(['auto'])
+})
+
+test('a caption that takes several rows by itself stands above the controls whole', async ({ page, renderScenario }) => {
+  await renderScenario(`<div style="width: 300px"><c2-video-player label="Tour">${VIDEO}</c2-video-player></div>`)
+  await captioned(page)
+  const line = () => video(page).evaluate((element) => (Array.from((element as HTMLVideoElement).textTracks[0].cues ?? [])[0] as VTTCue | undefined)?.line)
+  await expect.poll(async () => typeof (await line())).toBe('number')
+  const short = (await line()) as number
+  await video(page).evaluate((element) => {
+    const cue = (element as HTMLVideoElement).textTracks[0].cues![0] as VTTCue
+    cue.text = 'word '.repeat(40).trim()
+  })
+  await player(page).evaluate((element: Element) => (element as HTMLElement & { requestUpdate(): void }).requestUpdate())
+  await page.locator('c2-video-player').hover()
+  await expect.poll(line).toBeLessThan(short - 1)
+
+  // Marks of the caption file take no room, and a Chinese sign takes that of two letters.
+  const write = async (text: string) => {
+    await video(page).evaluate((element, text) => (((element as HTMLVideoElement).textTracks[0].cues![0] as VTTCue).text = text), text)
+    await player(page).evaluate((element: Element) => (element as HTMLElement & { requestUpdate(): void }).requestUpdate())
+  }
+  await write('<00:00:01.000>'.repeat(20) + 'One')
+  await expect.poll(line).toBe(short)
+  await write('\u8336'.repeat(40))
+  await expect.poll(line).toBeLessThan(short)
+
+  // Upright text counts its lines from the side: it stays.
+  await video(page).evaluate((element) => {
+    const cue = (element as HTMLVideoElement).textTracks[0].cues![0] as VTTCue
+    cue.vertical = 'rl'
+    cue.line = 'auto'
+  })
+  await write('One')
+  await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+  expect(await line()).toBe('auto')
+})
+
+test('in a tall player a short caption stands above the controls too', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<style>#tall::part(video) { height: 533px; object-fit: cover }</style><div style="width: 300px"><c2-video-player id="tall" label="Tour">${VIDEO.replace('<video ', '<video style="height: 533px" ')}</c2-video-player></div>`,
+  )
+  await captioned(page)
+  await expect.poll(() => video(page).evaluate((element) => element.clientHeight)).toBeGreaterThan(500)
+  const line = () => video(page).evaluate((element) => (Array.from((element as HTMLVideoElement).textTracks[0].cues ?? [])[0] as VTTCue | undefined)?.line)
+  await expect.poll(async () => typeof (await line())).toBe('number')
+  const controls = await page.locator('c2-video-player .controls').evaluate((bar) => bar.getBoundingClientRect().height)
+  // A line of captions is about 5% of the shorter side.
+  expect(Math.abs((await line()) as number) * 300 * 0.06).toBeGreaterThan(controls)
+})
+
+test('with the controls taken away, captions keep their place', async ({ page, renderScenario }) => {
+  await renderScenario(`<style>c2-video-player::part(controls) { display: none }</style><c2-video-player label="Tour">${VIDEO}</c2-video-player>`)
+  await captioned(page)
+  await player(page).hover()
+  await expect.poll(() => video(page).evaluate((element) => (element as HTMLVideoElement).textTracks[0].cues?.length ?? 0)).toBeGreaterThan(0)
+  await page.waitForFunction(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))))
+  expect(await video(page).evaluate((element) => ((element as HTMLVideoElement).textTracks[0].cues![0] as VTTCue).line)).toBe('auto')
 })

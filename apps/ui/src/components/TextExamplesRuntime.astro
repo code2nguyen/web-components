@@ -1,0 +1,228 @@
+---
+/**
+ * Plays the application's part in the galleries of the small text components: the search and the suggestions of
+ * highlight, the keys of kbd, the live formula of math, "Play again" and the question of text effect, and the marks of
+ * indicator that go away. Goes at the end of the page.
+ */
+---
+
+<script>
+  import type { Button } from '@c2n/components/button'
+  import { findMatches, type Highlight } from '@c2n/components/highlight'
+  import type { Indicator } from '@c2n/components/indicator'
+  import type { List } from '@c2n/components/list'
+  import type { MathFormula } from '@c2n/components/math'
+  import type { SearchField } from '@c2n/components/search-field'
+  import type { TextEffect } from '@c2n/components/text-effect'
+  import type { TextField } from '@c2n/components/text-field'
+  import type { Textarea } from '@c2n/components/textarea'
+
+  const exampleOf = (element: Element) => element.closest('.example')!
+  const outputOf = (element: Element) => exampleOf(element).querySelector('output')!
+  /** A key by itself: with Ctrl or ⌘ it belongs to the browser. */
+  const isPlain = (event: KeyboardEvent) => !event.ctrlKey && !event.metaKey && !event.altKey
+
+  /** Marks `query` in the highlights of every row, and leaves out the rows without it. Gives the number of rows that stay. */
+  function filterRows(rows: HTMLElement[], query: string) {
+    let left = 0
+    for (const row of rows) {
+      const texts = [...row.querySelectorAll<Highlight>('c2-highlight')]
+      for (const text of texts) text.query = query
+      const found = !query || texts.some((text) => findMatches(text.textContent, query).length > 0)
+      row.style.display = found ? '' : 'none'
+      // The bar above has a line of its own.
+      row.style.borderTop = left === 0 ? 'none' : ''
+      if (found) left++
+    }
+    return left
+  }
+
+  function setUpSearch(list: HTMLElement) {
+    const field = exampleOf(list).querySelector<SearchField>('c2-search-field')!
+    field.addEventListener('input', () => {
+      const query = field.value.trim()
+      const left = filterRows([...list.querySelectorAll('li')], query)
+      outputOf(list).textContent = left === 0 ? `Nothing found for “${query}”` : left === 1 ? '1 result' : `${left} results`
+    })
+  }
+
+  function setUpSuggestions(list: HTMLElement) {
+    const field = exampleOf(list).querySelector<SearchField>('c2-search-field')!
+    const suggest = () => {
+      const left = filterRows([...list.querySelectorAll<HTMLElement>('c2-list-item')], field.value.trim())
+      outputOf(list).textContent = left ? 'Pick one to put it in the field.' : 'No suggestions.'
+    }
+    field.addEventListener('input', () => {
+      ;(list as List).value = []
+      suggest()
+    })
+    list.addEventListener('selection-change', (event) => {
+      const [value] = (event as CustomEvent<{ value: string[] }>).detail.value
+      if (!value) return
+      field.value = value
+      suggest()
+      outputOf(list).textContent = `Searching for “${value}”`
+    })
+  }
+
+  const REVIEWS = [
+    { name: 'Noor Haddad', text: 'Two of my four cups came with a chip. I sent a picture, and new ones were here within a week.' },
+    { name: 'Tomas Berg', text: 'A present for my mother. Now she wants five more, one for each of us when we come on Sundays.' },
+    { name: 'Amara Lind', text: 'Keeps coffee warm longer than my old one, feels good in the hand and goes in the dishwasher.' },
+  ]
+
+  /** A review is published or hidden with a button or its key, and the next one takes its place. */
+  function setUpReview(card: HTMLElement) {
+    const waiting = [...REVIEWS]
+    const buttons = [...card.querySelectorAll<Button>('c2-button')]
+    let done = false
+    const decide = (word: string) => {
+      if (done) return
+      const next = waiting.shift()
+      done = !next
+      card.querySelector('strong')!.textContent = next?.name ?? 'All done'
+      card.querySelector('p')!.textContent = next?.text ?? 'No review waits.'
+      for (const button of buttons) button.disabled = done
+      const left = waiting.length + (next ? 1 : 0)
+      outputOf(card).textContent = `${word}. ${left === 0 ? 'None' : left} left.`
+      // A disabled button lets go of the keyboard: it stays with the card.
+      if (done) card.focus()
+    }
+    for (const button of buttons) button.addEventListener('click', () => decide(button.dataset.action === 'publish' ? 'Published' : 'Hidden'))
+    card.addEventListener('keydown', (event) => {
+      if (!isPlain(event) || event.repeat) return
+      const key = event.key.toLowerCase()
+      if (key === 'p') decide('Published')
+      else if (key === 'h') decide('Hidden')
+    })
+  }
+
+  /** Orders: the arrows move the mark, Enter opens the marked order and Escape closes it. */
+  function setUpOrders(list: HTMLElement) {
+    const rows = [...list.querySelectorAll<HTMLElement>('li')]
+    let at = 0
+    const open = (row: HTMLElement | null) => {
+      for (const other of rows) other.querySelector('small')!.hidden = other !== row
+    }
+    const move = (to: number) => {
+      at = Math.max(0, Math.min(rows.length - 1, to))
+      rows.forEach((row, index) => row.setAttribute('aria-selected', String(index === at)))
+      list.setAttribute('aria-activedescendant', rows[at].id)
+    }
+    list.addEventListener('click', (event) => {
+      const row = (event.target as Element).closest('li')
+      if (!row) return
+      move(rows.indexOf(row))
+      open(row)
+    })
+    list.addEventListener('keydown', (event) => {
+      if (!isPlain(event)) return
+      if (event.key === 'ArrowDown') move(at + 1)
+      else if (event.key === 'ArrowUp') move(at - 1)
+      else if (event.key === 'Home') move(0)
+      else if (event.key === 'End') move(rows.length - 1)
+      else if (event.key === 'Enter') open(rows[at])
+      else if (event.key === 'Escape') open(null)
+      else return
+      event.preventDefault()
+    })
+  }
+
+  function setUpShelf(form: HTMLElement) {
+    const field = form.querySelector<TextField>('c2-text-field')!
+    let saved = field.value
+    field.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && field.value.trim()) {
+        saved = field.value.trim()
+        outputOf(form).textContent = `Saved as ${saved}.`
+      } else if (event.key === 'Escape') {
+        field.value = saved
+        outputOf(form).textContent = `Still ${saved}.`
+      }
+    })
+  }
+
+  /** The formula follows the text; what TeX does not understand is said under it. */
+  function setUpFormula(editor: HTMLElement) {
+    const source = editor.querySelector<Textarea>('c2-textarea')!
+    const formula = editor.querySelector<MathFormula>('c2-math')!
+    const output = outputOf(editor)
+    source.addEventListener('input', () => {
+      output.textContent = source.value.trim() ? 'The formula follows what you write.' : 'Write a formula.'
+      formula.value = source.value
+    })
+    // The message ends with the place in the source, which the field above shows.
+    formula.addEventListener('math-error', (event) => (output.textContent = event.detail.message.replace(/ at (position \d+|end of input):[^]*$/, '').trim()))
+  }
+
+  function setUpReplay(bar: HTMLElement) {
+    const effect = exampleOf(bar).querySelector<TextEffect>('c2-text-effect')!
+    bar.querySelector('c2-link-button')!.addEventListener('click', () => effect.replay())
+  }
+
+  /** The typed questions stand in an empty field: they go when you write your own. */
+  function setUpAsk(form: HTMLElement) {
+    const field = form.querySelector<TextField>('c2-text-field')!
+    const effect = form.querySelector<TextEffect>('c2-text-effect')!
+    const replay = exampleOf(form).querySelector<HTMLElement>('[role="toolbar"] c2-link-button')!
+    const clear = () => {
+      field.value = ''
+      effect.hidden = false
+    }
+    const send = () => {
+      const question = field.value.trim()
+      if (question) {
+        outputOf(form).textContent = `Sent: “${question}”`
+        clear()
+      }
+      field.focus()
+    }
+    field.addEventListener('input', () => (effect.hidden = field.value !== ''))
+    field.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.isComposing) send()
+    })
+    form.querySelector('c2-icon-button')!.addEventListener('click', send)
+    replay.addEventListener('click', clear)
+  }
+
+  /** What was new has been seen once its button is pressed. The basket keeps its count: looking at it takes nothing out. */
+  function setUpUnread(header: HTMLElement) {
+    const TOLD: Record<string, string> = { Messages: '1 message read.', Notices: '3 notices read.', Basket: '12 things in the basket.' }
+    header.addEventListener('click', (event) => {
+      const button = (event.target as Element).closest('c2-icon-button')
+      const mark = button?.closest<Indicator>('c2-indicator')
+      if (!button || !mark) return
+      const name = button.getAttribute('aria-label') ?? ''
+      outputOf(header).textContent = mark.invisible ? 'Nothing new.' : TOLD[name]
+      if (name !== 'Basket') mark.invisible = true
+    })
+  }
+
+  const SETUP: Record<string, (element: HTMLElement) => void> = {
+    search: setUpSearch,
+    suggest: setUpSuggestions,
+    review: setUpReview,
+    orders: setUpOrders,
+    shelf: setUpShelf,
+    formula: setUpFormula,
+    replay: setUpReplay,
+    ask: setUpAsk,
+    unread: setUpUnread,
+  }
+  const done = new WeakSet<Element>()
+
+  // Each example gets its part once its components have hydrated.
+  function setUpAll() {
+    for (const element of document.querySelectorAll<HTMLElement>('[data-text-example]')) {
+      if (done.has(element)) continue
+      done.add(element)
+      const parts = [...element.closest('.example__canvas')!.querySelectorAll<HTMLElement & { updateComplete?: Promise<unknown> }>('*')]
+      void Promise.all(
+        parts.filter((part) => part.localName.startsWith('c2-')).map((part) => customElements.whenDefined(part.localName).then(() => part.updateComplete)),
+      ).then(() => SETUP[element.dataset.textExample!]?.(element))
+    }
+  }
+
+  setUpAll()
+  document.addEventListener('astro:page-load', setUpAll)
+</script>

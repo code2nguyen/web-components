@@ -1,82 +1,166 @@
+---
+title: 'Audio player gallery'
+description: 'A voice note, two in a chat that stop each other, an episode with its picture, a recording with its transcript and a file that is missing.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import MediaExamplesRuntime from '../../components/MediaExamplesRuntime.astro'
 
 import { AudioPlayer } from '@c2n/components/audio-player'
 
-## Presets
-
-Looks for `c2-audio-player`. The play button, the bar colours (`__bar--color`, `__bar__played--color`), the bar width and gap, and the box variables do most of the work.
-
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-audio-player src="/web-components/media/voice-note.webm" label="voice note" duration="12" peaks='[0.47,0.93,0.99,0.94,0.61,0.75,0.0,0.0,0.82,0.53,0.44,1.0,0.0,0.4,0.55,0.93,0.3,0.72,0.76,0.91,0.74,0.0,0.66,0.95,0.81,0.85,0.36,0.43,0.68,0.56,0.97,0.96,0.0,0.03,0.54,0.53,0.78,0.57,0.73,0.0,0.44,0.5,0.69,0.67,0.65,0.0,0.0,0.0]'></c2-audio-player>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<div style="margin-block: auto; padding: 24px 12px">
+  <c2-audio-player src="/web-components/media/voice-note.webm" label="voice note from Maya Lind" duration="12"></c2-audio-player>
+</div>
+<output>A sample recording. Press a bar to go there.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Podcast
+```html tag=MdxCodeBlock,label=In a chat,bare=true,description=Two voice notes as bubbles of a conversation; starting one stops the other,useWhen=People send each other recordings,accessibility=Name the sender in the label of each player
 <style>
-  .audio-podcast {
-    --c2-audio-player--border: 0 solid transparent;
-    --c2-audio-player--border-radius: 14px;
-    --c2-audio-player--padding: 14px 16px;
-    --c2-audio-player--background-color: light-dark(#fff7ed, #2a1708);
-    --c2-audio-player__play--size: 44px;
-    --c2-audio-player__play--background-color: #ea580c;
-    --c2-audio-player__bar__played--color: #ea580c;
-    --c2-audio-player__bar--width: 2px;
-    --c2-audio-player__waveform--height: 40px;
+  .audio-chat {
+    display: grid;
+    gap: 8px;
+    padding: 24px;
+    font-size: 14px;
+    line-height: 20px;
+    --c2-avatar--size: 32px;
+    --c2-audio-player__bubble--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-audio-player__bubble--box-shadow: none;
+    --c2-audio-player__bar--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 32%, transparent);
+    --c2-audio-player__time--color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-audio-player__speed--background-color: transparent;
   }
-</style>
-<c2-audio-player class="audio-podcast" src="/web-components/media/voice-note.webm" label="episode 12" duration="12" peaks='[0.47,0.93,0.99,0.94,0.61,0.75,0.0,0.0,0.82,0.53,0.44,1.0,0.0,0.4,0.55,0.93,0.3,0.72,0.76,0.91,0.74,0.0,0.66,0.95,0.81,0.85,0.36,0.43,0.68,0.56,0.97,0.96,0.0,0.03,0.54,0.53,0.78,0.57,0.73,0.0,0.44,0.5,0.69,0.67,0.65,0.0,0.0,0.0]'></c2-audio-player>
-```
-
-```html tag=MdxCodeBlock,label=Chat bubble
-<style>
-  .audio-bubble {
+  .audio-chat p {
+    justify-self: start;
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 16px 16px 16px 4px;
+    background: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  .audio-chat .mine {
+    justify-self: end;
+    margin-top: 8px;
+    --c2-audio-player__time--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-audio-player--width: 320px;
     --c2-audio-player__bubble--background-color: var(--c2-theme--color-primary-container, #edf1fe);
     --c2-audio-player__bubble--border-radius: 16px 16px 4px 16px;
-    --c2-audio-player__time--color: var(--c2-theme--color-on-surface-variant-strong, #52525b);
-    --c2-audio-player__play--size: 32px;
   }
 </style>
-<c2-audio-player class="audio-bubble" variant="bubble" src="/web-components/media/voice-note.webm" label="your voice message" duration="12" peaks='[0.47,0.93,0.99,0.94,0.61,0.75,0.0,0.0,0.82,0.53,0.44,1.0,0.0,0.4,0.55,0.93,0.3,0.72,0.76,0.91,0.74,0.0,0.66,0.95,0.81,0.85,0.36,0.43,0.68,0.56,0.97,0.96,0.0,0.03,0.54,0.53,0.78,0.57,0.73,0.0,0.44,0.5,0.69,0.67,0.65,0.0,0.0,0.0]'></c2-audio-player>
-```
-
-```html tag=MdxCodeBlock,label=Minimal
-<style>
-  .audio-minimal {
-    --c2-audio-player--border: 0 solid transparent;
-    --c2-audio-player--padding: 4px 0;
-    --c2-audio-player--background-color: transparent;
-    --c2-audio-player__play--size: 28px;
-    --c2-audio-player__play--background-color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-audio-player__play--color: var(--c2-theme--color-surface, #ffffff);
-    --c2-audio-player__bar__played--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-audio-player__waveform--height: 24px;
-  }
-</style>
-<c2-audio-player class="audio-minimal" src="/web-components/media/voice-note.webm" label="memo" duration="12" peaks='[0.47,0.93,0.99,0.94,0.61,0.75,0.0,0.0,0.82,0.53,0.44,1.0,0.0,0.4,0.55,0.93,0.3,0.72,0.76,0.91,0.74,0.0,0.66,0.95,0.81,0.85,0.36,0.43,0.68,0.56,0.97,0.96,0.0,0.03,0.54,0.53,0.78,0.57,0.73,0.0,0.44,0.5,0.69,0.67,0.65,0.0,0.0,0.0]'></c2-audio-player>
-```
-
-```html tag=MdxCodeBlock,label=No chevron
-<style>
-  .audio-plain-transcript::part(transcript-icon) {
-    display: none;
-  }
-</style>
-<c2-audio-player class="audio-plain-transcript" src="/web-components/media/voice-note.webm" label="voice note" duration="12" transcript="Hi team, quick update on the launch: we ship on Thursday." peaks='[0.47,0.93,0.99,0.94,0.61,0.75,0.0,0.0,0.82,0.53,0.44,1.0,0.0,0.4,0.55,0.93,0.3,0.72,0.76,0.91,0.74,0.0,0.66,0.95,0.81,0.85,0.36,0.43,0.68,0.56,0.97,0.96,0.0,0.03,0.54,0.53,0.78,0.57,0.73,0.0,0.44,0.5,0.69,0.67,0.65,0.0,0.0,0.0]'></c2-audio-player>
+<div class="audio-chat">
+  <p>Listen to this when you have a minute.</p>
+  <c2-audio-player client:only="lit" variant="bubble" exclusive src="/web-components/media/voice-note.webm" label="voice note from Maya Lind" duration="12">
+    <c2-avatar slot="avatar" name="Maya Lind" src="/web-components/media/avatars/maya.jpg"></c2-avatar>
+  </c2-audio-player>
+  <c2-audio-player class="mine" variant="bubble" exclusive src="/web-components/media/voice-note.webm" label="your voice note" duration="12"></c2-audio-player>
+</div>
+<output>Sample recordings. Starting one stops the other.</output>
 ```
 
 </GalleryGrid>
 
-## Slots
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Episode,bare=true,description=A picture and a title over a waveform that fills the width in the colours of the text,useWhen=One recording is the subject of the page
+<style>
+  .audio-episode {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 24px;
+    padding: 24px;
+    font-size: 14px;
+    line-height: 20px;
+    --c2-audio-player--padding: 0;
+    --c2-audio-player--gap: 16px;
+    --c2-audio-player__play--size: 44px;
+    --c2-audio-player__play--background-color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-audio-player__play--color: var(--c2-theme--color-surface, #ffffff);
+    --c2-audio-player__bar--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 32%, transparent);
+    --c2-audio-player__bar__played--color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .audio-episode img {
+    grid-row: span 2;
+    width: 112px;
+    height: 112px;
+    object-fit: cover;
+    border-radius: 12px;
+  }
+  .audio-episode div {
+    align-self: end;
+  }
+  .audio-episode strong {
+    display: block;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .audio-episode span {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  @media (max-width: 600px) {
+    .audio-episode {
+      grid-template-columns: 72px minmax(0, 1fr);
+      gap: 16px;
+      padding: 16px;
+    }
+    .audio-episode img {
+      grid-row: auto;
+      width: 72px;
+      height: 72px;
+    }
+    .audio-episode div {
+      align-self: center;
+    }
+    .audio-episode c2-audio-player {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
+<div class="audio-episode">
+  <img src="/web-components/images/image-harbour.svg" alt="" />
+  <div>
+    <strong>The quay at six in the morning</strong>
+    <span>Quay House stories, episode 4</span>
+  </div>
+  <c2-audio-player src="/web-components/media/voice-note.webm" label="The quay at six in the morning" duration="12" bars="140"></c2-audio-player>
+</div>
+<output>A sample recording.</output>
+```
+
+</GalleryGrid>
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Slotted content
-<c2-audio-player src="/web-components/media/voice-note.webm" label="voice note" duration="12" peaks='[0.47,0.93,0.99,0.94,0.61,0.75,0.0,0.0,0.82,0.53,0.44,1.0,0.0,0.4,0.55,0.93,0.3,0.72,0.76,0.91,0.74,0.0,0.66,0.95,0.81,0.85,0.36,0.43,0.68,0.56,0.97,0.96,0.0,0.03,0.54,0.53,0.78,0.57,0.73,0.0,0.44,0.5,0.69,0.67,0.65,0.0,0.0,0.0]'>
-  <p slot="transcript">Welcome back to the show. Today we look at the quarter in review.</p>
-</c2-audio-player>
+```html tag=MdxCodeBlock,label=With a transcript,bare=true,description=A transcript that follows the recording and moves it; it opens under the bars,useWhen=People read faster than they listen or have no sound,accessibility=A recording of speech needs its text
+<div data-media-example="follow" style="padding: 16px 12px; --c2-transcript--padding: 0">
+  <c2-audio-player client:only="lit" src="/web-components/media/voice-note.webm" label="voice note from Maya Lind" duration="12">
+    <c2-transcript
+      slot="transcript"
+      layout="compact"
+      segments='[
+        { "start": 0.2, "end": 1.4, "text": "[Hums three notes, going down]" },
+        { "start": 2, "end": 4.1, "text": "[Four short notes, then two]" },
+        { "start": 4.4, "end": 7.9, "text": "[Up and down, twice, then up]" },
+        { "start": 8.5, "end": 11.2, "text": "[The first three notes again]" }
+      ]'
+    ></c2-transcript>
+  </c2-audio-player>
+</div>
+<output>A sample recording: somebody hums.</output>
+```
+
+```html tag=MdxCodeBlock,label=Cannot be played,bare=true,description=The time makes room for a sentence and the buttons are off,useWhen=A recording is damaged or was deleted
+<div style="padding: 24px 12px">
+  <c2-audio-player src="data:audio/webm;base64," label="voice note from Jordan Reyes" duration="8"></c2-audio-player>
+</div>
+<output>The file of this voice note is damaged.</output>
 ```
 
 </GalleryGrid>
+
+<ExampleModules />
+
+<MediaExamplesRuntime />

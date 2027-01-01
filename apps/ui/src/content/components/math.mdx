@@ -1,6 +1,6 @@
 ---
 title: 'Math'
-description: 'TeX formulas rendered as native MathML: no font CSS, readable by screen readers, safe for untrusted input.'
+description: 'TeX formulas rendered as native MathML, readable by screen readers, safe for untrusted input.'
 category: 'Data display'
 intents:
   - 'Render mathematical formulas written in TeX syntax.'
@@ -12,9 +12,10 @@ intents:
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 
+import '@fontsource/stix-two-math'
 import { MathFormula as Math } from '@c2n/components/math'
 
-`c2-math` turns TeX into **MathML** with [Temml](https://temml.org). The browser lays the formula out with the system math font and exposes it to screen readers as math, so there are no font files or layout CSS to ship. Put the TeX in `value` or in the element's text; wrap it in a `<script type="math/tex">` so the browser does not parse it. Add `display` for a centred block formula. A display formula wider than its container scrolls instead of overflowing.
+`c2-math` turns TeX into **MathML** with [Temml](https://temml.org). The browser lays the formula out with a math font and exposes it to screen readers as math, so there is no layout CSS to ship. Put the TeX in `value` or in the element's text; wrap it in a `<script type="math/tex">` so the browser does not parse it. Add `display` for a centred block formula. A display formula wider than its container scrolls instead of overflowing.
 
 The input is treated as untrusted, so the component is safe for model output:
 
@@ -32,23 +33,24 @@ Install the TeX renderer with `npm install @c2n/components temml`.
 import '@c2n/components/math'
 ```
 
+A formula needs a **math font**: without one the browser draws no root sign, and small brackets around a tall matrix. Windows and macOS have one, many Android and Linux devices do not. Ship one so everybody reads the same formula: `npm install @fontsource/stix-two-math` (a free font, 390 KB, loaded only by a page that shows a formula), then import it. `c2-math` picks it up by its name.
+
+```typescript tag=CodeBlock
+import '@fontsource/stix-two-math'
+```
+
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/math
 <style>
-  .math-prose {
-    margin: 0;
-    max-width: 460px;
-    font-size: 15px;
-    line-height: 1.7;
-  }
   .math-block {
-    width: 460px;
-    max-width: 100%;
+    width: 100%;
+    --c2-math--font-size: 1.25em;
+    --c2-math__display--margin: 0;
   }
 </style>
 <div data-label="Inline">
-  <p class="math-prose">A circle of radius <c2-math value="r"></c2-math> has area <c2-math value="A = \pi r^2"></c2-math>, and the roots of <c2-math value="ax^2 + bx + c"></c2-math> are <c2-math value="x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}"></c2-math>.</p>
+  <span style="line-height: 28px">A circle of radius <c2-math value="r"></c2-math> has the area <c2-math value="A = \pi r^2"></c2-math>, and <c2-math value="ax^2 + bx + c"></c2-math> is zero at <c2-math value="x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}"></c2-math>.</span>
 </div>
 <div data-label="Display">
   <c2-math class="math-block" display value="\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}"></c2-math>

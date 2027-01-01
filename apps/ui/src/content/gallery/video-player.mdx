@@ -1,69 +1,114 @@
+---
+title: 'Video player gallery'
+description: 'A film over the whole row, its chapters in a list beside it, captions in two languages and a film that is missing.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import MediaExamplesRuntime from '../../components/MediaExamplesRuntime.astro'
 
+import { List } from '@c2n/components/list'
+import { ListItem } from '@c2n/components/list-item'
 import { VideoPlayer } from '@c2n/components/video-player'
 
-## Presets
+<GalleryGrid columns="1">
 
-Looks for `c2-video-player`. The accent colours the played part and the handle; the controls background, the corner radius and the control size do the rest.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Default
-<c2-video-player label="Product tour" src="/web-components/media/tour.webm" poster="/web-components/media/tour-poster.jpg"></c2-video-player>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-video-player label="Quay House" src="/web-components/media/quay-house.webm" poster="/web-components/media/quay-house-poster.jpg"></c2-video-player>
 ```
 
-```html tag=MdxCodeBlock,label=Chapters
-<c2-video-player
-  label="Onboarding"
-  src="/web-components/media/tour.webm"
-  poster="/web-components/media/tour-poster.jpg"
-  chapters='[{"start":0,"title":"Intro"},{"start":8,"title":"Dashboards"},{"start":16,"title":"Reports"}]'
-></c2-video-player>
-```
-
-```html tag=MdxCodeBlock,label=Rounded accent
+```html tag=MdxCodeBlock,label=Chapters,bare=true,description=The parts of a film on its seek bar and in a list beside it; the list follows the film,useWhen=A film has parts people look for by name,accessibility=The list says what the marks on the seek bar only show
 <style>
-  .video-rounded {
-    --c2-video-player--border-radius: 16px;
-    --c2-video-player__accent--color: #e11d48;
-    --c2-video-player__big-play--size: 56px;
-    --c2-video-player__chapter--gap: 4px;
+  .video-chapters {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    overflow: hidden;
+    border-radius: 0 0 11px 11px;
+  }
+  .video-chapters c2-video-player {
+    --c2-video-player--border-radius: 0;
+  }
+  .video-chapters c2-list {
+    --c2-list--padding-top: 12px;
+    --c2-list--padding-right: 12px;
+    --c2-list--padding-bottom: 12px;
+    --c2-list--padding-left: 12px;
+    --c2-list-item--padding-top: 8px;
+    --c2-list-item--padding-right: 8px;
+    --c2-list-item--padding-bottom: 8px;
+    --c2-list-item--padding-left: 8px;
+    --c2-list-item--gap: 12px;
+    --c2-list-item__description--font-size: 13px;
+    --c2-list-item__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 3%, transparent);
+    --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-list-item__selected--background: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-list-item__selected__hover--background: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  .video-chapters img {
+    display: block;
+    width: 128px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: 4px;
+  }
+  @media (max-width: 700px) {
+    .video-chapters {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>
-<c2-video-player
-  class="video-rounded"
-  label="Launch film"
-  src="/web-components/media/tour.webm"
-  poster="/web-components/media/tour-poster.jpg"
-  chapters='[{"start":0,"title":"Teaser"},{"start":12,"title":"Features"}]'
-></c2-video-player>
-```
-
-```html tag=MdxCodeBlock,label=Compact course clip
-<style>
-  .video-compact {
-    --c2-video-player--border-radius: 6px;
-    --c2-video-player__accent--color: #16a34a;
-    --c2-video-player__control--size: 30px;
-    --c2-video-player__big-play--size: 48px;
-    --c2-video-player__controls--background: linear-gradient(to top, rgba(5, 46, 22, 0.85), transparent);
-  }
-</style>
-<c2-video-player class="video-compact" label="Lesson 3" src="/web-components/media/tour.webm" poster="/web-components/media/tour-poster.jpg"></c2-video-player>
-```
-
-```html tag=MdxCodeBlock,label=Bare toolbar
-<style>
-  .video-bare::part(volume),
-  .video-bare::part(settings),
-  .video-bare::part(pip-button),
-  .video-bare::part(fullscreen-button),
-  .video-bare::part(spinner) {
-    display: none;
-  }
-</style>
-<c2-video-player class="video-bare" label="Teaser" src="/web-components/media/tour.webm" poster="/web-components/media/tour-poster.jpg"></c2-video-player>
+<div class="video-chapters" data-media-example="chapters">
+  <c2-video-player
+    label="Quay House, with chapters"
+    src="/web-components/media/quay-house.webm"
+    poster="/web-components/media/quay-house-poster.jpg"
+    chapters='[{"start":0,"title":"The harbour"},{"start":8,"title":"The living room"},{"start":16,"title":"The desk"}]'
+    thumbnails="/web-components/media/quay-house-thumbs.vtt"
+  ></c2-video-player>
+  <c2-list required value="0" aria-label="Chapters">
+    <c2-list-item value="0">
+      <img slot="prefix-icon" src="/web-components/images/image-harbour.svg" alt="" />
+      The harbour
+      <span slot="description">0:00</span>
+    </c2-list-item>
+    <c2-list-item value="8">
+      <img slot="prefix-icon" src="/web-components/images/compare-after.svg" alt="" />
+      The living room
+      <span slot="description">0:08</span>
+    </c2-list-item>
+    <c2-list-item value="16">
+      <img slot="prefix-icon" src="/web-components/images/image-office-room.svg" alt="" />
+      The desk
+      <span slot="description">0:16</span>
+    </c2-list-item>
+  </c2-list>
+</div>
 ```
 
 </GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Captions,bare=true,description=A video element with a caption file for each language,useWhen=People watch without the sound or in another language,accessibility=Write the sounds in the captions too
+<style>
+  .video-captions::part(big-play) {
+    display: none;
+  }
+</style>
+<c2-video-player class="video-captions" label="Quay House, with captions" rates="[1, 1.25, 1.5, 2]">
+  <video src="/web-components/media/quay-house.webm#t=5" preload="metadata" playsinline>
+    <track kind="captions" srclang="en" label="English" src="/web-components/media/quay-house.en.vtt" default />
+    <track kind="captions" srclang="fr" label="Français" src="/web-components/media/quay-house.fr.vtt" />
+  </video>
+</c2-video-player>
+<output>English and French. The gear changes the language.</output>
+```
+
+```html tag=MdxCodeBlock,label=Cannot be played,bare=true,description=The player says what went wrong and offers to try again,useWhen=A film is damaged or the connection is lost
+<c2-video-player label="Quay House, a damaged file" src="data:video/webm;base64," data-media-example="missing"></c2-video-player>
+<output>The file of this film is damaged.</output>
+```
+
+</GalleryGrid>
+
+<MediaExamplesRuntime />

@@ -45,3 +45,18 @@ test('status badges and status-panel media keep their light colours, and follow 
       assert.ok(contrast(darkHalf(background, theme), darkHalf(text, theme)) >= 4.5, `${text} is unreadable with the ${theme} tokens`)
   }
 })
+
+test('what a machine or a formula reads does not follow the theme', () => {
+  // Many readers do not turn an inverted code round, and a text font draws no root sign.
+  for (const name of [
+    '--c2-qr-code__module--color',
+    '--c2-qr-code__background--color',
+    '--c2-qr-code__center--background-color',
+    '--c2-barcode__bar--color',
+    '--c2-barcode__background--color',
+    '--c2-math--font-family',
+  ]) {
+    const override = overrides[name]
+    assert.ok(override && 'exclude' in override, `${name} follows the theme`)
+  }
+})

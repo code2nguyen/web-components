@@ -27,6 +27,23 @@ import type {
 const TYPEAHEAD_WINDOW = 600
 /** Caps the type-ahead scan so a keystroke cannot stall on a very large tree. */
 const TYPEAHEAD_SCAN_LIMIT = 2000
+/** What a press works by itself: in a row, it is not a press on the row's text. */
+const CONTROLS =
+  'a[href], button, input, select, textarea, label, summary, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"], [role="switch"], [role="checkbox"], [role="radio"], [role^="menuitem"], [role="option"], [role="tab"], [tabindex]:not([tabindex="-1"])'
+
+/**
+ * Whether `event` started on a control the application put in `row`, anywhere among its actions (a menu there has headings
+ * too), or on the spinner that stands in for the toggle.
+ */
+function isFromControl(event: Event, row: Element): boolean {
+  const path = event.composedPath()
+  return path
+    .slice(0, path.indexOf(row))
+    .some(
+      (node) => node instanceof Element && (node.getRootNode() === row.shadowRoot ? node.matches('slot[name="actions"], .spinner') : node.matches(CONTROLS)),
+    )
+}
+
 /** The parts of the rows generated from `items`, which sit in the tree's shadow root: exported under an `item-` prefix. */
 const ITEM_PARTS = ['row', 'toggle', 'label', 'actions', 'group', 'checkbox'].map((part) => `${part}: item-${part}`).join(', ')
 
@@ -107,7 +124,7 @@ export interface Tree {
  *
  * @event {CustomEvent<TreeSelectionChangeEventDetail>} selection-change - Fired when the user changes the node selection or a selection method updates it, and when a click or key leaves the only selected row selected. Does not bubble: several components fire `selection-change`, so a listener belongs on the element itself.
  * @event {CustomEvent<TreeExpansionChangeEventDetail>} expansion-change - Fired after a row is expanded or collapsed. Does not bubble.
- * @event {CustomEvent<TreeItemClickEventDetail>} item-click - Fired when a row is clicked, selected or not.
+ * @event {CustomEvent<TreeItemClickEventDetail>} item-click - Fired when a row is clicked, selected or not. With checkboxes, prevent its default to keep the row's tick as it is.
  * @event {CustomEvent<TreeItemExpandEventDetail>} item-expand - Fired when a row expands. Call `preventDefault()` to keep it closed. This is where a consumer authoring in markup appends children for a lazily loaded branch.
  * @event {CustomEvent<TreeItemLoadErrorEventDetail>} item-load-error - Fired when `loadChildren` rejects.
  *
@@ -152,7 +169,11 @@ export class Tree extends LitElement {
   /** How many rows may be selected at once. */
   @property({ type: String }) selection: TreeSelectionMode = 'single'
 
-  /** Shows a checkbox on every row. Implies `selection="multiple"`. */
+  /**
+   * Shows a checkbox on every row. Implies `selection="multiple"`. A press on the text of a row ticks it too, unless the row is a
+   * link, opens on a click (`expand-on-click`), the press is on a control inside it, or
+   * `item-click` is prevented.
+   */
   @property({ type: Boolean, attribute: 'checkbox-selection' }) checkboxSelection = false
 
   /** How a checkbox tick travels between a row and its relatives. */
@@ -618,12 +639,17 @@ export class Tree extends LitElement {
     const item = this.#itemFromEvent(event)
     if (!item) return
 
-    this.dispatchEvent(new CustomEvent<TreeItemClickEventDetail>('item-click', { detail: { node: item.node }, bubbles: true, composed: true }))
+    const click = new CustomEvent<TreeItemClickEventDetail>('item-click', { detail: { node: item.node }, bubbles: true, composed: true, cancelable: true })
+    this.dispatchEvent(click)
     if (item.disabled) return
 
     this.#focus(item)
     if (this.expandOnClick && item.isBranch) void this.#setExpanded(item, !item.expanded)
-    if (this.checkboxSelection) return
+    if (this.checkboxSelection) {
+      // The text beside a box ticks it, unless a click already does something else: it opens the branch, or follows the link.
+      if (!click.defaultPrevented && !item.href && !(this.expandOnClick && item.isBranch) && !isFromControl(event, item)) this.#applyCheck(item, !item.selected)
+      return
+    }
     this.#applySelection(item, { toggle: event.ctrlKey || event.metaKey, range: event.shiftKey })
   }
 

@@ -131,3 +131,27 @@ test('the retry and remove buttons and the metadata separator hide through their
   const box = (await attachment.locator('.attachment').boundingBox())!
   expect(await right('content')).toBeCloseTo(box.x + box.width - padding - 1, 0)
 })
+
+test.describe('on a phone', () => {
+  test.use({ hasTouch: true, isMobile: true })
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium lets a test emulate a screen without hover')
+
+  test('the actions on a picture show without hovering', async ({ page, scenario }) => {
+    await scenario('tile')
+    await expect(page.locator('c2-attachment[layout="tile"] [part="actions"]')).toHaveCSS('opacity', '1')
+  })
+  test('a picture with nothing to do has no dark dot in its corner', async ({ page, scenario }) => {
+    await scenario('tile')
+    const picture = `<c2-attachment layout="tile" name="photo.svg" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'></svg>">`
+    await page
+      .locator('main')
+      .evaluate((main, html) => (main.innerHTML = html), `${picture}</c2-attachment>${picture}<button slot="actions">Share</button></c2-attachment>`)
+    await expect(page.locator('c2-attachment').first().locator('[part="actions"]')).toBeHidden()
+    await expect(page.locator('c2-attachment').last().locator('[part="actions"]')).toBeVisible()
+    await page
+      .locator('c2-attachment')
+      .last()
+      .evaluate((attachment) => attachment.querySelector('button')!.remove())
+    await expect(page.locator('c2-attachment').last().locator('[part="actions"]')).toBeHidden()
+  })
+})

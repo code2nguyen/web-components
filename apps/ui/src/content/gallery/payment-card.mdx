@@ -1,87 +1,116 @@
+---
+title: 'Payment card gallery'
+description: 'A company card that shows its number on request: a frozen card, the cards of a team with what each has spent, your own colours and a request that fails.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodesExamplesRuntime from '../../components/CodesExamplesRuntime.astro'
 
-import { PaymentCard } from '@c2n/components/payment-card'
 import { Button } from '@c2n/components/button'
-
-## Presets
-
-Looks for `c2-payment-card`. The face background takes any gradient; the display variables turn the chip, the expiry row and the button row off for compact cards.
+import { Meter } from '@c2n/components/meter'
+import { PaymentCard } from '@c2n/components/payment-card'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-payment-card label="Marketing team · Virtual" holder="Ada Lovelace" last4="4242"></c2-payment-card>
+```html tag=MdxCodeBlock,label=Default,tinted=true
+<c2-payment-card label="Studio · Virtual" holder="Mira Olsen" last4="4242"></c2-payment-card>
 ```
 
-```html tag=MdxCodeBlock,label=Ocean
+```html tag=MdxCodeBlock,label=Frozen,tinted=true
 <style>
-  .card-ocean {
-    --c2-payment-card__face--background: radial-gradient(120% 140% at 0% 0%, #2563eb 0%, #1e3a8a 70%);
+  .payment-card-frozen c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container--height: 36px;
   }
 </style>
-<c2-payment-card class="card-ocean" label="Travel · Physical" holder="Grace Hopper" last4="1881"></c2-payment-card>
+<c2-payment-card class="payment-card-frozen" label="Travel · Physical" holder="Jonas Reyes" last4="4444" frozen>
+  <c2-button slot="actions" data-codes-action="freeze">Unfreeze</c2-button>
+</c2-payment-card>
 ```
 
-```html tag=MdxCodeBlock,label=Silver
+```html tag=MdxCodeBlock,label=Cards of the team,tinted=true,wide=true
 <style>
-  .card-silver {
-    --c2-payment-card__face--background: linear-gradient(135deg, #f4f4f5 0%, #d4d4d8 55%, #a1a1aa 100%);
-    --c2-payment-card__face--color: #18181b;
-    --c2-payment-card__copy--color: #3f3f46;
-    --c2-payment-card__skeleton--background: rgba(24, 24, 27, 0.14);
-    --c2-payment-card__badge--background: rgba(24, 24, 27, 0.1);
-  }
-</style>
-<c2-payment-card class="card-silver" label="Office supplies" holder="Ada Lovelace" last4="5100"></c2-payment-card>
-```
-
-```html tag=MdxCodeBlock,label=Emerald, square corners
-<style>
-  .card-emerald {
-    --c2-payment-card__face--background: linear-gradient(160deg, #065f46 0%, #022c22 100%);
-    --c2-payment-card__face--border-radius: 6px;
-    --c2-payment-card__chip--background: linear-gradient(135deg, #d4d4d8, #71717a);
-  }
-</style>
-<c2-payment-card class="card-emerald" label="Engineering · Virtual" holder="Katherine Johnson" last4="7310"></c2-payment-card>
-```
-
-```html tag=MdxCodeBlock,label=Compact list card
-<style>
-  .card-mini {
-    --c2-payment-card--width: 220px;
-    --c2-payment-card__face--padding: 14px;
-    --c2-payment-card__face--border-radius: 10px;
-    --c2-payment-card__number--font-size: 15px;
-    --c2-payment-card__chip--display: none;
+  .payment-card-team {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 32px;
+    width: 100%;
+    max-width: 920px;
+    --c2-payment-card--width: 100%;
+    --c2-payment-card__number--font-size: 18px;
     --c2-payment-card__fields--display: none;
     --c2-payment-card__actions--display: none;
-    --c2-payment-card__face--background: radial-gradient(120% 140% at 0% 0%, #7c3aed 0%, #3b0764 75%);
+  }
+  .payment-card-team c2-meter {
+    margin-top: 16px;
+    --c2-meter__track--height: 6px;
+  }
+  .payment-card-team > :nth-child(1) {
+    --c2-payment-card__face--background: linear-gradient(160deg, #2563eb, #1e3a8a);
+  }
+  .payment-card-team > :nth-child(2) {
+    --c2-payment-card__face--background: linear-gradient(160deg, #0f766e, #134e4a);
+  }
+  .payment-card-team > :nth-child(3) {
+    --c2-payment-card__face--background: linear-gradient(160deg, #86528f, #4a2550);
   }
 </style>
-<c2-payment-card class="card-mini" label="Subscriptions" last4="0042"></c2-payment-card>
+<div class="payment-card-team">
+  <div>
+    <c2-payment-card label="Studio" last4="4242"></c2-payment-card>
+    <c2-meter value="1240" max="2000" value-text="€1,240 of €2,000">Mira Olsen</c2-meter>
+  </div>
+  <div>
+    <c2-payment-card label="Travel" last4="4444"></c2-payment-card>
+    <c2-meter value="310" max="1500" value-text="€310 of €1,500">Jonas Reyes</c2-meter>
+  </div>
+  <div>
+    <c2-payment-card label="Packing" last4="1117"></c2-payment-card>
+    <c2-meter value="85" max="500" value-text="€85 of €500">Amara Lind</c2-meter>
+  </div>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Your colours,tinted=true
+<style>
+  .payment-card-clay {
+    --c2-payment-card__face--background: linear-gradient(135deg, #f6e4dc, #e3b9a7);
+    --c2-payment-card__face--color: #3b1a10;
+    --c2-payment-card__copy--color: #5c2c1c;
+    --c2-payment-card__skeleton--background: rgb(59 26 16 / 16%);
+    --c2-payment-card__face--box-shadow: 0 4px 16px rgb(59 26 16 / 16%);
+  }
+  .payment-card-clay strong {
+    font-size: 18px;
+    line-height: 20px;
+  }
+</style>
+<c2-payment-card class="payment-card-clay" label="Workshop · Physical" holder="Amara Lind" last4="4242">
+  <strong slot="brand">acme</strong>
+</c2-payment-card>
+```
+
+```html tag=MdxCodeBlock,label=When it fails,bare=true
+<style>
+  .payment-card-fails {
+    display: flex;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 32px 16px;
+  }
+</style>
+<div class="payment-card-fails" data-codes-example="fails">
+  <c2-payment-card label="Studio · Virtual" holder="Mira Olsen" last4="4242"></c2-payment-card>
+</div>
+<output>Press Show details.</output>
 ```
 
 </GalleryGrid>
 
-## Slots
-
-`brand` holds the network's or issuer's logo and `actions` more buttons beside "Show details". `badge` replaces the "Frozen" text of a `frozen` card.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Slotted content
-<c2-payment-card label="Marketing team · Virtual" holder="Ada Lovelace" last4="4242">
-  <strong slot="brand">ACME BANK</strong>
-  <c2-button slot="actions">Freeze</c2-button>
-</c2-payment-card>
-```
-
-```html tag=MdxCodeBlock,label=Frozen badge
-<c2-payment-card label="Marketing team · Virtual" holder="Ada Lovelace" last4="4242" frozen>
-  <span slot="badge">Lost · replacement on its way</span>
-</c2-payment-card>
-```
-
-</GalleryGrid>
+<CodesExamplesRuntime />

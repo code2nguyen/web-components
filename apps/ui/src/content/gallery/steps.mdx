@@ -1,633 +1,384 @@
+---
+title: 'Steps gallery'
+description: 'What is done and what comes next: a job that runs, one that failed, a checkout, the tasks before a shop opens, a course, a booking and the stages of an order.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-
-import { Steps } from '@c2n/components/steps'
-import { Step } from '@c2n/components/steps/step'
-import { Badge } from '@c2n/components/badge'
-import { Button } from '@c2n/components/button'
-import { FeatherPlayCircleIcon as FeatherPlayCircle } from '@c2n/feather-icons/icons/play-circle.js'
-import { FeatherFileTextIcon as FeatherFileText } from '@c2n/feather-icons/icons/file-text.js'
-import { FeatherHelpCircleIcon as FeatherHelpCircle } from '@c2n/feather-icons/icons/help-circle.js'
+import ExampleModules from '../../components/ExampleModules.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 import StepsExamplesRuntime from '../../components/StepsExamplesRuntime.astro'
 
-## Presets
-
-Curated looks for `c2-steps`. Open any card in the studio to start from it. Two variables do most of the work:
-`--c2-step__rail--width` turns a trace into a stepper, and `--c2-step__row--border-bottom` turns a stepper back into
-a table of rows. Every step is a row and every row is on screen: a sub-step is indented until its marker sits under
-its parent's label, which is all the nesting needs. `--c2-step__guide--width: 1px` adds file-tree rules on top of
-that, and the `toggle` slot adds a chevron — both off by default.
+import { Button } from '@c2n/components/button'
+import { Progress } from '@c2n/components/progress'
+import { Radio, RadioGroup } from '@c2n/components/radio'
+import { Steps } from '@c2n/components/steps'
+import { Step } from '@c2n/components/steps/step'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-steps aria-label="Pipeline">
-  <c2-step label="build" trailing="24 s">
-    <c2-step status="success" label="install dependencies" trailing="19 s"></c2-step>
-    <c2-step status="success" label="compile" trailing="5 s"></c2-step>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-steps summary aria-label="Import products">
+  <c2-step status="success" label="Read the file" trailing="2 s"></c2-step>
+  <c2-step status="success" label="Check 240 rows" trailing="5 s"></c2-step>
+  <c2-step label="Create the products">
+    <c2-step status="success" label="Names and prices" trailing="8 s"></c2-step>
+    <c2-step status="running" label="Pictures" reason="140 of 240"></c2-step>
   </c2-step>
-  <c2-step label="test">
-    <c2-step status="success" label="unit" trailing="8 s"></c2-step>
-    <c2-step status="running" label="e2e"></c2-step>
-  </c2-step>
+  <c2-step label="Publish"></c2-step>
 </c2-steps>
 ```
 
-```html tag=MdxCodeBlock,label=Run log
+```html tag=MdxCodeBlock,label=Failed,bare=true
 <style>
-  .run-log {
-    --c2-steps--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 3%, var(--c2-theme--color-surface, #ffffff));
-    --c2-steps--border: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 12%, var(--c2-theme--color-surface, #ffffff));
-    --c2-steps--border-radius: 8px;
-    --c2-steps--padding-block: 4px;
-    --c2-step__row--border-bottom: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 10%, var(--c2-theme--color-surface, #ffffff));
-    --c2-step__row__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 7%, var(--c2-theme--color-surface, #ffffff));
-    --c2-step__marker--size: 13px;
-    --c2-step__success--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 82%, var(--c2-theme--color-surface, #ffffff));
-    --c2-step__label--font-weight: 400;
+  .steps-failed {
+    --c2-steps__header--padding-block: 8px;
+    --c2-steps__header--padding-inline: 16px;
+    --c2-step__row--padding-inline: 13px;
+    --c2-button__container--height: 24px;
+    --c2-button__container--padding-left: 8px;
+    --c2-button__container--padding-right: 8px;
+    --c2-button__container--font-size: 13px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<c2-steps class="run-log" aria-label="Run trace">
-  <c2-step status="success" label="goto" detail="[0].goto" trailing="500 ms"></c2-step>
-  <c2-step status="success" label="set" detail="[1].set" trailing="0 ms"></c2-step>
-  <c2-step label="pagination" detail="[2].pagination" trailing="1.53 s">
-    <c2-step status="success" label="collect" detail="[2].pagination[1][0].collect" trailing="1 ms"></c2-step>
-    <c2-step status="success" label="append" detail="[2].pagination[1][1].append" trailing="1 ms"></c2-step>
-    <c2-step status="success" label="collect" detail="[2].pagination[2][0].collect" trailing="2 ms"></c2-step>
-    <c2-step status="success" label="append" detail="[2].pagination[2][1].append" trailing="1 ms"></c2-step>
-    <c2-step status="success" label="collect" detail="[2].pagination[3][0].collect" trailing="2 ms"></c2-step>
-    <c2-step status="success" label="append" detail="[2].pagination[3][1].append" trailing="1 ms"></c2-step>
+<c2-steps client:only="lit" class="steps-failed" aria-label="Import products" data-steps-example="failed">
+  <span slot="summary">The import stopped</span>
+  <c2-button slot="actions">Try again</c2-button>
+  <c2-step status="success" label="Read the file" trailing="2 s"></c2-step>
+  <c2-step status="success" label="Check 240 rows" trailing="5 s"></c2-step>
+  <c2-step label="Create the products">
+    <c2-step status="success" label="Names and prices" trailing="8 s"></c2-step>
+    <c2-step status="error" label="Pictures" reason="3 of 240 are missing" trailing="31 s"></c2-step>
   </c2-step>
+  <c2-step status="skipped" label="Publish"></c2-step>
 </c2-steps>
 ```
 
-```html tag=MdxCodeBlock,label=Failed run
+```html tag=MdxCodeBlock,label=Checkout,wide=true
 <style>
-  .failed {
-    --c2-steps--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 1%, var(--c2-theme--color-surface, #ffffff));
-    --c2-steps--border: 1px solid light-dark(#f3d6d6, #401214);
-    --c2-steps--border-radius: 8px;
-    --c2-steps--padding-block: 4px;
-    --c2-step__row--border-bottom: 1px solid light-dark(#f7e6e6, #2f1417);
-    --c2-step__marker--size: 13px;
-    --c2-step__label--font-weight: 400;
-    --c2-step__toggle--color: light-dark(#c98b8b, #c98b8b);
-  }
-</style>
-<c2-steps class="failed" aria-label="Failed run">
-  <c2-step label="build" trailing="24 s">
-    <c2-step status="success" label="compile" trailing="5 s"></c2-step>
-  </c2-step>
-  <c2-step label="test" trailing="11 s">
-    <c2-step status="success" label="unit" trailing="8 s"></c2-step>
-    <c2-step status="error" label="e2e" detail="2 of 40 failed" trailing="3 s"></c2-step>
-  </c2-step>
-  <c2-step status="skipped" label="ship"></c2-step>
-</c2-steps>
-```
-
-```html tag=MdxCodeBlock,label=Numbered stages
-<style>
-  .numbered {
-    --c2-steps--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 2%, var(--c2-theme--color-surface, #ffffff));
-    --c2-steps--border: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 10%, var(--c2-theme--color-surface, #ffffff));
-    --c2-steps--border-radius: 10px;
-    --c2-steps--padding-block: 6px;
-    --c2-step__row--border-bottom: none;
-    --c2-step__row--padding-block: 5px;
-    --c2-step__marker--size: 20px;
-    --c2-step__marker--font-size: 10px;
-    --c2-step__marker--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 13px;
-  }
-</style>
-<c2-steps class="numbered" marker="number" aria-label="Numbered trace">
-  <c2-step status="success" label="Prepare" trailing="24 s">
-    <c2-step status="success" label="Install dependencies"></c2-step>
-    <c2-step status="success" label="Configure"></c2-step>
-  </c2-step>
-  <c2-step label="Migrate">
-    <c2-step status="success" label="Schema"></c2-step>
-    <c2-step status="running" label="Backfill"></c2-step>
-    <c2-step status="pending" label="Verify"></c2-step>
-  </c2-step>
-</c2-steps>
-```
-
-```html tag=MdxCodeBlock,label=Vertical wizard
-<style>
-  .wizard {
-    --c2-step__rail--width: 2px;
-    --c2-step__rail--color: var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-step__rail--gap: 6px;
-    --c2-step__marker--size: 26px;
-    --c2-step__marker--font-size: 12px;
-    --c2-step__marker--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-step__row--border-bottom: none;
-    --c2-step__row--padding-block: 6px;
-    --c2-step__row--padding-inline: 0px;
-    --c2-step__row--gap: 14px;
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 14px;
-    --c2-step__label--font-weight: 600;
-    --c2-step__detail--font-size: 13px;
-    --c2-step__text--flex-direction: column;
-  }
-</style>
-<c2-steps class="wizard" marker="number" current="1" aria-label="Checkout">
-  <c2-step label="Account" detail="Signed in as ada@example.com"></c2-step>
-  <c2-step label="Plan" detail="Team, billed yearly"></c2-step>
-  <c2-step label="Payment" detail="Card or invoice"></c2-step>
-  <c2-step label="Confirm" detail="Review and place the order"></c2-step>
-</c2-steps>
-```
-
-```html tag=MdxCodeBlock,label=Timeline
-<style>
-  .timeline {
-    --c2-step__rail--width: 2px;
-    --c2-step__rail--color: var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-step__rail--gap: 5px;
-    --c2-step__marker--size: 10px;
-    --c2-step__marker--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-step__row--border-bottom: none;
-    --c2-step__row--padding-block: 5px;
-    --c2-step__row--gap: 12px;
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 13px;
-    --c2-step__toggle--size: 12px;
-  }
-</style>
-<c2-steps class="timeline" aria-label="Deployment">
-  <c2-step status="success" label="Queued" detail="09:14" trailing="2 s"></c2-step>
-  <c2-step label="Build" detail="09:14" trailing="1 m 20 s">
-    <c2-step status="success" label="Restore cache" trailing="4 s"></c2-step>
-    <c2-step status="success" label="Compile" trailing="1 m 16 s"></c2-step>
-  </c2-step>
-  <c2-step status="running" label="Deploy" detail="09:17"></c2-step>
-  <c2-step status="pending" label="Smoke tests"></c2-step>
-</c2-steps>
-```
-
-```html tag=MdxCodeBlock,label=Horizontal stepper
-<style>
-  .horizontal-stepper {
-    --c2-step__marker--size: 24px;
-    --c2-step__marker--font-size: 12px;
-    --c2-step__marker--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-step__rail--color: var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 14px;
-    --c2-step__label--font-weight: 600;
-    --c2-step__detail--font-size: 12px;
-    --c2-step__current--color: var(--c2-theme--color-primary, #0265dc);
-  }
-</style>
-<c2-steps class="horizontal-stepper" orientation="horizontal" marker="number" current="2" aria-label="Checkout">
-  <c2-step label="Account" detail="Signed in"></c2-step>
-  <c2-step label="Plan" detail="Team"></c2-step>
-  <c2-step label="Payment" detail="Card"></c2-step>
-  <c2-step label="Confirm"></c2-step>
-</c2-steps>
-```
-
-```html tag=MdxCodeBlock,label=Task view
-<style>
-  .task-view {
-    --c2-steps--gap: 4px;
-    --c2-step__row--border-radius: 6px;
-    --c2-step__row--padding-block: 10px;
-    --c2-step__row__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 3%, var(--c2-theme--color-surface, #ffffff));
-    --c2-step__label__selected--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-step__marker--size: 18px;
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 14px;
-    --c2-step__detail--font-size: 12px;
-    --c2-step__trailing--font-size: 12px;
-  }
-</style>
-<c2-steps class="task-view" orientation="horizontal" interactive selected="result" aria-label="Task">
-  <c2-step value="process" status="success" label="Process" detail="8 log lines" trailing="3.6 s"></c2-step>
-  <c2-step value="result" status="success" label="Result" detail="1 284 rows"></c2-step>
-</c2-steps>
-```
-
-```html tag=MdxCodeBlock,label=Labels beside
-<style>
-  .labels-beside {
-    --c2-step__row__horizontal--grid-template-areas: 'marker text rail' '. trailing .';
-    --c2-step__rail--gap: 10px;
-    --c2-step__rail--color: var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-step__marker--size: 20px;
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 14px;
-    --c2-step__label--font-weight: 600;
-    --c2-step__current--color: var(--c2-theme--color-primary, #0265dc);
-  }
-</style>
-<c2-steps class="labels-beside" orientation="horizontal" current="1" aria-label="Onboarding">
-  <c2-step label="Profile"></c2-step>
-  <c2-step label="Team"></c2-step>
-  <c2-step label="Billing"></c2-step>
-</c2-steps>
-```
-
-```html tag=MdxCodeBlock,label=Task list
-<style>
-  .task-list {
-    --c2-steps__header--padding-inline: 0px;
-    --c2-steps__header--padding-block: 6px;
-    --c2-step__row--padding-inline: 0px;
-    --c2-step__row--padding-block: 10px;
-    --c2-step__row--indent: 0px;
-    --c2-step__row__hover--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 4%, var(--c2-theme--color-surface, #ffffff));
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 14px;
-    --c2-step__label--font-weight: 600;
-    --c2-step__label__link--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-step__detail--font-size: 13px;
-  }
-  .task-list c2-step c2-step {
-    --c2-step__label--font-weight: 500;
-  }
-</style>
-<c2-steps class="task-list" summary marker="none" aria-label="Your application">
-  <c2-step label="Prepare application">
-    <c2-step status="success" label="Company details" href="#company-details">
-      <c2-badge slot="trailing" tone="success">Completed</c2-badge>
-    </c2-step>
-    <c2-step status="success" label="Directors" href="#directors">
-      <c2-badge slot="trailing" tone="success">Completed</c2-badge>
-    </c2-step>
-    <c2-step status="current" label="Bank account" detail="Ana · due 21 Nov" href="#bank-account">
-      <c2-badge slot="trailing" tone="primary">In progress</c2-badge>
-    </c2-step>
-  </c2-step>
-  <c2-step label="Apply">
-    <c2-step label="Declarations" href="#declarations">
-      <c2-badge slot="trailing" tone="neutral">Not started</c2-badge>
-    </c2-step>
-    <c2-step label="Submit" href="#submit" disabled>
-      <c2-badge slot="trailing" tone="neutral">Cannot start yet</c2-badge>
-    </c2-step>
-  </c2-step>
-</c2-steps>
-```
-
-```html tag=MdxCodeBlock,label=Task list from data
-<style>
-  .onboarding {
-    --c2-step__row--padding-block: 9px;
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 14px;
-    --c2-step__label__link--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-step__detail--font-size: 13px;
-    --c2-steps__summary--font-size: 13px;
-  }
-</style>
-<c2-steps
-  class="onboarding"
-  summary
-  data-steps-example="task-list"
-  aria-label="Onboarding"
-  steps='[{"id":"contract","label":"Sign your contract","detail":"HR","status":"success","href":"#contract"},{"id":"laptop","label":"Pick up your laptop","detail":"IT · due Mon","status":"current","href":"#laptop"},{"id":"benefits","label":"Choose your benefits","detail":"Due Fri","href":"#benefits"},{"id":"payroll","label":"Payroll details","detail":"After benefits","href":"#payroll","disabled":true}]'
-></c2-steps>
-```
-
-```html tag=MdxCodeBlock,label=Stage path
-<style>
-  .stage-path {
-    --c2-steps--gap: 4px;
-    --c2-step__rail__horizontal--width: 0px;
-    --c2-step__row__horizontal--grid-template-areas: 'text text text';
-    --c2-step__row__horizontal--min-width: 56px;
-    --c2-step__row--clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
-    --c2-step__row--padding-block: 8px;
-    --c2-step__row--padding-inline: 16px;
-    --c2-step__row--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-step__row--outline: 2px solid var(--c2-theme--color-on-surface, #18181b);
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 12px;
-    --c2-step__label--color: var(--c2-theme--color-on-surface, #18181b);
-  }
-  /* Islands wrap every step, so the first one is named rather than found by its position. */
-  .stage-path .stage-first {
-    --c2-step__row--clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
-  }
-  .stage-path c2-step:state(success) {
-    --c2-step__row--background: light-dark(#dcfce7, #14532d);
-    --c2-step__label--color: light-dark(#166534, #bbf7d0);
-  }
-  .stage-path c2-step:state(current) {
-    --c2-step__row--background: #0265dc;
-    --c2-step__label--color: #ffffff;
-  }
-  .stage-path c2-step {
-    --c2-step__label__selected--color: var(--c2-step__label--color);
-    --c2-step__row__selected--box-shadow: inset 0 -3px 0 var(--c2-step__label--color);
-  }
-  .stage-path-guidance {
-    margin: 12px 0 0;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 70%, var(--c2-theme--color-surface, #ffffff));
-    font-size: 13px;
-  }
-</style>
-<div data-steps-example="stage-path">
-  <c2-steps class="stage-path" orientation="horizontal" interactive marker="none" current="2" selected="propose" aria-label="Opportunity stage">
-    <c2-button slot="actions" data-steps-action="mark-current">Mark as current stage</c2-button>
-    <c2-step class="stage-first" value="lead" label="Lead"></c2-step>
-    <c2-step value="qualify" label="Qualify"></c2-step>
-    <c2-step value="propose" label="Propose"></c2-step>
-    <c2-step value="closed" label="Closed"></c2-step>
-  </c2-steps>
-  <p class="stage-path-guidance" data-steps-guidance>Propose: send the quote and agree a decision date.</p>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Closed won and lost
-<style>
-  .stage-path {
-    --c2-steps--gap: 4px;
-    --c2-step__rail__horizontal--width: 0px;
-    --c2-step__row__horizontal--grid-template-areas: 'text text text';
-    --c2-step__row__horizontal--min-width: 56px;
-    --c2-step__row--clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
-    --c2-step__row--padding-block: 8px;
-    --c2-step__row--padding-inline: 16px;
-    --c2-step__row--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-step__row--outline: 2px solid var(--c2-theme--color-on-surface, #18181b);
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 12px;
-    --c2-step__label--color: var(--c2-theme--color-on-surface, #18181b);
-  }
-  /* Islands wrap every step, so the first one is named rather than found by its position. */
-  .stage-path .stage-first {
-    --c2-step__row--clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
-  }
-  .stage-path c2-step:state(success) {
-    --c2-step__row--background: light-dark(#dcfce7, #14532d);
-    --c2-step__label--color: light-dark(#166534, #bbf7d0);
-  }
-  .stage-path c2-step:state(current) {
-    --c2-step__row--background: #0265dc;
-    --c2-step__label--color: #ffffff;
-  }
-  .stage-path c2-step {
-    --c2-step__label__selected--color: var(--c2-step__label--color);
-    --c2-step__row__selected--box-shadow: inset 0 -3px 0 var(--c2-step__label--color);
-  }
-  .stage-path .stage-outcome:state(success) {
-    --c2-step__row--background: #16a34a;
-    --c2-step__label--color: #ffffff;
-  }
-  .stage-path c2-step:state(error) {
-    --c2-step__row--background: #dc2626;
-    --c2-step__label--color: #ffffff;
-  }
-  .closed-paths {
+  .steps-checkout {
     display: grid;
-    gap: 16px;
+    gap: 24px;
+    width: 100%;
+    font-size: 14px;
+    --c2-button__container--height: 32px;
   }
-</style>
-<div class="closed-paths">
-  <c2-steps class="stage-path" orientation="horizontal" marker="none" current="4" aria-label="Won opportunity">
-    <c2-step class="stage-first" label="Lead"></c2-step>
-    <c2-step label="Qualify"></c2-step>
-    <c2-step label="Propose"></c2-step>
-    <c2-step class="stage-outcome" label="Won"></c2-step>
-  </c2-steps>
-  <c2-steps class="stage-path" orientation="horizontal" marker="none" current="3" aria-label="Lost opportunity">
-    <c2-step class="stage-first" label="Lead"></c2-step>
-    <c2-step label="Qualify"></c2-step>
-    <c2-step label="Propose"></c2-step>
-    <c2-step class="stage-outcome" status="error" label="Lost"></c2-step>
-  </c2-steps>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Header actions
-<style>
-  .run-header {
-    --c2-steps__header--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-steps__header--padding-block: 6px;
-    --c2-steps__summary--font-size: 12px;
-  }
-</style>
-<c2-steps class="run-header" summary data-steps-example="header-actions" aria-label="Pipeline">
-  <c2-button slot="actions" data-steps-action="expand">Expand all</c2-button>
-  <c2-button slot="actions" data-steps-action="collapse">Collapse all</c2-button>
-  <c2-step label="build" trailing="24 s">
-    <c2-step status="success" label="install" trailing="19 s"></c2-step>
-    <c2-step status="success" label="compile" trailing="5 s"></c2-step>
-  </c2-step>
-  <c2-step label="test">
-    <c2-step status="success" label="unit" trailing="8 s"></c2-step>
-    <c2-step status="running" label="e2e"></c2-step>
-  </c2-step>
-</c2-steps>
-```
-
-```html tag=MdxCodeBlock,label=Summary of your own
-<style>
-  .own-summary {
-    --c2-steps__summary--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 14px;
-  }
-</style>
-<c2-steps class="own-summary" marker="none" aria-label="Lessons">
-  <span slot="summary">You have finished 2 of 3 lessons — one to go</span>
-  <c2-step status="success" label="Introduction" trailing="4 min"></c2-step>
-  <c2-step status="success" label="Your first form" trailing="12 min"></c2-step>
-  <c2-step label="Validation" trailing="9 min"></c2-step>
-</c2-steps>
-```
-
-```html tag=MdxCodeBlock,label=Summary in French
-<style>
-  .french-tasks {
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 14px;
-  }
-</style>
-<c2-steps class="french-tasks" lang="fr" summary aria-label="Démarches">
-  <c2-step status="success" label="Identité" href="#identite"></c2-step>
-  <c2-step status="success" label="Adresse" href="#adresse"></c2-step>
-  <c2-step status="current" label="Justificatifs" href="#justificatifs"></c2-step>
-  <c2-step label="Signature" href="#signature"></c2-step>
-</c2-steps>
-```
-
-```html tag=MdxCodeBlock,label=Course curriculum
-<style>
-  .curriculum {
-    --c2-steps--border: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 12%, var(--c2-theme--color-surface, #ffffff));
-    --c2-steps--border-radius: 8px;
-    --c2-step__row--padding-block: 10px;
-    --c2-step__row--border-bottom: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 8%, var(--c2-theme--color-surface, #ffffff));
-    --c2-step__row--indent: 0px;
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 14px;
-    --c2-step__label--font-weight: 600;
-    --c2-step__label__link--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-step__marker--size: 18px;
-    --c2-step__marker--border: 1px solid transparent;
-    --c2-step__progress__bar--width: 72px;
-    --c2-step__progress__bar--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-feather-icon--size: 16px;
-  }
-  .curriculum c2-step c2-step {
-    --c2-step__row--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 2%, var(--c2-theme--color-surface, #ffffff));
-    --c2-step__label--font-weight: 400;
-  }
-</style>
-<c2-steps class="curriculum" group-progress aria-label="Course content">
-  <c2-step label="Section 1: Getting started" trailing="20 min">
-    <c2-step status="success" label="Welcome" href="#welcome" trailing="2 min">
-      <c2-feather-play-circle slot="marker"></c2-feather-play-circle>
-    </c2-step>
-    <c2-step status="success" label="Install the components" href="#install" trailing="6 min">
-      <c2-feather-file-text slot="marker"></c2-feather-file-text>
-    </c2-step>
-    <c2-step status="current" label="Your first form" href="#first-form" trailing="12 min">
-      <c2-feather-play-circle slot="marker"></c2-feather-play-circle>
-    </c2-step>
-  </c2-step>
-  <c2-step label="Section 2: Theming" trailing="21 min">
-    <c2-step status="locked" label="Design tokens" reason="Finish section 1 to unlock" trailing="9 min"></c2-step>
-    <c2-step status="locked" label="Dark mode" trailing="7 min"></c2-step>
-    <c2-step status="locked" label="Quiz" trailing="5 min"></c2-step>
-  </c2-step>
-</c2-steps>
-```
-
-```html tag=MdxCodeBlock,label=Section counts and reasons
-<style>
-  .checklist-sections {
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 14px;
-    --c2-step__progress--font-size: 12px;
-  }
-</style>
-<c2-steps class="checklist-sections" group-progress aria-label="Launch checklist">
-  <c2-step label="Before launch">
-    <c2-step status="success" label="Domain verified"></c2-step>
-    <c2-step status="success" label="Payment provider connected"></c2-step>
-    <c2-step status="warning" label="Shipping zones" reason="Two countries have no rate yet"></c2-step>
-    <c2-step label="Legal pages"></c2-step>
-  </c2-step>
-  <c2-step label="Launch day">
-    <c2-step label="Remove the password page"></c2-step>
-    <c2-step status="locked" label="Announce">
-      <span slot="reason">Opens on <time datetime="2026-12-01">1 December</time> — <a href="#launch-plan">see the launch plan</a></span>
-    </c2-step>
-  </c2-step>
-</c2-steps>
-```
-
-```html tag=MdxCodeBlock,label=Learning path
-<style>
-  .learning-path {
-    --c2-steps--gap: 6px;
-    --c2-step__row--border-bottom: none;
-    --c2-step__row--border-radius: 12px;
-    --c2-step__row--padding-block: 10px;
-    --c2-step__row--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 4%, var(--c2-theme--color-surface, #ffffff));
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 14px;
+  .steps-checkout c2-steps {
     --c2-step__marker--size: 28px;
-    --c2-step__marker--background: var(--c2-theme--color-surface, #ffffff);
-    --c2-step__success--color: #16a34a;
-    --c2-step__reason--font-size: 12px;
-  }
-  .learning-path c2-step:state(current) {
-    --c2-step__row--background: light-dark(#eff6ff, #0f2547);
-    --c2-step__label--color: light-dark(#1d4ed8, #93b4f5);
-  }
-  /* The path winds: every other unit is drawn further in. */
-  .learning-path .unit-2 {
-    margin-inline-start: 40px;
-  }
-  .learning-path .unit-3 {
-    margin-inline-start: 80px;
-  }
-</style>
-<c2-steps class="learning-path" aria-label="Spanish, unit 1">
-  <c2-step status="success" label="Greetings" trailing="10 XP"></c2-step>
-  <c2-step class="unit-2" status="success" label="Ordering food" trailing="10 XP"></c2-step>
-  <c2-step class="unit-3" status="current" label="At the market" trailing="15 XP"></c2-step>
-  <c2-step class="unit-2" status="locked" label="Directions" reason="Complete At the market"></c2-step>
-  <c2-step status="locked" label="Unit review" reason="Unlocks after every lesson above"></c2-step>
-</c2-steps>
-```
-
-```html tag=MdxCodeBlock,label=Curriculum from data
-<style>
-  .course-data {
-    --c2-step__row--padding-block: 9px;
+    --c2-step__marker--font-size: 13px;
     --c2-step__label--font-family: inherit;
     --c2-step__label--font-size: 14px;
-    --c2-step__label__link--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-step__trailing--font-size: 14px;
+    --c2-step__rail--gap: 8px;
+    --c2-step__row--padding-inline: 0px;
+    --c2-step__row__horizontal--min-width: 72px;
+  }
+  .steps-checkout c2-step:state(last) {
+    flex: none;
+  }
+  .steps-checkout c2-step:state(success) {
+    --c2-step__rail--color: var(--c2-theme--color-primary, #0265dc);
+    --c2-step__marker--background: var(--c2-theme--color-primary, #0265dc);
+    --c2-step__success--color: var(--c2-theme--color-on-primary, #ffffff);
+  }
+  .steps-checkout c2-step:state(current) {
+    --c2-step__label--font-weight: 600;
+  }
+  .steps-checkout c2-feather-check {
+    width: 14px;
+    height: 14px;
+    --c2-feather-icon--size: 14px;
+    --c2-feather-icon--stroke-width: 3;
+  }
+  .steps-checkout__where {
+    display: none;
+    margin: 0;
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-weight: 600;
+  }
+  .steps-checkout form {
+    display: grid;
+    gap: 24px;
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+  }
+  .steps-checkout section {
+    min-height: 136px;
+  }
+  .steps-checkout c2-radio-group {
+    margin-left: -8px;
+  }
+  .steps-checkout section p {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 8px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .steps-checkout__buttons {
+    display: flex;
+    justify-content: space-between;
+  }
+  .steps-checkout [value='back'] {
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  @media (max-width: 640px) {
+    .steps-checkout {
+      gap: 16px;
+    }
+    .steps-checkout c2-steps {
+      --c2-step__row__horizontal--min-width: 0px;
+    }
+    .steps-checkout c2-step::part(label) {
+      display: none;
+    }
+    .steps-checkout__where {
+      display: block;
+    }
   }
 </style>
-<c2-steps
-  class="course-data"
-  data-steps-example="lessons"
-  aria-label="Course from data"
-  steps='[{"id":"s1","label":"Foundations","children":[{"id":"l1","label":"What is a component","status":"success","href":"#l1","minutes":4},{"id":"l2","label":"Slots","status":"success","href":"#l2","minutes":8},{"id":"l3","label":"Events","status":"current","href":"#l3","minutes":11}]},{"id":"s2","label":"Data","children":[{"id":"l4","label":"Data sources","status":"locked","reason":"Finish Foundations to unlock","minutes":14},{"id":"l5","label":"Paging","status":"locked","minutes":9}]}]'
-></c2-steps>
-```
-
-```html tag=MdxCodeBlock,label=Lessons in French
-<style>
-  .lecons {
-    --c2-step__label--font-family: inherit;
-    --c2-step__label--font-size: 14px;
-    --c2-step__progress__bar--width: 56px;
-  }
-</style>
-<c2-steps class="lecons" lang="fr" group-progress aria-label="Contenu du cours">
-  <c2-step label="Les bases">
-    <c2-step status="success" label="Bienvenue" href="#bienvenue"></c2-step>
-    <c2-step status="current" label="Votre premier formulaire" href="#formulaire"></c2-step>
-  </c2-step>
-  <c2-step label="Thèmes">
-    <c2-step status="locked" label="Jetons de design" reason="Terminez les bases pour débloquer"></c2-step>
-  </c2-step>
-</c2-steps>
+<div class="steps-checkout" data-steps-example="checkout">
+  <c2-steps client:only="lit" orientation="horizontal" marker="number" current="2" aria-label="Checkout">
+    <c2-step label="Basket"><c2-feather-check slot="marker"></c2-feather-check></c2-step>
+    <c2-step label="Address"><c2-feather-check slot="marker"></c2-feather-check></c2-step>
+    <c2-step label="Delivery"></c2-step>
+    <c2-step label="Payment"></c2-step>
+  </c2-steps>
+  <p class="steps-checkout__where">Step 3 of 4: Delivery</p>
+  <form>
+    <section hidden>
+      <p>Oak side table <span>€129.00</span></p>
+      <p>Linen cushion <span>€34.50</span></p>
+      <p>Candle, fig <span>€21.00</span></p>
+    </section>
+    <section hidden>
+      <p>Mira Olsen</p>
+      <p>14 Harbour Street</p>
+      <p>Bergen, Norway</p>
+    </section>
+    <section>
+      <c2-radio-group client:only="lit" value="standard" aria-label="Delivery">
+        <c2-radio value="standard">Standard<span slot="description">Two to four days, free</span></c2-radio>
+        <c2-radio value="express">Express<span slot="description">Tomorrow, €9.00</span></c2-radio>
+        <c2-radio value="shop">Pick up in the shop<span slot="description">From 16:00, free</span></c2-radio>
+      </c2-radio-group>
+    </section>
+    <section hidden>
+      <p>Three items <span>€184.50</span></p>
+      <p>Delivery <span data-delivery>free</span></p>
+      <p>Paid with <span>Card ending in 4242</span></p>
+    </section>
+    <section hidden>
+      <p>Thank you, Mira.</p>
+      <p>Order A-1042 is paid.</p>
+    </section>
+    <div class="steps-checkout__buttons">
+      <c2-button value="back">Back</c2-button>
+      <c2-button value="next">Continue</c2-button>
+    </div>
+  </form>
+</div>
 ```
 
 </GalleryGrid>
 
-<StepsExamplesRuntime />
+<GalleryGrid columns="2">
 
-The task list from data hands each row its status tag through `renderTrailing`, and the curriculum from data writes
-each section's count and minutes there from `context.progress`. The stage path's action and its
-guidance, and the trace's header buttons, are a few lines of the app's own code:
+```html tag=MdxCodeBlock,label=Open your shop,bare=true
+<style>
+  .steps-rows {
+    --c2-steps__header--padding-block: 12px;
+    --c2-steps__header--padding-inline: 16px;
+    --c2-steps__header--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-step__row--padding-inline: 16px;
+    --c2-step__row--padding-block: 12px;
+    --c2-step__row--gap: 12px;
+    --c2-step__row--border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-step__row__hover--background: var(--c2-theme--color-surface-container-low, #fafafa);
+    --c2-step__marker--size: 18px;
+    --c2-step__label--font-family: inherit;
+    --c2-step__label--font-size: 14px;
+    --c2-step__label__link__hover--text-decoration: none;
+    --c2-step__reason--font-size: 13px;
+  }
+  .steps-shop {
+    --c2-progress--height: 6px;
+    --c2-progress__label--color: var(--c2-theme--color-on-surface, #18181b);
+  }
+</style>
+<c2-steps client:only="lit" class="steps-rows steps-shop" aria-label="Open your shop" data-steps-example="links">
+  <c2-progress slot="summary" value="3" max="5">3 of 5 done</c2-progress>
+  <c2-step status="success" label="Add a product" href="#products" trailing="12 products"></c2-step>
+  <c2-step status="success" label="Set the delivery prices" href="#delivery" trailing="3 countries"></c2-step>
+  <c2-step status="success" label="Connect payments" href="#payments" trailing="Card, invoice"></c2-step>
+  <c2-step status="current" label="Choose a theme" href="#theme" trailing="About 5 min"></c2-step>
+  <c2-step status="locked" label="Publish" reason="Connect a domain first"></c2-step>
+</c2-steps>
+<output>Click a task to open it.</output>
+```
+
+```html tag=MdxCodeBlock,label=Course,bare=true
+<style>
+  .steps-course {
+    --c2-step__row--padding-inline: 16px;
+    --c2-step__row--padding-block: 6px;
+    --c2-step__row--background: var(--c2-theme--color-surface-container-low, #fafafa);
+    --c2-step__row--border-bottom: none;
+    --c2-step__row--indent: 0px;
+    --c2-step__marker--size: 18px;
+    --c2-step__label--font-family: inherit;
+    --c2-step__label--font-size: 14px;
+    --c2-step__label--font-weight: 600;
+    --c2-step__label__link__hover--text-decoration: none;
+    --c2-step__progress__bar--width: 64px;
+    --c2-step__progress__bar--color: var(--c2-theme--color-primary, #0265dc);
+  }
+  .steps-course c2-step c2-step {
+    --c2-step__row--background: transparent;
+    --c2-step__row__hover--background: var(--c2-theme--color-surface-container-low, #fafafa);
+    --c2-step__label--font-weight: 400;
+  }
+</style>
+<c2-steps client:only="lit" class="steps-course" group-progress aria-label="Glazing for beginners" data-steps-example="links">
+  <c2-step label="The glaze" trailing="20 min">
+    <c2-step status="success" label="What a glaze is" href="#glaze" trailing="4 min"></c2-step>
+    <c2-step status="success" label="Mixing it" href="#mixing" trailing="9 min"></c2-step>
+    <c2-step status="current" label="A test on a tile" href="#test" trailing="7 min"></c2-step>
+  </c2-step>
+  <c2-step label="The kiln" trailing="24 min">
+    <c2-step status="locked" label="Loading it" trailing="8 min"></c2-step>
+    <c2-step status="locked" label="The first firing" trailing="11 min"></c2-step>
+    <c2-step status="locked" label="What can go wrong" trailing="5 min"></c2-step>
+  </c2-step>
+</c2-steps>
+<output>Click a lesson to open it.</output>
+```
+
+```html tag=MdxCodeBlock,label=Booking
+<style>
+  .steps-booking {
+    width: 100%;
+    max-width: 320px;
+    --c2-step__rail--width: 2px;
+    --c2-step__rail--gap: 0px;
+    --c2-step__marker--size: 28px;
+    --c2-step__marker--font-size: 13px;
+    --c2-step__row--border-bottom: none;
+    --c2-step__row--padding-block: 0px;
+    --c2-step__row--padding-inline: 0px;
+    --c2-step__row--gap: 16px;
+    --c2-step__text--flex-direction: column;
+    --c2-step__label--font-family: inherit;
+    --c2-step__label--font-size: 14px;
+    --c2-step__detail--font-size: 13px;
+  }
+  .steps-booking c2-step:state(success) {
+    --c2-step__rail--color: var(--c2-theme--color-primary, #0265dc);
+    --c2-step__marker--background: var(--c2-theme--color-primary, #0265dc);
+    --c2-step__success--color: var(--c2-theme--color-on-primary, #ffffff);
+  }
+  .steps-booking c2-feather-check {
+    width: 14px;
+    height: 14px;
+    --c2-feather-icon--size: 14px;
+    --c2-feather-icon--stroke-width: 3;
+  }
+  .steps-booking [slot='detail'] {
+    display: block;
+    padding-bottom: 20px;
+  }
+</style>
+<c2-steps client:only="lit" class="steps-booking" marker="number" current="1" aria-label="Booking of Quay House">
+  <c2-step label="Dates"><c2-feather-check slot="marker"></c2-feather-check><span slot="detail">12 to 15 June</span></c2-step>
+  <c2-step label="Guests"><span slot="detail">2 adults</span></c2-step>
+  <c2-step label="Payment"><span slot="detail">€420.00, by card</span></c2-step>
+  <c2-step label="Confirmation" detail="By e-mail"></c2-step>
+</c2-steps>
+```
+
+```html tag=MdxCodeBlock,label=Stages
+<style>
+  .steps-stages {
+    display: grid;
+    gap: 24px;
+    justify-items: start;
+    width: 100%;
+    font-size: 14px;
+    line-height: 20px;
+    --c2-button__container--height: 32px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  .steps-stages c2-steps {
+    width: 100%;
+    --c2-steps--gap: 0px;
+    --c2-step__rail__horizontal--width: 0px;
+    --c2-step__row__horizontal--grid-template-areas: 'text text text';
+    --c2-step__row__horizontal--min-width: 72px;
+    --c2-step__row--clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 10px 50%);
+    --c2-step__row--padding-block: 9px;
+    --c2-step__row--padding-inline: 20px;
+    --c2-step__row--background: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-step__row__selected--box-shadow: inset 0 -3px 0 var(--c2-theme--color-primary, #0265dc);
+    --c2-step__label--font-family: inherit;
+    --c2-step__label__selected--font-weight: 600;
+  }
+  .steps-stages c2-step {
+    --c2-step__label__selected--color: var(--c2-step__label--color, var(--c2-theme--color-on-surface, #18181b));
+  }
+  .steps-stages c2-step:state(success) {
+    --c2-step__row--background: color-mix(in srgb, var(--c2-theme--color-primary, #0265dc) 16%, var(--c2-theme--color-surface, #ffffff));
+  }
+  .steps-stages c2-step:state(current) {
+    --c2-step__row--background: var(--c2-theme--color-primary, #0265dc);
+    --c2-step__label--color: var(--c2-theme--color-on-primary, #ffffff);
+  }
+  @media (max-width: 640px) {
+    .steps-stages c2-steps {
+      --c2-step__row--padding-inline: 16px;
+      --c2-step__label--font-size: 12px;
+    }
+  }
+</style>
+<div class="steps-stages" data-steps-example="stages">
+  <c2-steps client:only="lit" orientation="horizontal" interactive marker="none" current="1" selected="quoted" aria-label="Order of 80 cups">
+    <c2-step value="asked" label="Asked"></c2-step>
+    <c2-step value="quoted" label="Quoted"></c2-step>
+    <c2-step value="agreed" label="Agreed"></c2-step>
+    <c2-step value="won" label="Won"></c2-step>
+  </c2-steps>
+  <output>Quoted: call them on Friday if there is no answer.</output>
+  <c2-button disabled>Set as current</c2-button>
+</div>
+```
+
+</GalleryGrid>
+
+Code for "Checkout":
 
 ```ts tag=CodeBlock
-import { html } from 'lit'
-import type { StepNode } from '@c2n/components/steps'
-
-const TAGS = { success: ['success', 'Completed'], current: ['primary', 'In progress'], pending: ['neutral', 'Not started'] }
-tasks.renderTrailing = ({ node, status }) => {
-  const [tone, text] = node.disabled ? ['neutral', 'Cannot start yet'] : (TAGS[status] ?? TAGS.pending)
-  return html`<c2-badge tone=${tone}>${text}</c2-badge>`
-}
-
-// Each lesson node of `steps` carries its length in `minutes`; a section's is the sum of its lessons'.
-const minutesOf = (node: StepNode & { minutes?: number }): number =>
-  (node.children?.length ? node.children.reduce((sum, child) => sum + minutesOf(child), 0) : (node.minutes ?? 0))
-course.renderTrailing = ({ node, progress }) =>
-  progress ? `${progress.completed}/${progress.total} · ${minutesOf(node)} min` : `${minutesOf(node)} min`
-
-path.addEventListener('selection-change', ({ detail }) => (guidance.textContent = GUIDANCE[detail.value]))
-markCurrent.addEventListener('click', () => {
-  const index = Number(path.querySelector(`c2-step[value="${path.selected}"]`).path) - 1
-  if (index >= 0) path.current = index
-})
-expandAll.addEventListener('click', () => trace.expandAll())
+// `current` is the only state of the steps: those before it are done, those after it wait.
+next.addEventListener('click', () => (steps.current += 1))
+back.addEventListener('click', () => (steps.current -= 1))
 ```
+
+Code for "Stages":
+
+```ts tag=CodeBlock
+stages.addEventListener('selection-change', ({ detail }) => (output.textContent = ADVICE[detail.value]))
+button.addEventListener('click', () => (stages.current = ['asked', 'quoted', 'agreed', 'won'].indexOf(stages.selected)))
+```
+
+<ExampleModules />
+<StepsExamplesRuntime />

@@ -1,96 +1,223 @@
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import FigureExamplesRuntime from '../../components/FigureExamplesRuntime.astro'
+import TimeExamplesRuntime from '../../components/TimeExamplesRuntime.astro'
 
+import { Button } from '@c2n/components/button'
 import { Countdown } from '@c2n/components/countdown'
-
-## Presets
-
-From a quiet product-page countdown to a launch hero and a quiz timer. The segment variables (`__segment--background-color`, `__segment--border`, `__segment--min-width`) and the value size do most of the work; `__separator--display` brings the colons in and `__value--animation-duration` rolls each new digit in.
+import { OtpInput } from '@c2n/components/otp-input'
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-countdown date="2030-01-01T00:00:00Z"></c2-countdown>
+<div>
+  <strong style="font-size: 18px; line-height: 28px">Winter market</strong>
+  <div style="margin-bottom: 16px; font-size: 14px; line-height: 20px">Sales start in</div>
+  <c2-countdown date="2030-11-28T09:00:00Z" data-example-in="2d14h"></c2-countdown>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Launch hero
+```html tag=MdxCodeBlock,label=Order in time
 <style>
-  .launch-countdown {
-    --c2-countdown--gap: 10px;
-    --c2-countdown__segment--min-width: 72px;
-    --c2-countdown__segment--padding: 14px 8px 10px;
-    --c2-countdown__segment--background-color: var(--c2-theme--color-primary-container, #edf1fe);
-    --c2-countdown__segment--border: 1px solid light-dark(#c7d7fb, #23345c);
-    --c2-countdown__segment--border-radius: 14px;
-    --c2-countdown__value--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-countdown__value--font-size: 36px;
-    --c2-countdown__value--animation-duration: 240ms;
-    --c2-countdown__label--color: light-dark(#1d4ed8, #8fb0f5);
-    --c2-countdown__label--text-transform: uppercase;
-    --c2-countdown__label--letter-spacing: 0.06em;
-    --c2-countdown__label--font-size: 11px;
+  .countdown-order {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    align-items: center;
+    gap: 16px;
+    width: min(360px, 100%);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .countdown-order img {
+    width: 72px;
+    height: 72px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+  .countdown-order strong {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+  .countdown-order p {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .countdown-order c2-countdown {
+    --c2-countdown--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-countdown--font-weight: 600;
+  }
+  .countdown-order c2-button {
+    grid-column: 1 / -1;
   }
 </style>
-<c2-countdown class="launch-countdown" date="2030-01-01T00:00:00Z"></c2-countdown>
+<div class="countdown-order">
+  <img src="/web-components/images/cup-sea.svg" alt="Sea cup with coffee" />
+  <div><strong>Sea cup</strong>€18.00</div>
+  <p>Order within <c2-countdown display="inline" format="short" units="hours minutes" date="2030-10-15T16:00:00Z" data-example-in="3h12m"></c2-countdown> to get it tomorrow</p>
+  <c2-button data-figure-example="basket">Add to basket</c2-button>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Flip clock
+```html tag=MdxCodeBlock,label=Send the code again
 <style>
-  .flip-countdown {
-    --c2-countdown--gap: 6px;
-    --c2-countdown__segment--background-color: #18181b;
-    --c2-countdown__segment--border: 1px solid #27272a;
-    --c2-countdown__segment--border-radius: 6px;
-    --c2-countdown__segment--padding: 10px 8px 8px;
-    --c2-countdown__value--color: #fafafa;
-    --c2-countdown__value--font-size: 34px;
-    --c2-countdown__value--animation-duration: 200ms;
-    --c2-countdown__label--color: #a1a1aa;
-    --c2-countdown__label--font-size: 10px;
-    --c2-countdown__label--text-transform: uppercase;
-    --c2-countdown__separator--display: inline;
-    --c2-countdown__separator--color: #71717a;
-    --c2-countdown__separator--font-size: 28px;
+  .countdown-code {
+    display: grid;
+    justify-items: start;
+    gap: 16px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .countdown-code p {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    margin: 0;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .countdown-code p:has(c2-countdown:state(ended)) span {
+    display: none;
+  }
+  .countdown-code c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<c2-countdown class="flip-countdown" units="hours minutes seconds" format="short" duration="7384"></c2-countdown>
+<div class="countdown-code" data-figure-example="code">
+  <span>Enter the code we sent to lea@example.com</span>
+  <c2-otp-input aria-label="Code from the e-mail"></c2-otp-input>
+  <p>
+    <span>Send again in</span>
+    <c2-countdown display="clock" units="minutes seconds" duration="30"><c2-button slot="ended">Send again</c2-button></c2-countdown>
+  </p>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Minimal
+```html tag=MdxCodeBlock,label=Your dates are held
 <style>
-  .minimal-countdown {
-    --c2-countdown--gap: 20px;
-    --c2-countdown__segment--background-color: transparent;
-    --c2-countdown__segment--border: none;
+  .countdown-hold {
+    display: grid;
+    gap: 16px;
+    width: min(360px, 100%);
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .countdown-hold strong {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .countdown-hold__time {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 56px;
+    padding: 0 16px;
+    border-radius: 8px;
+    background: var(--c2-theme--color-surface-container, #f4f4f5);
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .countdown-hold__time:has(c2-countdown:state(ended)) > span {
+    display: none;
+  }
+  .countdown-hold c2-countdown {
+    flex: 1;
+    --c2-countdown--font-weight: 600;
+  }
+  .countdown-hold [slot='ended'] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-weight: 400;
+  }
+  .countdown-hold c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--background-color: var(--c2-theme--color-surface, #ffffff);
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+</style>
+<div class="countdown-hold" data-figure-example="hold">
+  <div><strong>Quay House</strong>Two nights, €280.00</div>
+  <div class="countdown-hold__time">
+    <span>Held for</span>
+    <c2-countdown display="clock" units="minutes seconds" duration="598" warn-at="60">
+      <div slot="ended">Your dates are free again <c2-button>Hold them again</c2-button></div>
+    </c2-countdown>
+  </div>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Opening day,bare=true,wide=true
+<style>
+  .countdown-opening {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    overflow: clip;
+    border-radius: 0 0 11px 11px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .countdown-opening > div {
+    align-self: center;
+    padding: 32px 24px;
+  }
+  .countdown-opening strong {
+    display: block;
+    margin-bottom: 24px;
+    font-size: clamp(24px, 2vw, 28px);
+    font-weight: 600;
+    line-height: 36px;
+    letter-spacing: -0.02em;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .countdown-opening c2-countdown {
+    margin-top: 12px;
+    --c2-countdown--gap: 24px;
+    --c2-countdown__segment--min-width: 52px;
     --c2-countdown__segment--padding: 0;
-    --c2-countdown__segment--min-width: 48px;
+    --c2-countdown__segment--border: none;
+    --c2-countdown__segment--border-radius: 0;
+    --c2-countdown__segment--background-color: transparent;
     --c2-countdown__value--font-size: 40px;
-    --c2-countdown__value--font-weight: 500;
-    --c2-countdown__label--font-size: 12px;
+  }
+  .countdown-opening img {
+    display: block;
+    width: 100%;
+    height: 280px;
+    object-fit: cover;
   }
 </style>
-<c2-countdown class="minimal-countdown" format="short" date="2030-01-01T00:00:00Z"></c2-countdown>
-```
-
-```html tag=MdxCodeBlock,label=Quiz timer
-<style>
-  .quiz-timer {
-    --c2-countdown--font-size: 20px;
-    --c2-countdown--font-weight: 600;
-    --c2-countdown__warning--color: light-dark(#b91c1c, #f87171);
-  }
-</style>
-<span>Time left <c2-countdown class="quiz-timer" display="clock" units="minutes seconds" duration="20" warn-at="10"></c2-countdown></span>
-```
-
-```html tag=MdxCodeBlock,label=Sale banner
-<style>
-  .sale-countdown {
-    --c2-countdown--font-weight: 600;
-    --c2-countdown--color: light-dark(#9a3412, #fdba74);
-  }
-</style>
-<span>Flash sale: 40% off. Ends in <c2-countdown class="sale-countdown" display="inline" format="short" trim duration="11525"></c2-countdown></span>
+<div class="countdown-opening">
+  <div>
+    <strong>Summer at Quay House</strong>
+    Bookings open in<br />
+    <c2-countdown date="2030-03-01T09:00:00Z" data-example-in="12d6h"></c2-countdown>
+  </div>
+  <img src="/web-components/images/image-harbour.svg" alt="Boats in the harbour" />
+</div>
 ```
 
 </GalleryGrid>
+
+<TimeExamplesRuntime />
+<FigureExamplesRuntime />

@@ -1,80 +1,54 @@
+---
+title: 'Image compare gallery'
+description: 'A room before and after, a photo before and after its edit, and a harbour at noon and at night.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 
 import { ImageCompare } from '@c2n/components/image-compare'
 
-## Presets
-
-Looks for `c2-image-compare`. The divider, the handle and the corner chips each have their variables; the frame's radius and aspect ratio set its shape.
-
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-image-compare>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<c2-image-compare before-label="Before" after-label="After">
   <img slot="before" src="/web-components/images/compare-before.svg" alt="Living room before the makeover" width="800" height="500" />
   <img slot="after" src="/web-components/images/compare-after.svg" alt="Living room after the makeover" width="800" height="500" />
 </c2-image-compare>
 ```
 
-```html tag=MdxCodeBlock,label=Minimal line
+```html tag=MdxCodeBlock,label=Edited photo,bare=true,description=The divider follows the pointer without a press,useWhen=Somebody checks an edit quickly
 <style>
-  .compare-line {
-    --c2-image-compare__divider--width: 1px;
-    --c2-image-compare__handle--size: 24px;
-    --c2-image-compare__handle--background: #18181b;
-    --c2-image-compare__handle--color: #ffffff;
-    --c2-image-compare--border-radius: 0px;
+  .compare-edit {
+    --c2-image-compare--aspect-ratio: 16 / 10;
+  }
+  .compare-edit [slot='before'] {
+    filter: saturate(0.35) contrast(0.8) brightness(1.08);
   }
 </style>
-<c2-image-compare class="compare-line" position="35">
-  <img slot="before" src="/web-components/images/compare-before.svg" alt="Living room before the makeover" width="800" height="500" />
-  <img slot="after" src="/web-components/images/compare-after.svg" alt="Living room after the makeover" width="800" height="500" />
+<c2-image-compare class="compare-edit" hover before-label="Original" after-label="Edited">
+  <img slot="before" src="/web-components/images/image-harbour-boats.svg" alt="Boats in the harbour, original" />
+  <img slot="after" src="/web-components/images/image-harbour-boats.svg" alt="Boats in the harbour, edited" />
 </c2-image-compare>
 ```
 
-```html tag=MdxCodeBlock,label=Accent handle
+```html tag=MdxCodeBlock,label=Noon and night,bare=true,wide=true,description=One layer above the other with a divider that moves up and down,useWhen=The picture is much wider than it is high
 <style>
-  .compare-accent {
-    --c2-image-compare__divider--color: #7c3aed;
-    --c2-image-compare__divider--width: 3px;
-    --c2-image-compare__handle--background: #7c3aed;
-    --c2-image-compare__handle--color: #ffffff;
-    --c2-image-compare__label--background: #7c3aed;
-    --c2-image-compare--border-radius: 16px;
+  .compare-night {
+    --c2-image-compare--aspect-ratio: 1600 / 516;
+  }
+  .compare-night [slot='after'] {
+    filter: brightness(0.42) saturate(0.8) hue-rotate(12deg);
+  }
+  @media (max-width: 600px) {
+    .compare-night {
+      --c2-image-compare--aspect-ratio: 4 / 3;
+    }
   }
 </style>
-<c2-image-compare class="compare-accent" before-label="Original" after-label="Retouched" position="60">
-  <img slot="before" src="/web-components/images/compare-before.svg" alt="Living room, original" width="800" height="500" />
-  <img slot="after" src="/web-components/images/compare-after.svg" alt="Living room, retouched" width="800" height="500" />
-</c2-image-compare>
-```
-
-```html tag=MdxCodeBlock,label=Square crop
-<style>
-  .compare-square {
-    width: 280px;
-    --c2-image-compare--aspect-ratio: 1;
-    --c2-image-compare__label--background: rgba(255, 255, 255, 0.85);
-    --c2-image-compare__label--color: #18181b;
-  }
-</style>
-<c2-image-compare class="compare-square" orientation="vertical" before-label="2024" after-label="2026">
-  <img slot="before" src="/web-components/images/compare-before.svg" alt="Living room in 2024" />
-  <img slot="after" src="/web-components/images/compare-after.svg" alt="Living room in 2026" />
-</c2-image-compare>
-```
-
-</GalleryGrid>
-
-## Slots
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Slotted content
-<c2-image-compare>
-  <img slot="before" src="/web-components/images/compare-before.svg" alt="Living room before the makeover" width="800" height="500" />
-  <img slot="after" src="/web-components/images/compare-after.svg" alt="Living room after the makeover" width="800" height="500" />
-  <span slot="handle" aria-hidden="true">⇆</span>
+<c2-image-compare class="compare-night" orientation="vertical" position="55" before-label="Noon" after-label="Night">
+  <img slot="before" src="/web-components/images/image-harbour.svg" alt="The harbour at noon" />
+  <img slot="after" src="/web-components/images/image-harbour.svg" alt="The harbour at night" />
 </c2-image-compare>
 ```
 

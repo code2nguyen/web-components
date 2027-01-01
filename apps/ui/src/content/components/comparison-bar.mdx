@@ -1,10 +1,10 @@
 ---
-title: 'Comparison Bar'
-description: 'Segmented ratio bar comparing two or three quantities, such as the bid/ask balance of an order book.'
+title: 'Comparison bar'
+description: 'Two or three sides, face to face: a vote, a season won and lost, new and returning customers.'
 category: 'Data display'
 intents:
   - 'Compare two or three amounts as shares of one bar.'
-  - 'Show the balance between buyers and sellers in an order book.'
+  - 'Show the result of a vote, or how two products compare.'
   - 'Visualise a ratio like wins versus losses at a glance.'
   - 'Display how two competing quantities split a whole.'
 ---
@@ -14,7 +14,9 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { ComparisonBar } from '@c2n/components/comparison-bar'
 
-`c2-comparison-bar` splits its width between two or three amounts in any unit: `start-value` on the start side, `end-value` on the end side and, optionally, `middle-value` between them. The bar computes each segment's share, and `show-value` prints it as a percentage: the start and end shares at their edges, the middle share centred under its segment. The printed shares always add up to 100. `precision` sets the fraction digits (2 by default) and `locale` the number format. `start-label`, `middle-label` and `end-label` name the segments for assistive technology, which reads the whole bar as one image ("Bid 22.43%, Ask 77.57%"), and the `start`, `middle` and `end` slots replace the printed text when you want counts instead of percentages.
+`c2-comparison-bar` answers one question: this side or that one? For a whole made of more parts, use [`c2-distribution-bar`](/web-components/components/distribution-bar); for one amount against a limit, [`c2-meter`](/web-components/components/meter).
+
+It splits its width between two or three amounts in any unit: `start-value` on the start side, `end-value` on the end side and, optionally, `middle-value` between them. The bar computes each segment's share, and `show-value` prints it as a percentage: the start and end shares at their edges, the middle share centred under its segment. The printed shares always add up to 100. `precision` sets the fraction digits (2 by default) and `locale` the number format. `start-label`, `middle-label` and `end-label` name the segments for assistive technology, which reads the whole bar as one image ("Yes 70%, No 30%"), and the `start`, `middle` and `end` slots replace the printed text. The labels are not drawn, so name each side on the screen too: in a slot, as in "Yes 14", or over the bar.
 
 ## Import
 
@@ -26,67 +28,34 @@ import '@c2n/components/comparison-bar'
 
 ```html tag=UsageBlock,package=@c2n/comparison-bar
 <style>
-  .stack {
-    display: grid;
-    gap: 16px;
-    width: 320px;
-    max-width: 100%;
-  }
-  .order-book {
-    width: 320px;
-    max-width: 100%;
-    padding: 16px;
-    border-radius: 8px;
-    background: #1e2329;
-    --c2-comparison-bar__start-segment--background-color: #2ebd85;
-    --c2-comparison-bar__start-value--color: #2ebd85;
-    --c2-comparison-bar__end-segment--background-color: #f6465d;
-    --c2-comparison-bar__end-value--color: #f6465d;
-  }
   .pills {
+    --c2-comparison-bar--height: 8px;
     --c2-comparison-bar__track--gap: 4px;
     --c2-comparison-bar__segment--border-radius: 999px;
   }
-  .thick {
-    --c2-comparison-bar--height: 12px;
-    --c2-comparison-bar--border-radius: 4px;
-  }
 </style>
-<div data-label="Default">
-  <div class="stack">
-    <c2-comparison-bar start-value="22.43" end-value="77.57" start-label="Bid" end-label="Ask"></c2-comparison-bar>
-    <c2-comparison-bar start-value="2243" end-value="7757" start-label="Bid" end-label="Ask" show-value></c2-comparison-bar>
-  </div>
+<div data-label="Two sides">
+  <c2-comparison-bar start-value="14" end-value="6" start-label="Yes" end-label="No">
+    <span slot="start">Yes 14</span>
+    <span slot="end">No 6</span>
+  </c2-comparison-bar>
 </div>
-<div data-label="Three values">
-  <div class="stack">
-    <c2-comparison-bar start-value="45" middle-value="20" end-value="35" start-label="Win" middle-label="Draw" end-label="Loss" show-value></c2-comparison-bar>
-    <c2-comparison-bar start-value="1" middle-value="1" end-value="1" show-value></c2-comparison-bar>
-  </div>
+<div data-label="Three sides">
+  <c2-comparison-bar start-value="14" middle-value="4" end-value="6" start-label="Yes" middle-label="No opinion" end-label="No">
+    <span slot="start">Yes 14</span>
+    <span slot="middle">No opinion 4</span>
+    <span slot="end">No 6</span>
+  </c2-comparison-bar>
 </div>
-<div data-label="Separated segments">
-  <div class="stack">
-    <c2-comparison-bar class="pills" start-value="22.43" end-value="77.57" show-value></c2-comparison-bar>
-  </div>
+<div data-label="Pills">
+  <c2-comparison-bar class="pills" start-value="9" middle-value="2" end-value="5" start-label="Won" middle-label="Drawn" end-label="Lost">
+    <span slot="start">9 won</span>
+    <span slot="middle">2 drawn</span>
+    <span slot="end">5 lost</span>
+  </c2-comparison-bar>
 </div>
-<div data-label="Precision and locale">
-  <div class="stack">
-    <c2-comparison-bar start-value="3" end-value="1" precision="0" show-value></c2-comparison-bar>
-    <c2-comparison-bar start-value="1" end-value="2" precision="1" locale="de-DE" show-value></c2-comparison-bar>
-  </div>
-</div>
-<div data-label="Custom text">
-  <div class="stack">
-    <c2-comparison-bar class="thick" start-value="12" end-value="8" start-label="Yes" end-label="No">
-      <span slot="start">Yes 12</span>
-      <span slot="end">8 No</span>
-    </c2-comparison-bar>
-  </div>
-</div>
-<div data-label="Order book">
-  <div class="order-book">
-    <c2-comparison-bar start-value="22.43" end-value="77.57" locale="de-DE" start-label="Bid" end-label="Ask" show-value></c2-comparison-bar>
-  </div>
+<div data-label="Percentages: show-value">
+  <c2-comparison-bar start-value="14" end-value="6" start-label="Yes" end-label="No" show-value precision="0"></c2-comparison-bar>
 </div>
 ```
 

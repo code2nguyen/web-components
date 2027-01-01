@@ -1,6 +1,6 @@
 ---
 title: 'Text annotator gallery'
-description: 'Labelled spans of a text: keys that label a selection, entities, overlapping spans, a label bar, spans listed by label, retrieved passages, custom tones and tags, tags with a score, search and French labels.'
+description: 'Words with their labels: a sentence to label with keys, a review, a call with buttons and a list, what a model found, and the sources of an answer.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
@@ -11,193 +11,269 @@ import TextAnnotatorExamplesRuntime from '../../components/TextAnnotatorExamples
 import { Button } from '@c2n/components/button'
 import { TextAnnotator } from '@c2n/components/highlight/text-annotator'
 
-Select words in a card that takes keys and press a label's key: the span appears with its tag, and the same key inside the span removes it.
+<GalleryGrid columns="2">
 
-<TextAnnotatorExamplesRuntime />
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Default
-<c2-text-annotator labels='[{"value":"person","label":"Person","key":"p"},{"value":"place","label":"Place","key":"l"},{"value":"thing","label":"Thing","key":"t"}]' ranges='[{"start":0,"end":12,"label":"person"}]'>Ada Lovelace worked with Charles Babbage in London on the Analytical Engine.</c2-text-annotator>
+```html tag=MdxCodeBlock,label=Default,bare=true
+<div style="margin-block: auto; padding: 24px; font-size: 15px; line-height: 30px">
+  <c2-text-annotator
+    labels='[
+      { "value": "person", "label": "Person", "key": "p" },
+      { "value": "place", "label": "Place", "key": "l" },
+      { "value": "date", "label": "Date", "key": "d" }
+    ]'
+    ranges='[
+      { "start": 0, "end": 10, "label": "person" },
+      { "start": 46, "end": 53, "label": "date" },
+      { "start": 72, "end": 78, "label": "place" }
+    ]'
+  >Mira Olsen ordered two clay cups from Acme on 3 March, and they reached Bergen on Friday.</c2-text-annotator>
+</div>
+<output>Select words, then press P, L or D.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Entities
-<style>
-  .annotator-entities {
-    max-width: 420px;
-    margin: 0;
-    font-size: 15px;
-    line-height: 2;
-  }
-</style>
-<p class="annotator-entities"><c2-text-annotator readonly labels='[{"value":"person","label":"Person"},{"value":"place","label":"Place"},{"value":"date","label":"Date"},{"value":"org","label":"Organization"},{"value":"award","label":"Award"}]' ranges='[{"start":0,"end":11,"label":"person"},{"start":21,"end":26,"label":"place"},{"start":30,"end":34,"label":"date"},{"start":50,"end":69,"label":"org"},{"start":64,"end":69,"label":"place"},{"start":92,"end":96,"label":"date"},{"start":97,"end":119,"label":"award"}]'>Marie Curie moved to Paris in 1891 and joined the University of Paris, where she shared the 1903 Nobel Prize in Physics.</c2-text-annotator></p>
-```
-
-```html tag=MdxCodeBlock,label=Overlapping spans
+```html tag=MdxCodeBlock,label=Customer review,bare=true,description=What the customer likes and does not like with the subject of each inside it,useWhen=Opinions are sorted by what they are about,accessibility=The tag names the label so the colour does not say it alone
 <style>
   .annotator-review {
+    padding: 24px;
+    font-size: 15px;
+    line-height: 30px;
+    --c2-text-annotator__tone-1--color: rgba(34, 197, 94, 0.24);
+    --c2-text-annotator__tone-2--color: rgba(239, 68, 68, 0.2);
+    --c2-text-annotator__tone-3--color: rgba(59, 130, 246, 0.26);
+  }
+  .annotator-review c2-text-annotator {
+    display: block;
     max-width: 400px;
-    margin: 0;
-    font-size: 15px;
-    line-height: 2;
-    --c2-text-annotator__tone-1--color: rgba(34, 197, 94, 0.26);
-    --c2-text-annotator__tone-2--color: rgba(239, 68, 68, 0.22);
-    --c2-text-annotator__tone-3--color: rgba(59, 130, 246, 0.3);
   }
 </style>
-<p class="annotator-review"><c2-text-annotator labels='[{"value":"positive","label":"Positive","key":"g"},{"value":"negative","label":"Negative","key":"b"},{"value":"aspect","label":"Aspect","key":"a"}]' ranges='[{"start":0,"end":18,"label":"positive"},{"start":6,"end":18,"label":"aspect"},{"start":24,"end":51,"label":"negative"},{"start":28,"end":34,"label":"aspect"},{"start":56,"end":88,"label":"negative"},{"start":56,"end":63,"label":"aspect"}]'>Great battery life, but the screen scratches easily and support never answered my emails.</c2-text-annotator></p>
-```
-
-```html tag=MdxCodeBlock,label=Label bar
-<style>
-  .annotator-bar {
-    display: grid;
-    gap: 12px;
-    max-width: 420px;
-    font-size: 15px;
-    line-height: 2;
-  }
-  .annotator-bar-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .annotator-bar c2-button {
-    --c2-button__container--height: 28px;
-    --c2-button__container--font-size: 13px;
-  }
-</style>
-<div class="annotator-bar" data-text-annotator-example="bar">
-  <div class="annotator-bar-buttons" role="group" aria-label="Label the selection">
-    <c2-button data-label="person">Person</c2-button>
-    <c2-button data-label="place">Place</c2-button>
-    <c2-button data-label="thing">Thing</c2-button>
-  </div>
-  <c2-text-annotator labels='[{"value":"person","label":"Person"},{"value":"place","label":"Place"},{"value":"thing","label":"Thing"}]'>Ada Lovelace worked with Charles Babbage in London on the Analytical Engine.</c2-text-annotator>
+<div class="annotator-review">
+  <c2-text-annotator
+    labels='[
+      { "value": "good", "label": "Good", "key": "g" },
+      { "value": "bad", "label": "Bad", "key": "b" },
+      { "value": "topic", "label": "Topic", "key": "t" }
+    ]'
+    ranges='[
+      { "start": 0, "end": 19, "label": "good" },
+      { "start": 4, "end": 9, "label": "topic" },
+      { "start": 54, "end": 84, "label": "bad" },
+      { "start": 58, "end": 64, "label": "topic" },
+      { "start": 89, "end": 111, "label": "bad" },
+      { "start": 93, "end": 99, "label": "topic" }
+    ]'
+  >The glaze is lovely and it sits well in the hand, but the parcel came four days late and one handle was cracked.</c2-text-annotator>
 </div>
-```
-
-```html tag=MdxCodeBlock,label=Spans by label
-<style>
-  .annotator-list {
-    display: grid;
-    gap: 10px;
-    max-width: 420px;
-    font-size: 15px;
-    line-height: 2;
-  }
-  .annotator-list ul {
-    margin: 0;
-    padding-left: 18px;
-    font-size: 13px;
-    line-height: 1.6;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 70%, var(--c2-theme--color-surface, #ffffff));
-  }
-</style>
-<div class="annotator-list" data-text-annotator-example="list">
-  <c2-text-annotator labels='[{"value":"symptom","label":"Symptom","key":"s"},{"value":"duration","label":"Duration","key":"d"},{"value":"modifier","label":"Modifier","key":"m"},{"value":"condition","label":"Condition","key":"c"}]' ranges='[{"start":20,"end":30,"label":"symptom"},{"start":35,"end":43,"label":"duration"},{"start":75,"end":80,"label":"symptom"},{"start":93,"end":108,"label":"condition"}]'>The patient reports chest pain for two days, worse on exertion, and denies fever. History of type 2 diabetes.</c2-text-annotator>
-  <ul data-annotation-list aria-label="Spans by label"></ul>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=Retrieved passages
-<style>
-  .annotator-passages {
-    max-width: 420px;
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.8;
-    --c2-text-annotator__tag--display: none;
-    --c2-text-annotator__tone-1--color: rgba(14, 165, 233, 0.18);
-    --c2-text-annotator__tone-2--color: rgba(14, 165, 233, 0.18);
-    --c2-text-annotator__span--text-decoration: underline 2px rgba(14, 165, 233, 0.8);
-  }
-</style>
-<p class="annotator-passages"><c2-text-annotator readonly labels='[{"value":"chunk-1","label":"Passage 1"},{"value":"chunk-2","label":"Passage 2"}]' ranges='[{"start":25,"end":54,"label":"chunk-1"},{"start":68,"end":105,"label":"chunk-2"}]'>The refund policy covers orders shipped within 30 days. Refunds are issued to the original payment method within 5 business days.</c2-text-annotator></p>
-```
-
-```html tag=MdxCodeBlock,label=Tags as pills
-<style>
-  .annotator-pills {
-    max-width: 400px;
-    margin: 0;
-    font-size: 15px;
-    line-height: 2.1;
-    --c2-text-annotator__span--border-radius: 6px;
-    --c2-text-annotator__tag--font-size: 10px;
-    --c2-text-annotator__tag--font-weight: 700;
-    --c2-text-annotator__tag--padding: 0 6px;
-    --c2-text-annotator__tag--margin: 0 2px 0 4px;
-    --c2-text-annotator__tag--border-radius: 999px;
-  }
-  .annotator-pills c2-text-annotator::part(tag) {
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    vertical-align: 0.15em;
-  }
-</style>
-<p class="annotator-pills"><c2-text-annotator readonly labels='[{"value":"person","label":"Person"},{"value":"place","label":"Place"},{"value":"thing","label":"Thing"}]' ranges='[{"start":0,"end":12,"label":"person"},{"start":25,"end":40,"label":"person"},{"start":44,"end":50,"label":"place"},{"start":58,"end":75,"label":"thing"}]'>Ada Lovelace worked with Charles Babbage in London on the Analytical Engine.</c2-text-annotator></p>
-```
-
-```html tag=MdxCodeBlock,label=Tags with a score
-<style>
-  .annotator-score {
-    max-width: 420px;
-    margin: 0;
-    font-size: 15px;
-    line-height: 2;
-    --c2-text-annotator__tag--font-weight: 500;
-  }
-</style>
-<p class="annotator-score" data-text-annotator-example="score"><c2-text-annotator readonly labels='[{"value":"person","label":"Person"},{"value":"place","label":"Place"},{"value":"date","label":"Date"}]' ranges='[{"start":0,"end":11,"label":"person","score":0.98},{"start":21,"end":26,"label":"place","score":0.91},{"start":30,"end":34,"label":"date","score":0.64}]'>Marie Curie moved to Paris in 1891.</c2-text-annotator></p>
-```
-
-```html tag=MdxCodeBlock,label=Search in the spans
-<style>
-  .annotator-search {
-    max-width: 420px;
-    margin: 0;
-    font-size: 15px;
-    line-height: 2;
-  }
-</style>
-<p class="annotator-search"><c2-text-annotator query="paris" readonly labels='[{"value":"person","label":"Person"},{"value":"place","label":"Place"},{"value":"date","label":"Date"},{"value":"org","label":"Organization"},{"value":"award","label":"Award"}]' ranges='[{"start":0,"end":11,"label":"person"},{"start":50,"end":69,"label":"org"},{"start":97,"end":119,"label":"award"}]'>Marie Curie moved to Paris in 1891 and joined the University of Paris, where she shared the 1903 Nobel Prize in Physics.</c2-text-annotator></p>
-```
-
-```html tag=MdxCodeBlock,label=Labels in French
-<style>
-  .annotator-french {
-    max-width: 400px;
-    margin: 0;
-    font-size: 15px;
-    line-height: 2;
-  }
-</style>
-<p class="annotator-french" lang="fr"><c2-text-annotator labels='[{"value":"person","label":"Personne","key":"p"},{"value":"place","label":"Lieu","key":"l"}]' ranges='[{"start":0,"end":12,"label":"person"},{"start":30,"end":45,"label":"person"},{"start":48,"end":55,"label":"place"}]'>Ada Lovelace a travaillé avec Charles Babbage à Londres sur la machine analytique.</c2-text-annotator></p>
+<output>Select words, then press G, B or T.</output>
 ```
 
 </GalleryGrid>
 
-The label bar, the list and the scores are the application's. A button applies its label to the selection with `annotate()`, the list is redrawn from `ranges` on `ranges-change`, and `renderTag` draws each tag from its range, which keeps any field the application stored on it:
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Label a call,bare=true,description=A button for each label with its colour and its key and a list of what is found,useWhen=People label many texts in a row or use a phone,accessibility=The buttons do on a touch screen what the keys do on a keyboard
+<style>
+  .annotator-bar {
+    --c2-button__container--height: 32px;
+    --c2-button__container--padding-left: 12px;
+    --c2-button__container--padding-right: 12px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  .annotator-bar kbd {
+    margin-inline-start: 4px;
+    font: inherit;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .annotator-dot {
+    display: inline-block;
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-inline-end: 8px;
+    border-radius: 50%;
+    background: #3b82f6;
+  }
+  [data-label='order'] .annotator-dot {
+    background: #eab308;
+  }
+  [data-label='place'] .annotator-dot {
+    background: #22c55e;
+  }
+  [data-label='date'] .annotator-dot {
+    background: #ec4899;
+  }
+  .annotator-call {
+    display: grid;
+    grid-template-columns: minmax(0, 680px) minmax(0, 1fr);
+  }
+  .annotator-call > div {
+    padding: 24px;
+    font-size: 15px;
+    line-height: 30px;
+  }
+  .annotator-call ul.rows {
+    border-inline-start: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .annotator-call .annotator-dot {
+    margin: 0;
+  }
+  .annotator-call small {
+    font-size: 13px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .annotator-call span {
+    text-align: end;
+  }
+  @media (max-width: 760px) {
+    .annotator-call {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .annotator-call ul.rows {
+      border-inline-start: 0;
+      border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    }
+  }
+</style>
+<div class="annotator-bar" role="toolbar" aria-label="Label the selected words">
+  <c2-button data-label="person"><i class="annotator-dot"></i>Person <kbd>P</kbd></c2-button>
+  <c2-button data-label="order"><i class="annotator-dot"></i>Order <kbd>O</kbd></c2-button>
+  <c2-button data-label="place"><i class="annotator-dot"></i>Place <kbd>L</kbd></c2-button>
+  <c2-button data-label="date"><i class="annotator-dot"></i>Date <kbd>D</kbd></c2-button>
+</div>
+<div class="annotator-call" data-text-annotator-example="labels">
+  <div>
+    <c2-text-annotator
+      labels='[
+        { "value": "person", "label": "Person", "key": "p" },
+        { "value": "order", "label": "Order", "key": "o" },
+        { "value": "place", "label": "Place", "key": "l" },
+        { "value": "date", "label": "Date", "key": "d" }
+      ]'
+      ranges='[
+        { "start": 0, "end": 10, "label": "person" },
+        { "start": 33, "end": 45, "label": "order" },
+        { "start": 118, "end": 128, "label": "place" },
+        { "start": 129, "end": 142, "label": "date" }
+      ]'
+    >Amara Lind called at 14:20 about order A-1040. The moss cup arrived with a chip, and she would like a new one sent to Quay House before Friday. She is happy to keep the old cup for the plants.</c2-text-annotator>
+  </div>
+  <ul class="rows" data-annotation-list aria-label="What is labelled">
+    <li data-label="person"><i class="annotator-dot"></i>Person <small>1</small> <span>Amara Lind</span></li>
+    <li data-label="order"><i class="annotator-dot"></i>Order <small>1</small> <span>order A-1040</span></li>
+    <li data-label="place"><i class="annotator-dot"></i>Place <small>1</small> <span>Quay House</span></li>
+    <li data-label="date"><i class="annotator-dot"></i>Date <small>1</small> <span>before Friday</span></li>
+  </ul>
+</div>
+<output>Select words, then press a button or its key. Do it again to take the label away.</output>
+```
+
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Found by a model,bare=true,description=Read-only spans whose tags show how sure the model is,useWhen=A model reads the text first and people check it,accessibility=Write the share of certainty in the tag
+<style>
+  .annotator-model {
+    margin-block: auto;
+    padding: 24px;
+    font-size: 15px;
+    line-height: 30px;
+  }
+</style>
+<div class="annotator-model" data-text-annotator-example="score">
+  <c2-text-annotator
+    readonly
+    labels='[
+      { "value": "person", "label": "Person" },
+      { "value": "amount", "label": "Amount" },
+      { "value": "order", "label": "Order" },
+      { "value": "date", "label": "Date" }
+    ]'
+    ranges='[
+      { "start": 0, "end": 11, "label": "person", "score": 98 },
+      { "start": 33, "end": 39, "label": "amount", "score": 97 },
+      { "start": 44, "end": 56, "label": "order", "score": 91 },
+      { "start": 66, "end": 72, "label": "date", "score": 64 }
+    ]'
+  >Jonas Reyes asks for a refund of €42.00 for order A-1041, paid on 12 May.</c2-text-annotator>
+</div>
+<output>How sure the model is of each. Check the date first.</output>
+```
+
+```html tag=MdxCodeBlock,label=Sources of an answer,bare=true,description=The number after each passage leads to the source under the text,useWhen=An answer is built from documents,accessibility=The numbers are text and the sources are written out
+<style>
+  .annotator-sources {
+    display: grid;
+    gap: 16px;
+    padding: 24px;
+    font-size: 15px;
+    line-height: 30px;
+    --c2-text-annotator__tone-1--color: rgba(59, 130, 246, 0.18);
+    --c2-text-annotator__tone-2--color: rgba(59, 130, 246, 0.18);
+  }
+  .annotator-sources ol {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding-inline-start: 16px;
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .annotator-sources li span {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .annotator-sources c2-text-annotator {
+    max-width: 480px;
+  }
+</style>
+<div class="annotator-sources">
+  <c2-text-annotator
+    readonly
+    labels='[
+      { "value": "returns", "label": "1" },
+      { "value": "delivery", "label": "2" }
+    ]'
+    ranges='[
+      { "start": 13, "end": 43, "label": "returns" },
+      { "start": 71, "end": 107, "label": "delivery" }
+    ]'
+  >Yes, you can send a cup back within 30 days, in its own box. A new one leaves the workshop the next morning and reaches Bergen in two days.</c2-text-annotator>
+  <ol aria-label="Sources">
+    <li><strong>Returns</strong> <span>help page, changed on 4 May</span></li>
+    <li><strong>Delivery</strong> <span>help page, changed on 11 May</span></li>
+  </ol>
+</div>
+```
+
+</GalleryGrid>
+
+Code for the buttons, the list and the scores, which are the application's:
 
 ```ts tag=CodeBlock
 import type { TextAnnotator } from '@c2n/components/highlight/text-annotator'
 
 const annotator = document.querySelector<TextAnnotator>('c2-text-annotator')!
-const bar = document.querySelector('.label-bar')!
+const bar = document.querySelector('.annotator-bar')!
 
-// Pressing a button must not move focus, which would clear the selection it labels.
+// Pressing a button must not move the focus, which would clear the selection it labels.
 bar.addEventListener('mousedown', (event) => event.preventDefault())
 bar.addEventListener('click', (event) => {
   const label = (event.target as HTMLElement).closest<HTMLElement>('[data-label]')?.dataset.label
   if (label) void annotator.annotate(label)
 })
 
-annotator.renderTag = ({ range, label }) => `${label?.label ?? range.label} ${(range as { score?: number }).score?.toFixed(2) ?? ''}`
-
+// The words of one label, each time something is labelled.
 annotator.addEventListener('ranges-change', ({ detail }) => {
   const text = annotator.textContent ?? ''
   const people = detail.filter((range) => range.label === 'person').map((range) => text.slice(range.start, range.end))
   console.log(people)
 })
+
+// A range keeps any field you store on it, such as a score.
+annotator.renderTag = ({ range, label }) => `${label?.label} ${(range as { score?: number }).score}%`
 ```
+
+<TextAnnotatorExamplesRuntime />

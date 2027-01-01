@@ -1,18 +1,66 @@
 ---
 /**
- * Plays the application's part in the chip-group gallery: the French of the En français card, under `lang="fr"`.
+ * Plays the application's part in the chip group gallery: a filter that is removed, or all of them, and the orders that
+ * are left. Listens on the document, so it also serves a page the site opens again.
  */
 ---
 
 <script>
-  import { addTranslations } from '@c2n/core/localize.js'
+  import type { Chip } from '@c2n/components/chip'
+  import type { ChipGroup } from '@c2n/components/chip-group'
+  import type { Button } from '@c2n/components/button'
 
-  addTranslations({
-    fr: {
-      'chip-group': {
-        more: '{0} de plus',
-        collapse: 'Afficher moins',
-      },
-    },
+  interface Order {
+    id: string
+    customer: string
+    total: string
+    /** The filters it passes. */
+    is: string
+  }
+  const ORDERS: Order[] = [
+    { id: 'A-1042', customer: 'Mira Olsen', total: '€184.50', is: 'paid week norway fifty' },
+    { id: 'A-1041', customer: 'Jonas Reyes', total: '€55.00', is: 'paid week fifty' },
+    { id: 'A-1040', customer: 'Amara Lind', total: '€92.00', is: 'paid week norway fifty' },
+    { id: 'A-1039', customer: 'Noor Haddad', total: '€129.50', is: 'paid week norway fifty' },
+    { id: 'A-1038', customer: 'Elif Demir', total: '€58.90', is: 'week norway fifty' },
+    { id: 'A-1037', customer: 'Tomas Berg', total: '€43.00', is: 'paid week norway' },
+    { id: 'A-1021', customer: 'Oskar Nilsson', total: '€76.00', is: 'paid norway fifty' },
+  ]
+
+  function row({ id, customer, total }: Order) {
+    const item = document.createElement('li')
+    item.append(
+      ...[id, customer, total].map((text) => {
+        const cell = document.createElement('span')
+        cell.textContent = text
+        return cell
+      }),
+    )
+    return item
+  }
+
+  function show(filters: Element) {
+    const example = filters.closest('.example')!
+    const wanted = [...filters.querySelectorAll<Chip>('c2-chip')].map((chip) => chip.value)
+    const left = ORDERS.filter((order) => wanted.every((filter) => order.is.split(' ').includes(filter)))
+    example.querySelector('.chip-group-orders')!.replaceChildren(...left.map(row))
+    example.querySelector('output')!.textContent = wanted.length ? `${left.length} of ${ORDERS.length} orders.` : `All ${ORDERS.length} orders.`
+    filters.querySelector<Button>('c2-button')!.disabled = wanted.length === 0
+  }
+
+  const filtersOf = (event: Event) => (event.target as Element).closest?.('[data-chip-group-example="filters"]')
+
+  document.addEventListener('remove', (event) => {
+    const filters = filtersOf(event)
+    if (!filters) return
+    ;(event.target as Element).remove()
+    show(filters)
+  })
+  document.addEventListener('click', (event) => {
+    const filters = filtersOf(event)
+    if (!filters || !(event.target as Element).closest('c2-button')) return
+    for (const chip of filters.querySelectorAll('c2-chip')) chip.remove()
+    filters.querySelector<ChipGroup>('c2-chip-group')!.expanded = false
+    show(filters)
   })
 </script>

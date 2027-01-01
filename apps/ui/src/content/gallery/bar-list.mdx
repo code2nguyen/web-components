@@ -1,50 +1,116 @@
+---
+title: 'Bar list gallery'
+description: 'Which one is the biggest: cups by number and by sales, the pages people open, countries to press, changes up and down, and shares in small rows.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import MeasuresExamplesRuntime from '../../components/MeasuresExamplesRuntime.astro'
 
 import { BarList } from '@c2n/components/bar-list'
-
-## Presets
-
-Looks for `c2-bar-list`. The bar's colour and radius do most of the work; the row height sets the density.
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-bar-list items='[{"label":"Search","value":4620},{"label":"Direct","value":2710},{"label":"Social","value":1530},{"label":"Email","value":1180}]'></c2-bar-list>
+<c2-bar-list label="Cups sold in June" items='[
+  {"label":"Clay","value":74},
+  {"label":"Moss","value":52},
+  {"label":"Sea","value":41},
+  {"label":"Corn","value":29},
+  {"label":"Chalk","value":18},
+  {"label":"Plum","value":12}
+]'></c2-bar-list>
 ```
 
-```html tag=MdxCodeBlock,label=Compact
+```html tag=MdxCodeBlock,label=With pictures
 <style>
-  .bars-compact {
-    --c2-bar-list--gap: 2px;
-    --c2-bar-list__row--height: 24px;
-    --c2-bar-list__label--font-size: 12px;
-    --c2-bar-list__value--font-size: 12px;
-    --c2-bar-list__bar--border-radius: 2px;
+  .bar-list-cups {
+    --c2-bar-list--gap: 4px;
+    --c2-bar-list__row--height: 40px;
+    --c2-bar-list__icon--size: 24px;
   }
 </style>
-<c2-bar-list class="bars-compact" items='[{"label":"Germany","value":1820},{"label":"France","value":1310},{"label":"Spain","value":990},{"label":"Italy","value":760},{"label":"Poland","value":420}]'></c2-bar-list>
+<c2-bar-list class="bar-list-cups" label="Sales in June" label-header="Cup" value-header="Sales" value-format='{"style":"currency","currency":"EUR","maximumFractionDigits":0}' items='[
+  {"label":"Clay","value":1332,"icon":"/web-components/images/cup-clay.svg"},
+  {"label":"Moss","value":1040,"icon":"/web-components/images/cup-moss.svg"},
+  {"label":"Sea","value":738,"icon":"/web-components/images/cup-sea.svg"},
+  {"label":"Corn","value":522,"icon":"/web-components/images/cup-corn.svg"},
+  {"label":"Chalk","value":324,"icon":"/web-components/images/cup-chalk.svg"},
+  {"label":"Plum","value":240,"icon":"/web-components/images/cup-plum.svg"}
+]'></c2-bar-list>
 ```
 
-```html tag=MdxCodeBlock,label=Soft accent
+```html tag=MdxCodeBlock,label=Pages
+<c2-bar-list label="Pages people open" label-header="Page" value-header="Visitors" max-items="5" items='[
+  {"label":"/","value":4210,"href":"#home"},
+  {"label":"/cups","value":2980,"href":"#cups"},
+  {"label":"/cups/clay","value":1340,"href":"#cups/clay"},
+  {"label":"/journal/glazing","value":860,"href":"#journal/glazing"},
+  {"label":"/delivery","value":610,"href":"#delivery"},
+  {"label":"/contact","value":420,"href":"#contact"},
+  {"label":"/returns","value":290,"href":"#returns"},
+  {"label":"/about","value":240,"href":"#about"}
+]'></c2-bar-list>
+```
+
+```html tag=MdxCodeBlock,label=Press a country,bare=true
 <style>
-  .bars-soft {
-    --c2-bar-list__bar--background-color: light-dark(#f3e8ff, #26153c);
-    --c2-bar-list__bar__hover--background-color: light-dark(#e9d5ff, #321257);
-    --c2-bar-list__bar--border-radius: 999px;
-    --c2-bar-list__label--padding: 0 12px;
+  .bar-list-countries {
+    padding: 24px;
+  }
+  @media (max-width: 600px) {
+    .bar-list-countries {
+      padding: 24px 16px;
+    }
   }
 </style>
-<c2-bar-list class="bars-soft" interactive items='[{"label":"Design","value":38},{"label":"Engineering","value":64},{"label":"Marketing","value":21},{"label":"Sales","value":29}]'></c2-bar-list>
+<div class="bar-list-countries" data-measures-example="countries">
+  <c2-bar-list label="Orders by country" interactive items='[
+    {"label":"Norway","value":48},
+    {"label":"Germany","value":41},
+    {"label":"Denmark","value":33},
+    {"label":"Netherlands","value":27},
+    {"label":"France","value":21},
+    {"label":"Ireland","value":16}
+  ]'></c2-bar-list>
+</div>
+<output>Press a country.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Changes
+```html tag=MdxCodeBlock,label=Up and down
 <style>
-  .bars-changes {
+  .bar-list-changes {
+    --c2-bar-list--gap: 4px;
     --c2-bar-list__row--height: 28px;
   }
 </style>
-<c2-bar-list class="bars-changes" diverging value-format='{"style":"percent","maximumFractionDigits":0}' items='[{"label":"Checkout","value":0.18},{"label":"Search","value":0.07},{"label":"Onboarding","value":-0.04},{"label":"Settings","value":-0.11}]'></c2-bar-list>
+<c2-bar-list class="bar-list-changes" label="Cups sold, June against May" label-header="Cup" value-header="Since May" diverging value-format='{"style":"percent","maximumFractionDigits":0}' items='[
+  {"label":"Clay","value":0.1746},
+  {"label":"Moss","value":0.083},
+  {"label":"Sea","value":0},
+  {"label":"Corn","value":-0.121},
+  {"label":"Plum","value":-0.143},
+  {"label":"Chalk","value":-0.182}
+]'></c2-bar-list>
+```
+
+```html tag=MdxCodeBlock,label=Shares
+<style>
+  .bar-list-shares {
+    --c2-bar-list--gap: 4px;
+    --c2-bar-list__row--height: 24px;
+    --c2-bar-list__label--font-size: 12px;
+    --c2-bar-list__value--font-size: 12px;
+  }
+</style>
+<c2-bar-list class="bar-list-shares" label="How people found Acme" label-header="How people found Acme" value-header="Visits" value-format='{"style":"percent"}' items='[
+  {"label":"Search","value":0.46},
+  {"label":"Direct","value":0.27},
+  {"label":"Social","value":0.15},
+  {"label":"Email","value":0.12}
+]'></c2-bar-list>
 ```
 
 </GalleryGrid>
+
+<MeasuresExamplesRuntime />

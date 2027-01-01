@@ -726,3 +726,60 @@ test('Alt with an arrow is plain navigation, and nothing of the sortable tree is
   await expect(host.locator('.drop-indicator, .live, .drop-status, .drag-handle')).toHaveCount(0)
   expect(await host.evaluate((element) => [...element.querySelectorAll('c2-tree-item')].map((row) => row.getAttribute('value')).join(' '))).toBe(rows)
 })
+
+test('with checkboxes, pressing the text of a row ticks its box, once', async ({ page, renderScenario }) => {
+  await renderScenario(tree('checkbox-selection expanded-items="src"'))
+  const host = page.locator('c2-tree')
+  const label = (value: string) => page.locator(`c2-tree-item[value="${value}"] [part~="label"]`).first()
+  await label('app').click()
+  await expect(host).toHaveJSProperty('value', ['app'])
+  await label('app').click()
+  await expect(host).toHaveJSProperty('value', [])
+  await checkboxOf(page, 'app').click()
+  await expect(host).toHaveJSProperty('value', ['app'])
+})
+
+test('with checkboxes and expand-on-click, pressing the text of a branch opens it and ticks nothing', async ({ page, renderScenario }) => {
+  await renderScenario(tree('checkbox-selection expand-on-click'))
+  const host = page.locator('c2-tree')
+  await page.locator('c2-tree-item[value="src"] [part~="label"]').first().click()
+  await expect(host).toHaveJSProperty('expandedItems', ['src'])
+  await expect(host).toHaveJSProperty('value', [])
+})
+
+test('with checkboxes, a button in a row does its own job and ticks nothing', async ({ page, renderScenario }) => {
+  await renderScenario(
+    '<c2-tree checkbox-selection><c2-tree-item value="app">App<span slot="actions"><em>Actions</em><button type="button">Rename</button></span></c2-tree-item><c2-tree-item value="docs">Docs</c2-tree-item></c2-tree>',
+  )
+  const host = page.locator('c2-tree')
+  await page.locator('c2-tree-item[value="app"]').hover()
+  await page.getByRole('button', { name: 'Rename' }).click()
+  await page.locator('em').click()
+  await expect(page.locator('c2-tree')).toHaveJSProperty('value', [])
+  await page.locator('c2-tree-item[value="docs"] [part~="label"]').first().click()
+  await expect(host).toHaveJSProperty('value', ['docs'])
+})
+
+test('with checkboxes, an application that prevents item-click keeps the tick to itself', async ({ page, renderScenario }) => {
+  await renderScenario(tree('checkbox-selection expanded-items="src"'))
+  const host = page.locator('c2-tree')
+  await host.evaluate((element) => element.addEventListener('item-click', (event) => event.preventDefault()))
+  await page.locator('c2-tree-item[value="app"] [part~="label"]').first().click()
+  await expect(host).toHaveJSProperty('value', [])
+  await checkboxOf(page, 'app').click()
+  await expect(host).toHaveJSProperty('value', ['app'])
+})
+
+test('with checkboxes, a second press on the toggle of a branch that loads ticks nothing', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-tree checkbox-selection></c2-tree>')
+  const host = page.locator('c2-tree')
+  await host.evaluate((element) => {
+    const tree = element as HTMLElement & { items: unknown; loadChildren: unknown }
+    tree.loadChildren = () => new Promise(() => {})
+    tree.items = [{ value: 'far', label: 'Far', hasChildren: true }]
+  })
+  const row = page.locator('c2-tree-item')
+  await row.locator('.toggle').click()
+  await row.locator('.spinner').click()
+  await expect(host).toHaveJSProperty('value', [])
+})

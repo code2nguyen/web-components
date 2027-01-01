@@ -1,76 +1,107 @@
 ---
-/** Wires the steps gallery cards whose features are property-only (`renderTrailing`) or the app's own code (actions). */
+/**
+ * Plays the application's part in the steps gallery: runs the failed import again, moves the checkout, says which task
+ * was opened and sets the stage of an order. Listens on the document, so it also serves a page the site opens again.
+ */
 ---
 
 <script>
-  import { html } from 'lit'
-  import type { StepNode, Steps, StepStatus } from '@c2n/components/steps'
-  import '@c2n/components/steps'
-  import '@c2n/components/badge'
-  import '@c2n/components/button'
-  import { addTranslations } from '@c2n/core/localize.js'
+  import type { Button } from '@c2n/components/button'
+  import type { RadioGroup } from '@c2n/components/radio'
+  import type { Steps } from '@c2n/components/steps'
+  import type { Step } from '@c2n/components/steps/step'
+  import '@c2n/feather-icons/icons/check.js'
 
-  // The French an app would add for the gallery's French card: the library ships English only.
-  addTranslations({
-    fr: {
-      steps: {
-        summary: '{0} sur {1} terminées',
-        groupProgress: '{0} sur {1}',
-        pending: 'À faire',
-        current: 'En cours',
-        running: 'En cours d’exécution',
-        success: 'Terminée',
-        error: 'Échec',
-        warning: 'Terminée avec des avertissements',
-        skipped: 'Ignorée',
-        locked: 'Verrouillée',
-      },
-    },
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+  const stepOf = (steps: Element, label: string) => steps.querySelector<Step>(`c2-step[label="${label}"]`)!
+
+  /** Failed: the missing pictures are there the second time. */
+  async function runAgain(steps: Element, button: Button) {
+    const summary = steps.querySelector('[slot="summary"]')!
+    const pictures = stepOf(steps, 'Pictures')
+    const publish = stepOf(steps, 'Publish')
+    button.hidden = true
+    summary.textContent = 'The import is running'
+    Object.assign(pictures, { status: 'running', reason: '', trailing: '' })
+    publish.status = 'pending'
+    await wait(1800)
+    Object.assign(pictures, { status: 'success', trailing: '33 s' })
+    publish.status = 'running'
+    await wait(1200)
+    Object.assign(publish, { status: 'success', trailing: '1 s' })
+    summary.textContent = '240 products are in the shop'
+  }
+
+  const TOTAL = 184.5
+  const EXPRESS = 9
+
+  /** Checkout: one step on or back; after the last one the order is paid, and it can start again. */
+  function goTo(checkout: Element, index: number) {
+    const steps = checkout.querySelector<Steps>('c2-steps')!
+    const labels = [...steps.querySelectorAll<Step>('c2-step')]
+    const end = labels.length
+    const at = index > end ? 0 : index
+    steps.current = at
+    labels.forEach((step, i) => {
+      const tick = step.querySelector<HTMLElement>('[slot="marker"]')
+      if (i >= at) tick?.remove()
+      else if (!tick) {
+        const icon: HTMLElement = document.createElement('c2-feather-check' as string)
+        icon.slot = 'marker'
+        step.append(icon)
+      }
+    })
+    checkout.querySelector('.steps-checkout__where')!.textContent = at < end ? `Step ${at + 1} of ${end}: ${labels[at].label}` : 'Done'
+    checkout.querySelectorAll('section').forEach((section, i) => (section.hidden = i !== at))
+    const delivery = checkout.querySelector<RadioGroup>('c2-radio-group')!.value === 'express' ? EXPRESS : 0
+    const price = TOTAL + delivery
+    checkout.querySelector('[data-delivery]')!.textContent = delivery ? `€${delivery.toFixed(2)}` : 'free'
+    checkout.querySelector('[value="next"]')!.textContent = at === end ? 'Start again' : at === end - 1 ? `Pay €${price.toFixed(2)}` : 'Continue'
+    checkout.querySelector<HTMLElement>('[value="back"]')!.style.visibility = at === 0 || at === end ? 'hidden' : ''
+  }
+
+  const STAGES = ['asked', 'quoted', 'agreed', 'won']
+  const ADVICE: Record<string, string> = {
+    asked: 'Asked: answer the same day, and ask for the date.',
+    quoted: 'Quoted: call them on Friday if there is no answer.',
+    agreed: 'Agreed: send an invoice for the first half.',
+    won: 'Won: book two days in the workshop.',
+  }
+
+  document.addEventListener('click', (event) => {
+    const target = event.target as Element
+    const example = target.closest<HTMLElement>('[data-steps-example]')
+    if (!example) return
+    const button = target.closest<Button>('c2-button')
+    const kind = example.dataset.stepsExample
+    if (kind === 'links') {
+      const step = target.closest<Step>('c2-step[href]')
+      if (!step) return
+      event.preventDefault()
+      example.closest('.example')!.querySelector('output')!.textContent = `${step.label} is open.`
+    } else if (!button || button.disabled) {
+      return
+    } else if (kind === 'failed') {
+      void runAgain(example, button)
+    } else if (kind === 'checkout') {
+      goTo(example, example.querySelector<Steps>('c2-steps')!.current + (button.getAttribute('value') === 'next' ? 1 : -1))
+    } else if (kind === 'stages') {
+      const steps = example.querySelector<Steps>('c2-steps')!
+      steps.current = STAGES.indexOf(steps.selected)
+      button.disabled = true
+    }
   })
 
-  const TAGS: Partial<Record<StepStatus, [string, string]>> = {
-    success: ['success', 'Completed'],
-    current: ['primary', 'In progress'],
-    pending: ['neutral', 'Not started'],
-  }
-
-  const GUIDANCE: Record<string, string> = {
-    lead: 'Lead: find the decision maker and log the first call.',
-    qualify: 'Qualify: confirm budget, authority, need and timing.',
-    propose: 'Propose: send the quote and agree a decision date.',
-    closed: 'Closed: record whether the deal was won or lost, and why.',
-  }
-
-  for (const tasks of document.querySelectorAll<Steps>('c2-steps[data-steps-example="task-list"]')) {
-    tasks.renderTrailing = ({ node, status }) => {
-      const [tone, text] = node.disabled ? ['neutral', 'Cannot start yet'] : (TAGS[status] ?? TAGS.pending!)
-      return html`<c2-badge tone=${tone}>${text}</c2-badge>`
-    }
-  }
-
-  // A lesson node carries its length in minutes; a section's is the sum of its lessons'.
-  type Lesson = StepNode & { minutes?: number }
-  const minutesOf = (node: Lesson): number => (node.children?.length ? node.children.reduce((sum, child) => sum + minutesOf(child), 0) : (node.minutes ?? 0))
-  for (const course of document.querySelectorAll<Steps>('c2-steps[data-steps-example="lessons"]')) {
-    course.renderTrailing = ({ node, progress }) => (progress ? `${progress.completed}/${progress.total} · ${minutesOf(node)} min` : `${minutesOf(node)} min`)
-  }
-
-  for (const example of document.querySelectorAll<HTMLElement>('[data-steps-example="stage-path"]')) {
-    const path = example.querySelector<Steps>('c2-steps')
-    const guidance = example.querySelector<HTMLElement>('[data-steps-guidance]')
-    if (!path) continue
-    path.addEventListener('selection-change', ({ detail }) => {
-      if (guidance) guidance.textContent = GUIDANCE[detail.value] ?? ''
-    })
-    example.querySelector('[data-steps-action="mark-current"]')?.addEventListener('click', () => {
-      const step = path.querySelector<HTMLElement & { path: string }>(`c2-step[value="${path.selected}"]`)
-      const index = step ? Number(step.path) - 1 : -1
-      if (index >= 0) path.current = index
-    })
-  }
-
-  for (const trace of document.querySelectorAll<Steps>('c2-steps[data-steps-example="header-actions"]')) {
-    trace.querySelector('[data-steps-action="expand"]')?.addEventListener('click', () => trace.expandAll())
-    trace.querySelector('[data-steps-action="collapse"]')?.addEventListener('click', () => trace.collapseAll())
-  }
+  // `selection-change` does not bubble, but the document hears it on its way down.
+  document.addEventListener(
+    'selection-change',
+    (event) => {
+      const steps = event.target as Steps
+      const example = steps.closest?.('[data-steps-example="stages"]')
+      if (!example) return
+      example.querySelector('output')!.textContent = ADVICE[steps.selected]
+      example.querySelector<Button>('c2-button')!.disabled = STAGES.indexOf(steps.selected) === steps.current
+    },
+    true,
+  )
 </script>

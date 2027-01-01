@@ -1,0 +1,13 @@
+---
+/**
+ * Plays the application's part in the image pages: a picture from another host is asked for by the reader and then comes
+ * from the site itself, as from an application's own proxy.
+ */
+---
+
+<script>
+  document.addEventListener('load-request', (event) => {
+    const image = event.target as HTMLElement & { src: string }
+    if (image.dataset.imageProxy) image.src = image.dataset.imageProxy
+  })
+</script>

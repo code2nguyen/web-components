@@ -1,6 +1,6 @@
 import { test, expect, accessible } from '../../../../tests/component-fixture'
 import { readFileSync } from 'node:fs'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 const rows = `
   <div id="first" data-reorder-key="first" data-reorder-label="First task" style="height:60px">First</div>
@@ -474,7 +474,7 @@ test('maps touch and pen pointer contracts to canonical input methods', async ({
   await renderScenario(`<c2-reorder-list editable aria-label="Tasks">${rows}</c2-reorder-list>`)
   const host = page.locator('c2-reorder-list')
   for (const pointerType of ['touch', 'pen']) {
-    await host.evaluate((element, type) => {
+    await host.evaluate(async (element, type) => {
       const container = element.shadowRoot!.querySelector<HTMLElement>('.c2-reorder-list-container')!
       const wrappers = element.shadowRoot!.querySelectorAll<HTMLElement>('.list-item[data-assignment-id]')
       Object.defineProperties(container, {
@@ -482,7 +482,6 @@ test('maps touch and pen pointer contracts to canonical input methods', async ({
         hasPointerCapture: { configurable: true, value: () => false },
       })
       const source = wrappers[0].getBoundingClientRect()
-      const target = wrappers[2].getBoundingClientRect()
       const emit = (targetElement: Element, name: string, x: number, y: number) =>
         targetElement.dispatchEvent(
           new PointerEvent(name, { bubbles: true, composed: true, pointerId: 42, pointerType: type, isPrimary: true, button: 0, clientX: x, clientY: y }),
@@ -495,7 +494,10 @@ test('maps touch and pen pointer contracts to canonical input methods', async ({
         { once: true },
       )
       emit(wrappers[0], 'pointerdown', source.left + 5, source.top + 5)
-      emit(container, 'pointermove', source.left + 24, source.top + 24)
+      // A pen picks the row up as it moves, a finger by holding it for a moment.
+      if (type === 'pen') emit(container, 'pointermove', source.left + 24, source.top + 24)
+      while (!element.shadowRoot!.querySelector('[part="placeholder"]')) await new Promise(requestAnimationFrame)
+      const target = container.getBoundingClientRect()
       emit(container, 'pointermove', target.left + 5, target.bottom - 2)
       emit(container, 'pointerup', target.left + 5, target.bottom - 2)
     }, pointerType)
@@ -2140,4 +2142,406 @@ test('an item-move-out listener that removes rows by the items they carry counts
   })
   expect(moved).toBe(true)
   expect(await keysOf(page, 'today')).toEqual(['second', 'third'])
+})
+
+test('the row in the hand is the row itself, on a surface of its own', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-reorder-list editable ranked aria-label="Tasks">${rows}</c2-reorder-list>`)
+  const preview = page.locator('c2-reorder-list [part="dragging-item"]')
+  await startPointerDrag(page)
+  await expect.poll(() => surface(preview.locator('.dragging-item__fallback'))).toEqual([255, 255, 255])
+  await expect(preview).toHaveCSS('opacity', '1')
+  await expect(preview.locator('[part~="rank"]')).toBeVisible()
+  const box = (await preview.boundingBox())!
+  await expect.poll(async () => Math.abs((await page.locator('#first').boundingBox())!.y - box.y)).toBeLessThan(2)
+  await page.mouse.up()
+  await expect(preview).toBeHidden()
+  await expect(page.locator('#first')).toBeVisible()
+  expect(await visualIds(page.locator('c2-reorder-list'))).toContain('first')
+})
+
+test('a form read when the order changes has the new order', async ({ page, renderScenario }) => {
+  await renderScenario(`<form><c2-reorder-list editable name="tasks" aria-label="Tasks">${rows}</c2-reorder-list></form>`)
+  await page.locator('form').evaluate((form: HTMLFormElement) => {
+    for (const name of ['reorder', 'input']) form.addEventListener(name, () => (form.dataset[name] = new FormData(form).getAll('tasks').join()))
+  })
+  await drag(page, '#first', '#third')
+  await expect(page.locator('form')).toHaveAttribute('data-input', 'second,third,first')
+  await expect(page.locator('form')).toHaveAttribute('data-reorder', 'second,third,first')
+})
+
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true })
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium lets a test send a real touch')
+
+  /** A finger on the page, as the browser sees one: it scrolls unless the page stops it. */
+  async function finger(page: Page) {
+    const client = await page.context().newCDPSession(page)
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) =>
+      client.send('Input.dispatchTouchEvent', { type, touchPoints })
+    return {
+      down: (x: number, y: number) => send('touchStart', [{ x, y }]),
+      move: async (x: number, from: number, to: number) => {
+        for (let step = 1; step <= 8; step++) await send('touchMove', [{ x, y: from + ((to - from) * step) / 8 }])
+      },
+      slant: async (x: number, y: number, dx: number, dy: number) => {
+        for (let step = 1; step <= 6; step++) await send('touchMove', [{ x: x + (dx * step) / 6, y: y + (dy * step) / 6 }])
+      },
+      up: () => send('touchEnd', []),
+    }
+  }
+
+  const list = `<c2-reorder-list editable aria-label="Tasks">${rows}</c2-reorder-list><div style="height: 2000px"></div>`
+
+  test('a swipe over the rows scrolls the page and moves no row', async ({ page, renderScenario }) => {
+    await renderScenario(list)
+    const touch = await finger(page)
+    const { x, y } = (await page.locator('#third').boundingBox())!
+    await touch.down(x + 60, y + 20)
+    await touch.move(x + 60, y + 20, y - 80)
+    await touch.up()
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(40)
+    expect(await visualIds(page.locator('c2-reorder-list'))).toEqual(['first', 'second', 'third'])
+    await expect(page.locator('c2-reorder-list [aria-live]')).toHaveText('')
+  })
+
+  test('a hold picks the row up, and the page stays where it is', async ({ page, renderScenario }) => {
+    await renderScenario(list)
+    const host = page.locator('c2-reorder-list')
+    const touch = await finger(page)
+    const { x, y } = (await page.locator('#first').boundingBox())!
+    await touch.down(x + 60, y + 20)
+    await expect(host.locator('[part="placeholder"]')).toBeVisible()
+    await touch.move(x + 60, y + 20, y + 170)
+    await touch.up()
+    await expect.poll(() => visualIds(host)).toEqual(['second', 'third', 'first'])
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  })
+  test('a row held by its rank follows the finger too, and the page stays where it is', async ({ page, renderScenario }) => {
+    await renderScenario(list.replace('editable', 'editable ranked'))
+    const host = page.locator('c2-reorder-list')
+    const touch = await finger(page)
+    const { x, y } = (await host.locator('[part~="rank"]').first().boundingBox())!
+    await touch.down(x + 5, y + 5)
+    await expect(host.locator('[part="placeholder"]')).toBeVisible()
+    await touch.move(x + 5, y + 5, y + 155)
+    await touch.up()
+    await expect.poll(() => visualIds(host)).toEqual(['second', 'third', 'first'])
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  })
+
+  /** What a browser does after a long press: it asks for a menu at the place of the finger. */
+  const longPress = (page: Page, x: number, y: number) =>
+    page.evaluate(
+      ([x, y]) => {
+        const deepest = (root: Document | ShadowRoot): Element => {
+          const element = root.elementFromPoint(x, y)!
+          return element.shadowRoot && element.shadowRoot.elementFromPoint(x, y) !== element ? deepest(element.shadowRoot) : element
+        }
+        return deepest(document).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, composed: true, cancelable: true, clientX: x, clientY: y }))
+      },
+      [x, y],
+    )
+
+  test('a held row does not open the menu of the browser, and stays in the hand', async ({ page, renderScenario }) => {
+    await renderScenario(list)
+    const host = page.locator('c2-reorder-list')
+    const touch = await finger(page)
+    const { x, y } = (await page.locator('#first').boundingBox())!
+    await touch.down(x + 60, y + 20)
+    await expect(host.locator('[part="placeholder"]')).toBeVisible()
+    expect(await longPress(page, x + 60, y + 20)).toBe(false)
+    await expect(host.locator('[part="placeholder"]')).toBeVisible()
+    await touch.move(x + 60, y + 20, y + 170)
+    await touch.up()
+    await expect.poll(() => visualIds(host)).toEqual(['second', 'third', 'first'])
+  })
+
+  test('a held row with a menu of its own goes back to its place, and opens it', async ({ page, renderScenario }) => {
+    await renderScenario(list)
+    const host = page.locator('c2-reorder-list')
+    await page.locator('#first').evaluate((row) =>
+      row.addEventListener('contextmenu', (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        row.setAttribute('data-menu', '')
+      }),
+    )
+    // As a framework does, which listens for all rows at the root of the application.
+    await page.evaluate(() =>
+      document.body.addEventListener('contextmenu', (event) => {
+        if (!(event.target as Element).closest('#third')) return
+        event.preventDefault()
+        document.body.setAttribute('data-around', '')
+      }),
+    )
+    const touch = await finger(page)
+    const { x, y } = (await page.locator('#first').boundingBox())!
+    await touch.down(x + 60, y + 20)
+    await expect(host.locator('[part="placeholder"]')).toBeVisible()
+    expect(await longPress(page, x + 60, y + 20)).toBe(false)
+    await expect(page.locator('#first')).toHaveAttribute('data-menu', '')
+    await expect(host.locator('[part="placeholder"]')).toHaveCount(0)
+    await touch.up()
+    expect(await visualIds(host)).toEqual(['first', 'second', 'third'])
+    const third = (await page.locator('#third').boundingBox())!
+    await touch.down(third.x + 60, third.y + 20)
+    await expect(host.locator('[part="placeholder"]')).toBeVisible()
+    expect(await longPress(page, third.x + 60, third.y + 20)).toBe(false)
+    await expect(page.locator('body')).toHaveAttribute('data-around', '')
+    await expect(host.locator('[part="placeholder"]')).toHaveCount(0)
+    await touch.up()
+  })
+
+  test('on a page that wants no menu anywhere, a held row stays in the hand', async ({ page, renderScenario }) => {
+    await renderScenario(list)
+    await page.evaluate(() => document.addEventListener('contextmenu', (event) => event.preventDefault()))
+    const host = page.locator('c2-reorder-list')
+    const touch = await finger(page)
+    const { x, y } = (await page.locator('#first').boundingBox())!
+    await touch.down(x + 60, y + 20)
+    await expect(host.locator('[part="placeholder"]')).toBeVisible()
+    expect(await longPress(page, x + 60, y + 20)).toBe(false)
+    await touch.move(x + 60, y + 20, y + 170)
+    await touch.up()
+    await expect.poll(() => visualIds(host)).toEqual(['second', 'third', 'first'])
+  })
+
+  test('a finger on a grip in a row drags it at once', async ({ page, renderScenario }) => {
+    await renderScenario(list)
+    await page.locator('#first').evaluate((row) => row.insertAdjacentHTML('afterbegin', '<span class="grip" style="touch-action: none">Grip</span>'))
+    const host = page.locator('c2-reorder-list')
+    const touch = await finger(page)
+    const { x, y } = (await page.locator('#first .grip').boundingBox())!
+    await touch.down(x + 5, y + 5)
+    await touch.move(x + 5, y + 5, y + 155)
+    await touch.up()
+    await expect.poll(() => visualIds(host)).toEqual(['second', 'third', 'first'])
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  })
+  test('a row held and put down where it was is not tapped', async ({ page, renderScenario }) => {
+    await renderScenario(list)
+    const host = page.locator('c2-reorder-list')
+    await page.locator('#first').evaluate((row) => row.addEventListener('click', () => row.setAttribute('data-clicked', '')))
+    const touch = await finger(page)
+    const { x, y } = (await page.locator('#first').boundingBox())!
+    await touch.down(x + 60, y + 20)
+    await expect(host.locator('[part="placeholder"]')).toBeVisible()
+    await touch.up()
+    await expect(host.locator('[part="placeholder"]')).toHaveCount(0)
+    await page.locator('#second').tap()
+    await expect(page.locator('#first')).not.toHaveAttribute('data-clicked')
+    // A tap is still a tap.
+    await page.locator('#first').tap()
+    await expect(page.locator('#first')).toHaveAttribute('data-clicked', '')
+  })
+
+  test('a menu around the list takes the row back only when it opens', async ({ page, renderScenario }) => {
+    await renderScenario(list)
+    const host = page.locator('c2-reorder-list')
+    const touch = await finger(page)
+    const { x, y } = (await page.locator('#first').boundingBox())!
+    await touch.down(x + 60, y + 20)
+    await expect(host.locator('[part="placeholder"]')).toBeVisible()
+    // What a `c2-context-menu` does after a long press: it asks what is there, and opens if it has something to show.
+    const ask = (opens: boolean) =>
+      page.locator('#first').evaluate(async (row, opens) => {
+        row.dispatchEvent(new CustomEvent('c2-context-menu-request', { bubbles: true, composed: true, detail: { data: undefined, source: null } }))
+        if (opens) document.querySelector('main, body')!.dispatchEvent(new CustomEvent('context-menu-open', { cancelable: true }))
+        await new Promise(requestAnimationFrame)
+      }, opens)
+    await ask(false)
+    await expect(host.locator('[part="placeholder"]')).toBeVisible()
+    await ask(true)
+    await expect(host.locator('[part="placeholder"]')).toHaveCount(0)
+    await touch.up()
+    expect(await visualIds(host)).toEqual(['first', 'second', 'third'])
+  })
+
+  test('a scroll that begins slanted says nothing about reordering', async ({ page, renderScenario }) => {
+    await renderScenario(list.replace('editable', 'editable swipeable swipe-actions=\'[{"id":"archive","label":"Archive"}]\''))
+    const host = page.locator('c2-reorder-list')
+    const touch = await finger(page)
+    const { x, y } = (await page.locator('#first').boundingBox())!
+    await touch.down(x + 160, y + 10)
+    await touch.slant(x + 160, y + 10, -12, 7)
+    // The browser scrolls after all: nothing was picked up, so nothing is said.
+    await host.evaluate(async (element) => {
+      const container = element.shadowRoot!.querySelector('.c2-reorder-list-container')!
+      const id = (element as unknown as { session: { pointerId: number } | null }).session?.pointerId ?? 0
+      container.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: id, pointerType: 'touch' }))
+      await (element as unknown as { updateComplete: Promise<boolean> }).updateComplete
+    })
+    await expect(host.locator('[aria-live]')).toHaveText('')
+    await touch.up()
+  })
+
+  test('a swipe reveals the actions of a row, and stays with the finger to its end', async ({ page, renderScenario }) => {
+    await renderScenario(`<c2-reorder-list swipeable aria-label="Tasks">${rows}</c2-reorder-list>`)
+    const host = page.locator('c2-reorder-list')
+    const touch = await finger(page)
+    const { x, y } = (await page.locator('#first').boundingBox())!
+    await touch.down(x + 200, y + 20)
+    await touch.slant(x + 200, y + 20, -60, 0)
+    await expect(host.locator('[part="swipe-content"]').first()).toHaveAttribute('style', /translateX\(-60px\)/)
+    await touch.up()
+    await expect(host.locator('[part="swipe-content"]').first()).toHaveAttribute('style', /translateX\(-76px\)/)
+    await expect(host.getByRole('button', { name: 'Delete' })).toBeVisible()
+  })
+
+  test('a slow press on a row whose actions are open closes them', async ({ page, renderScenario }) => {
+    await renderScenario(`<c2-reorder-list editable swipeable aria-label="Tasks">${rows}</c2-reorder-list>`)
+    const host = page.locator('c2-reorder-list')
+    const actions = host.locator('[part="swipe-actions"]:not([hidden])')
+    const touch = await finger(page)
+    const { x, y } = (await page.locator('#first').boundingBox())!
+    await touch.down(x + 200, y + 20)
+    await touch.slant(x + 200, y + 20, -90, 0)
+    await touch.up()
+    await expect(actions).toHaveCount(1)
+    await touch.down(x + 30, y + 20)
+    await expect(host.locator('[part="placeholder"]')).toBeVisible()
+    await touch.up()
+    await expect(host.locator('[part="placeholder"]')).toHaveCount(0)
+    await expect(actions).toHaveCount(0)
+  })
+
+  test('a slanted swipe never picks the row up', async ({ page, renderScenario }) => {
+    await renderScenario(list.replace('editable', 'editable swipeable swipe-actions=\'[{"id":"archive","label":"Archive"}]\''))
+    const host = page.locator('c2-reorder-list')
+    const touch = await finger(page)
+    const { x, y } = (await page.locator('#first').boundingBox())!
+    await touch.down(x + 160, y + 10)
+    await touch.slant(x + 160, y + 10, -30, 18)
+    // Longer than the hold: the row must not come into the hand.
+    await page.waitForTimeout(450)
+    await expect(host.locator('[part="placeholder"]')).toHaveCount(0)
+    await touch.up()
+    expect(await visualIds(host)).toEqual(['first', 'second', 'third'])
+  })
+})
+
+test('a pen drags a row at once, and the browser does not scroll with it', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-reorder-list editable aria-label="Tasks">${rows}</c2-reorder-list>`)
+  const host = page.locator('c2-reorder-list')
+  // No pen is there to be captured.
+  await host.locator('[part="container"]').evaluate((container: HTMLElement) => (container.setPointerCapture = () => undefined))
+  const { x, y, height } = (await page.locator('#first').boundingBox())!
+  const pen = (type: string, dy: number) =>
+    page
+      .locator('#first')
+      .evaluate(
+        (row, init) =>
+          row.dispatchEvent(
+            new PointerEvent(init.type, { ...init, bubbles: true, composed: true, cancelable: true, isPrimary: true, pointerId: 1, pointerType: 'pen' }),
+          ),
+        { type, clientX: x + 40, clientY: y + 10 + dy },
+      )
+  await pen('pointerover', 0)
+  await expect(host.locator('[part~="item"]').first()).toHaveCSS('touch-action', 'none')
+  await pen('pointerdown', 0)
+  await pen('pointermove', height)
+  await expect(host.locator('[part="placeholder"]')).toBeVisible()
+  await pen('pointercancel', height)
+  await pen('pointerout', height)
+  await expect(host.locator('[part~="item"]').first()).toHaveCSS('touch-action', 'pan-y')
+})
+
+test('a pen that does not hover drags a row too: it does not scroll the page', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-reorder-list editable aria-label="Tasks">${rows}</c2-reorder-list>`)
+  const scrolls = (pointerType: string) =>
+    page.locator('#first').evaluate((row, pointerType) => {
+      const pointer = { bubbles: true, composed: true, cancelable: true, isPrimary: true, pointerId: 1, pointerType }
+      row.dispatchEvent(new PointerEvent('pointerdown', pointer))
+      const scrolls = row.dispatchEvent(new Event('touchmove', { bubbles: true, composed: true, cancelable: true }))
+      row.dispatchEvent(new PointerEvent('pointercancel', pointer))
+      return scrolls
+    }, pointerType)
+  expect(await scrolls('touch')).toBe(true)
+  expect(await scrolls('pen')).toBe(false)
+})
+
+/** The colour an element is painted with, whatever way it is written. */
+const surface = (element: Locator) =>
+  element.evaluate((element) => {
+    const context = document.createElement('canvas').getContext('2d')!
+    context.fillStyle = getComputedStyle(element).backgroundColor
+    context.fillRect(0, 0, 1, 1)
+    return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)]
+  })
+
+test('on a dark page without a theme, the row in the hand stands on the colour of the page', async ({ page, renderScenario }) => {
+  await renderScenario(`<div style="background: #111111; color: #eeeeee"><c2-reorder-list editable aria-label="Tasks">${rows}</c2-reorder-list></div>`)
+  await startPointerDrag(page)
+  const row = page.locator('c2-reorder-list .dragging-item__fallback')
+  // Lighter than the page, as a shadow cannot be seen on it.
+  await expect.poll(async () => (await surface(row))[0]).toBeGreaterThan(30)
+  await expect.poll(async () => (await surface(row))[0]).toBeLessThan(60)
+  await page.mouse.up()
+  // In a component that draws the surface itself, around its slot.
+  await page.evaluate(() => {
+    const card = document.createElement('div')
+    card.attachShadow({ mode: 'open' }).innerHTML = '<div style="background: #fff8e1"><slot></slot></div>'
+    const list = document.querySelector('c2-reorder-list')!
+    list.before(card)
+    card.append(list)
+  })
+  await startPointerDrag(page)
+  await expect.poll(() => surface(row)).toEqual([255, 248, 225])
+  await page.mouse.up()
+  await page.locator('c2-reorder-list').evaluate((list: HTMLElement) => list.style.setProperty('--c2-reorder-list__dragging-row--background-color', '#222222'))
+  await startPointerDrag(page)
+  await expect(row).toHaveCSS('background-color', 'rgb(34, 34, 34)')
+  await page.mouse.up()
+})
+
+test('without a surface anywhere, the row in the hand stands on the canvas of the browser', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-reorder-list editable aria-label="Tasks">${rows}</c2-reorder-list>`)
+  await page.addStyleTag({ content: ':root { color-scheme: dark } *, html, body { background: none !important }' })
+  await startPointerDrag(page)
+  const row = page.locator('c2-reorder-list .dragging-item__fallback')
+  await expect(row).not.toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await page.mouse.up()
+})
+
+test('a picture in a row does not take the drag away from the row', async ({ page, renderScenario }) => {
+  const picture =
+    "<img alt='' width='80' height='40' src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2280%22 height=%2240%22><rect width=%2280%22 height=%2240%22/></svg>'>"
+  await renderScenario(`<c2-reorder-list editable aria-label="Photos"><div id="first">${picture}</div><div id="second">${picture}</div></c2-reorder-list>`)
+  const image = (await page.locator('#first img').boundingBox())!
+  await page.mouse.move(image.x + 20, image.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(image.x + 24, image.y + 70, { steps: 10 })
+  await page.mouse.up()
+  await expect.poll(() => visualIds(page.locator('c2-reorder-list'))).toEqual(['second', 'first'])
+})
+
+for (const [name, background] of [
+  ['a gradient', 'linear-gradient(#1e293b, #0f172a)'],
+  ['a colour that is not opaque', 'rgba(15, 23, 42, 0.9)'],
+])
+  test(`on ${name}, the row in the hand has a surface its text is read on`, async ({ page, renderScenario }) => {
+    const list = (color: string, background: string) =>
+      `<div style="background: ${background}; color: ${color}"><c2-reorder-list editable aria-label="Tasks">${rows}</c2-reorder-list></div>`
+    const row = page.locator('c2-reorder-list .dragging-item__fallback')
+    const lightness = () => row.evaluate((element) => Number(getComputedStyle(element).backgroundColor.match(/^oklch\(([\d.]+)/)?.[1]))
+    await renderScenario(list('#ffffff', background))
+    await startPointerDrag(page)
+    await expect.poll(lightness).toBeCloseTo(0.25)
+    await page.mouse.up()
+    await page.locator('c2-reorder-list').evaluate((element) => (element.parentElement!.style.color = '#111111'))
+    await startPointerDrag(page)
+    await expect.poll(lightness).toBe(1)
+    await page.mouse.up()
+  })
+
+test('the row in the hand of a list that can be swiped keeps the background of its layer', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-reorder-list editable swipeable style="color: #ffffff; --c2-reorder-list__swipe-content--background-color: #1b4965" aria-label="Tasks">${rows}</c2-reorder-list>`,
+  )
+  await startPointerDrag(page)
+  const row = page.locator('c2-reorder-list .dragging-item__fallback')
+  // #1b4965, a little lighter as it is dark.
+  await expect.poll(async () => (await surface(row))[2] - (await surface(row))[0]).toBeGreaterThan(50)
+  expect((await surface(row))[2]).toBeGreaterThan(0x65)
+  await page.mouse.up()
 })
