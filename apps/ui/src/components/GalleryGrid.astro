@@ -45,7 +45,7 @@ const { columns = 3, only } = Astro.props
     + .gallery-grid {
       margin-top: 28px;
     }
-    > .example:not(.is-configuring, .example--bare) .example__canvas {
+    > .example:not(.is-configuring, .example--bare, .example--fields) .example__canvas {
       min-height: 160px;
     }
     // Scroll the code itself rather than the drawer around it: the copy button is pinned to the block, so it stays
@@ -60,7 +60,7 @@ const { columns = 3, only } = Astro.props
   }
 
   @media (max-width: 599.98px) {
-    .gallery-grid > .example:not(.is-configuring, .example--bare) .example__canvas {
+    .gallery-grid > .example:not(.is-configuring, .example--bare, .example--fields) .example__canvas {
       padding: 24px 16px;
     }
   }
@@ -76,7 +76,7 @@ const { columns = 3, only } = Astro.props
     }
     .gallery-grid--3 {
       --columns: 3;
-      > .example:not(.is-configuring, .example--bare) .example__canvas {
+      > .example:not(.is-configuring, .example--bare, .example--fields) .example__canvas {
         min-height: 180px;
       }
       // (`wide` cards have rows of their own, so they do not count.) Four small cards read better as two rows of two than as three and one.
@@ -85,14 +85,14 @@ const { columns = 3, only } = Astro.props
       }
     }
     .gallery-grid--2 {
-      > .example:not(.is-configuring, .example--bare) .example__canvas {
+      > .example:not(.is-configuring, .example--bare, .example--fields) .example__canvas {
         min-height: 240px;
       }
       // With an odd number of cards, the plain one takes the first row rather than leaving a hole in the last.
       &:has(> .example:nth-child(odd of .example:not(.example--wide)):nth-last-child(1 of .example:not(.example--wide)))
         > .example[data-label='Default']:nth-child(1 of .example) {
         grid-column: 1 / -1;
-        &:not(.is-configuring, .example--bare) .example__canvas {
+        &:not(.is-configuring, .example--bare, .example--fields) .example__canvas {
           min-height: 160px;
         }
       }
