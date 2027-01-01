@@ -25,6 +25,13 @@ $stagger: css.cssVar(actions--stagger);
   display: contents;
 }
 
+// The button keeps its layer too, like the actions (see float-button-action.scss): it overlaps theirs, so it would
+// otherwise gain and lose one with them, and again on every press. Not the icons: they are redrawn inside the button's
+// layer only, and a kept layer would leave an `icon__open--transform` that enlarges the icon blurred.
+.button {
+  will-change: transform;
+}
+
 .open .button {
   background-color: css.cssVar(button__open--background-color);
 }
@@ -130,24 +137,25 @@ $stagger: css.cssVar(actions--stagger);
 }
 
 // Each action animates itself from these inherited private properties (see float-button-action.scss), so the
-// animation still reaches actions a framework wraps in a `display: contents` element.
+// animation still reaches actions a framework wraps in a `display: contents` element. They slide and fade without
+// changing size, so a layer's content is drawn once, at its final size, and never redrawn on the way.
 .actions {
   --_c2-float-button-action-duration: #{$duration};
+  --_c2-float-button-action-will-change: transform;
   --_c2-float-button-action-opacity: 0;
-  --_c2-float-button-action-transform: scale(0.8);
 }
 
 .direction-up .actions {
-  --_c2-float-button-action-transform: translateY(12px) scale(0.8);
+  --_c2-float-button-action-transform: translateY(12px);
 }
 .direction-down .actions {
-  --_c2-float-button-action-transform: translateY(-12px) scale(0.8);
+  --_c2-float-button-action-transform: translateY(-12px);
 }
 .direction-left .actions {
-  --_c2-float-button-action-transform: translateX(12px) scale(0.8);
+  --_c2-float-button-action-transform: translateX(12px);
 }
 .direction-right .actions {
-  --_c2-float-button-action-transform: translateX(-12px) scale(0.8);
+  --_c2-float-button-action-transform: translateX(-12px);
 }
 
 .has-actions.open .actions {

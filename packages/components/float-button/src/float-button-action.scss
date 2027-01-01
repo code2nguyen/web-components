@@ -33,8 +33,11 @@ $delay: calc(var(--_c2-float-button-action-stagger, 0s) * var(--_c2-float-button
   // Set by the owning c2-speed-dial while its dial opens and closes; a lone action is simply shown.
   opacity: var(--_c2-float-button-action-opacity, 1);
   transform: var(--_c2-float-button-action-transform, none);
-  // One even curve for both. A steep one covers much of the way in a single frame, and the eye sees the action twice, at
-  // full size and as a small faded copy.
+  // The action keeps its compositing layer at rest. A layer made when the dial opens and dropped when it settles has the
+  // browser repaint the page around it once per action, which can show in Safari on iOS as a flicker or missing pieces.
+  // The owner names `transform` only: `opacity` would cut a `backdrop-filter` inside the action off from the page.
+  will-change: var(--_c2-float-button-action-will-change, auto);
+  // One even curve for both. A steep one covers much of the way in a single frame, and the eye sees the action twice.
   transition:
     opacity var(--_c2-float-button-action-duration, 0s) ease-out $delay,
     transform var(--_c2-float-button-action-duration, 0s) ease-out $delay;
@@ -73,7 +76,14 @@ $delay: calc(var(--_c2-float-button-action-stagger, 0s) * var(--_c2-float-button
   transition: animation.standard(background-color);
 }
 
-:host(:hover) .button {
+// `pointer.hover` as a `:host()` rule: on a touch screen the tint would stay on the tapped action.
+@media (hover: hover) {
+  :host(:hover) .button {
+    background-color: css.cssVar(button__hover--background-color);
+  }
+}
+
+:host(:active) .button {
   background-color: css.cssVar(button__hover--background-color);
 }
 
@@ -118,7 +128,13 @@ $delay: calc(var(--_c2-float-button-action-stagger, 0s) * var(--_c2-float-button
   transition: animation.standard(opacity, 150ms);
 }
 
-:host(:hover) .label,
 :host(:focus-visible) .label {
   opacity: 1;
+}
+
+// As above: on a touch screen a tap would flash the label of a horizontal dial's action while the dial closes.
+@media (hover: hover) {
+  :host(:hover) .label {
+    opacity: 1;
+  }
 }

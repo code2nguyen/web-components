@@ -215,6 +215,30 @@ test.describe('on a touch screen', () => {
   })
 })
 
+test.describe('on a phone', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium lets a test emulate a screen without hover')
+  test.use({ isMobile: true, hasTouch: true })
+
+  test('a tapped action keeps no hover tint and does not flash its label', async ({ page, renderScenario }) => {
+    await renderScenario(dial('open direction="left"'))
+    // The dial stays open, so the tapped action can be read.
+    await page.locator('c2-speed-dial').evaluate((element) => element.addEventListener('action-select', (event) => event.preventDefault()))
+    const tapped = action(page, 'link')
+    const resting = await tapped.locator('.button').evaluate((button) => getComputedStyle(button).backgroundColor)
+    await tapped.tap()
+    await expect.poll(() => tapped.evaluate((element) => element.getAnimations({ subtree: true }).length)).toBe(0)
+    await expect(tapped.locator('.label')).toHaveCSS('opacity', '0')
+    await expect(tapped.locator('.button')).toHaveCSS('background-color', resting)
+  })
+
+  test('a pressed action is tinted', async ({ page, renderScenario }) => {
+    await renderScenario(`${dial('open')}<style>c2-float-button-action { --c2-float-button-action__button__hover--background-color: rgb(1, 2, 3) }</style>`)
+    await action(page, 'upload').hover()
+    await page.mouse.down()
+    await expect(action(page, 'upload').locator('.button')).toHaveCSS('background-color', 'rgb(1, 2, 3)')
+  })
+})
+
 test('an open dial moved in the document still closes on a click outside', async ({ page, renderScenario }) => {
   await renderScenario(`${dial('open')}<section id="elsewhere"></section>`)
   await page.locator('c2-speed-dial').evaluate(async (element) => {
@@ -249,9 +273,9 @@ test("staggers the opening by each action's place in the dial, ignoring icon chi
   expect(await delay('docs')).toBe('0.03s')
 })
 
-// A curve that covers much of the way in one frame shows an action twice: at full size, then as a small faded copy.
+// A curve that covers much of the way in one frame shows an action twice: once in place, then again as a faded copy.
 for (const change of ['opening', 'closing']) {
-  test(`${change} moves the actions a little on every frame, and fades them in step with their size`, async ({ page, renderScenario }) => {
+  test(`${change} slides the actions a little on every frame at their full size, and fades them in step`, async ({ page, renderScenario }) => {
     await renderScenario(dial(change === 'closing' ? 'open' : ''))
     const frames = await action(page, 'upload').evaluate(async (element) => {
       const host = element.closest('c2-speed-dial') as HTMLElement & { open: boolean; updateComplete: Promise<boolean> }
@@ -262,18 +286,70 @@ for (const change of ['opening', 'closing']) {
       const read = (time: number) => {
         animations.forEach((animation) => (animation.currentTime = time))
         const style = getComputedStyle(element)
-        return { opacity: Number(style.opacity), scale: new DOMMatrix(style.transform).a }
+        const matrix = new DOMMatrix(style.transform)
+        return { opacity: Number(style.opacity), scale: matrix.a, offset: matrix.f }
       }
       // 60 frames a second over the default 200ms.
-      return Array.from({ length: 12 }, (_, frame) => read((frame * 1000) / 60))
+      return Array.from({ length: 13 }, (_, frame) => read(Math.min((frame * 1000) / 60, 199)))
     })
-    const steps = frames.slice(1).map((frame, index) => Math.abs(frame.scale - frames[index].scale))
-    expect(Math.max(...steps)).toBeGreaterThan(0)
-    expect(Math.max(...steps)).toBeLessThan(0.04)
-    const smallest = Math.min(...frames.map((frame) => frame.scale))
-    for (const { opacity, scale } of frames) expect(Math.abs(opacity - (scale - smallest) / (1 - smallest))).toBeLessThan(0.1)
+    const distance = Math.max(...frames.map((frame) => frame.offset))
+    expect(distance).toBeGreaterThan(8)
+    const steps = frames.slice(1).map((frame, index) => Math.abs(frame.offset - frames[index].offset))
+    expect(Math.max(...steps)).toBeLessThan(distance / 5)
+    for (const { opacity, scale, offset } of frames) {
+      expect(scale).toBe(1)
+      expect(Math.abs(opacity - (1 - offset / distance))).toBeLessThan(0.1)
+    }
   })
 }
+
+// Layers dropped one by one as the actions settle repaint the page around them, which can show in Safari on iOS.
+test('an open dial draws the same layers while its actions move and once they have settled', async ({ page, renderScenario, browserName }) => {
+  test.skip(browserName !== 'chromium', 'reads the compositing layers through the DevTools protocol')
+  await renderScenario(dial('style="--c2-float-button__actions--transition-duration: 1000ms"'))
+  const client = await page.context().newCDPSession(page)
+  let drawn = 0
+  client.on('LayerTree.layerTreeDidChange', ({ layers }) => {
+    // The turning icon (24px) has a layer for the time of its turn, inside the button's: dropping it leaves the page alone.
+    if (layers) drawn = layers.filter((layer) => layer.drawsContent && layer.width > 32).length
+  })
+  await client.send('LayerTree.enable')
+  const running = () => page.locator('c2-speed-dial').evaluate((element) => element.getAnimations({ subtree: true }).length)
+  await trigger(page).click()
+  // Each of the three actions draws in a layer of its own, beside the page and the button.
+  await expect.poll(() => drawn).toBeGreaterThanOrEqual(5)
+  expect(await running()).toBeGreaterThan(0)
+  const moving = drawn
+  await expect.poll(running).toBe(0)
+  // Two frames for the layers to follow the end of the animations.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await expect(action(page, 'link')).toHaveCSS('opacity', '1')
+  await page.screenshot()
+  expect(drawn).toBe(moving)
+})
+
+// An element that says its opacity will change cuts a backdrop-filter inside it off from the page.
+test('an action with a backdrop-filter blurs the page behind the open dial', async ({ page, renderScenario }) => {
+  await renderScenario(`<style>
+      #stage { contain: layout; position: relative; width: 300px; height: 300px; background: repeating-linear-gradient(90deg, #000 0 4px, #fff 4px 8px) }
+      #control { position: absolute; top: 24px; left: 24px; width: 40px; height: 40px }
+      c2-float-button-action { --c2-float-button-action__button--background-color: transparent }
+      .frosted #control, .frosted c2-float-button-action::part(button) { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px) }
+    </style>
+    <div id="stage">
+      <div id="control"></div>
+      <c2-speed-dial label="Create" open><c2-float-button-action label="Upload file" value="upload"></c2-float-button-action></c2-speed-dial>
+    </div>`)
+  const upload = action(page, 'upload')
+  await expect(upload).toHaveCSS('opacity', '1')
+  const shoot = async () => [await page.locator('#control').screenshot(), await upload.screenshot({ animations: 'disabled' })]
+  const [plainControl, plain] = await shoot()
+  await page.locator('#stage').evaluate((stage) => stage.classList.add('frosted'))
+  const [frostedControl, frosted] = await shoot()
+  // A bare element decides whether this browser draws the effect at all: where it does, the action must too.
+  test.skip(frostedControl.equals(plainControl), 'this browser build does not draw a backdrop-filter, even on a bare element')
+  expect(frosted.equals(plain)).toBe(false)
+})
 
 test('the back arrow on the button of an open dial moves to the last action', async ({ page, renderScenario }) => {
   await renderScenario(dial('open'))
