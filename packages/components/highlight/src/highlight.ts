@@ -3,6 +3,7 @@ import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { findMatches, type TextMatch } from './find-matches.js'
+import { quiet } from './quiet.js'
 import styles from './highlight.scss?inline'
 
 export { findMatches, queryTerms, type MatchOptions, type TextMatch } from './find-matches.js'
@@ -141,7 +142,7 @@ export class Highlight extends LitElement {
       this.reportedCount = count
       this.dispatchEvent(new CustomEvent('match-change', { detail: count }))
     }
-    if (changed.has('activeIndex') && changed.get('activeIndex') !== undefined) {
+    if (changed.has('activeIndex') && changed.get('activeIndex') !== undefined && !quiet.delete(this)) {
       this.renderRoot.querySelector('[part~="active"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     }
   }

@@ -6,6 +6,7 @@ import { redispatchEvent, SlotPresenceController } from '@c2n/core/dom-helper.js
 import { LocalizeController } from '@c2n/core/localize.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import type { Highlight } from './highlight.js'
+import { quiet } from './quiet.js'
 import { findBarMessages } from './messages.js'
 import styles from './find-bar.scss?inline'
 
@@ -50,6 +51,8 @@ const PREVIOUS = svg`<path d="m6 15 6-6 6 6" />`
 const NEXT = svg`<path d="m6 9 6 6 6-6" />`
 const CLOSE = svg`<path d="M18 6 6 18M6 6l12 12" />`
 
+const activeMark = (highlight: Highlight): Element | null => highlight.renderRoot.querySelector('[part~="active"]')
+
 /**
  * A find bar for a region: a query field, a "3 of 12" count, previous and next, match case and whole word toggles,
  * an optional replace row and Escape to close. It drives the `c2-highlight` elements of its target (`for` or
@@ -66,7 +69,7 @@ const CLOSE = svg`<path d="M18 6 6 18M6 6l12 12" />`
  * @slot actions - Extra commands after the navigation buttons, such as a "Filter to matches" toggle. Hidden when empty.
  *
  * @event {CustomEvent<FindBarMatchDetail>} match-change - Fired when the number of matches or the current match changes. Does not bubble.
- * @event {CustomEvent<FindBarReplaceDetail>} replace - Fired by "Replace" and "Replace all" (and Enter in the replace field) when there is a match. Does not bubble.
+ * @event {CustomEvent<FindBarReplaceDetail>} replace - Fired by "Replace" and "Replace all" (and Enter in the replace field) when there is a match. In a bar opened with a word, the first "Replace" shows the match when it is out of view, and the next one fires. Does not bubble.
  * @event {CustomEvent<void>} close - Fired by Escape and the close button. Cancelable: cancelling keeps the highlights. Does not bubble.
  * @event {Event} input - Re-dispatched from the query field as the user types.
  *
@@ -121,7 +124,10 @@ export class FindBar extends LitElement {
   /** The element to search, which wins over `for`. */
   @property({ attribute: false }) target?: Element | null
 
-  /** The query, as typed in the field. */
+  /**
+   * The query, as typed in the field. One set from the start marks its matches and leaves the page where it is; the first
+   * step with the bar then shows the first match when it is out of view.
+   */
   @property() value = ''
 
   /** Compares letter case exactly; the "Aa" toggle sets it. */
@@ -151,6 +157,8 @@ export class FindBar extends LitElement {
   private observer?: MutationObserver
   private syncing = false
   private synced = false
+  /** Nobody has searched yet: a word set from the start marks its matches and leaves the page where it is. */
+  private untouched = true
   private pending = false
   private running?: Promise<void>
   private reported = '0:-1'
@@ -182,7 +190,10 @@ export class FindBar extends LitElement {
     const input = this.renderRoot.querySelector<HTMLInputElement>('.c2-find-bar__input')
     input?.focus(options)
     input?.select()
-    void this.sync()
+    // The match of a word set from the start was marked quietly.
+    const first = this.untouched
+    this.untouched = false
+    void this.sync().then(() => first && this.reveal())
   }
 
   /** Moves to the next match, wrapping after the last. */
@@ -211,9 +222,12 @@ export class FindBar extends LitElement {
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
     const query = changed.has('value') || changed.has('matchCase') || changed.has('wholeWord')
+    const asked = this.synced && query
+    if (asked) this.untouched = false
     if (!this.synced || query || changed.has('for') || changed.has('target')) {
       this.synced = true
-      void this.sync(query)
+      // The first match of another word can have the same place in the same text: the highlight alone would not move.
+      void this.sync(query).then(() => asked && this.reveal())
     }
   }
 
@@ -288,15 +302,21 @@ export class FindBar extends LitElement {
     this.place()
   }
 
-  private step(delta: number): void {
+  /** `pressed`: with the bar itself, not by the application. */
+  private step(delta: number, pressed = false): void {
     // Step through the new query's matches, not the old ones.
     if (this.running) {
-      void this.running.then(() => this.step(delta))
+      void this.running.then(() => this.step(delta, pressed))
       return
     }
     if (this.count === 0) return
-    this.current = (this.current + delta + this.count) % this.count
+    const first = this.untouched
+    this.untouched = false
+    // A word set from the start left the page where it was: its first match is the next one to see, unless it is in view.
+    if (!first || !pressed || delta < 0 || this.inView()) this.current = (this.current + delta + this.count) % this.count
     this.place()
+    // The only match of a word set from the start: it was marked where it stood, and does not move now.
+    if (first) this.reveal()
   }
 
   private locate(index: number): [Highlight | undefined, number] {
@@ -311,8 +331,37 @@ export class FindBar extends LitElement {
 
   private place(): void {
     const [owner, local] = this.locate(this.current)
-    for (const highlight of this.highlights) highlight.activeIndex = highlight === owner ? local : -1
+    for (const highlight of this.highlights) {
+      const index = highlight === owner ? local : -1
+      if (this.untouched && index >= 0 && index !== highlight.activeIndex) quiet.add(highlight)
+      else quiet.delete(highlight)
+      highlight.activeIndex = index
+    }
     this.report()
+  }
+
+  private reveal(): void {
+    // Without a match there is none to show, and the highlights may not be registered yet.
+    if (this.current < 0) return
+    const [owner] = this.locate(this.current)
+    void owner?.updateComplete.then(() => activeMark(owner)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
+  }
+
+  /** Whether the current match can be seen: in the window, and in each box that scrolls around it. */
+  private inView(): boolean {
+    const [owner] = this.locate(this.current)
+    const mark = owner && activeMark(owner)
+    if (!mark) return false
+    // Its middle: a mark is a little taller than a tight line that clips it.
+    const { left, top, width, height } = mark.getBoundingClientRect()
+    const [x, y] = [left + width / 2, top + height / 2]
+    if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false
+    for (let node: Node | null = owner; node; node = (node as Element).assignedSlot ?? node.parentNode ?? (node as ShadowRoot).host ?? null) {
+      if (!(node instanceof Element) || node === document.documentElement || node === document.body || getComputedStyle(node).overflow === 'visible') continue
+      const box = node.getBoundingClientRect()
+      if (x < box.left || x > box.right || y < box.top || y > box.bottom) return false
+    }
+    return true
   }
 
   private report(): void {
@@ -328,6 +377,13 @@ export class FindBar extends LitElement {
 
   private fireReplace(all: boolean): void {
     if (this.count === 0) return
+    const first = this.untouched
+    this.untouched = false
+    // Nobody changes a text that was not shown: of a word set from the start, the first press brings the match into view.
+    if (first && !all && !this.inView()) {
+      this.reveal()
+      return
+    }
     const [highlight, index] = all ? [undefined, -1] : this.locate(this.current)
     const detail: FindBarReplaceDetail = {
       query: this.value,
@@ -338,6 +394,11 @@ export class FindBar extends LitElement {
       index,
     }
     this.dispatchEvent(new CustomEvent('replace', { detail }))
+    // Once the application has drawn its new text. The next match can have the place of the one that was replaced, in the
+    // same text: the highlight alone would not move then.
+    requestAnimationFrame(() => {
+      if (this.isConnected && this.counted) void this.sync().then(() => all || this.reveal())
+    })
   }
 
   private handleInput(event: InputEvent): void {
@@ -365,7 +426,7 @@ export class FindBar extends LitElement {
   private handleQueryKeydown(event: KeyboardEvent): void {
     if (event.key !== 'Enter' || event.isComposing) return
     event.preventDefault()
-    this.step(event.shiftKey ? -1 : 1)
+    this.step(event.shiftKey ? -1 : 1, true)
   }
 
   private handleReplaceKeydown(event: KeyboardEvent): void {
@@ -421,8 +482,8 @@ export class FindBar extends LitElement {
           ${this.toggle(this.msg.t('matchCase'), this.matchCase, this.msg.t('matchCaseGlyph'), () => (this.matchCase = !this.matchCase))}
           ${this.toggle(this.msg.t('wholeWord'), this.wholeWord, this.msg.t('wholeWordGlyph'), () => (this.wholeWord = !this.wholeWord))}
         </div>
-        ${this.iconButton('button previous', this.msg.t('previous'), PREVIOUS, () => this.previous(), none)}
-        ${this.iconButton('button next', this.msg.t('next'), NEXT, () => this.next(), none)}
+        ${this.iconButton('button previous', this.msg.t('previous'), PREVIOUS, () => this.step(-1, true), none)}
+        ${this.iconButton('button next', this.msg.t('next'), NEXT, () => this.step(1, true), none)}
         <div class="c2-find-bar__actions" part="actions" ?hidden=${!this.slots.has('actions')}>
           <slot name="actions" @slotchange=${this.slots.handleSlotChange}></slot>
         </div>
