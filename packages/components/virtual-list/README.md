@@ -33,8 +33,8 @@ list.addEventListener('selection-change', (event) => console.log(event.detail.va
   drive it. `search-fields` narrows what a query is matched against, `matcher` replaces the matching outright,
   `min-search-length` and `search-debounce` tune when it runs, and `highlight` wraps what matched in `<mark>`.
 - **Sorting** — `sort="score:desc"`, or the `sort` property with an optional `comparator`, orders the rows.
-- **Selection** — `selection="single|multiple"` with `value` as the array of keys; ⌘/Ctrl-click toggles, shift-click
-  extends, ⌘/Ctrl-A selects everything. `item-key` decides identity.
+- **Selection** — `selection="single|multiple"` with `value` as the array of keys; ⌘/Ctrl-click and a tap toggle, shift-click
+  extends, ⌘/Ctrl-A selects everything. A tap on a button or a link in a row leaves the choice alone. `item-key` decides identity.
 - **Async data** — set `dataSource` to `{ getItems({ start, count, search, sort }) }` and the list holds nothing: it
   asks for one `block-size` block at a time as rows scroll into view, and hands the query and the sort to the server.
   Rows whose block has not arrived render as skeletons.

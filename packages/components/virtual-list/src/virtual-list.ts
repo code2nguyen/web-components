@@ -22,7 +22,7 @@ import type {
   VirtualListVirtualMode,
 } from './virtual-list-types.js'
 
-import '@c2n/list-item'
+import { isFromInteractiveContent } from '@c2n/list-item'
 import '@c2n/spinner'
 import '@c2n/text-field'
 import type { TextField } from '@c2n/text-field'
@@ -256,7 +256,10 @@ export class VirtualList extends LitElement {
   /** The sort: `SortEntry` in the property, `field:asc` or its JSON in the `sort` attribute. */
   @property({ converter: sortEntryConverter, attribute: 'sort', reflect: true }) sort?: SortEntry
 
-  /** `single` selects one row at a time, `multiple` supports ⌘/ctrl-click and shift-click ranges. */
+  /**
+   * `single` selects one row at a time, `multiple` supports ⌘/ctrl-click and shift-click ranges. With a finger, each tap
+   * adds a row to several or takes it away; a tap on a button or a link in the row leaves the choice alone.
+   */
   @property({ type: String }) selection: VirtualListSelectionMode = 'none'
 
   /** Keys of the selected items: an array in the property, `;`-separated in the attribute. */
@@ -671,6 +674,8 @@ export class VirtualList extends LitElement {
           aria-multiselectable=${this.selection === 'multiple' ? 'true' : nothing}
           aria-busy=${this.dataState === 'loading' ? 'true' : 'false'}
           aria-label=${this.ariaLabel || this.msg.t('label')}
+          @pointerdown=${this.#handlePress}
+          @pointercancel=${this.#handlePress}
           @click=${this.#handleClick}
           @keydown=${this.#handleKeyDown}
         >
@@ -978,7 +983,23 @@ export class VirtualList extends LitElement {
 
   // --- selection -----------------------------------------------------------------------------------------------
 
+  /** What the last press was made with: a finger has no Ctrl key, so its tap adds a row or takes it away. */
+  #pressedWith = ''
+  #pressTimer?: ReturnType<typeof setTimeout>
+  /** One tap chooses once, however many clicks the label and the box it lands on make of it. */
+  #tapped = false
+
+  #handlePress = (event: PointerEvent) => {
+    clearTimeout(this.#pressTimer)
+    this.#pressedWith = event.type === 'pointerdown' ? event.pointerType : ''
+    this.#tapped = false
+  }
+
   #handleClick = (event: MouseEvent) => {
+    const touch = this.#pressedWith === 'touch'
+    // Not at once: a tap on a label clicks its field too, in the same turn.
+    clearTimeout(this.#pressTimer)
+    this.#pressTimer = setTimeout(() => (this.#pressedWith = ''))
     const row = (event.target as Element | null)?.closest?.('c2-list-item')
     if (!(row instanceof HTMLElement) || !row.classList.contains('item')) return
     const index = Number(row.dataset.index)
@@ -987,13 +1008,33 @@ export class VirtualList extends LitElement {
     if (item === undefined || this.#isDisabled(item)) return
 
     this.focusedIndex = index
-    this.#activate(index, item, event.shiftKey, event.metaKey || event.ctrlKey)
+    const select = !touch || this.selection !== 'multiple' || (!this.#tapped && this.#tapSelects(event, row))
+    this.#tapped = touch && (this.#tapped || select)
+    this.#activate(index, item, event.shiftKey, touch || event.metaKey || event.ctrlKey, select)
   }
 
-  #activate(index: number, item: unknown, range: boolean, additive: boolean) {
+  /**
+   * Whether a tap that started on something in the row still toggles it. A box there stands for the choice, so it does. A
+   * button or a link is there for itself: opening the menu of a row does not choose it.
+   */
+  #tapSelects(event: Event, row: Element): boolean {
+    const path = event.composedPath()
+    const inside = path.slice(0, path.indexOf(row)).filter((node) => node instanceof Element)
+    const label = inside.find((node) => node instanceof HTMLLabelElement)
+    const field = label?.control
+    if (field && !inside.includes(field)) {
+      // The browser clicks the field of a label next: that one counts. One that is off gets no click, and shows the choice.
+      if (!event.defaultPrevented && !field.matches(':disabled')) return false
+      inside.push(field)
+    }
+    if (inside.some((node) => node.matches('input[type="checkbox"]:not([role="switch"]), [role="checkbox"], c2-checkbox'))) return true
+    return !isFromInteractiveContent(event, row)
+  }
+
+  #activate(index: number, item: unknown, range: boolean, additive: boolean, select = true) {
     const key = this.#keyAt(index, item)
     this.dispatchEvent(new CustomEvent<VirtualListItemEventDetail>('item-click', { bubbles: true, composed: true, detail: { item, index, key } }))
-    if (this.selection === 'none') return
+    if (this.selection === 'none' || !select) return
 
     if (this.selection === 'single') {
       this.#selectionAnchor = index

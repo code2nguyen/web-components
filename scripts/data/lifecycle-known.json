@@ -5,7 +5,6 @@
   "packages/components/audio-player/src/audio-player.ts reactive property `mediaDuration` is written inside `firstUpdated()`",
   "packages/components/audio-player/src/audio-player.ts reactive property `playing` is written inside `firstUpdated()`",
   "packages/components/audio-player/src/audio-player.ts reactive property `slotted` is written inside `firstUpdated()`",
-  "packages/components/audio-player/src/audio-player.ts reactive slot-presence state relies only on `slotchange` and has no explicit initial/hydration policy",
   "packages/components/choice-matrix/src/choice-matrix.ts `requestUpdate()` inside `firstUpdated()`",
   "packages/components/copy-button/src/copy-button.ts reactive property `scrollOffset` is written inside `firstUpdated()`",
   "packages/components/copy-button/src/copy-button.ts reactive property `scrollOffset` is written inside `firstUpdated()`",

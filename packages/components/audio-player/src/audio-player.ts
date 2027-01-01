@@ -2,6 +2,7 @@ import { LitElement, html, nothing, svg, unsafeCSS, type PropertyValues } from '
 import { query, state } from 'lit/decorators.js'
 import { classMap } from 'lit/directives/class-map.js'
 import { styleMap } from 'lit/directives/style-map.js'
+import { SlotPresenceController } from '@c2n/core/dom-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { jsonPropertyConverter, property } from '@c2n/core/lit-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
@@ -188,8 +189,7 @@ export class AudioPlayer extends LitElement {
   @state() private rate = 1
   @state() private failed = false
   @state() private transcriptOpen = false
-  @state() private hasTranscriptSlot = false
-  @state() private hasAvatar = false
+  private readonly slots = new SlotPresenceController(this, ['avatar', 'transcript'], { strict: true })
   @state() private decodedPeaks: number[] | null = null
   @state() private decoding = false
   @state() private slotted: HTMLAudioElement | null = null
@@ -629,16 +629,6 @@ export class AudioPlayer extends LitElement {
     this.readSlot()
   }
 
-  private onTranscriptSlot(event: Event): void {
-    this.hasTranscriptSlot = (event.target as HTMLSlotElement)
-      .assignedNodes({ flatten: true })
-      .some((node) => node.nodeType === Node.ELEMENT_NODE || !!node.textContent?.trim())
-  }
-
-  private onAvatarSlot(event: Event): void {
-    this.hasAvatar = (event.target as HTMLSlotElement).assignedElements({ flatten: true }).length > 0
-  }
-
   // ------------------------------------------------------------------------------------------------------ render
 
   private speedText(rate: number): string {
@@ -700,7 +690,10 @@ export class AudioPlayer extends LitElement {
     const bubble = this.variant === 'bubble'
     const label = this.label
     const action = this.playing ? (label ? this.msg.t('pauseLabel', label) : this.msg.t('pause')) : label ? this.msg.t('playLabel', label) : this.msg.t('play')
-    const hasTranscript = !!this.transcript || this.hasTranscriptSlot
+    // Unknown on the server: most players have neither, and a button that leaves again is worse than one that comes.
+    const hasAvatar = this.slots.state('avatar') === 'present'
+    const slottedTranscript = this.slots.state('transcript') === 'present'
+    const hasTranscript = !!this.transcript || slottedTranscript
     const speed = this.speedText(this.rate)
     const play = html`<button type="button" class="play" part="play" aria-label=${action} ?disabled=${this.failed} @click=${() => this.toggle()}>
       <svg part="play-icon" viewBox="0 0 24 24" aria-hidden="true">${this.playing ? pauseIcon : playIcon}</svg>
@@ -716,8 +709,8 @@ export class AudioPlayer extends LitElement {
       ${speed}
     </button>`
     return html`
-      <div class=${classMap({ player: true, bubble, failed: this.failed, 'has-avatar': this.hasAvatar })} part="player">
-        <span class="avatar" ?hidden=${!this.hasAvatar}><slot name="avatar" @slotchange=${this.onAvatarSlot}></slot></span>
+      <div class=${classMap({ player: true, bubble, failed: this.failed, 'has-avatar': hasAvatar })} part="player">
+        <span class="avatar" ?hidden=${!hasAvatar}><slot name="avatar" @slotchange=${this.slots.handleSlotChange}></slot></span>
         ${play}
         ${
           bubble
@@ -744,9 +737,9 @@ export class AudioPlayer extends LitElement {
             : nothing
         }
         <div id="transcript" class="transcript" part="transcript" ?hidden=${!hasTranscript || !this.transcriptOpen}>
-          ${this.transcript && !this.hasTranscriptSlot ? html`<p>${this.transcript}</p>` : nothing}<slot
+          ${this.transcript && !slottedTranscript ? html`<p>${this.transcript}</p>` : nothing}<slot
             name="transcript"
-            @slotchange=${this.onTranscriptSlot}
+            @slotchange=${this.slots.handleSlotChange}
           ></slot>
         </div>
       </div>

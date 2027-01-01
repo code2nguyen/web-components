@@ -213,3 +213,87 @@ test('its buttons stand beside the field where there is room, and below it where
   await page.locator('main').evaluate((main) => (main.style.width = '220px'))
   await expect.poll(apart).toBeGreaterThan(20)
 })
+
+test('a word set from the start marks its matches and leaves the page where it is, until the bar is used', async ({ page, scenario }) => {
+  const top = () => page.evaluate(() => scrollY)
+  const frames = () => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+  await scenario('below')
+  await expect.poll(() => marks(page)).toEqual(['*Cherry'])
+  await frames()
+  expect(await top()).toBe(0)
+  await page.locator('c2-find-bar').evaluate((bar: HTMLElement) => bar.focus({ preventScroll: true }))
+  await expect.poll(top).toBeGreaterThan(0)
+
+  await scenario('below')
+  await expect.poll(() => marks(page)).toEqual(['*Cherry'])
+  await frames()
+  await page.getByRole('textbox', { name: 'Find' }).fill('tart')
+  await expect.poll(() => marks(page)).toEqual(['*tart'])
+  await expect.poll(top).toBeGreaterThan(0)
+
+  // One match: the next one is the same, and is shown.
+  await scenario('below')
+  await expect.poll(() => marks(page)).toEqual(['*Cherry'])
+  await frames()
+  await page.getByRole('button', { name: 'Next match' }).click()
+  await expect.poll(top).toBeGreaterThan(0)
+})
+
+test('replacing in a bar opened with a word brings the next match into view', async ({ page, scenario }) => {
+  await scenario('apart')
+  await expect.poll(() => marks(page)).toEqual(['*apple', 'apple'])
+  await page.getByRole('button', { name: 'Replace', exact: true }).click()
+  await expect.poll(() => marks(page)).toEqual(['*apple'])
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0)
+})
+
+test('replacing in a bar opened with a word shows the match first, and then the next one', async ({ page, scenario }) => {
+  await scenario('twice')
+  const top = () => page.evaluate(() => scrollY)
+  const replace = page.getByRole('button', { name: 'Replace', exact: true })
+  await expect.poll(() => marks(page)).toEqual(['*apple', 'apple'])
+  await replace.click()
+  await expect.poll(top).toBeGreaterThan(0)
+  expect(await marks(page)).toEqual(['*apple', 'apple'])
+  await page.evaluate(() => scrollTo(0, 0))
+  // The one that is left has the place of the one that was replaced.
+  await replace.click()
+  await expect.poll(() => marks(page)).toEqual(['*apple'])
+  await expect.poll(top).toBeGreaterThan(0)
+})
+
+test('in a bar opened with a word, the first step shows the first match when it is out of view', async ({ page, scenario }) => {
+  await scenario('twice')
+  const count = page.locator('c2-find-bar').getByRole('status')
+  await expect(count).toHaveText('1 of 2')
+  await page.getByRole('button', { name: 'Next match' }).click()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0)
+  await expect(count).toHaveText('1 of 2')
+  await page.getByRole('button', { name: 'Next match' }).click()
+  await expect(count).toHaveText('2 of 2')
+
+  // The application's own `next()` is the next one, as ever.
+  await scenario('twice')
+  await expect(count).toHaveText('1 of 2')
+  await page.locator('c2-find-bar').evaluate((bar) => (bar as HTMLElement & { next(): void }).next())
+  await expect(count).toHaveText('2 of 2')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0)
+})
+
+test('in a bar opened with a word, the first step counts a match hidden to the side as out of view, and one in a tight line as in view', async ({
+  page,
+  scenario,
+}) => {
+  const count = page.locator('c2-find-bar').getByRole('status')
+  const next = page.getByRole('button', { name: 'Next match' })
+  await scenario('aside')
+  await expect(count).toHaveText('1 of 2')
+  await next.click()
+  await expect.poll(() => page.locator('#results').evaluate((box) => box.scrollLeft)).toBeGreaterThan(0)
+  await expect(count).toHaveText('1 of 2')
+
+  await scenario('tight')
+  await expect(count).toHaveText('1 of 2')
+  await next.click()
+  await expect(count).toHaveText('2 of 2')
+})

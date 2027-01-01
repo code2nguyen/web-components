@@ -16,6 +16,11 @@ const results = `<ul id="results">
 const markup: Record<string, string> = {
   default: `${bar()}${results}`,
   value: `${bar('value="apple"')}${results}`,
+  below: `${bar('value="cherry"')}<div style="height: 2000px"></div>${results}`,
+  apart: `${bar('value="apple" replace replacement="pear"')}<div id="results"><c2-highlight>apple</c2-highlight><div style="height: 2000px"></div><c2-highlight>apple</c2-highlight></div>`,
+  aside: `${bar('value="apple"')}<div id="results" style="width: 200px; overflow-x: auto; white-space: nowrap"><span style="display: inline-block; width: 1500px"></span><c2-highlight>apple, apple</c2-highlight></div>`,
+  tight: `${bar('value="apple"')}<div id="results" style="overflow: hidden; line-height: 1; white-space: nowrap"><c2-highlight>apple, apple</c2-highlight></div>`,
+  twice: `${bar('value="apple" replace replacement="pear"')}<div style="height: 2000px"></div><div id="results"><c2-highlight>apple, apple</c2-highlight></div>`,
   replace: `${bar('value="apple" replace replacement="pear"')}${results}`,
   actions: `<c2-find-bar for="results" value="apple"><button slot="actions">Filter</button></c2-find-bar>${results}`,
   single: `<c2-find-bar for="one" value="the"></c2-find-bar><p><c2-highlight id="one">The fox and the dog and the cat.</c2-highlight></p>`,
