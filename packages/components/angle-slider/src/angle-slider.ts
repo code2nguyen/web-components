@@ -127,7 +127,7 @@ export class AngleSlider extends LitElement {
   private defaultValue: number | undefined
   private customValidityMessage = ''
   /** The pointer a press on the dial captured, and the value it started from. */
-  private drag: { pointerId: number; from: number } | undefined
+  private drag: { pointerId: number; from: number; waiting?: { x: number; y: number } } | undefined
 
   get form() {
     return this.internals.form
@@ -277,19 +277,30 @@ export class AngleSlider extends LitElement {
     event.preventDefault()
     ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
     this.thumb?.focus({ preventScroll: true })
-    this.drag = { pointerId: event.pointerId, from: this.value }
+    // A finger beside the handle may be about to scroll the page: the handle waits for it to move across, or to end as a tap.
+    const waiting = event.pointerType === 'touch' && event.target !== this.thumb ? { x: event.clientX, y: event.clientY } : undefined
+    this.drag = { pointerId: event.pointerId, from: this.value, waiting }
+    if (waiting) return
     this.dragging = true
     this.choose(this.valueAt(event), false)
   }
 
   private handlePointerMove(event: PointerEvent) {
-    if (this.drag?.pointerId !== event.pointerId) return
+    const { drag } = this
+    if (drag?.pointerId !== event.pointerId) return
+    if (drag.waiting) {
+      const across = Math.abs(event.clientX - drag.waiting.x)
+      if (across < 4 || across < Math.abs(event.clientY - drag.waiting.y)) return
+      drag.waiting = undefined
+      this.dragging = true
+    }
     this.choose(this.valueAt(event), false)
   }
 
   private handlePointerUp(event: PointerEvent) {
     const drag = this.drag
     if (drag?.pointerId !== event.pointerId) return
+    if (drag.waiting && event.type === 'pointerup') this.choose(this.valueAt(event), false)
     this.drag = undefined
     this.dragging = false
     if (this.value !== drag.from) this.dispatchEvent(new Event('change', { bubbles: true, composed: true }))

@@ -253,3 +253,41 @@ test('an own disabled removed inside a disabled fieldset stays disabled until th
   await page.keyboard.press('ArrowRight')
   expect(await value(page)).toBeGreaterThan(0)
 })
+
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true })
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium lets a test send a real touch')
+
+  test('scrolling the page over it changes nothing, a tap and a swipe along it do', async ({ page, renderScenario }) => {
+    await renderScenario('<div style="height: 200px"></div><c2-angle-slider value="0"></c2-angle-slider><div style="height: 2000px"></div>')
+    const host = page.locator('c2-angle-slider')
+    const client = await page.context().newCDPSession(page)
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: { x: number; y: number }[]) =>
+      client.send('Input.dispatchTouchEvent', { type, touchPoints: points })
+    const swipe = async (x: number, y: number, dx: number, dy: number) => {
+      await send('touchStart', [{ x, y }])
+      for (let step = 1; step <= 8 && (dx || dy); step++) await send('touchMove', [{ x: x + (dx * step) / 8, y: y + (dy * step) / 8 }])
+      // At rest before it is lifted, so the page does not go on scrolling.
+      for (let rest = 0; rest < 3 && (dx || dy); rest++) {
+        await page.waitForTimeout(40)
+        await send('touchMove', [{ x: x + dx, y: y + dy }])
+      }
+      await send('touchEnd', [])
+    }
+    const now = () => host.evaluate((element) => JSON.stringify((element as HTMLElement & { value: number }).value))
+    const before = await now()
+    const box = (await host.boundingBox())!
+    const [x, y] = [Math.round(box.x + box.width * 0.75), Math.round(box.y + box.height / 2)]
+    await swipe(x, y, 0, -160)
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(50)
+    expect(await now()).toBe(before)
+    await page.evaluate(() => scrollTo(0, 0))
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+    await swipe(x, y, 0, 0)
+    await expect.poll(now).not.toBe(before)
+    const tapped = await now()
+    await swipe(x, y, -60, 0)
+    await expect.poll(now).not.toBe(tapped)
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  })
+})

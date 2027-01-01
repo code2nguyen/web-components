@@ -42,7 +42,8 @@
   position: relative;
   width: var(--_size);
   height: var(--_size);
-  touch-action: none;
+  // A finger that lands beside the handle can scroll the page.
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
   cursor: pointer;
@@ -127,6 +128,7 @@
   background: css.cssVar(thumb--color);
   box-shadow: css.cssVar(thumb--box-shadow);
   pointer-events: auto;
+  touch-action: none;
   outline: none;
   transition: box-shadow 150ms ease;
 }
