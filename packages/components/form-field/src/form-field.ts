@@ -354,6 +354,8 @@ export class FormField extends LitElement {
   }
 
   private islandObserver: MutationObserver | undefined
+  /** A control outside the field protocol does not tell when it is disabled. */
+  private markObserver: MutationObserver | undefined
 
   /**
    * Watches the field's island children: an island renders, swaps or removes its control after the field
@@ -386,6 +388,7 @@ export class FormField extends LitElement {
       if (this.appliedCustomError) previous.setCustomValidity?.('')
       this.consumer?.detach(this)
     }
+    this.markObserver?.disconnect()
     this.appliedCustomError = ''
     this.control = control
     this.consumer = fieldConsumerOf(control)
@@ -395,6 +398,10 @@ export class FormField extends LitElement {
       control.addEventListener('focusin', this.handleFocusIn)
       control.addEventListener('focusout', this.handleFocusOut)
       control.addEventListener('invalid', this.handleInvalid)
+      if (!this.consumer) {
+        this.markObserver ??= new MutationObserver(() => this.requestUpdate())
+        this.markObserver.observe(control, { attributeFilter: ['disabled', 'required', 'readonly'] })
+      }
       // A custom element that has not upgraded yet announces itself when it does: only warn about a settled one. Ask the
       // instance (`:defined`), not the registry: markup inserted in one go connects this field before its child is
       // upgraded, while the definition already exists.

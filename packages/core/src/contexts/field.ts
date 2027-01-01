@@ -96,6 +96,18 @@ export class FieldContextConsumer implements ReactiveController {
     this.host.dispatchEvent(new CustomEvent<FieldConnectEventDetail>(FIELD_CONNECT_EVENT, { bubbles: true, composed: true, detail: { consumer: this } }))
   }
 
+  /** What the field reads from the control when it draws its label: disabled, required, read-only. */
+  private marks = ''
+
+  hostUpdated() {
+    const { required, readOnly } = this.host as { required?: boolean; readOnly?: boolean }
+    const marks = [this.host.matches(':disabled'), !!required, !!readOnly].join()
+    if (marks === this.marks) return
+    this.marks = marks
+    // A control disabled by its fieldset, or enabled again: nothing else tells the field.
+    ;(this.owner as Partial<ReactiveControllerHost> | null)?.requestUpdate?.()
+  }
+
   /** Called by the field that claims this control, and again on every change of what it shows. */
   attach(owner: Element, state: FieldState) {
     // The first render of a server-rendered control hydrates what the server drew, which had no field around it:

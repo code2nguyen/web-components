@@ -833,3 +833,20 @@ test('a field goes before an invalid control without one that comes after it', a
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('textbox', { name: 'Email' })).toBeFocused()
 })
+
+test('the label follows a control that is disabled and enabled again later', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<form><fieldset disabled><c2-form-field label="From"><c2-text-field name="from"></c2-text-field></c2-form-field></fieldset>
+      <c2-form-field label="Until"><c2-text-field name="until" disabled></c2-text-field></c2-form-field>
+      <c2-form-field label="Note"><input name="note" disabled /></c2-form-field></form>`,
+  )
+  for (const index of [0, 1, 2]) await expect(field(page).nth(index)).toHaveState('disabled')
+  await page.locator('form').evaluate((form) => {
+    form.querySelector('fieldset')!.disabled = false
+    form.querySelector<HTMLInputElement>('[name="until"]')!.disabled = false
+    form.querySelector<HTMLInputElement>('[name="note"]')!.disabled = false
+  })
+  for (const index of [0, 1, 2]) await expect(field(page).nth(index)).not.toHaveState('disabled')
+  await page.locator('fieldset').evaluate((fieldset: HTMLFieldSetElement) => (fieldset.disabled = true))
+  await expect(field(page).first()).toHaveState('disabled')
+})
