@@ -3,6 +3,7 @@ import { state } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
 import { styleMap } from 'lit/directives/style-map.js'
 import { customElement } from '@c2n/core/element-helper.js'
+import { drawnScale } from '@c2n/core/dom-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { FieldContextConsumer } from '@c2n/core/contexts/field.js'
 // Registers `c2-button`, the usual item element.
@@ -598,10 +599,13 @@ export class ButtonGroup extends LitElement {
       }
       const hostRect = this.getBoundingClientRect()
       const itemRect = selected.getBoundingClientRect()
+      const scale = drawnScale(this)
+      const x = (itemRect.left - hostRect.left) / scale.x - this.clientLeft
+      const y = (itemRect.top - hostRect.top) / scale.y - this.clientTop
       this.indicatorStyle = {
-        width: `${itemRect.width}px`,
-        height: `${itemRect.height}px`,
-        transform: `translate3d(${itemRect.left - hostRect.left - this.clientLeft}px, ${itemRect.top - hostRect.top - this.clientTop}px, 0)`,
+        width: `${itemRect.width / scale.x}px`,
+        height: `${itemRect.height / scale.y}px`,
+        transform: `translate3d(${x}px, ${y}px, 0)`,
       }
     })
   }

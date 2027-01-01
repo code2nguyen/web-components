@@ -520,3 +520,14 @@ test('the chevron of the More trigger is a part an app can hide, and the trigger
   const right = await page.locator('c2-tabs').evaluate((element) => element.getBoundingClientRect().right)
   expect((await more(page).boundingBox())!.x + (await more(page).boundingBox())!.width).toBeLessThanOrEqual(right + 0.5)
 })
+
+test('the indicator spans the selected tab when the tabs are drawn scaled', async ({ page, renderScenario }) => {
+  await renderScenario(`<div style="scale: 0.5; width: 400px">${markup.replace('<c2-tabs>', '<c2-tabs selected-tab="three">')}</div>`)
+  const gap = () =>
+    page.locator('c2-tabs').evaluate((tabs) => {
+      const indicator = tabs.shadowRoot!.querySelector('.selection-indicator')!.getBoundingClientRect()
+      const tab = tabs.querySelector('[for="three"]')!.getBoundingClientRect()
+      return Math.max(Math.abs(indicator.left - tab.left), Math.abs(indicator.right - tab.right))
+    })
+  await expect.poll(gap).toBeLessThan(0.6)
+})

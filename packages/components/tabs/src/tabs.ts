@@ -2,6 +2,7 @@ import { LitElement, html, nothing, unsafeCSS, isServer, type PropertyValues } f
 import { query, state } from 'lit/decorators.js'
 import { assignSlot, property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
+import { drawnScale } from '@c2n/core/dom-helper.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { repeat } from 'lit/directives/repeat.js'
 import { classMap } from 'lit/directives/class-map.js'
@@ -650,9 +651,10 @@ export class Tabs extends LitElement {
     }
     const tabRect = tab.getBoundingClientRect()
     const headerRect = this.header.getBoundingClientRect()
-    const x = tabRect.left - headerRect.left + this.header.scrollLeft
+    const scale = drawnScale(this.header).x
+    const x = (tabRect.left - headerRect.left) / scale + this.header.scrollLeft
     indicator.style.transform = `translateX(${x}px)`
-    indicator.style.width = `${tabRect.width}px`
+    indicator.style.width = `${tabRect.width / scale}px`
     if (!this.measured) {
       this.measured = true
       // Commit the first position without a transition, then enable transitions from the next frame on.

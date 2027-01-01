@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import {
   composedSelectionRange,
   composedSelectionRanges,
+  drawnScale,
   findWrapped,
   isFormControl,
   isIslandWrapper,
@@ -154,4 +155,12 @@ test('trackRead says whether a listener read the field, and keeps its value', ()
   replaced.items = [3]
   assert.equal(wrote(), true)
   assert.deepEqual(replaced.items, [3])
+})
+
+test('drawnScale compares what is drawn with the layout, and takes less than a pixel for rounding', () => {
+  const element = (width: number, height: number, offsetWidth: number, offsetHeight: number) =>
+    ({ getBoundingClientRect: () => ({ width, height }), offsetWidth, offsetHeight }) as unknown as HTMLElement
+  assert.deepEqual(drawnScale(element(100, 30, 200, 40)), { x: 0.5, y: 0.75 })
+  assert.deepEqual(drawnScale(element(180.4, 39.6, 180, 40)), { x: 1, y: 1 })
+  assert.deepEqual(drawnScale(element(0, 0, 0, 0)), { x: 1, y: 1 }, 'not rendered')
 })

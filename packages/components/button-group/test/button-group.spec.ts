@@ -399,3 +399,16 @@ test('a button selected by its position keeps the selection when its value arriv
   await page.getByRole('button', { name: 'Reset' }).click()
   await expect(group).toHaveJSProperty('value', 'list')
 })
+
+test('the segmented indicator sits on the selected item when the group is drawn scaled', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<div style="scale: 0.5; width: 400px"><c2-button-group appearance="segmented" value="b" aria-label="View">${items}</c2-button-group></div>`,
+  )
+  const gap = () =>
+    page.locator('c2-button-group').evaluate((group) => {
+      const indicator = group.shadowRoot!.querySelector('.indicator')!.getBoundingClientRect()
+      const item = group.querySelector('[value="b"]')!.getBoundingClientRect()
+      return Math.max(...(['left', 'top', 'right', 'bottom'] as const).map((side) => Math.abs(indicator[side] - item[side])))
+    })
+  await expect.poll(gap).toBeLessThan(0.6)
+})

@@ -218,6 +218,19 @@ export function disabledByAncestor(control: Element, disabled: boolean): boolean
   return disabled && (!control.hasAttribute('disabled') || control.closest('fieldset[disabled]') !== null)
 }
 
+/** A length as drawn over the same length as laid out. The latter is whole pixels: a difference under one is rounding. */
+const drawnRatio = (drawn: number, laidOut: number) => (!drawn || !laidOut || Math.abs(drawn - laidOut) < 1 ? 1 : drawn / laidOut)
+
+/**
+ * How much bigger or smaller than its layout an element is drawn, by a `scale` or `transform` on it or around it (a
+ * zoomed-out preview, a dialog growing in). `getBoundingClientRect()` measures what is drawn, and a length written in a
+ * style is scaled again: divide a measured distance by this before writing it back inside the element.
+ */
+export function drawnScale(element: HTMLElement): { x: number; y: number } {
+  const { width, height } = element.getBoundingClientRect()
+  return { x: drawnRatio(width, element.offsetWidth), y: drawnRatio(height, element.offsetHeight) }
+}
+
 export function smartFixedPosition(fixed: boolean) {
   if (isServer) return
   const el = document.documentElement
