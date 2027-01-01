@@ -1,5 +1,5 @@
-import { parentOf } from './chart-theme.js'
 import type { ChartTooltipContext } from './chart-types.js'
+import { parentOf } from './parent-of.js'
 
 type Side = 'top' | 'bottom' | 'start' | 'end'
 

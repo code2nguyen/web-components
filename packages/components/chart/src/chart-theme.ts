@@ -10,6 +10,7 @@
  * `rgb(…)`. The probes live in the shadow root under `display: none`, so they cost no layout.
  */
 import { isServer, type ReactiveController, type ReactiveControllerHost } from 'lit'
+import { parentOf } from './parent-of.js'
 
 /** The slice of the host this controller needs: a reactive element with a shadow root to probe. */
 type ThemeHost = ReactiveControllerHost & HTMLElement & { readonly renderRoot?: ParentNode }
@@ -200,9 +201,6 @@ function fontLoaded(family: string): boolean {
 const THEME_CLASSES = ['c2-dark', 'c2-light']
 
 const hasClass = (value: string | null, name: string) => (value ?? '').split(/\s+/).includes(name)
-
-/** The element a node inherits its variables from: the slot it is shown in, its parent, or the host of its shadow root. */
-export const parentOf = (node: Element): Element | null => node.assignedSlot ?? node.parentElement ?? ((node.parentNode as ShadowRoot | null)?.host || null)
 
 /**
  * Resolves and caches the host's chart theme, and invalidates it whenever the page's colour scheme moves.
