@@ -133,6 +133,13 @@
   opacity: css.cssVar(edit-icon__hover--opacity);
 }
 
+// Without a pointer that hovers, nothing else tells that the text can be edited.
+@media (hover: none) {
+  .display:not(:disabled, .static) .edit-icon {
+    opacity: css.cssVar(edit-icon__hover--opacity);
+  }
+}
+
 .editor {
   display: flex;
   align-items: center;

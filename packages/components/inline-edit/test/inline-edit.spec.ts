@@ -470,3 +470,15 @@ test('the pencil hides through its part, leaving no room behind', async ({ page,
   await display.click()
   await expect(page.getByRole('textbox', { name: 'Project name' })).toBeFocused()
 })
+
+test.describe('without a pointer that hovers', () => {
+  test.use({ hasTouch: true, isMobile: true })
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium emulates a screen without hover here')
+
+  test('the pencil tells that the text can be edited', async ({ page, renderScenario }) => {
+    await renderScenario(
+      '<c2-inline-edit aria-label="Email" value="mira@example.com"></c2-inline-edit><c2-inline-edit aria-label="Id" value="A-1042" disabled></c2-inline-edit>',
+    )
+    await expect(page.locator('c2-inline-edit').first().locator('.edit-icon')).toHaveCSS('opacity', '1')
+  })
+})
