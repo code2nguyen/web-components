@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { test as base, expect, accessible } from '../../../../tests/component-fixture'
 import type { TextAnnotator } from '../src/text-annotator'
+import { offCentre } from './off-centre'
 
 const test = base.extend<{ scenario: (name?: string) => Promise<void> }>({
   scenario: async ({ page }, use) => {
@@ -76,6 +77,11 @@ test('nests overlapping spans, shortest inside, and colours each by its label', 
   )
   expect(backgrounds[1]).toBe(backgrounds[2])
   expect(backgrounds[0]).not.toBe(backgrounds[1])
+})
+
+test('the background of a span is centred on the letters', async ({ page, scenario }) => {
+  await scenario()
+  expect(Math.abs(await offCentre(page.locator('c2-text-annotator'), '[part~="span"]'))).toBeLessThan(5)
 })
 
 test('skips ranges outside the text and labels it does not know', async ({ page, scenario }) => {

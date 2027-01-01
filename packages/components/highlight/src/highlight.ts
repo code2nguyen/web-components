@@ -44,7 +44,7 @@ export interface Highlight {
  * @cssproperty {color} [--c2-highlight__mark--color=inherit]
  * @cssproperty {color} [--c2-highlight__mark--background-color=rgba(250, 204, 21, 0.4)]
  * @cssproperty {font-weight} [--c2-highlight__mark--font-weight=inherit]
- * @cssproperty {padding} [--c2-highlight__mark--padding=0]
+ * @cssproperty {padding} [--c2-highlight__mark--padding=0 0 round(clamp(0px, (1lh - 1.33em) / 2, 0.1em), 1px)] - The space below centres the background on the letters, where the line height leaves room for it.
  * @cssproperty {border-radius} [--c2-highlight__mark--border-radius=2px]
  * @cssproperty {text-decoration} [--c2-highlight__mark--text-decoration=none]
  * @cssproperty {box-shadow} [--c2-highlight__mark--box-shadow=none]

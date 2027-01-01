@@ -81,6 +81,13 @@
       "dimensions": [{ "target": "c2-skeleton", "width": "132px" }]
     },
     {
+      "id": "text-annotator-one-span",
+      "tag": "c2-text-annotator",
+      "fixture": "<p><c2-text-annotator labels='[{\"value\":\"place\",\"label\":\"Place\"}]' ranges='[{\"start\":0,\"end\":6,\"label\":\"place\"}]'>Bergen on Friday</c2-text-annotator></p>",
+      "settledWhen": "c2-text-annotator .span",
+      "modules": ["/packages/components/highlight/src/text-annotator.ts"]
+    },
+    {
       "id": "tooltip-offset-open",
       "tag": "c2-tooltip",
       "fixture": "<button id=\"tooltip-offset-target\" style=\"margin-top: 200px\">Help</button><c2-tooltip for=\"tooltip-offset-target\">More information</c2-tooltip>",
@@ -1558,6 +1565,19 @@
       "target": "c2-kbd .c2-kbd",
       "assertion": "computed-style",
       "declaration": "text-transform",
+      "browsers": ["chromium"],
+      "reset": "remove-property"
+    },
+    {
+      "id": "text-annotator-span-padding-base",
+      "tag": "c2-text-annotator",
+      "name": "--c2-text-annotator__span--padding",
+      "context": "text-annotator-one-span",
+      "state": "base",
+      "value": "3px 7px",
+      "target": "c2-text-annotator .span",
+      "assertion": "computed-style",
+      "declaration": "padding",
       "browsers": ["chromium"],
       "reset": "remove-property"
     },
