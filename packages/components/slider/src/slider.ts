@@ -315,6 +315,18 @@ export class Slider extends LitElement {
     return Math.min(1, Math.max(0, (value - this.min) / range))
   }
 
+  /** The value a press started from: a finger that turns out to scroll the page gives it back. */
+  private pressedAt?: { id: number; value: number }
+
+  private handlePointerCancel(event: PointerEvent) {
+    const { pressedAt } = this
+    this.pressedAt = undefined
+    if (pressedAt?.id !== event.pointerId || pressedAt.value === this.value) return
+    this.value = pressedAt.value
+    this.formElement.value = String(pressedAt.value)
+    this.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
+  }
+
   private handleInput(event: Event) {
     this.value = Number(this.formElement.value)
     redispatchEvent(this, event)
@@ -438,6 +450,8 @@ export class Slider extends LitElement {
           aria-invalid=${this.field.invalid ? 'true' : nothing}
           aria-valuetext=${this.valueText(this.value, formatted)}
           aria-orientation=${this.orientation}
+          @pointerdown=${(event: PointerEvent) => (this.pressedAt = { id: event.pointerId, value: this.value })}
+          @pointercancel=${this.handlePointerCancel}
           @input=${this.handleInput}
           @change=${this.handleChange}
         />

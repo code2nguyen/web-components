@@ -157,3 +157,52 @@ test('it stands upright, with the start at the bottom', async ({ page, renderSce
   expect(Math.abs(fill.y - (end.y + end.height / 2))).toBeLessThan(1)
   expect(Math.abs(fill.y + fill.height - (start.y + start.height / 2))).toBeLessThan(1)
 })
+
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true })
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium lets a test send a real touch')
+
+  test('scrolling the page over it changes nothing, a tap and a swipe along it do', async ({ page, renderScenario }) => {
+    await renderScenario(
+      '<div style="height: 300px"></div><c2-range-slider aria-label="Price" value-start="20" value-end="40" style="display: block; width: 240px"></c2-range-slider><div style="height: 2000px"></div>',
+    )
+    const host = page.locator('c2-range-slider')
+    const client = await page.context().newCDPSession(page)
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: { x: number; y: number }[]) =>
+      client.send('Input.dispatchTouchEvent', { type, touchPoints: points })
+    const swipe = async (x: number, y: number, dx: number, dy: number) => {
+      await send('touchStart', [{ x, y }])
+      for (let step = 1; step <= 8 && (dx || dy); step++) await send('touchMove', [{ x: x + (dx * step) / 8, y: y + (dy * step) / 8 }])
+      // At rest before it is lifted, so the page does not go on scrolling.
+      for (let rest = 0; rest < 3 && (dx || dy); rest++) {
+        await page.waitForTimeout(40)
+        await send('touchMove', [{ x: x + dx, y: y + dy }])
+      }
+      await send('touchEnd', [])
+    }
+    const now = () =>
+      host.evaluate((element) =>
+        JSON.stringify([(element as HTMLElement & { valueStart: number }).valueStart, (element as HTMLElement & { valueEnd: number }).valueEnd]),
+      )
+    const before = await now()
+    const box = (await host.boundingBox())!
+    const [x, y] = [Math.round(box.x + box.width * 0.75), Math.round(box.y + box.height / 2)]
+    await swipe(x, y, 0, -160)
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(50)
+    expect(await now()).toBe(before)
+    await page.evaluate(() => scrollTo(0, 0))
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+    // From a little beside the middle of a thumb, where the browser moves it at once.
+    await swipe(Math.round(box.x + 10 + (box.width - 20) * 0.4) + 6, y, 0, -160)
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(50)
+    expect(await now()).toBe(before)
+    await page.evaluate(() => scrollTo(0, 0))
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+    await swipe(x, y, 0, 0)
+    await expect.poll(now).not.toBe(before)
+    const tapped = await now()
+    await swipe(x, y, -60, 0)
+    await expect.poll(now).not.toBe(tapped)
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  })
+})

@@ -52,7 +52,7 @@ export class RangeSlider extends Slider {
   /** The ends the element started with, which a form reset restores. */
   private defaultEnds?: [number, number]
   /** Thumb a press on the track grabbed, followed until the pointer is released. */
-  private trackDrag: { thumb: RangeThumb; pointerId: number; moved: boolean } | undefined
+  private trackDrag: { thumb: RangeThumb; pointerId: number; moved: boolean; waiting?: { x: number; y: number } } | undefined
 
   @query('.c2-slider-input.is-start') private startInput?: HTMLInputElement
   @query('.c2-slider-input.is-end') private endInput?: HTMLInputElement
@@ -160,10 +160,12 @@ export class RangeSlider extends Slider {
     const toEnd = Math.abs(value - this.valueEnd)
     const thumb: RangeThumb = toStart < toEnd || (toStart === toEnd && value < this.valueStart) ? 'start' : 'end'
     event.preventDefault()
+    // A finger may be about to scroll the page: the thumb waits for it to move along the track, or to end as a tap.
+    const waiting = event.pointerType === 'touch' ? { x: event.clientX, y: event.clientY } : undefined
     ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
     ;(thumb === 'start' ? this.startInput : this.endInput)?.focus({ preventScroll: true })
-    this.trackDrag = { thumb, pointerId: event.pointerId, moved: false }
-    this.moveTrackDrag(value)
+    this.trackDrag = { thumb, pointerId: event.pointerId, moved: false, waiting }
+    if (!waiting) this.moveTrackDrag(value)
   }
 
   private moveTrackDrag(value: number) {
@@ -177,14 +179,34 @@ export class RangeSlider extends Slider {
   }
 
   private handleTrackPointerMove(event: PointerEvent) {
-    if (this.trackDrag?.pointerId === event.pointerId) this.moveTrackDrag(this.valueAt(event))
+    const drag = this.trackDrag
+    if (drag?.pointerId !== event.pointerId) return
+    if (drag.waiting) {
+      const along = this.orientation === 'vertical' ? event.clientY - drag.waiting.y : event.clientX - drag.waiting.x
+      if (Math.abs(along) < 4) return
+      drag.waiting = undefined
+    }
+    this.moveTrackDrag(this.valueAt(event))
   }
 
   private handleTrackPointerUp(event: PointerEvent) {
     const drag = this.trackDrag
     if (drag?.pointerId !== event.pointerId) return
+    if (drag.waiting && event.type === 'pointerup') this.moveTrackDrag(this.valueAt(event))
     this.trackDrag = undefined
     if (drag.moved) this.dispatchEvent(new Event('change', { bubbles: true, composed: true }))
+  }
+
+  /** The range a press on a thumb started from: a finger that turns out to scroll the page gives it back. */
+  private thumbPress?: { id: number; start: number; end: number }
+
+  private handleThumbCancel(event: PointerEvent) {
+    const { thumbPress } = this
+    this.thumbPress = undefined
+    if (thumbPress?.id !== event.pointerId || (thumbPress.start === this.valueStart && thumbPress.end === this.valueEnd)) return
+    this.valueStart = thumbPress.start
+    this.valueEnd = thumbPress.end
+    this.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
   }
 
   private thumbLabel(thumb: string) {
@@ -212,6 +234,8 @@ export class RangeSlider extends Slider {
       aria-invalid=${this.field.invalid ? 'true' : nothing}
       aria-valuetext=${this.valueText(value, this.formatValue(value))}
       aria-orientation=${this.orientation}
+      @pointerdown=${(event: PointerEvent) => (this.thumbPress = { id: event.pointerId, start: this.valueStart, end: this.valueEnd })}
+      @pointercancel=${this.handleThumbCancel}
       @input=${(event: Event) => this.handleThumbInput(thumb, event)}
       @change=${(event: Event) => this.handleThumbInput(thumb, event)}
     />`
