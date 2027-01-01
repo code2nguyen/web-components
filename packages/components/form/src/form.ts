@@ -380,6 +380,24 @@ export class Form extends LitElement {
     return this.fields().find((field) => field.controlElement?.name === name || field.controlElement?.getAttribute('name') === name)
   }
 
+  /**
+   * A `c2-form-field` has its control: the message in `errors` for that name is its to show. One that loads later than
+   * this element had none yet when the errors were applied.
+   * @internal
+   */
+  fieldReady(field: FieldLike): void {
+    const control = field.controlElement
+    const name = control?.name || control?.getAttribute('name')
+    if (!name || this.errorsVersion === this.answeredVersion || !this.fields().includes(field)) return
+    const message = this.errors?.[name]
+    const taken = this.taken.version === this.errorsVersion && this.taken.names.has(name)
+    // The summary has said it already: it stays there.
+    if (!message || taken || this.summary.some((error) => !error.control && error.name === name)) return
+    this.applyServerErrors({ [name]: message }, false)
+    if (this.taken.version !== this.errorsVersion) this.taken = { version: this.errorsVersion, names: new Set() }
+    this.taken.names.add(name)
+  }
+
   /** A click on a submit button is a submit attempt: remember it, and which button it was. */
   private handleClick = (event: Event) => {
     const submitter = event.composedPath().find((node): node is HTMLElement => node instanceof HTMLElement && node.matches(SUBMITTERS))

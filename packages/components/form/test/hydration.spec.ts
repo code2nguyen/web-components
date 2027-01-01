@@ -54,6 +54,8 @@ test('an errors attribute shows only the message that no field can have while fi
     markup.replace('<c2-form ', `<c2-form errors="${errors}" `).replace('<c2-form>', `<c2-form errors="${errors}">`),
   )
   await expect(page.locator('c2-form [part="summary-link"]')).toHaveText(['No seats left.'])
+  // The field that came after the form shows its own.
+  await expect(page.locator('c2-form-field').getByText('Already registered.').first()).toBeVisible()
 })
 
 test('an errors attribute of a page still being parsed is not taken for a message for no field', async ({ page }) => {
