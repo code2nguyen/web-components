@@ -62,3 +62,66 @@ test('the wheel over it moves the page while it has nothing to scroll', async ({
   await renderScenario('<c2-side-nav opened><nav slot="side-nav-content">Navigation</nav><main>Page</main></c2-side-nav>')
   expect(await wheelOver(page, page.locator('c2-side-nav .panel'))).toBeGreaterThan(0)
 })
+
+for (const [name, position] of [
+  ['leaves a scrolled page where it was', 'fixed'],
+  ['brings the button back into view on a page that was not locked', 'absolute'],
+] as const) {
+  test(`closing the overlay ${name}`, async ({ page, renderScenario }) => {
+    await renderScenario(
+      '<c2-side-nav desktop-mode="over"><nav slot="side-nav-content" aria-label="Primary"><button>Drawer action</button></nav><header><button side-nav-toggle>Open navigation</button></header><p>Page content</p></c2-side-nav>',
+    )
+    const locked = position === 'fixed'
+    await page.addStyleTag({
+      content: `html { scroll-padding-top: 80px } header { position: ${locked ? 'sticky' : 'static'}; top: 0 } p { height: 4000px }
+        c2-side-nav { position: relative; --c2-side-nav__over--position: ${position} }`,
+    })
+    const host = page.locator('c2-side-nav')
+    const toggle = page.getByRole('button', { name: 'Open navigation' })
+    const scrollTo = (y: number) => page.evaluate((y) => window.scrollTo(0, y), y)
+    if (locked) await scrollTo(1500)
+    await toggle.evaluate((button) => button.focus({ preventScroll: true }))
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('button', { name: 'Drawer action' })).toBeFocused()
+    if (!locked) await scrollTo(1500)
+    await page.keyboard.press('Escape')
+    await expect(host).toHaveJSProperty('opened', false)
+    await expect(toggle).toBeFocused()
+    // A focus scrolls in the next frame at the latest.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    if (locked) expect(await page.evaluate(() => window.scrollY)).toBe(1500)
+    else await expect(toggle).toBeInViewport()
+  })
+}
+
+test('closing the overlay brings the button back into view after the page was laid out again', async ({ page, renderScenario }) => {
+  await page.setViewportSize({ width: 390, height: 780 })
+  await renderScenario(
+    '<c2-side-nav><nav slot="side-nav-content" aria-label="Primary"><button>Drawer action</button></nav><p>Page content</p><button side-nav-toggle>Open navigation</button><p>More content</p></c2-side-nav>',
+  )
+  // As text does in landscape.
+  await page.addStyleTag({ content: 'p { height: 3000px } @media (min-width: 600px) { p { height: 1500px } }' })
+  const toggle = page.getByRole('button', { name: 'Open navigation' })
+  await toggle.press('Enter')
+  await expect(page.getByRole('button', { name: 'Drawer action' })).toBeFocused()
+  await page.setViewportSize({ width: 780, height: 390 })
+  await expect(page.locator('c2-side-nav')).toHaveJSProperty('opened', false)
+  await expect(toggle).toBeFocused()
+  await expect(toggle).toBeInViewport()
+})
+
+test('closing the overlay leaves the page where it was when nothing had the focus', async ({ page, renderScenario }) => {
+  await renderScenario(
+    '<c2-side-nav desktop-mode="over"><nav slot="side-nav-content" aria-label="Primary"><button>Drawer action</button></nav><p>Page content</p></c2-side-nav>',
+  )
+  // The body ends above the window once the page is scrolled.
+  await page.addStyleTag({ content: 'html, body { height: 100% } p { height: 4000px }' })
+  await page.evaluate(() => window.scrollTo(0, 1500))
+  const host = page.locator('c2-side-nav')
+  await host.evaluate((element) => (element as HTMLElement & { toggle(): void }).toggle())
+  await expect(page.locator('[part="drawer"]')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(host).toHaveJSProperty('opened', false)
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  expect(await page.evaluate(() => window.scrollY)).toBe(1500)
+})
