@@ -551,7 +551,7 @@ Checkout is **twice as fast**. See the [notes](https://example.com).
   <c2-skeleton variant="circle"></c2-skeleton>
   <c2-skeleton variant="text" lines="2" style="flex:1"></c2-skeleton>
 </div>`,
-  'skip-link': `<c2-skip-link class="preview-skip-link"></c2-skip-link>`,
+  'skip-link': `<div class="preview-row"><c2-skip-link class="preview-skip-link"></c2-skip-link></div>`,
   slider: `<div style="display:grid;gap:12px;width:220px">
   <c2-slider value="40"></c2-slider>
   <c2-slider value="60" ticks step="20"></c2-slider>
@@ -626,7 +626,7 @@ Checkout is **twice as fast**. See the [notes](https://example.com).
   <c2-tab href="#issues">Issues</c2-tab>
   <c2-tab href="#settings">Settings</c2-tab>
 </c2-tab-nav>`,
-  'table-pagination': `<c2-table-pagination total-items="100" page-size="10" page="3" style="--c2-pagination--section-gap:12px"></c2-table-pagination>`,
+  'table-pagination': `<c2-table-pagination total-items="100" page-size="10" page="3" page-size-label="Rows:" style="--c2-pagination--section-gap:12px"></c2-table-pagination>`,
   table: `<c2-table sortable stripe row-key="id" style="height:180px;width:100%" rows='[
   {"id":"1","name":"Ada Lovelace","team":"Analytics","score":128000},
   {"id":"2","name":"Grace Hopper","team":"Compilers","score":96500},
@@ -638,7 +638,7 @@ Checkout is **twice as fast**. See the [notes](https://example.com).
   <c2-table-column field="score" header="Score" width="90px" align="end" format="number" sortable></c2-table-column>
 </c2-table>`,
   'table-of-contents': `<c2-table-of-contents style="width:200px" label="On this page" items='[{"id":"preview-toc-a","label":"Overview","level":1},{"id":"preview-toc-b","label":"Installation","level":1},{"id":"preview-toc-c","label":"With npm","level":2},{"id":"preview-toc-d","label":"Theming","level":1}]'></c2-table-of-contents>`,
-  tabs: `<c2-tabs selected-tab="tab2" style="width:240px">
+  tabs: `<c2-tabs selected-tab="tab2" style="width:280px">
   <c2-tab label="Overview" for="tab1"></c2-tab>
   <c2-tab label="Activity" for="tab2"></c2-tab>
   <c2-tab label="Settings" for="tab3" disabled></c2-tab>
