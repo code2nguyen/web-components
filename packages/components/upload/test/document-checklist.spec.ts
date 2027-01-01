@@ -235,3 +235,29 @@ test('a read-only required checklist does not block its form', async ({ page, re
   await checklist.evaluate((el) => el.removeAttribute('readonly'))
   await expect.poll(() => page.locator('form').evaluate((form: HTMLFormElement) => form.checkValidity())).toBe(false)
 })
+
+test('a file on its way is not counted before it has arrived', async ({ page, renderScenario }) => {
+  await renderScenario(markup('required'))
+  const checklist = page.locator('c2-document-checklist')
+  await checklist.evaluate((element: DocumentChecklist) => {
+    element.uploadHandler = (_file, { onProgress }) => {
+      onProgress(18)
+      return new Promise((arrive) => element.addEventListener('arrive', () => arrive({}), { once: true }))
+    }
+  })
+  await row(checklist, 'statements').locator('button').first().click({ trial: true })
+  interceptFileChoosers(page)
+  const chooser = page.waitForEvent('filechooser')
+  await row(checklist, 'statements').getByRole('button').first().click()
+  await (await chooser).setFiles(pdf('march.pdf'))
+  await expect(row(checklist, 'statements')).toContainText('march.pdf')
+  await expect(row(checklist, 'statements').locator('[part="status"]')).toHaveText('Needed')
+  await expect(checklist.getByText('2 of 5 required documents provided')).toBeVisible()
+  // A second file without a row goes to the next document: it does not take the place of the one on its way.
+  await checklist.evaluate((element: DocumentChecklist) => void element.addFiles([new File(['pdf'], 'april.pdf', { type: 'application/pdf' })]))
+  await expect(row(checklist, 'payslip')).toContainText('april.pdf')
+  await expect(row(checklist, 'statements')).toContainText('march.pdf')
+  await checklist.evaluate((element) => element.dispatchEvent(new Event('arrive')))
+  await expect(row(checklist, 'statements').locator('[part="status"]')).toHaveText('Uploaded')
+  await expect(checklist.getByText('4 of 5 required documents provided')).toBeVisible()
+})

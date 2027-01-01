@@ -201,8 +201,13 @@ export class DocumentChecklist extends Upload {
     if (!requirement) return 'needed'
     let status = requirement.status ?? 'needed'
     if ((status === 'needed' || status === 'approved') && requirement.expires && requirement.expires.slice(0, 10) < this.todayDate) status = 'expired'
-    // A new file in the queue answers a missing, rejected or expired document until the application says otherwise.
-    if ((status === 'needed' || status === 'rejected' || status === 'expired') && this.itemsFor(id).some((item) => item.status !== 'error')) status = 'uploaded'
+    // A new file in the queue answers a missing, rejected or expired document until the application says otherwise. One on
+    // its way is not there yet.
+    if (
+      (status === 'needed' || status === 'rejected' || status === 'expired') &&
+      this.itemsFor(id).some((item) => item.status === 'ready' || item.status === 'complete')
+    )
+      status = 'uploaded'
     return status
   }
 
@@ -281,7 +286,11 @@ export class DocumentChecklist extends Upload {
     if (id !== undefined) return this.requirementList.find((requirement) => requirement.id === id)
     return this.requirementList.find(
       (requirement) =>
-        !filled.has(requirement.id) && !PROVIDED.includes(this.statusOf(requirement.id)) && this.accepts(file, requirement.accept ?? this.accept),
+        !filled.has(requirement.id) &&
+        !PROVIDED.includes(this.statusOf(requirement.id)) &&
+        // A file on its way has the place: another one would take it, and stop its upload.
+        !this.itemsFor(requirement.id).some((item) => item.status === 'uploading') &&
+        this.accepts(file, requirement.accept ?? this.accept),
     )
   }
 
