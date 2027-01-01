@@ -411,3 +411,16 @@ test('layouts reads a JSON array, as an attribute or assigned to the property', 
   await props(host, { layouts: 'list board' })
   await expect(host).toHaveJSProperty('layouts', ['list', 'board'])
 })
+
+test('the values of the grouping options survive being written as HTML, as a server does', async ({ page, renderScenario }) => {
+  await renderScenario(issues())
+  await openPanel(page)
+  const kept = await host(page).evaluate((element) => {
+    const copy = document.createElement('template')
+    const items = [...element.shadowRoot!.querySelectorAll('c2-select.group-by c2-list-item')]
+    copy.setHTMLUnsafe(items.map((item) => item.outerHTML).join(''))
+    return [...copy.content.querySelectorAll('c2-list-item')].map((item, index) => item.getAttribute('value') === items[index].getAttribute('value'))
+  })
+  expect(kept.length).toBeGreaterThan(2)
+  expect(kept).not.toContain(false)
+})

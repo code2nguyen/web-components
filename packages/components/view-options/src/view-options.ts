@@ -71,8 +71,8 @@ type Placement =
   | 'left-start'
   | 'left-end'
 
-/** Option value standing for "no grouping" in the grouping selects; a field id is never empty, but `''` is not a safe option value. */
-const NONE = '\u0000none'
+/** Option value standing for "no grouping" in the grouping selects; `''` is not a safe option value, and HTML keeps no U+0000. */
+const NONE = '--none--'
 const ICON_TAG = /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/
 const BUILT_IN_LAYOUTS = ['list', 'board', 'table', 'gallery', 'calendar', 'timeline'] as const
 type BuiltInLayout = (typeof BUILT_IN_LAYOUTS)[number]
