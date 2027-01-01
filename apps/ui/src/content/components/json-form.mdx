@@ -1,6 +1,6 @@
 ---
-title: 'JSON Form'
-description: 'A form generated from a JSON Schema, laid out by the schema, a UI schema or your own markup.'
+title: 'JSON form'
+description: 'A form drawn from a JSON Schema, laid out by the schema, a UI schema or your own markup.'
 category: 'Inputs'
 keywords: ['schema form', 'form generator', 'dynamic form']
 intents:
@@ -22,7 +22,7 @@ checkbox group for a list of choices, a card for an object and a repeatable grou
 `title`, hints from `description`, the required marker from `required`. `minimum` and `maximum` limit a number;
 `formatMinimum` and `formatMaximum` limit a `date`, `time` or `date-time`, in the picker and in the error message.
 
-To let users switch between these fields and the JSON source, use [JSON Editor](/web-components/components/json-editor/) with the same schema and layout. To let them design the form itself, use [Form Builder](/web-components/components/form-builder/), which writes both.
+To let users switch between these fields and the JSON source, use [JSON Editor](/web-components/components/json-editor/) with the same schema and layout. To let them design the form itself, use [Form builder](/web-components/components/form-builder/), which writes both. To write the fields yourself, use [Form](/web-components/components/form/).
 
 How the form is laid out is decided in three layers, each optional:
 
@@ -54,64 +54,143 @@ import '@c2n/components/json-form'
 
 ```html tag=UsageBlock,package=@c2n/json-form
 <style>
-  .json-form-demo {
-    width: min(560px, 100%);
-  }
-  .json-form-trade {
-    width: 100%;
-  }
-  .json-form-names {
+  .json-form-docs {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    width: 360px;
+  }
+  .json-form-docs-names {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
     margin-bottom: 16px;
   }
 </style>
-<div data-label="Schema only">
+<div data-label="From the schema" class="json-form-docs">
   <c2-json-form
-    class="json-form-demo"
-    schema='{"type":"object","required":["name","email"],"properties":{"name":{"type":"string","title":"Full name"},"email":{"type":"string","format":"email","description":"We never share it."},"plan":{"type":"string","oneOf":[{"const":"free","title":"Free"},{"const":"pro","title":"Pro"},{"const":"team","title":"Team"}]},"newsletter":{"type":"boolean","title":"Send me the newsletter"}}}'
-    value='{"plan":"pro"}'
-  ></c2-json-form>
+  schema='{
+  "type": "object",
+  "required": ["name", "email"],
+  "properties": {
+    "name": { "type": "string", "title": "Name" },
+    "email": { "type": "string", "format": "email", "title": "Email", "description": "We answer within a day." },
+    "news": { "type": "boolean", "title": "Send me news" }
+  }
+}'
+></c2-json-form>
 </div>
-<div data-label="UI schema: grid, group and a rule">
+<div data-label="Grid and a rule" class="json-form-docs">
   <c2-json-form
-    class="json-form-demo"
-    schema='{"type":"object","properties":{"firstName":{"type":"string","title":"First name"},"lastName":{"type":"string","title":"Last name"},"sameAsShipping":{"type":"boolean","title":"Billing address same as shipping","default":true},"billing":{"type":"object","required":["street"],"properties":{"street":{"type":"string"},"city":{"type":"string"}}}}}'
-    ui-schema='{"type":"VerticalLayout","elements":[{"type":"GridLayout","elements":[{"type":"Control","scope":"#/properties/firstName"},{"type":"Control","scope":"#/properties/lastName"}]},{"type":"Control","scope":"#/properties/sameAsShipping"},{"type":"Group","label":"Billing address","rule":{"effect":"HIDE","condition":{"scope":"#/properties/sameAsShipping","schema":{"const":true}}},"elements":[{"type":"HorizontalLayout","elements":[{"type":"Control","scope":"#/properties/billing/properties/street"},{"type":"Control","scope":"#/properties/billing/properties/city"}]}]}]}'
-  ></c2-json-form>
+  schema='{
+  "type": "object",
+  "properties": {
+    "first": { "type": "string", "title": "First name" },
+    "last": { "type": "string", "title": "Last name" },
+    "same": { "type": "boolean", "title": "Send the bill to the same address", "default": false },
+    "billing": {
+      "type": "object",
+      "properties": { "street": { "type": "string", "title": "Street" }, "city": { "type": "string", "title": "City" } }
+    }
+  }
+}'
+  ui-schema='{
+  "type": "VerticalLayout",
+  "elements": [
+    {
+      "type": "GridLayout",
+      "options": { "columns": { "small": 2 } },
+      "elements": [{ "type": "Control", "scope": "first" }, { "type": "Control", "scope": "last" }]
+    },
+    { "type": "Control", "scope": "same" },
+    {
+      "type": "GridLayout",
+      "options": { "columns": { "small": 2 } },
+      "rule": { "effect": "HIDE", "condition": { "scope": "same", "schema": { "const": true } } },
+      "elements": [{ "type": "Control", "scope": "billing.street" }, { "type": "Control", "scope": "billing.city" }]
+    }
+  ]
+}'
+  value='{ "first": "Mira", "last": "Olsen" }'
+></c2-json-form>
 </div>
-<div data-label="Compact trade">
-  <c2-json-form
-    class="c2-json-form-compact json-form-trade"
-    schema='{"type":"object","required":["type","title","size","level","desk","time","status","reference"],"properties":{"type":{"const":"trade"},"title":{"type":"string","minLength":1},"size":{"type":"string","minLength":1},"level":{"type":"string","minLength":1},"desk":{"type":"string","enum":["Treasury","Trading"]},"time":{"type":"string","format":"time"},"status":{"type":"string","enum":["In OMS","Confirmed","Settled"]},"reference":{"type":"string","minLength":1}}}'
-    value='{"type":"trade","title":"ACOSS · EUR 5M","size":"25m","level":"3.08%","time":"14:54","desk":"Treasury","status":"In OMS","reference":"A-20481"}'
-    ui-schema='{"type":"GridLayout","options":{"columns":{"small":1,"medium":2,"large":4}},"elements":[{"type":"Control","scope":"title","options":{"span":{"medium":2,"large":2}}},{"type":"Control","scope":"size"},{"type":"Control","scope":"level"},{"type":"Control","scope":"desk","options":{"widget":"select"}},{"type":"Control","scope":"time"},{"type":"Control","scope":"status","options":{"widget":"select"}},{"type":"Control","scope":"reference"}]}'
-  ></c2-json-form>
+<div data-label="Parcel, compact" class="json-form-docs">
+  <c2-json-form class="c2-json-form-compact"
+  schema='{
+  "type": "object",
+  "required": ["to", "order", "weight"],
+  "properties": {
+    "to": { "type": "string", "title": "To", "minLength": 1 },
+    "order": { "type": "string", "title": "Order", "minLength": 1 },
+    "weight": { "type": "string", "title": "Weight", "minLength": 1 },
+    "carrier": { "type": "string", "title": "Carrier", "enum": ["Post", "Courier"] },
+    "pickup": { "type": "string", "format": "time", "title": "Pick-up time" },
+    "status": { "type": "string", "title": "Status", "enum": ["To pack", "Packed", "Sent"] },
+    "insured": { "type": "string", "title": "Insured up to", "enum": ["€50", "€200", "€500"] },
+    "note": { "type": "string", "title": "For the driver" }
+  }
+}'
+  ui-schema='{
+  "type": "GridLayout",
+  "options": { "columns": { "small": 2 } },
+  "elements": [
+    { "type": "Control", "scope": "to", "options": { "span": { "small": 2 } } },
+    { "type": "Control", "scope": "order" },
+    { "type": "Control", "scope": "weight" },
+    { "type": "Control", "scope": "carrier", "options": { "widget": "select" } },
+    { "type": "Control", "scope": "pickup" },
+    { "type": "Control", "scope": "status", "options": { "widget": "select" } },
+    { "type": "Control", "scope": "insured", "options": { "widget": "select" } },
+    { "type": "Control", "scope": "note", "options": { "span": { "small": 2 } } }
+  ]
+}'
+  value='{
+  "to": "Jonas Reyes",
+  "order": "A-1041",
+  "weight": "1.2 kg",
+  "carrier": "Post",
+  "pickup": "14:30",
+  "status": "Packed",
+  "insured": "€50",
+  "note": "Ring twice. The door is at the back."
+}'
+></c2-json-form>
 </div>
-<div data-label="Inspect a saved document">
+<div data-label="Your own markup" class="json-form-docs">
   <c2-json-form
-    no-defaults
-    readonly
-    schema='{"type":"object","properties":{"desk":{"type":"string"},"reference":{"type":"string","default":"New ticket"}}}'
-    value='{"desk":"Treasury"}'
-  ></c2-json-form>
-</div>
-<div data-label="Your own markup">
-  <c2-json-form
-    class="json-form-demo"
-    schema='{"type":"object","required":["email"],"properties":{"firstName":{"type":"string","title":"First name"},"lastName":{"type":"string","title":"Last name"},"email":{"type":"string","format":"email"},"role":{"type":"string","enum":["Engineer","Designer","Manager"]}}}'
+    schema='{
+  "type": "object",
+  "required": ["email"],
+  "properties": {
+    "first": { "type": "string", "title": "First name" },
+    "last": { "type": "string", "title": "Last name" },
+    "email": { "type": "string", "format": "email", "title": "Email" },
+    "role": { "type": "string", "title": "Role", "enum": ["Studio", "Shop", "Packing"] }
+  }
+}'
   >
-    <div class="json-form-names">
-      <c2-json-field scope="firstName"></c2-json-field>
-      <c2-json-field scope="lastName"></c2-json-field>
+    <div class="json-form-docs-names">
+      <c2-json-field scope="first"></c2-json-field>
+      <c2-json-field scope="last"></c2-json-field>
     </div>
     <c2-json-field scope="*"></c2-json-field>
   </c2-json-form>
 </div>
+<div data-label="Read only" class="json-form-docs">
+  <c2-json-form readonly no-defaults
+  schema='{
+  "type": "object",
+  "properties": {
+    "carrier": { "type": "string", "title": "Carrier" },
+    "reference": { "type": "string", "title": "Reference", "default": "New parcel" }
+  }
+}'
+  value='{ "carrier": "Post" }'
+></c2-json-form>
+</div>
 ```
 
-Use `no-defaults` when loading a saved document to preserve missing fields. In the inspection example,
+Use `no-defaults` when loading a saved document to preserve missing fields. In the "Read only" example,
 the reference stays empty even though its schema has a default. New rows still use their item defaults.
 
 ## Responsive forms
@@ -159,7 +238,7 @@ c2-json-form::part(field-reference) {
 }
 ```
 
-See the [Trade and LF examples](/web-components/components/json-form/gallery#broker-chatroom) for complete message forms.
+See [Four columns](/web-components/components/json-form/gallery/) for a compact form.
 
 ## Editable arrays
 
@@ -182,4 +261,4 @@ and a type. Set the row's `minItems` and `maxItems` to the number of cells to ke
 Use a row `default` such as `["", 0, 0]` for new rows. The form generates a responsive grid and preserves the
 array shape. A custom detail layout can address the second cell with `#/prefixItems/1`.
 
-See the [Table and Chart examples](/web-components/components/json-form/gallery#editable-arrays) to compare editable rows with fixed series.
+See [Table](/web-components/components/json-form/gallery/) for the orders of three days.

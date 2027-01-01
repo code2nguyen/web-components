@@ -1,0 +1,97 @@
+---
+/**
+ * Plays the application's part in the galleries of the lists (select, tree select, autocomplete, cascader, facet list,
+ * view options, theme select, tag input, emoji picker). Each example names its part with `data-list-example`. It listens
+ * on the document, so it also serves a page the site opens again. Goes at the end of the page.
+ */
+---
+
+<script>
+  import type { Button } from '@c2n/components/button'
+  import type { FormField } from '@c2n/components/form-field'
+  import type { Select, SelectCreateOptionEventDetail } from '@c2n/components/select'
+  import { CUPS, cupPicture } from '../data/shop-examples'
+
+  type Part = (root: HTMLElement, target: HTMLElement) => void
+
+  const exampleOf = (element: Element) => element.closest('.example')!
+  const say = (element: Element, text: string) => (exampleOf(element).querySelector('output')!.textContent = text)
+  const money = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' })
+
+  /** An answer that is missing: the sentence goes once there is one, and comes back without it. */
+  const messages = new WeakMap<FormField, string>()
+  function required(field: FormField, answered: boolean) {
+    if (!messages.has(field)) messages.set(field, field.errorText)
+    field.errorText = answered ? '' : messages.get(field)!
+  }
+
+  const SAID: Record<string, string> = { pack: 'is ready to pack', sent: 'is sent', delivered: 'is delivered', returned: 'came back' }
+
+  const CHANGED: Record<string, Part> = {
+    // Select
+    delivery: (root, target) => {
+      const { selectedValue } = target as Select
+      required(root as FormField, !!selectedValue)
+      const day = exampleOf(root).querySelector<Select>('c2-select[name="day"]')!
+      day.disabled = selectedValue !== 'shop'
+      if (day.disabled) day.value = []
+    },
+    status: (_, target) => {
+      const { selectedValue } = target as Select
+      target.querySelector('[slot="button-prefix-icon"]')!.className = `select-dot is-${selectedValue}`
+      say(target, `${target.closest('li')!.querySelector('strong')!.textContent} ${SAID[selectedValue]}.`)
+    },
+    sort: (root, target) => {
+      const list = exampleOf(root).querySelector('ul')!
+      const nameOf = (row: Element) => row.querySelector('strong')!.textContent!
+      const stockOf = (row: Element) => CUPS.find((cup) => nameOf(row).startsWith(cup.name))!.stock
+      const ORDER: Record<string, (a: Element, b: Element) => number> = {
+        few: (a, b) => stockOf(a) - stockOf(b),
+        most: (a, b) => stockOf(b) - stockOf(a),
+        name: (a, b) => nameOf(a).localeCompare(nameOf(b)),
+      }
+      list.append(...[...list.children].sort(ORDER[(target as Select).selectedValue]))
+    },
+    cup: (root, target) => {
+      const cup = CUPS.find(({ name }) => name.toLowerCase() === (target as Select).selectedValue)!
+      const chosen = root.querySelector('[slot="button-content"]')!
+      chosen.querySelector('img')!.src = cupPicture(cup)
+      const [name, price] = chosen.querySelectorAll('span')
+      name.textContent = cup.name
+      price.textContent = money.format(cup.price)
+      root.ariaLabel = `Colour: ${cup.name}`
+    },
+  }
+
+  document.addEventListener('change', (event) => {
+    const target = event.target as HTMLElement
+    const root = target.closest<HTMLElement>('[data-list-example]')
+    if (root) CHANGED[root.dataset.listExample!]?.(root, target)
+  })
+
+  // These do not bubble, so they are heard on the way down.
+  document.addEventListener(
+    'create-option',
+    (event) => {
+      const list = (event.target as Element).closest<Select>('c2-select[data-list-example="create"]')
+      if (!list) return
+      const { label } = (event as CustomEvent<SelectCreateOptionEventDetail>).detail
+      const item = document.createElement('c2-list-item')
+      item.setAttribute('value', label)
+      item.textContent = label
+      list.append(item)
+      list.value = [label]
+    },
+    true,
+  )
+
+  const PRESSED: Record<string, (button: Button) => void> = {
+    clear: (button) => (button.closest<Select>('c2-select')!.value = []),
+    done: (button) => (button.closest<Select>('c2-select')!.open = false),
+  }
+
+  document.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest<Button>('[data-list-action]')
+    if (button && !button.disabled) PRESSED[button.dataset.listAction!]?.(button)
+  })
+</script>

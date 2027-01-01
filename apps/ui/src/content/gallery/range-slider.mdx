@@ -1,145 +1,193 @@
 ---
-description: 'Range sliders for price filters and time windows: with typed ends, with markers, and in another language.'
+title: 'Range slider gallery'
+description: 'A from and a to on one scale: a price, opening hours, a filter with its bars and typed ends, and the part of a film to keep.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import RangeSliderExamplesRuntime from '../../components/RangeSliderExamplesRuntime.astro'
+import SettingExamplesRuntime from '../../components/SettingExamplesRuntime.astro'
 
+import { Button } from '@c2n/components/button'
+import { Checkbox } from '@c2n/components/checkbox'
+import { FormField } from '@c2n/components/form-field'
+import { IconButton } from '@c2n/components/icon-button'
+import { MoneyInput } from '@c2n/components/money-input'
 import { RangeSlider } from '@c2n/components/slider/range-slider'
-import { NumberInput } from '@c2n/components/number-input'
-
-<RangeSliderExamplesRuntime />
-
-`c2-range-slider` takes the `--c2-slider__*` variables, so every look of the [slider gallery](/web-components/components/slider/gallery) fits it.
-
-## Presets
+import { FeatherPauseIcon as FeatherPause } from '@c2n/feather-icons/icons/pause.js'
+import { FeatherPlayIcon as FeatherPlay } from '@c2n/feather-icons/icons/play.js'
 
 <GalleryGrid>
 
-```html tag=MdxCodeBlock,label=Default
-<c2-range-slider value-start="20" value-end="80" style="width: 220px" aria-label="Price"></c2-range-slider>
+```html tag=MdxCodeBlock,label=Default,fields=true
+<div class="setting">
+  <span>Price</span>
+  <output>€15 to €35</output>
+  <c2-range-slider aria-label="Price" max="50" value-start="15" value-end="35" data-setting-example="follow" data-format="euros"></c2-range-slider>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Price range
+```html tag=MdxCodeBlock,label=Steps,fields=true
+<div class="setting" data-setting-example="hours">
+  <span>Monday</span>
+  <output>09:00 to 17:00</output>
+  <c2-range-slider aria-label="Monday" start-label="Opens" end-label="Closes" max="24" value-start="9" value-end="17" ticks data-format="hour"></c2-range-slider>
+  <output>Open for 8 hours</output>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Disabled,fields=true
 <style>
-  .price-range {
-    width: 220px;
-    margin-top: 20px;
-    --c2-slider__track--height: 6px;
-    --c2-slider__value--opacity: 1;
+  .range-slider-any {
+    --c2-checkbox__field--gap: 8px;
+    --c2-checkbox__field--padding: 4px 0;
+    --c2-checkbox__state-layer--size: 18px;
   }
 </style>
-<c2-range-slider class="price-range" value-start="25" value-end="75" show-value aria-label="Price"></c2-range-slider>
+<c2-checkbox class="range-slider-any" checked>Any price</c2-checkbox>
+<div class="setting">
+  <span>Price</span>
+  <output>€15 to €35</output>
+  <c2-range-slider aria-label="Price" max="50" value-start="15" value-end="35" disabled data-setting-example="any" data-format="euros"></c2-range-slider>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Range with typed ends
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Price filter,bare=true
 <style>
-  .price-filter {
+  .range-slider-filter {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 8px;
-    width: min(240px, 100%);
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding: 20px 16px 16px;
   }
-  .price-filter c2-range-slider {
+  .range-slider-filter > div {
     grid-column: 1 / -1;
   }
-  .price-filter c2-number-input {
-    min-width: 0;
+  .range-slider-filter c2-button {
+    grid-column: 1 / -1;
+  }
+  .range-slider-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 136px;
+    margin: 0 9px -14px;
+  }
+  .range-slider-bars i {
+    flex: 1;
+    border-radius: 2px 2px 0 0;
+    background: var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .range-slider-bars i[data-in] {
+    background: var(--c2-theme--color-primary, #0265dc);
   }
 </style>
-<div class="price-filter" data-range-slider-example="inputs">
-  <c2-range-slider min="0" max="500" step="5" value-start="50" value-end="300" aria-label="Price" start-label="Minimum price" end-label="Maximum price"></c2-range-slider>
-  <c2-number-input data-end="start" min="0" max="500" step="5" value="50" aria-label="Minimum price"></c2-number-input>
-  <c2-number-input data-end="end" min="0" max="500" step="5" value="300" aria-label="Maximum price"></c2-number-input>
+<div class="range-slider-filter" data-setting-example="prices">
+  <div>
+    <div class="range-slider-bars" aria-hidden="true">
+      <i style="height: 27%"></i><i style="height: 82%" data-in></i><i style="height: 100%" data-in></i><i style="height: 73%" data-in></i><i style="height: 45%" data-in></i>
+      <i style="height: 27%" data-in></i><i style="height: 18%"></i><i style="height: 18%"></i><i style="height: 9%"></i><i style="height: 9%"></i>
+      <i style="height: 9%"></i><i style="height: 9%"></i><i style="height: 9%"></i><i style="height: 0%"></i><i style="height: 0%"></i>
+    </div>
+    <c2-range-slider aria-label="Price" max="150" value-start="10" value-end="60"></c2-range-slider>
+  </div>
+  <c2-form-field label="From"><c2-money-input value="1000" currency="EUR" locale="en-IE"></c2-money-input></c2-form-field>
+  <c2-form-field label="To"><c2-money-input value="6000" currency="EUR" locale="en-IE"></c2-money-input></c2-form-field>
+  <c2-button>Show 36 products</c2-button>
 </div>
+<output>48 products in the shop.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Markers in a range
+```html tag=MdxCodeBlock,label=Trim a film,bare=true
 <style>
-  .window {
-    width: 260px;
-    --c2-slider__marker--size: 8px;
-    --c2-slider__marker--border-radius: 2px;
+  .range-slider-trim video {
+    display: block;
+    width: 100%;
+    height: 176px;
+    object-fit: cover;
+  }
+  .range-slider-trim > div {
+    padding: 12px 16px;
+    font-size: 14px;
+    line-height: 20px;
+    --c2-slider__marker--size: 2px;
+    --c2-slider__marker--color: var(--c2-theme--color-on-surface-variant, #52525b);
     --c2-slider__marker__filled--color: var(--c2-theme--color-on-surface, #18181b);
   }
-</style>
-<c2-range-slider
-  class="window"
-  min="0"
-  max="24"
-  value-start="8"
-  value-end="17"
-  show-value
-  aria-label="Export window"
-  markers='[{"value":3,"label":"Backup"},{"value":9,"label":"Deploy"},{"value":12,"label":"Incident"},{"value":15,"label":"Deploy"},{"value":21,"label":"Backup"}]'
-></c2-range-slider>
-```
-
-</GalleryGrid>
-
-A range slider is dragged and stepped with the arrow keys; for a value typed exactly, such as a price, pair it with two `c2-number-input`s. The slider keeps its ends in order and on the step grid, so the fields are set back to what it kept:
-
-```ts tag=CodeBlock
-import type { RangeSlider } from '@c2n/components/slider/range-slider'
-import type { NumberInput } from '@c2n/components/number-input'
-
-const filter = document.querySelector('.price-filter')!
-const slider = filter.querySelector<RangeSlider>('c2-range-slider')!
-const start = filter.querySelector<NumberInput>('[data-end="start"]')!
-const end = filter.querySelector<NumberInput>('[data-end="end"]')!
-
-// An empty field falls back to the end of the scale.
-const typed = (field: NumberInput, fallback: number) => (Number.isNaN(field.valueAsNumber) ? fallback : field.valueAsNumber)
-const showEnds = () => {
-  start.value = String(slider.valueStart)
-  end.value = String(slider.valueEnd)
-}
-// Dragging the thumbs fills the fields.
-slider.addEventListener('input', showEnds)
-// A typed value moves its thumb once committed, kept within the other end.
-start.addEventListener('change', async () => {
-  slider.valueStart = Math.min(typed(start, slider.min), slider.valueEnd)
-  await slider.updateComplete
-  showEnds()
-})
-end.addEventListener('change', async () => {
-  slider.valueEnd = Math.max(typed(end, slider.max), slider.valueStart)
-  await slider.updateComplete
-  showEnds()
-})
-```
-
-## Language
-
-The names of the two thumbs of a range are message tokens: an app translates them once with `addTranslations`, and each range slider speaks the language of its nearest `lang`. `start-label` and `end-label` still override one instance.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=En français,description=The thumbs named in the language of the page,useWhen=The application is translated
-<style>
-  .slider-fr {
-    width: 180px;
+  .range-slider-trim header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    --c2-icon-button__state-layer--size: 32px;
+    --c2-icon-button__icon--width: 18px;
+    --c2-icon-button__icon--height: 18px;
+  }
+  .range-slider-trim c2-icon-button {
+    margin-left: -7px;
+  }
+  .range-slider-trim header output {
+    margin-left: auto;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-variant-numeric: tabular-nums;
+  }
+  .range-slider-strip {
+    position: relative;
+    display: flex;
+    height: 48px;
+    margin: 0 9px;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .range-slider-strip i {
+    flex: 1;
+    background: url(/web-components/media/quay-house-thumbs.jpg) var(--at) / 400% 300%;
+  }
+  .range-slider-strip::before,
+  .range-slider-strip::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(100% * var(--from));
+    background: color-mix(in srgb, var(--c2-theme--color-surface, #ffffff) 72%, transparent);
+  }
+  .range-slider-strip::after {
+    inset: 0 0 0 auto;
+    width: calc(100% * (1 - var(--to)));
+  }
+  .range-slider-trim c2-range-slider::part(marker) {
+    height: 12px;
   }
 </style>
-<div lang="fr">
-  <c2-range-slider client:only="lit" class="slider-fr" aria-label="Prix" min="0" max="1000" step="10" value-start="250" value-end="750"></c2-range-slider>
+<div class="range-slider-trim" data-setting-example="trim">
+  <video src="/web-components/media/quay-house.webm" poster="/web-components/media/quay-house-poster.jpg" preload="metadata" muted playsinline aria-label="Quay House"></video>
+  <div>
+    <header>
+      <c2-icon-button aria-label="Play the clip"><c2-feather-play></c2-feather-play><c2-feather-pause hidden></c2-feather-pause></c2-icon-button>
+      <span>Your clip</span>
+      <output>0:03 to 0:13</output>
+    </header>
+    <div class="range-slider-strip" style="--from: 0.125; --to: 0.5417" aria-hidden="true">
+      <i style="--at: 0 0"></i><i style="--at: 66.7% 0"></i><i style="--at: 0 50%"></i><i style="--at: 66.7% 50%"></i><i style="--at: 0 100%"></i><i style="--at: 66.7% 100%"></i>
+    </div>
+    <c2-range-slider
+      aria-label="Clip"
+      start-label="Start"
+      end-label="End"
+      max="24"
+      value-start="3"
+      value-end="13"
+      markers='[{"value":8,"label":"The living room"},{"value":16,"label":"The desk"}]'
+      data-format="seconds"
+    ></c2-range-slider>
+  </div>
 </div>
+<output>10 seconds: the harbour and the living room.</output>
 ```
 
 </GalleryGrid>
 
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({
-  fr: {
-    'range-slider': {
-      start: 'Minimum',
-      end: 'Maximum',
-      thumb: '{0} : {1}',
-    },
-  },
-})
-```
+<SettingExamplesRuntime />

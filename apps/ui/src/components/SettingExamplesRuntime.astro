@@ -1,0 +1,357 @@
+---
+/**
+ * Plays the application's part in the galleries of slider, range slider, angle slider, wheel picker, colour area, colour
+ * select and colour slider: the value in words, and what changes with it. The element with
+ * `data-setting-example="<name>"` gets the function of that name below. Goes at the end of the page.
+ */
+---
+
+<script>
+  import type { AngleSlider } from '@c2n/components/angle-slider'
+  import type { Button } from '@c2n/components/button'
+  import type { Checkbox } from '@c2n/components/checkbox'
+  import type { ColorSelect } from '@c2n/components/color-select'
+  import type { IconButton } from '@c2n/components/icon-button'
+  import type { MoneyInput } from '@c2n/components/money-input'
+  import type { Slider } from '@c2n/components/slider'
+  import type { RangeSlider } from '@c2n/components/slider/range-slider'
+  import type { Switch } from '@c2n/components/switch'
+  import type { WheelPicker } from '@c2n/components/wheel-picker'
+
+  type Example = (root: HTMLElement, card: HTMLElement) => void
+
+  /** A real minus sign, and a plus where the middle is zero. */
+  const signed = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${-value}` : '0')
+  const clock = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+
+  /** What a slider says of its value, to a screen reader and in the `<output>` beside it. */
+  const FORMATS: Record<string, (value: number) => string> = {
+    percent: (value) => `${value}%`,
+    degrees: (value) => `${value} °C`,
+    number: String,
+    clock,
+    hour: (value) => clock(60 * value),
+    seconds: (value) => `0:${String(value).padStart(2, '0')}`,
+    euros: (value) => `€${value}`,
+    signed,
+    size: (value) => ['Smallest', 'Small', 'Medium', 'Large', 'Largest'][value - 1],
+  }
+
+  type Control = Slider | AngleSlider
+  const CONTROLS = 'c2-slider, c2-range-slider, c2-angle-slider'
+  const isRange = (control: Control): control is RangeSlider => control.localName === 'c2-range-slider'
+  const sliders = (root: HTMLElement) => [...root.querySelectorAll<Slider>('c2-slider')]
+
+  type Rgb = { r: number; g: number; b: number }
+
+  /** The contrast of two colours, from 1 to 21, as WCAG counts it. Text needs 4.5. */
+  function contrast(...colors: [Rgb, Rgb]): number {
+    const [dark, light] = colors
+      .map(({ r, g, b }) => {
+        const [red, green, blue] = [r, g, b].map((channel) => (channel / 255 <= 0.04045 ? channel / 255 / 12.92 : ((channel / 255 + 0.055) / 1.055) ** 2.4))
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+      })
+      .sort((a, b) => a - b)
+    return (light + 0.05) / (dark + 0.05)
+  }
+  const WHITE: Rgb = { r: 255, g: 255, b: 255 }
+  const BLACK: Rgb = { r: 24, g: 24, b: 27 }
+
+  /** The value of each slider, in the words of `data-format`, in the `<output>` of its row. */
+  function follow(root: HTMLElement) {
+    for (const slider of root.matches(CONTROLS) ? [root as Control] : root.querySelectorAll<Control>(CONTROLS)) {
+      const format = FORMATS[slider.dataset.format ?? '']
+      if (!format) continue
+      slider.formatValue = format
+      const output = slider.closest('div')!.querySelector('output')
+      ;(slider as HTMLElement).addEventListener('input', () => {
+        if (output) output.textContent = isRange(slider) ? `${format(slider.valueStart)} to ${format(slider.valueEnd)}` : format(slider.value)
+      })
+    }
+  }
+
+  /** The prices of the 48 products of the shop: how many there are for each ten euros. */
+  const PRICES = [3, 9, 11, 8, 5, 3, 2, 2, 1, 1, 1, 1, 1, 0, 0].flatMap((count, ten) => Array.from({ length: count }, (_, i) => 10 * ten + (10 * (i + 0.5)) / count))
+
+  const EXAMPLES: Record<string, Example> = {
+    follow,
+
+    /** Slider, Steps: the text takes its size. */
+    text(root) {
+      follow(root)
+      const text = root.querySelector('p')!
+      const [slider] = sliders(root)
+      slider.addEventListener('input', () => (text.style.fontSize = `${[14, 15, 16, 18, 20][slider.value - 1]}px`))
+    },
+
+    /** Slider, Disabled: automatic heating sets the temperature, or a person does. */
+    heating(root, card) {
+      follow(root)
+      const automatic = card.querySelector<Switch>('c2-switch')!
+      automatic.addEventListener('change', () => ((root as Slider).disabled = automatic.checked))
+    },
+
+    /** Slider, Edit a photo: each slider is a part of the picture's filter. */
+    photo(root) {
+      follow(root)
+      const picture = root.querySelector('img')!
+      const [brightness, contrast, colour] = sliders(root)
+      root.addEventListener('input', () => {
+        picture.style.filter = `brightness(${1 + brightness.value / 100}) contrast(${1 + contrast.value / 100}) saturate(${1 + colour.value / 100})`
+      })
+    },
+
+    /** Slider, Markers: a day of the camera, with its four events. */
+    camera(root, card) {
+      const picture = root.querySelector('img')!
+      const [time, words] = card.querySelectorAll<HTMLElement>('.example__canvas > output > *')
+      const [slider] = sliders(root)
+      const [earlier, play, later] = root.querySelectorAll<IconButton>('c2-icon-button')
+      const [playIcon, pauseIcon] = play.querySelectorAll<HTMLElement>('c2-feather-play, c2-feather-pause')
+      const events = slider.markers ?? []
+      let timer: ReturnType<typeof setTimeout> | undefined
+      slider.formatValue = clock
+
+      const show = () => {
+        const now = slider.value
+        const event = events.find((marker) => marker.value === now)
+        const last = events.findLast((marker) => marker.value < now)
+        time.textContent = clock(now)
+        words.textContent = event?.label ?? `Quiet since ${clock(last?.value ?? 0)}`
+        // The sun rises from 05:00 to 08:00 and sets from 19:00 to 22:00.
+        const day = Math.min(1, Math.max(0, Math.min(now / 60 - 5, 22 - now / 60) / 3))
+        picture.style.filter = `brightness(${0.4 + 0.6 * day}) saturate(${0.6 + 0.4 * day})`
+      }
+      const stop = () => {
+        clearTimeout(timer)
+        timer = undefined
+        play.ariaLabel = 'Play'
+        playIcon.hidden = false
+        pauseIcon.hidden = true
+      }
+      const turn = () => {
+        // Five minutes at a time, and a stop on each event, long enough to read it.
+        slider.value = Math.min(slider.max, slider.value + 5)
+        show()
+        if (slider.value === slider.max) return stop()
+        timer = setTimeout(turn, events.some((marker) => marker.value === slider.value) ? 1500 : 60)
+      }
+      play.addEventListener('click', () => {
+        if (timer) return stop()
+        if (slider.value === slider.max) slider.value = slider.min
+        play.ariaLabel = 'Pause'
+        playIcon.hidden = true
+        pauseIcon.hidden = false
+        turn()
+      })
+      for (const [button, direction] of [
+        [earlier, -1],
+        [later, 1],
+      ] as const) {
+        button.addEventListener('click', () => {
+          stop()
+          slider.seekMarker(direction)
+          show()
+        })
+      }
+      slider.addEventListener('input', () => {
+        stop()
+        show()
+      })
+    },
+
+    /** Range slider, Steps: how long the shop is open. */
+    hours(root) {
+      follow(root)
+      const range = root.querySelector<RangeSlider>('c2-range-slider')!
+      const words = root.querySelector('output:last-child')!
+      range.addEventListener('input', () => {
+        const hours = range.valueEnd - range.valueStart
+        words.textContent = hours === 0 ? 'Closed all day' : hours === 1 ? 'Open for 1 hour' : `Open for ${hours} hours`
+      })
+    },
+
+    /** Range slider, Disabled: any price, or a range of them. */
+    any(root, card) {
+      follow(root)
+      const any = card.querySelector<Checkbox>('c2-checkbox')!
+      any.addEventListener('change', () => ((root as RangeSlider).disabled = any.checked))
+    },
+
+    /** Range slider, Price filter: the thumbs, the two fields, the bars and the button say the same. */
+    prices(root, card) {
+      const range = root.querySelector<RangeSlider>('c2-range-slider')!
+      const [from, to] = root.querySelectorAll<MoneyInput>('c2-money-input')
+      const bars = root.querySelectorAll<HTMLElement>('.range-slider-bars i')
+      const button = root.querySelector<Button>('c2-button')!
+      const line = card.querySelector<HTMLElement>('.example__canvas > output')!
+      const found = () => PRICES.filter((price) => price >= range.valueStart && price <= range.valueEnd).length
+      range.formatValue = FORMATS.euros
+      const show = () => {
+        from.amount = range.valueStart
+        to.amount = range.valueEnd
+        bars.forEach((bar, ten) => bar.toggleAttribute('data-in', 10 * ten + 5 > range.valueStart && 10 * ten + 5 < range.valueEnd))
+        const count = found()
+        button.disabled = count === 0
+        button.textContent = count === 0 ? 'Nothing at this price' : count === 1 ? 'Show 1 product' : `Show ${count} products`
+      }
+      range.addEventListener('input', show)
+      // A typed price stays on its side of the other one, and an empty field is the end of the scale.
+      from.addEventListener('change', async () => {
+        range.valueStart = Math.min(from.value ? from.amount : range.min, range.valueEnd)
+        await range.updateComplete
+        show()
+      })
+      to.addEventListener('change', async () => {
+        range.valueEnd = Math.max(to.value ? to.amount : range.max, range.valueStart)
+        await range.updateComplete
+        show()
+      })
+      button.addEventListener('click', () => (line.textContent = `Shown: ${found()} of 48 products, €${range.valueStart} to €${range.valueEnd}.`))
+    },
+
+    /** Range slider, Trim a film: the picture is where the moved thumb stands, and Play shows what is kept. */
+    trim(root, card) {
+      const film = root.querySelector('video')!
+      const range = root.querySelector<RangeSlider>('c2-range-slider')!
+      const strip = root.querySelector<HTMLElement>('.range-slider-strip')!
+      const play = root.querySelector<IconButton>('c2-icon-button')!
+      const [playIcon, pauseIcon] = play.querySelectorAll<HTMLElement>('c2-feather-play, c2-feather-pause')
+      const line = card.querySelector<HTMLElement>('.example__canvas > output')!
+      let { valueStart, valueEnd } = range
+      follow(root)
+      range.addEventListener('input', () => {
+        film.pause()
+        film.currentTime = range.valueStart !== valueStart ? range.valueStart : range.valueEnd
+        ;({ valueStart, valueEnd } = range)
+        strip.style.setProperty('--from', String(valueStart / 24))
+        strip.style.setProperty('--to', String(valueEnd / 24))
+        const seconds = valueEnd - valueStart
+        const scenes = ['the harbour', 'the living room', 'the desk'].filter((_, i) => valueStart < 8 * i + 8 && valueEnd > 8 * i)
+        const names = new Intl.ListFormat('en-GB').format(scenes)
+        line.textContent = seconds === 0 ? 'Nothing is kept.' : `${seconds} ${seconds === 1 ? 'second' : 'seconds'}: ${names}.`
+      })
+      play.addEventListener('click', () => {
+        if (!film.paused) return film.pause()
+        if (film.currentTime < valueStart || film.currentTime >= valueEnd - 0.2) film.currentTime = valueStart
+        void film.play()
+      })
+      film.addEventListener('timeupdate', () => {
+        if (!film.paused && film.currentTime >= valueEnd) film.pause()
+      })
+      for (const event of ['play', 'pause']) {
+        film.addEventListener(event, () => {
+          play.ariaLabel = film.paused ? 'Play the clip' : 'Pause'
+          playIcon.hidden = !film.paused
+          pauseIcon.hidden = film.paused
+        })
+      }
+    },
+
+    /** Angle slider, Compass: what the direction means for the terrace. */
+    compass(root) {
+      const dial = (root.matches('c2-angle-slider') ? root : root.querySelector('c2-angle-slider')) as AngleSlider
+      const short = dial.querySelector('span')!
+      const line = root.querySelector('output')
+      const words = [
+        ['N', 'North', 'cool all day'],
+        ['NE', 'North-east', 'sun at breakfast'],
+        ['E', 'East', 'sun in the morning'],
+        ['SE', 'South-east', 'sun until noon'],
+        ['S', 'South', 'sun all day'],
+        ['SW', 'South-west', 'sun from noon'],
+        ['W', 'West', 'sun in the afternoon'],
+        ['NW', 'North-west', 'sun in the evening'],
+      ]
+      dial.formatValue = (value) => words[value / 45][1]
+      dial.addEventListener('input', () => {
+        const [letters, name, sun] = words[dial.value / 45]
+        short.textContent = letters
+        if (line) line.textContent = `${name}, ${sun}`
+      })
+    },
+
+    /** Angle slider, Gradient: the banner follows the dial and the two colours, and its text stays readable. */
+    gradient(root, card) {
+      const banner = root.querySelector<HTMLElement>('.angle-slider-banner')!
+      const dial = root.querySelector<AngleSlider>('c2-angle-slider')!
+      const [from, to] = root.querySelectorAll<ColorSelect>('c2-color-select')
+      const line = card.querySelector<HTMLElement>('.example__canvas > output')!
+      const show = () => {
+        const colors = [from.tinyColor, to.tinyColor]
+        const gradient = `linear-gradient(${dial.value}deg, ${colors.map((color) => color.toHexString()).join(', ')})`
+        banner.style.background = gradient
+        const least = (text: Rgb) => Math.min(...colors.map((color) => contrast(color.toRgb(), text)))
+        banner.style.color = least(WHITE) >= least(BLACK) ? '#ffffff' : '#18181b'
+        line.textContent = gradient
+      }
+      dial.addEventListener('input', show)
+      root.addEventListener('change', show)
+    },
+
+    /** Wheel picker, Timer: the wheels make place for the time that is left. */
+    timer(root) {
+      const wheels = root.querySelector<WheelPicker>('c2-wheel-picker')!
+      const left = root.querySelector('output')!
+      const button = root.querySelector<Button>('c2-button')!
+      let timer: ReturnType<typeof setInterval> | undefined
+      const seconds = () => 60 * Number(wheels.value[0]) + Number(wheels.value[1])
+      const clear = (words: string) => {
+        clearInterval(timer)
+        timer = undefined
+        button.textContent = words
+      }
+      wheels.addEventListener('change', () => (button.disabled = seconds() === 0))
+      button.addEventListener('click', () => {
+        if (timer || wheels.hidden) {
+          clear('Start')
+          wheels.hidden = false
+          left.hidden = true
+          return
+        }
+        const end = Date.now() + 1000 * seconds()
+        const show = () => {
+          const rest = Math.max(0, Math.round((end - Date.now()) / 1000))
+          // Only the end is worth saying aloud.
+          left.ariaLive = rest ? 'off' : 'polite'
+          left.textContent = rest ? `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}` : 'Your tea is ready.'
+          if (!rest) clear('New timer')
+        }
+        wheels.hidden = true
+        left.hidden = false
+        button.textContent = 'Stop'
+        timer = setInterval(show, 250)
+        show()
+      })
+    },
+
+    /** Wheel picker, One wheel: from when on the chosen day. */
+    day(root) {
+      const line = root.querySelector('output')!
+      root.addEventListener('change', (event) => {
+        const [day] = (event.target as WheelPicker).value
+        line.textContent = `Ready from ${day === 'Saturday' ? '11:00' : '10:00'}, closed on Sunday`
+      })
+    },
+
+    /** Wheel picker, In a list: each row shows what its wheels are turned to. */
+    stay(root) {
+      root.addEventListener('change', (event) => {
+        const wheels = event.target as WheelPicker
+        wheels.closest('c2-details')!.querySelector('output')!.textContent = wheels.value.join(':')
+      })
+    },
+  }
+
+  /** Once the islands have hydrated, so the first render in the browser matches the server's. */
+  async function setUp(root: HTMLElement) {
+    const elements = [root, ...root.querySelectorAll<HTMLElement>('*')].filter((element) => element.localName.startsWith('c2-'))
+    for (const element of elements) {
+      await customElements.whenDefined(element.localName)
+      await (element as HTMLElement & { updateComplete?: Promise<unknown> }).updateComplete
+    }
+    EXAMPLES[root.dataset.settingExample ?? '']?.(root, root.closest<HTMLElement>('.example, .usage')!)
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-setting-example]')) void setUp(root)
+</script>

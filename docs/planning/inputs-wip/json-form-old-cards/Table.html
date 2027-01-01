@@ -1,0 +1,12 @@
+<style>
+  .broker-table {
+    width: 100%;
+    min-width: 0;
+  }
+</style>
+<c2-json-form
+  class="c2-json-form-compact broker-table"
+  schema='{"type":"object","required":["value"],"properties":{"value":{"type":"array","title":"Orders","minItems":1,"items":{"type":"array","minItems":3,"maxItems":3,"prefixItems":[{"type":"string","title":"Day","minLength":1},{"type":"integer","title":"Placed","minimum":0},{"type":"integer","title":"Filled","minimum":0}],"default":["",0,0]}}}}'
+  value='{"type":"table","title":"Orders","columns":["Day","Placed","Filled"],"value":[["Mon",14,9],["Tue",21,15],["Wed",17,16]]}'
+  ui-schema='{"type":"Control","scope":"value","options":{"arrayLayout":"table"}}'
+></c2-json-form>

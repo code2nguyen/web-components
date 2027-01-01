@@ -1,181 +1,278 @@
+---
+title: 'JSON form gallery'
+description: 'Forms drawn from a JSON Schema: a short one, steps, the schema beside its form, the label of a parcel, a table of orders, a question that shows when it is needed and the answers to read.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import FormExamplesRuntime from '../../components/FormExamplesRuntime.astro'
 
+import { CodeViewer } from '@c2n/components/code-viewer'
 import { JsonForm } from '@c2n/components/json-form'
-
-## Presets
-
-Layouts and looks for `c2-json-form`. The structure comes from the `ui-schema` (groups, tabs, stepper, lists); spacing and
-the field look come from `--c2-json-form__*` and the `--c2-form-field__*` variables set on the form, which every field
-inherits. Open any card in the studio to start from it.
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,fields=true
 <c2-json-form
-  schema='{"type":"object","required":["name"],"properties":{"name":{"type":"string","title":"Full name"},"email":{"type":"string","format":"email"},"newsletter":{"type":"boolean","title":"Send me the newsletter"}}}'
+  schema='{
+  "type": "object",
+  "required": ["name", "email"],
+  "properties": {
+    "name": { "type": "string", "title": "Name" },
+    "email": { "type": "string", "format": "email", "title": "Email", "description": "We answer within a day." },
+    "news": { "type": "boolean", "title": "Send me news" }
+  }
+}'
 ></c2-json-form>
 ```
 
-```html tag=MdxCodeBlock,label=Side labels
+```html tag=MdxCodeBlock,label=Steps,fields=true
+<c2-json-form data-form-example="schema-steps"
+  schema='{
+  "type": "object",
+  "required": ["name", "email"],
+  "properties": {
+    "name": { "type": "string", "title": "Name" },
+    "email": { "type": "string", "format": "email", "title": "Email" },
+    "plan": { "type": "string", "title": "Plan", "enum": ["Studio", "Shop", "Warehouse"], "default": "Shop" },
+    "people": { "type": "integer", "title": "People", "minimum": 1, "maximum": 50, "default": 3 },
+    "terms": { "type": "boolean", "title": "I accept the terms" }
+  }
+}'
+  ui-schema='{
+  "type": "Categorization",
+  "options": { "variant": "stepper" },
+  "elements": [
+    {
+      "type": "Category",
+      "label": "Account",
+      "elements": [{ "type": "Control", "scope": "name" }, { "type": "Control", "scope": "email" }]
+    },
+    {
+      "type": "Category",
+      "label": "Plan",
+      "elements": [{ "type": "Control", "scope": "plan" }, { "type": "Control", "scope": "people" }]
+    },
+    {
+      "type": "Category",
+      "label": "Confirm",
+      "elements": [{ "type": "Control", "scope": "terms", "options": { "toggle": true } }]
+    }
+  ]
+}'
+  value='{ "name": "Mira Olsen", "email": "mira@example.com" }'
+></c2-json-form>
+<output></output>
+```
+
+```html tag=MdxCodeBlock,label=From a schema,bare=true,wide=true
 <style>
-  .json-form-side {
-    --c2-json-form--gap: 12px;
-    --c2-form-field--direction: row;
-    --c2-form-field__label--width: 72px;
-    --c2-form-field__label--padding-top: 8px;
-    --c2-form-field__body--min-width: 120px;
+  .json-form-source {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .json-form-result {
+    display: grid;
+    grid-template-columns: minmax(0, 400px);
+    justify-content: center;
+    padding: 20px 16px 24px;
+    border-inline-start: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    font-size: 14px;
+  }
+  .json-form-source c2-code-viewer {
+    --c2-code-viewer--background: transparent;
+  }
+  @media (max-width: 760px) {
+    .json-form-source {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .json-form-result {
+      border-inline-start: 0;
+      border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    }
   }
 </style>
-<c2-json-form
-  class="json-form-side"
-  schema='{"type":"object","required":["name","email"],"properties":{"name":{"type":"string","title":"Name"},"email":{"type":"string","format":"email"},"company":{"type":"string"},"seats":{"type":"integer","minimum":1,"default":5}}}'
+<div class="json-form-source">
+  <c2-code-viewer language="json" theme="github-light-default" dark-theme="github-dark-default" aria-label="Schema" code="{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;required&quot;: [&quot;weight&quot;],
+  &quot;properties&quot;: {
+    &quot;weight&quot;: { &quot;type&quot;: &quot;integer&quot;, &quot;title&quot;: &quot;Weight in grams&quot; },
+    &quot;size&quot;: {
+      &quot;title&quot;: &quot;Size&quot;,
+      &quot;enum&quot;: [&quot;Small&quot;, &quot;Medium&quot;, &quot;Large&quot;]
+    },
+    &quot;shipOn&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;format&quot;: &quot;date&quot;,
+      &quot;title&quot;: &quot;Ship on&quot;
+    },
+    &quot;fragile&quot;: { &quot;type&quot;: &quot;boolean&quot;, &quot;title&quot;: &quot;Fragile&quot; }
+  }
+}"></c2-code-viewer>
+  <div class="json-form-result">
+  <c2-json-form data-form-example="schema-value" data-example-today="2027-03-03"
+  schema='{
+  "type": "object",
+  "required": ["weight"],
+  "properties": {
+    "weight": { "type": "integer", "title": "Weight in grams" },
+    "size": {
+      "title": "Size",
+      "enum": ["Small", "Medium", "Large"]
+    },
+    "shipOn": {
+      "type": "string",
+      "format": "date",
+      "title": "Ship on"
+    },
+    "fragile": { "type": "boolean", "title": "Fragile" }
+  }
+}'
+  value='{ "weight": 1200, "size": "Medium", "shipOn": "2027-03-12", "fragile": true }'
 ></c2-json-form>
+  </div>
+</div>
+<output></output>
 ```
 
-```html tag=MdxCodeBlock,label=Compact
+```html tag=MdxCodeBlock,label=Four columns,wide=true
 <style>
-  .json-form-compact {
-    --c2-json-form--gap: 8px;
-    --c2-form-field--gap: 2px;
-    --c2-form-field__label--font-size: 12px;
-    --c2-form-field__label--line-height: 16px;
-    --c2-form-field__label--color: var(--c2-theme--color-on-surface-variant, #71717a);
+  .json-form-parcel {
+    width: 100%;
   }
 </style>
-<c2-json-form
-  class="json-form-compact"
-  schema='{"type":"object","properties":{"host":{"type":"string","default":"db.internal"},"port":{"type":"integer","minimum":1,"maximum":65535,"default":5432},"database":{"type":"string","default":"orders"},"ssl":{"type":"boolean","title":"Require SSL","default":true},"timeout":{"type":"integer","title":"Timeout (s)","default":30}}}'
+<c2-json-form class="c2-json-form-compact json-form-parcel"
+  schema='{
+  "type": "object",
+  "required": ["to", "order", "weight"],
+  "properties": {
+    "to": { "type": "string", "title": "To", "minLength": 1 },
+    "order": { "type": "string", "title": "Order", "minLength": 1 },
+    "weight": { "type": "string", "title": "Weight", "minLength": 1 },
+    "carrier": { "type": "string", "title": "Carrier", "enum": ["Post", "Courier"] },
+    "pickup": { "type": "string", "format": "time", "title": "Pick-up time" },
+    "status": { "type": "string", "title": "Status", "enum": ["To pack", "Packed", "Sent"] },
+    "insured": { "type": "string", "title": "Insured up to", "enum": ["€50", "€200", "€500"] },
+    "note": { "type": "string", "title": "For the driver" }
+  }
+}'
+  ui-schema='{
+  "type": "GridLayout",
+  "options": { "columns": { "small": 1, "medium": 2, "large": 4 } },
+  "elements": [
+    { "type": "Control", "scope": "to", "options": { "span": { "medium": 2, "large": 2 } } },
+    { "type": "Control", "scope": "order" },
+    { "type": "Control", "scope": "weight" },
+    { "type": "Control", "scope": "carrier", "options": { "widget": "select" } },
+    { "type": "Control", "scope": "pickup" },
+    { "type": "Control", "scope": "status", "options": { "widget": "select" } },
+    { "type": "Control", "scope": "insured", "options": { "widget": "select" } },
+    { "type": "Control", "scope": "note", "options": { "span": { "medium": 2, "large": 4 } } }
+  ]
+}'
+  value='{
+  "to": "Jonas Reyes",
+  "order": "A-1041",
+  "weight": "1.2 kg",
+  "carrier": "Post",
+  "pickup": "14:30",
+  "status": "Packed",
+  "insured": "€50",
+  "note": "Ring twice. The door is at the back."
+}'
 ></c2-json-form>
 ```
 
-```html tag=MdxCodeBlock,label=Stepper
-<c2-json-form
-  schema='{"type":"object","required":["name","email"],"properties":{"name":{"type":"string","title":"Full name"},"email":{"type":"string","format":"email"},"plan":{"type":"string","oneOf":[{"const":"free","title":"Free"},{"const":"pro","title":"Pro"},{"const":"team","title":"Team"}]},"seats":{"type":"integer","minimum":1,"maximum":50,"default":3},"terms":{"type":"boolean","title":"I accept the terms"}}}'
-  ui-schema='{"type":"Categorization","options":{"variant":"stepper"},"elements":[{"type":"Category","label":"Account","elements":[{"type":"Control","scope":"name"},{"type":"Control","scope":"email"}]},{"type":"Category","label":"Plan","elements":[{"type":"Control","scope":"plan"},{"type":"Control","scope":"seats","options":{"widget":"slider"}}]},{"type":"Category","label":"Confirm","elements":[{"type":"Control","scope":"terms","options":{"toggle":true}}]}]}'
-></c2-json-form>
-```
-
-```html tag=MdxCodeBlock,label=Settings tabs
+```html tag=MdxCodeBlock,label=Table,bare=true,wide=true
 <style>
-  .json-form-tabs {
-    --c2-json-form--gap: 12px;
+  .json-form-orders::part(group) {
+    --c2-card--border: none;
   }
 </style>
-<c2-json-form
-  class="json-form-tabs"
-  schema='{"type":"object","properties":{"displayName":{"type":"string","title":"Display name"},"language":{"type":"string","enum":["English","Français","Deutsch","Español","Italiano","Tiếng Việt"]},"email":{"type":"boolean","title":"Email me about activity","default":true},"digest":{"type":"string","enum":["Daily","Weekly","Never"],"default":"Weekly"},"twoFactor":{"type":"boolean","title":"Two-factor authentication"}}}'
-  ui-schema='{"type":"Categorization","elements":[{"type":"Category","label":"Profile","elements":[{"type":"Control","scope":"displayName"},{"type":"Control","scope":"language"}]},{"type":"Category","label":"Alerts","elements":[{"type":"Control","scope":"email","options":{"toggle":true}},{"type":"Control","scope":"digest","options":{"orientation":"horizontal"}}]},{"type":"Category","label":"Security","elements":[{"type":"Control","scope":"twoFactor","options":{"toggle":true}}]}]}'
-></c2-json-form>
-```
-
-```html tag=MdxCodeBlock,label=Repeatable list
-<style>
-  .json-form-list {
-    --c2-json-form--gap: 12px;
-    --c2-json-form__array-item--padding-bottom: 12px;
+<c2-json-form class="c2-json-form-compact json-form-orders" data-form-example="schema-orders"
+  schema='{
+  "type": "object",
+  "properties": {
+    "orders": {
+      "type": "array",
+      "title": "Orders",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["day"],
+        "properties": {
+          "day": { "type": "string", "title": "Day" },
+          "placed": { "type": "integer", "title": "Placed", "minimum": 0, "default": 0 },
+          "packed": { "type": "integer", "title": "Packed", "minimum": 0, "default": 0 }
+        }
+      }
+    }
   }
-</style>
+}'
+  ui-schema='{ "type": "Control", "scope": "orders", "options": { "arrayLayout": "table" } }'
+  value='{
+  "orders": [
+    { "day": "Mon", "placed": 14, "packed": 9 },
+    { "day": "Tue", "placed": 21, "packed": 15 },
+    { "day": "Wed", "placed": 17, "packed": 16 }
+  ]
+}'
+></c2-json-form>
+<output>52 placed, 40 packed.</output>
+```
+
+```html tag=MdxCodeBlock,label=Only when needed,fields=true
 <c2-json-form
-  class="json-form-list"
-  schema='{"type":"object","properties":{"team":{"type":"array","title":"Team members","minItems":1,"items":{"type":"object","required":["name"],"properties":{"name":{"type":"string"},"role":{"type":"string","enum":["Owner","Editor","Viewer"],"default":"Editor"}}}}}}'
-  value='{"team":[{"name":"Ada Lovelace","role":"Owner"}]}'
-  ui-schema='{"type":"Control","scope":"team","options":{"detail":{"type":"HorizontalLayout","elements":[{"type":"Control","scope":"name"},{"type":"Control","scope":"role","options":{"widget":"select"}}]}}}'
+  schema='{
+  "type": "object",
+  "properties": {
+    "needs": {
+      "type": "array",
+      "title": "What do you eat?",
+      "uniqueItems": true,
+      "items": { "enum": ["Everything", "Vegan", "Gluten free"] }
+    },
+    "menu": { "type": "string", "title": "Which menu?", "enum": ["Lentil curry", "Mushroom risotto"] },
+    "note": { "type": "string", "title": "For the kitchen" }
+  }
+}'
+  ui-schema='{
+  "type": "VerticalLayout",
+  "elements": [
+    { "type": "Label", "text": "Dinner at Quay House", "options": { "heading": true } },
+    { "type": "Control", "scope": "needs" },
+    {
+      "type": "Control",
+      "scope": "menu",
+      "rule": {
+        "effect": "SHOW",
+        "condition": { "scope": "needs", "schema": { "type": "array", "contains": { "const": "Vegan" } } }
+      }
+    },
+    { "type": "Control", "scope": "note" }
+  ]
+}'
+  value='{ "needs": ["Vegan"] }'
 ></c2-json-form>
 ```
 
-```html tag=MdxCodeBlock,label=Collapsible sections
-<c2-json-form
-  schema='{"type":"object","properties":{"title":{"type":"string"},"slug":{"type":"string","pattern":"^[a-z0-9-]+$","description":"Lowercase letters, digits and dashes."},"published":{"type":"boolean","title":"Published"},"publishOn":{"type":"string","format":"date","title":"Publish on"},"tags":{"type":"array","items":{"type":"string"}}}}'
-  ui-schema='{"type":"VerticalLayout","elements":[{"type":"Group","label":"Content","options":{"collapsible":true},"elements":[{"type":"Control","scope":"title"},{"type":"Control","scope":"slug"},{"type":"Control","scope":"tags"}]},{"type":"Group","label":"Publishing","options":{"collapsible":true,"expanded":false},"elements":[{"type":"Control","scope":"published","options":{"toggle":true}},{"type":"Control","scope":"publishOn","rule":{"effect":"SHOW","condition":{"scope":"published","schema":{"const":true}}}}]}]}'
-></c2-json-form>
-```
-
-```html tag=MdxCodeBlock,label="Headings, date limits and a rule"
-<c2-json-form
-  schema='{"type":"object","properties":{"arrival":{"type":"string","format":"date","title":"Arrival","formatMinimum":"2027-03-01","formatMaximum":"2027-03-31","description":"March 2027 only."},"needs":{"type":"array","title":"Dietary needs","uniqueItems":true,"items":{"enum":["Vegan","Gluten free"]}},"menu":{"type":"string","title":"Which vegan menu?","enum":["Lentil curry","Mushroom risotto"]}}}'
-  ui-schema='{"type":"VerticalLayout","elements":[{"type":"Label","text":"Your visit","options":{"heading":true}},{"type":"Control","scope":"arrival"},{"type":"Label","text":"Meals","options":{"heading":true}},{"type":"Control","scope":"needs"},{"type":"Control","scope":"menu","rule":{"effect":"SHOW","condition":{"scope":"needs","schema":{"type":"array","contains":{"const":"Vegan"}}}}}]}'
-  value='{"needs":["Vegan"]}'
+```html tag=MdxCodeBlock,label=Read only,fields=true
+<c2-json-form readonly
+  schema='{
+  "type": "object",
+  "properties": {
+    "needs": { "type": "string", "title": "What do you eat?" },
+    "menu": { "type": "string", "title": "Which menu?" },
+    "guests": { "type": "string", "title": "For" },
+    "time": { "type": "string", "title": "Served at" },
+    "note": { "type": "string", "title": "For the kitchen" }
+  }
+}'
+  value='{ "needs": "Vegan, gluten free", "menu": "Mushroom risotto", "guests": "2 guests", "time": "19:30", "note": "No nuts, please." }'
 ></c2-json-form>
 ```
 
 </GalleryGrid>
 
-## Broker Chatroom
-
-Resize the examples to see how the fields fit the composer. Trade uses four columns at 640px. LF uses three at 560px.
-Both keep the message type in the data. The example desks and statuses are illustrative choices.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Trade
-<style>
-  .broker-trade {
-    width: 100%;
-    min-width: 0;
-  }
-</style>
-<c2-json-form
-  class="c2-json-form-compact broker-trade"
-  schema='{"type":"object","required":["type","title","size","level","desk","time","status","reference"],"properties":{"type":{"const":"trade"},"title":{"type":"string","minLength":1},"size":{"type":"string","minLength":1},"level":{"type":"string","minLength":1},"desk":{"type":"string","enum":["Treasury","Trading"]},"time":{"type":"string","format":"time"},"status":{"type":"string","enum":["In OMS","Confirmed","Settled"]},"reference":{"type":"string","minLength":1}}}'
-  value='{"type":"trade","title":"ACOSS · EUR 5M","size":"25m","level":"3.08%","time":"14:54","desk":"Treasury","status":"In OMS","reference":"A-20481"}'
-  ui-schema='{"type":"GridLayout","options":{"columns":{"small":1,"medium":2,"large":4}},"elements":[{"type":"Control","scope":"title","options":{"span":{"medium":2,"large":2}}},{"type":"Control","scope":"size"},{"type":"Control","scope":"level"},{"type":"Control","scope":"desk","options":{"widget":"select"}},{"type":"Control","scope":"time"},{"type":"Control","scope":"status","options":{"widget":"select"}},{"type":"Control","scope":"reference"}]}'
-></c2-json-form>
-```
-
-```html tag=MdxCodeBlock,label=LF
-<style>
-  .broker-lf {
-    width: 100%;
-    min-width: 0;
-  }
-</style>
-<c2-json-form
-  class="c2-json-form-compact broker-lf"
-  schema='{"type":"object","required":["type","title","side","size","level","time","status"],"properties":{"type":{"const":"LF"},"title":{"type":"string","minLength":1},"side":{"type":"string","enum":["Treasury buys","Treasury sells"]},"size":{"type":"string","minLength":1},"level":{"type":"string","minLength":1},"time":{"type":"string","format":"time"},"status":{"type":"string","enum":["Open","Filled","Expired"]},"link":{"type":"object","properties":{"label":{"type":"string"},"href":{"type":"string","format":"uri"}}}}}'
-  value='{"type":"LF","title":"ACOSS · EUR 5M","size":"25m","level":"3.08%","time":"14:54","side":"Treasury buys","status":"Filled","link":{"label":"desk’s 5M · 14:49","href":"https://www.ecb.europa.eu/stats/financial_markets_and_interest_rates/euro_area_yield_curves/html/index.en.html"}}'
-  ui-schema='{"type":"GridLayout","options":{"columns":{"small":1,"medium":2,"large":3},"breakpoints":{"medium":380,"large":560}},"elements":[{"type":"Control","scope":"title"},{"type":"Control","scope":"side","options":{"widget":"select"}},{"type":"Control","scope":"size"},{"type":"Control","scope":"level"},{"type":"Control","scope":"time"},{"type":"Control","scope":"status","options":{"widget":"select"}},{"type":"Group","label":"Based on","options":{"collapsible":true,"expanded":false,"span":3},"elements":[{"type":"Control","scope":"link.label","label":"Link text"},{"type":"Control","scope":"link.href","label":"URL"}]}]}'
-></c2-json-form>
-```
-
-</GalleryGrid>
-
-## Editable arrays
-
-Both examples use the Broker Chatroom Orders data. In Table, edit a count, drag a row or use its menu to duplicate it.
-In Chart, edit the counts for each series. The series order stays fixed to keep the counts paired with their labels.
-Resize either example below 520px to edit the same values in cards.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Table
-<style>
-  .broker-table {
-    width: 100%;
-    min-width: 0;
-  }
-</style>
-<c2-json-form
-  class="c2-json-form-compact broker-table"
-  schema='{"type":"object","required":["value"],"properties":{"value":{"type":"array","title":"Orders","minItems":1,"items":{"type":"array","minItems":3,"maxItems":3,"prefixItems":[{"type":"string","title":"Day","minLength":1},{"type":"integer","title":"Placed","minimum":0},{"type":"integer","title":"Filled","minimum":0}],"default":["",0,0]}}}}'
-  value='{"type":"table","title":"Orders","columns":["Day","Placed","Filled"],"value":[["Mon",14,9],["Tue",21,15],["Wed",17,16]]}'
-  ui-schema='{"type":"Control","scope":"value","options":{"arrayLayout":"table"}}'
-></c2-json-form>
-```
-
-```html tag=MdxCodeBlock,label=Chart
-<style>
-  .broker-chart {
-    width: 100%;
-    min-width: 0;
-  }
-</style>
-<c2-json-form
-  class="c2-json-form-compact broker-chart"
-  schema='{"type":"object","required":["value"],"properties":{"value":{"type":"array","minItems":2,"maxItems":2,"prefixItems":[{"title":"Placed","type":"array","minItems":3,"maxItems":3,"prefixItems":[{"type":"integer","title":"Mon","minimum":0},{"type":"integer","title":"Tue","minimum":0},{"type":"integer","title":"Wed","minimum":0}]},{"title":"Filled","type":"array","minItems":3,"maxItems":3,"prefixItems":[{"type":"integer","title":"Mon","minimum":0},{"type":"integer","title":"Tue","minimum":0},{"type":"integer","title":"Wed","minimum":0}]}],"title":"Orders"}}}'
-  value='{"type":"chart","title":"Orders","columns":["Mon","Tue","Wed"],"series":["Placed","Filled"],"referenceLines":[{"value":10,"value2":18,"tone":"success"},{"value":18,"value2":20,"tone":"warning"},{"value":20,"label":"Target","tone":"info"}],"value":[[14,21,17],[9,15,16]]}'
-  ui-schema='{"type":"Control","scope":"value","options":{"arrayLayout":"table"}}'
-></c2-json-form>
-```
-
-</GalleryGrid>
+<FormExamplesRuntime />

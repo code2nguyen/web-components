@@ -1,75 +1,212 @@
+---
+title: 'Time slot picker gallery'
+description: 'One of the times that are free: a day with its times, a day that is full, a visit to book with a person, a closed day, and times that load week by week.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import CodeBlock from '../../components/CodeBlock.astro'
+import ContactExamplesRuntime from '../../components/ContactExamplesRuntime.astro'
 
+import { Avatar } from '@c2n/components/avatar'
+import { Button } from '@c2n/components/button'
 import { TimeSlotPicker } from '@c2n/components/time-slot-picker'
-
-## Presets
-
-Looks for `c2-time-slot-picker`. The time's shape and selected colour set the style; the days take the date strip's own variables.
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-time-slot-picker time-zone="Europe/Paris" value="2026-11-02T09:30:00+01:00"
-  slots='[{"start":"2026-11-02T09:00:00+01:00","end":"2026-11-02T09:30:00+01:00"},{"start":"2026-11-02T09:30:00+01:00","end":"2026-11-02T10:00:00+01:00"},{"start":"2026-11-02T10:00:00+01:00","end":"2026-11-02T10:30:00+01:00","available":false},{"start":"2026-11-02T13:30:00+01:00","end":"2026-11-02T14:00:00+01:00"},{"start":"2026-11-02T14:00:00+01:00","end":"2026-11-02T14:30:00+01:00"},{"start":"2026-11-02T16:30:00+01:00","end":"2026-11-02T17:00:00+01:00"},{"start":"2026-11-03T11:00:00+01:00","end":"2026-11-03T11:30:00+01:00"},{"start":"2026-11-03T15:00:00+01:00","end":"2026-11-03T15:30:00+01:00"},{"start":"2026-11-05T09:00:00+01:00","end":"2026-11-05T09:30:00+01:00"},{"start":"2026-11-05T09:30:00+01:00","end":"2026-11-05T10:00:00+01:00","available":false},{"start":"2026-11-05T17:30:00+01:00","end":"2026-11-05T18:00:00+01:00"},{"start":"2026-11-06T10:30:00+01:00","end":"2026-11-06T11:00:00+01:00"},{"start":"2026-11-06T14:30:00+01:00","end":"2026-11-06T15:00:00+01:00"},{"start":"2026-11-06T15:00:00+01:00","end":"2026-11-06T15:30:00+01:00"}]'></c2-time-slot-picker>
-```
-
-```html tag=MdxCodeBlock,label=Closed day
-<c2-time-slot-picker time-zone="Europe/Paris" date="2026-11-03"
-  disabled-dates='[{"date":"2026-11-03","label":"Closed for staff training"}]'
-  slots='[{"start":"2026-11-02T09:00:00+01:00"},{"start":"2026-11-02T14:00:00+01:00"},{"start":"2026-11-03T11:00:00+01:00"},{"start":"2026-11-03T15:00:00+01:00"},{"start":"2026-11-05T09:00:00+01:00"},{"start":"2026-11-05T17:30:00+01:00"}]'></c2-time-slot-picker>
-```
-
-```html tag=MdxCodeBlock,label=Fully booked day,description=A day whose times are all taken can be picked: it says so and offers the next free day,useWhen=Telling a full day apart from a closed one
-<c2-time-slot-picker time-zone="Europe/Paris" date="2026-11-04"
-  slots='[{"start":"2026-11-03T10:00:00+01:00"},{"start":"2026-11-03T15:00:00+01:00"},{"start":"2026-11-04T09:00:00+01:00","available":false},{"start":"2026-11-04T11:00:00+01:00","available":false},{"start":"2026-11-04T16:00:00+01:00","available":false},{"start":"2026-11-05T09:30:00+01:00"},{"start":"2026-11-05T14:00:00+01:00"}]'
+```html tag=MdxCodeBlock,label=Default,fields=true
+<c2-time-slot-picker
+  label="Free times"
+  value="2027-06-15T10:00"
+  slots='[
+    {"start": "2027-06-15T09:00"},
+    {"start": "2027-06-15T10:00"},
+    {"start": "2027-06-15T11:30"},
+    {"start": "2027-06-15T14:00"},
+    {"start": "2027-06-15T15:30"},
+    {"start": "2027-06-17T09:30"},
+    {"start": "2027-06-17T13:00"},
+    {"start": "2027-06-18T10:30"},
+    {"start": "2027-06-18T16:00"}
+  ]'
+  lang="en-GB"
+  data-contact-example="slots"
+  data-example-today="2027-06-09"
+  data-min-days="0"
 ></c2-time-slot-picker>
+<output>Tuesday 15 June, 10:00.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Pills
-<style>
-  .slots-pills {
-    --c2-time-slot-picker__slot--border-radius: 999px;
-    --c2-time-slot-picker__slot--height: 36px;
-    --c2-time-slot-picker__slots--min-width: 76px;
-    --c2-date-strip__day--border-radius: 999px;
-  }
-</style>
-<c2-time-slot-picker class="slots-pills" time-zone="Europe/Paris" date="2026-11-05"
-  slots='[{"start":"2026-11-02T09:00:00+01:00","end":"2026-11-02T09:30:00+01:00"},{"start":"2026-11-02T09:30:00+01:00","end":"2026-11-02T10:00:00+01:00"},{"start":"2026-11-02T10:00:00+01:00","end":"2026-11-02T10:30:00+01:00","available":false},{"start":"2026-11-02T13:30:00+01:00","end":"2026-11-02T14:00:00+01:00"},{"start":"2026-11-02T14:00:00+01:00","end":"2026-11-02T14:30:00+01:00"},{"start":"2026-11-02T16:30:00+01:00","end":"2026-11-02T17:00:00+01:00"},{"start":"2026-11-03T11:00:00+01:00","end":"2026-11-03T11:30:00+01:00"},{"start":"2026-11-03T15:00:00+01:00","end":"2026-11-03T15:30:00+01:00"},{"start":"2026-11-05T09:00:00+01:00","end":"2026-11-05T09:30:00+01:00"},{"start":"2026-11-05T09:30:00+01:00","end":"2026-11-05T10:00:00+01:00","available":false},{"start":"2026-11-05T17:30:00+01:00","end":"2026-11-05T18:00:00+01:00"},{"start":"2026-11-06T10:30:00+01:00","end":"2026-11-06T11:00:00+01:00"},{"start":"2026-11-06T14:30:00+01:00","end":"2026-11-06T15:00:00+01:00"},{"start":"2026-11-06T15:00:00+01:00","end":"2026-11-06T15:30:00+01:00"}]'></c2-time-slot-picker>
+```html tag=MdxCodeBlock,label=A full day,fields=true
+<c2-time-slot-picker
+  label="Free times"
+  date="2027-06-16"
+  slots='[
+    {"start": "2027-06-15T09:00"},
+    {"start": "2027-06-15T14:00"},
+    {"start": "2027-06-16T09:00", "available": false},
+    {"start": "2027-06-16T14:00", "available": false},
+    {"start": "2027-06-17T09:30"},
+    {"start": "2027-06-17T13:00"},
+    {"start": "2027-06-18T10:30"}
+  ]'
+  lang="en-GB"
+  data-contact-example="slots"
+  data-example-today="2027-06-09"
+  data-min-days="0"
+></c2-time-slot-picker>
+<output>Choose a time.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Soft accent
+```html tag=MdxCodeBlock,label=Book a visit,bare=true,wide=true
 <style>
-  .slots-soft {
-    --c2-time-slot-picker__slot--border: 1px solid transparent;
-    --c2-time-slot-picker__slot--background: light-dark(#f0fdf4, #0f2a1a);
-    --c2-time-slot-picker__slot--color: light-dark(#15803d, #4ade80);
-    --c2-time-slot-picker__slot__hover--background: light-dark(#dcfce7, #14532d);
-    --c2-time-slot-picker__slot__hover--border: 1px solid #16a34a;
-    --c2-time-slot-picker__slot__selected--background: #15803d;
-    --c2-time-slot-picker__slot__selected--color: #ffffff;
-    --c2-date-strip__day__selected--background: #15803d;
-    --c2-date-strip__day__selected--color: #ffffff;
-    --c2-date-strip__day__today--color: #15803d;
-    --c2-date-strip__marker--color: #16a34a;
+  .time-slot-visit {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr) 272px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .time-slot-visit > * {
+    box-sizing: border-box;
+    padding: 24px;
+  }
+  .time-slot-visit > * + * {
+    border-left: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .time-slot-visit section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .time-slot-visit c2-avatar {
+    --c2-avatar--size: 48px;
+  }
+  .time-slot-visit strong {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+  }
+  .time-slot-visit strong small {
+    display: block;
+    font-size: 14px;
+    font-weight: 400;
+  }
+  .time-slot-visit span {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .time-slot-visit c2-button {
+    margin-top: auto;
+    --c2-button__container--width: 100%;
+  }
+  .time-slot-visit c2-button[data-quiet] {
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  @media (max-width: 1199px) {
+    .time-slot-visit {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .time-slot-visit > * {
+      padding: 20px 16px;
+    }
+    .time-slot-visit > * + * {
+      border-left: 0;
+      border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    }
   }
 </style>
-<c2-time-slot-picker class="slots-soft" time-zone="Europe/Paris" date="2026-11-06" value="2026-11-06T14:30:00+01:00"
-  slots='[{"start":"2026-11-02T09:00:00+01:00","end":"2026-11-02T09:30:00+01:00"},{"start":"2026-11-02T09:30:00+01:00","end":"2026-11-02T10:00:00+01:00"},{"start":"2026-11-02T10:00:00+01:00","end":"2026-11-02T10:30:00+01:00","available":false},{"start":"2026-11-02T13:30:00+01:00","end":"2026-11-02T14:00:00+01:00"},{"start":"2026-11-02T14:00:00+01:00","end":"2026-11-02T14:30:00+01:00"},{"start":"2026-11-02T16:30:00+01:00","end":"2026-11-02T17:00:00+01:00"},{"start":"2026-11-03T11:00:00+01:00","end":"2026-11-03T11:30:00+01:00"},{"start":"2026-11-03T15:00:00+01:00","end":"2026-11-03T15:30:00+01:00"},{"start":"2026-11-05T09:00:00+01:00","end":"2026-11-05T09:30:00+01:00"},{"start":"2026-11-05T09:30:00+01:00","end":"2026-11-05T10:00:00+01:00","available":false},{"start":"2026-11-05T17:30:00+01:00","end":"2026-11-05T18:00:00+01:00"},{"start":"2026-11-06T10:30:00+01:00","end":"2026-11-06T11:00:00+01:00"},{"start":"2026-11-06T14:30:00+01:00","end":"2026-11-06T15:00:00+01:00"},{"start":"2026-11-06T15:00:00+01:00","end":"2026-11-06T15:30:00+01:00"}]'></c2-time-slot-picker>
+<div class="time-slot-visit">
+  <section>
+    <c2-avatar src="/web-components/media/avatars/maya.jpg" name="Maya Lind"></c2-avatar>
+    <strong>Workshop visit</strong>
+    <span>With Maya Lind</span>
+    <span>30 minutes, Harbour Lane 4</span>
+  </section>
+  <c2-time-slot-picker
+    label="Times with Maya Lind"
+    show-end
+    value="2027-06-17T10:00"
+    slots='[
+      {"start": "2027-06-14T09:00", "end": "2027-06-14T09:30"},
+      {"start": "2027-06-15T11:00", "end": "2027-06-15T11:30"},
+      {"start": "2027-06-15T14:30", "end": "2027-06-15T15:00"},
+      {"start": "2027-06-17T09:30", "end": "2027-06-17T10:00", "available": false},
+      {"start": "2027-06-17T10:00", "end": "2027-06-17T10:30"},
+      {"start": "2027-06-17T11:30", "end": "2027-06-17T12:00"},
+      {"start": "2027-06-17T14:00", "end": "2027-06-17T14:30"},
+      {"start": "2027-06-17T15:30", "end": "2027-06-17T16:00"},
+      {"start": "2027-06-18T09:00", "end": "2027-06-18T09:30"},
+      {"start": "2027-06-18T13:00", "end": "2027-06-18T13:30"}
+    ]'
+    lang="en-GB"
+    data-contact-example="booking"
+    data-example-today="2027-06-09"
+    data-min-days="0"
+  ></c2-time-slot-picker>
+  <section aria-label="Your visit" aria-live="polite">
+    <strong data-booking="when">Thursday 17 June<small>10:00 to 10:30</small></strong>
+    <span data-booking="note">Free to cancel until the day before.</span>
+    <c2-button>Book</c2-button>
+  </section>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Compact list
-<style>
-  .slots-compact {
-    --c2-time-slot-picker__slot--height: 32px;
-    --c2-time-slot-picker__slots--min-width: 140px;
-    --c2-time-slot-picker__slots--gap: 6px;
-    --c2-time-slot-picker--gap: 12px;
-  }
-</style>
-<c2-time-slot-picker class="slots-compact" time-zone="Europe/Paris" date="2026-11-03" show-end group-by="none"
-  slots='[{"start":"2026-11-02T09:00:00+01:00","end":"2026-11-02T09:30:00+01:00"},{"start":"2026-11-02T09:30:00+01:00","end":"2026-11-02T10:00:00+01:00"},{"start":"2026-11-02T10:00:00+01:00","end":"2026-11-02T10:30:00+01:00","available":false},{"start":"2026-11-02T13:30:00+01:00","end":"2026-11-02T14:00:00+01:00"},{"start":"2026-11-02T14:00:00+01:00","end":"2026-11-02T14:30:00+01:00"},{"start":"2026-11-02T16:30:00+01:00","end":"2026-11-02T17:00:00+01:00"},{"start":"2026-11-03T11:00:00+01:00","end":"2026-11-03T11:30:00+01:00"},{"start":"2026-11-03T15:00:00+01:00","end":"2026-11-03T15:30:00+01:00"},{"start":"2026-11-05T09:00:00+01:00","end":"2026-11-05T09:30:00+01:00"},{"start":"2026-11-05T09:30:00+01:00","end":"2026-11-05T10:00:00+01:00","available":false},{"start":"2026-11-05T17:30:00+01:00","end":"2026-11-05T18:00:00+01:00"},{"start":"2026-11-06T10:30:00+01:00","end":"2026-11-06T11:00:00+01:00"},{"start":"2026-11-06T14:30:00+01:00","end":"2026-11-06T15:00:00+01:00"},{"start":"2026-11-06T15:00:00+01:00","end":"2026-11-06T15:30:00+01:00"}]'></c2-time-slot-picker>
+```html tag=MdxCodeBlock,label=Closed for a day,fields=true
+<c2-time-slot-picker
+  label="Free times"
+  date="2027-06-15"
+  disabled-dates='[{"date": "2027-06-16", "label": "Closed for the kiln"}]'
+  slots='[
+    {"start": "2027-06-14T10:00"},
+    {"start": "2027-06-15T09:30"},
+    {"start": "2027-06-15T11:00"},
+    {"start": "2027-06-15T13:30"},
+    {"start": "2027-06-15T16:00"},
+    {"start": "2027-06-16T09:30"},
+    {"start": "2027-06-17T10:00"},
+    {"start": "2027-06-18T14:00"}
+  ]'
+  lang="en-GB"
+  data-contact-example="slots"
+  data-example-today="2027-06-09"
+  data-min-days="0"
+></c2-time-slot-picker>
+<output>Choose a time.</output>
+```
+
+```html tag=MdxCodeBlock,label=Loads as you go,fields=true
+<c2-time-slot-picker
+  label="Free times"
+  date="2027-06-15"
+  slots='[
+    {"start": "2027-06-15T09:00"},
+    {"start": "2027-06-15T11:30"},
+    {"start": "2027-06-15T14:30"},
+    {"start": "2027-06-15T16:00"},
+    {"start": "2027-06-17T10:30"},
+    {"start": "2027-06-17T13:00"}
+  ]'
+  lang="en-GB"
+  data-contact-example="loading"
+  data-example-today="2027-06-09"
+  data-min-days="0"
+></c2-time-slot-picker>
+<output>6 free times, 14 to 20 June.</output>
 ```
 
 </GalleryGrid>
+
+Code for "Loads as you go". Paging the days fires `range-change`; the application asks for the times of those days and shows `loading` until they are there:
+
+```ts tag=CodeBlock
+picker.addEventListener('range-change', async ({ detail }) => {
+  picker.loading = true
+  picker.slots = await freeTimes(detail.start, detail.end)
+  picker.loading = false
+})
+```
+
+<ContactExamplesRuntime />

@@ -1,0 +1,560 @@
+---
+/**
+ * Plays the application's part in the galleries of the forms (form, form-builder, json-form, questionnaire, filter-builder,
+ * query-input, key-value-editor): what a server answers, what is saved, the sums, the lists that are filtered. Each
+ * example names its part in `data-form-example`. Goes at the end of the page.
+ */
+---
+
+<script>
+  import { html, type LitElement } from 'lit'
+  import type { FormBuilder } from '@c2n/components/form-builder'
+  import type { Form, FormList } from '@c2n/components/form'
+  import type { Button } from '@c2n/components/button'
+  import type { JsonForm } from '@c2n/components/json-form'
+  import type { KeyValueEditor } from '@c2n/components/key-value-editor'
+  import type { LogViewer } from '@c2n/components/log-viewer'
+  import type { QueryInput, QueryTerm } from '@c2n/components/query-input'
+  import type { Questionnaire } from '@c2n/components/questionnaire'
+  import type { ButtonGroup } from '@c2n/components/button-group'
+  import type { FilterBuilder, FilterGroup } from '@c2n/components/filter-builder'
+  import type { Table } from '@c2n/components/table'
+  import type { TextField } from '@c2n/components/text-field'
+  import { compileFilterCondition, compileFilterGroup } from '@c2n/core/filter-model.js'
+  import { datesMoved } from '../data/example-dates'
+
+  const exampleOf = (element: Element) => element.closest('[data-label]')!
+  const outputOf = (element: Element) => exampleOf(element).querySelector('output')!
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+  const euro = (amount: number, digits = 0) => amount.toLocaleString('en-GB', { style: 'currency', currency: 'EUR', minimumFractionDigits: digits })
+  const clock = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+
+  /** Every element in `root` has taken over what the server drew, and has its first value. */
+  async function settled(root: Element) {
+    const elements = [root, ...root.querySelectorAll('*')].filter((element) => element.localName.startsWith('c2-'))
+    await Promise.all(elements.map((element) => customElements.whenDefined(element.localName)))
+    await Promise.all(elements.map((element) => (element as LitElement).updateComplete))
+  }
+
+  /** The elements inside an example, once `count` of them are there: what the browser draws by itself (`client:only`) comes later. */
+  function parts<T extends LitElement>(root: Element, selector: string, count = 1): Promise<T[]> {
+    return new Promise((resolve) => {
+      const look = () => {
+        const found = [...root.querySelectorAll<T>(selector)]
+        if (found.length < count) return
+        observer.disconnect()
+        void Promise.all(found.map((element) => settled(element))).then(() => resolve(found))
+      }
+      const observer = new MutationObserver(look)
+      observer.observe(root, { childList: true, subtree: true })
+      look()
+    })
+  }
+
+  /** The message leaves. The form that started empty is empty again. */
+  function setUpSend(form: Form) {
+    form.addEventListener('valid-submit', ({ detail }) => {
+      const name = String(detail.values.name).trim().split(' ')[0]
+      detail.waitUntil(
+        wait(700).then(() => {
+          outputOf(form).textContent = `Sent. Thank you, ${name}.`
+          if (form.dataset.formExample === 'send') form.reset()
+        }),
+      )
+    })
+  }
+
+  /** The examples of the Docs page: the button says that it is done. */
+  function setUpSaved(form: Form) {
+    const button = form.querySelector<Button>('c2-button[type="submit"]')!
+    form.addEventListener('valid-submit', ({ detail }) => detail.waitUntil(wait(700).then(() => (button.textContent = 'Saved'))))
+    form.addEventListener('dirty-change', ({ detail }) => {
+      if (detail.dirty) button.textContent = 'Save'
+    })
+  }
+
+  /** With errors: what the server answered is there from the start, and leaves with the first change. */
+  async function setUpErrors(form: Form) {
+    setUpSend(form)
+    await settled(form)
+    form.setErrors({ name: 'Enter your name.', email: 'Enter a full email address, like mira@example.com.' })
+    await form.updateComplete
+    // The reader is in another form: the summary would take the focus. The fields show their errors all the same.
+    if (document.activeElement && document.activeElement !== document.body) return
+    const { scrollX, scrollY } = window
+    form.addEventListener(
+      'invalid-submit',
+      () => {
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+        window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' })
+      },
+      { once: true },
+    )
+    form.submit()
+  }
+
+  const DAY = 86_400_000
+  const ROOM = 140
+  const BREAKFAST = 6
+  const BIKES = 48
+
+  /** Book a stay: the sums follow the fields. */
+  async function setUpStay(form: Form) {
+    const part = (name: string) => form.querySelector<HTMLElement>(`[data-stay="${name}"]`)!
+    const button = form.querySelector<Button>('c2-button[type="submit"]')!
+    const output = outputOf(form)
+    const day = (time: number, month = true) =>
+      new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: month ? 'long' : undefined, timeZone: 'UTC' })
+
+    const show = () => {
+      const { from, to, guests, extras } = form.values
+      const start = Date.parse(String(from))
+      const end = Date.parse(String(to))
+      const nights = (end - start) / DAY
+      const people = Number(guests)
+      if (!(nights > 0) || !(people > 0)) return
+      const chosen = [extras].flat()
+      const breakfast = chosen.includes('breakfast') ? BREAKFAST * people * nights : 0
+      const bikes = chosen.includes('bikes') ? BIKES : 0
+      const total = ROOM * nights + breakfast + bikes
+      const oneMonth = new Date(start).getUTCMonth() === new Date(end).getUTCMonth()
+      part('when').textContent = `${day(start, !oneMonth)} to ${day(end)}, ${people} ${people === 1 ? 'guest' : 'guests'}`
+      part('nights').textContent = `${nights} ${nights === 1 ? 'night' : 'nights'} at ${euro(ROOM)}`
+      part('rooms').textContent = euro(ROOM * nights)
+      part('breakfast').textContent = euro(breakfast)
+      part('breakfast-row').hidden = !breakfast
+      part('bikes-row').hidden = !bikes
+      part('total').textContent = euro(total)
+      button.textContent = `Book for ${euro(total)}`
+      output.textContent = `Free to cancel until ${day(start - 7 * DAY)}.`
+    }
+
+    form.validator = ({ from, to }): Record<string, string> => (String(to) > String(from) ? {} : { to: 'Choose a day after the arrival.' })
+    form.addEventListener('valid-submit', ({ detail }) =>
+      detail.waitUntil(wait(900).then(() => (output.textContent = `Booked. See you on ${day(Date.parse(String(detail.values.from)))}.`))),
+    )
+    await settled(form)
+    await Promise.all([...form.querySelectorAll('c2-date-input')].map(datesMoved))
+    await settled(form)
+    show()
+    form.markPristine()
+    // A control gives its value to the form in its own update.
+    const later = () => setTimeout(show)
+    form.addEventListener('input', later)
+    form.addEventListener('change', later)
+  }
+
+  const PRICES: Record<string, number> = { clay: 18, moss: 20, plum: 20 }
+
+  /** Order lines: three lines, their sums and the total. */
+  async function setUpOrder(form: Form) {
+    const [list] = await parts<FormList>(form, 'c2-form-list')
+    await Promise.all(['c2-select', 'c2-number-input'].map((tag) => customElements.whenDefined(tag)))
+    const show = () => {
+      let total = 0
+      const values = list.value
+      list.rows.forEach((row, index) => {
+        const price = PRICES[String(values[index].cup)] ?? 0
+        const sum = price * (Number(values[index].quantity) || 0)
+        total += sum
+        row.querySelector('[data-line="price"]')!.textContent = euro(price, 2)
+        row.querySelector('[data-line="sum"]')!.textContent = euro(sum, 2)
+      })
+      list.querySelector('output')!.textContent = euro(total, 2)
+    }
+    list.addEventListener('rows-change', show)
+    list.addEventListener('change', show)
+    list.addEventListener('input', show)
+    list.value = [
+      { cup: 'clay', quantity: '2' },
+      { cup: 'moss', quantity: '1' },
+      { cup: 'plum', quantity: '3' },
+    ]
+  }
+
+  const FIELD_NAMES: Record<string, string> = { shop: 'Shop name', reply: 'Reply address', receipt: 'Receipt' }
+
+  /** Unsaved changes: one field has changed already, and the line says which. */
+  async function setUpSave(form: Form) {
+    const output = outputOf(form)
+    const buttons = [...form.querySelectorAll<Button>('c2-button')]
+    await settled(form)
+    let saved = form.values
+    const show = () => {
+      const now = form.values
+      const changed = Object.keys(FIELD_NAMES).filter((name) => now[name] !== saved[name])
+      if (changed.length) output.textContent = changed.length === 1 ? `${FIELD_NAMES[changed[0]]} changed` : `${changed.length} fields changed`
+      for (const button of buttons) button.disabled = !changed.length
+      return changed.length
+    }
+    form.addEventListener('input', () => setTimeout(show))
+    form.addEventListener('change', () => setTimeout(show))
+    // The controls take their first values back after this event. Discard goes back to what was saved last.
+    form.addEventListener('reset', () =>
+      setTimeout(async () => {
+        form.querySelector<TextField>('[name="shop"]')!.value = String(saved.shop)
+        form.querySelector<TextField>('[name="reply"]')!.value = String(saved.reply)
+        form.querySelector<HTMLElement & { checked: boolean }>('[name="receipt"]')!.checked = 'receipt' in saved
+        await settled(form)
+        output.textContent = 'Changes discarded.'
+        show()
+        form.markPristine()
+      }),
+    )
+    form.addEventListener('valid-submit', ({ detail }) =>
+      detail.waitUntil(
+        wait(1000).then(() => {
+          saved = detail.values
+          output.textContent = `Saved at ${clock()}.`
+          setTimeout(show)
+        }),
+      ),
+    )
+    const shop = form.querySelector<TextField>('[name="shop"]')!
+    shop.value = 'Acme Cups'
+    await shop.updateComplete
+    shop.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+
+  /** The settings of a field stand beside the form. Where they would cover it, as on a phone, the reader opens them. */
+  function choose(builder: FormBuilder, field: string) {
+    if (builder.offsetWidth >= 760) builder.selectField(field)
+  }
+
+  /** Problems to fix: Publish goes to the first one, and publishes once there is none. */
+  function setUpBuilderProblems(builder: FormBuilder) {
+    const output = outputOf(builder)
+    const first = builder.schema
+    const show = () => {
+      const left = builder.problems.length
+      output.textContent = left ? `${left} ${left === 1 ? 'thing' : 'things'} to fix before you publish.` : 'Ready to publish.'
+    }
+    builder.addEventListener('change', show)
+    builder.querySelector('[data-action="discard"]')!.addEventListener('click', async () => {
+      builder.schema = first
+      builder.uiSchema = undefined
+      await builder.updateComplete
+      output.textContent = 'Your changes are gone. This is the form as it was.'
+    })
+    builder.querySelector('[data-action="publish"]')!.addEventListener('click', () => {
+      if (!builder.reportProblems()) return show()
+      const count = Object.keys(builder.schema.properties ?? {}).length
+      output.textContent = `Published. ${count} ${count === 1 ? 'question' : 'questions'}.`
+    })
+    show()
+  }
+
+  /** Your own field: a type the app adds, how it looks on the page, and a setting for it. */
+  async function setUpBuilderTypes(builder: FormBuilder) {
+    const [{ formBuilderFieldTypes }] = await Promise.all([import('@c2n/components/form-builder'), import('@c2n/feather-icons/icons/smile.js')])
+    builder.fieldTypes = [
+      ...formBuilderFieldTypes,
+      {
+        type: 'satisfaction',
+        label: 'Satisfaction',
+        icon: 'c2-feather-smile',
+        schema: { type: 'integer', minimum: 1, maximum: 10 },
+        uiSchema: { options: { widget: 'slider' } },
+      },
+    ]
+    const score = 'flex:1 1 0;padding:6px 0;border:1px solid var(--c2-theme--color-outline-variant,#e4e4e7);border-radius:6px;text-align:center'
+    builder.renderFieldControl = ({ type, schema }) =>
+      type === 'satisfaction'
+        ? html`<div style="display:flex;gap:4px;font-size:13px;line-height:20px;font-variant-numeric:tabular-nums">
+            ${Array.from({ length: schema?.maximum ?? 10 }, (_, index) => html`<span style=${score}>${index + 1}</span>`)}
+          </div>`
+        : undefined
+    builder.renderFieldSettings = ({ type, schema, update }) =>
+      type === 'satisfaction'
+        ? html`<c2-switch
+            .checked=${schema?.maximum === 5}
+            @change=${(event: Event) => update({ schema: { maximum: (event.currentTarget as HTMLElement & { checked: boolean }).checked ? 5 : 10 } })}
+            >Short scale, 1 to 5</c2-switch
+          >`
+        : undefined
+    await builder.updateComplete
+    choose(builder, 'score')
+  }
+
+  /** Steps: the last one is the end of the job. */
+  function setUpSchemaSteps(form: JsonForm) {
+    form.addEventListener('change', () => {
+      const { name, plan, terms } = form.value as { name?: string; plan: string; terms?: boolean }
+      outputOf(form).textContent = terms && form.checkValidity() ? `Welcome, ${name?.split(' ')[0]}. Your ${plan} plan starts today.` : ''
+    })
+  }
+
+  /** From a schema: what the form holds, as it is stored. */
+  async function setUpSchemaValue(form: JsonForm) {
+    const show = () => (outputOf(form).textContent = JSON.stringify(form.value))
+    form.addEventListener('input', show)
+    await datesMoved(form)
+    show()
+  }
+
+  /** Table: the totals of the days. */
+  function setUpSchemaOrders(form: JsonForm) {
+    form.addEventListener('input', () => {
+      const { orders = [] } = form.value as { orders?: { placed?: number; packed?: number }[] }
+      const sum = (key: 'placed' | 'packed') => orders.reduce((total, day) => total + (day[key] ?? 0), 0)
+      outputOf(form).textContent = `${sum('placed')} placed, ${sum('packed')} packed.`
+    })
+  }
+
+  /** The answers written beside the questions: they are a property, which markup cannot set. */
+  function readAnswers(questionnaire: Questionnaire) {
+    questionnaire.answers = JSON.parse(questionnaire.dataset.answers ?? '{}')
+  }
+
+  /** Inside a chat: the second answer sends the parcel. */
+  async function setUpChat(chat: HTMLElement) {
+    const [carrier, day] = await parts<Questionnaire>(chat, 'c2-questionnaire', 2)
+    readAnswers(carrier)
+    day.addEventListener('complete', ({ detail }) => {
+      const output = chat.querySelector('output')!
+      output.closest<HTMLElement>('c2-chat-message')!.hidden = false
+      output.textContent = `A-1041 leaves ${detail.answers.day}, by post.`
+    })
+  }
+
+  /** With pictures: a cup beside each name. */
+  function setUpPictures(questionnaire: Questionnaire) {
+    questionnaire.questionItemRender = ({ option }) =>
+      html`<span style="display:flex;align-items:center;gap:12px">
+        <img
+          src="${import.meta.env.BASE_URL.replace(/\/$/, '')}/images/cup-${option.value}.svg"
+          alt=""
+          width="56"
+          height="42"
+          style="border-radius:4px;object-fit:cover"
+        />
+        <span><span class="option-label">${option.label}</span><br /><span class="option-description">${option.description}</span></span>
+      </span>`
+  }
+
+  /** Finished: the answers in words, and the way back to them. */
+  function setUpFinished(questionnaire: Questionnaire) {
+    readAnswers(questionnaire)
+    questionnaire.addEventListener('complete', ({ detail }) => {
+      questionnaire.querySelectorAll('dd').forEach((cell, index) => {
+        const { id, options } = questionnaire.questions[index]
+        const labels = [detail.answers[id] ?? []].flat().map((answer) => options.find(({ value }) => value === answer)?.label ?? answer)
+        cell.textContent = labels.map((label, place) => (place ? label[0].toLowerCase() + label.slice(1) : label)).join(', ') || 'No answer'
+      })
+    })
+    questionnaire.querySelector('c2-button')!.addEventListener('click', () => {
+      questionnaire.completed = false
+      questionnaire.current = 0
+    })
+  }
+
+  /** The error of the Docs page is there from the start. It gives the focus to the first answer: this gives it back. */
+  async function setUpUnanswered(questionnaire: Questionnaire) {
+    if (document.activeElement && document.activeElement !== document.body) return
+    const { scrollX, scrollY } = window
+    questionnaire.next()
+    await questionnaire.updateComplete
+    await Promise.resolve()
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' })
+  }
+
+  /** The items a tree of filters lets through. An empty tree lets all of them through. */
+  function filtered<T extends Record<string, unknown>>(items: T[], tree: FilterGroup): T[] {
+    const test = compileFilterGroup<T>(tree, (rule) => {
+      const passes = compileFilterCondition(rule, rule.field === 'total' ? 'number' : 'set')
+      return (item) => passes(item[rule.field])
+    })
+    return test ? items.filter(test) : items
+  }
+
+  const ORDERS = [
+    { id: 'A-1042', customer: 'Mira Olsen', status: 'pack', total: 184.5 },
+    { id: 'A-1041', customer: 'Jonas Reyes', status: 'pack', total: 42 },
+    { id: 'A-1040', customer: 'Amara Lind', status: 'pack', total: 310.2 },
+    { id: 'A-1039', customer: 'Jonas Reyes', status: 'packed', total: 96 },
+    { id: 'A-1038', customer: 'Amara Lind', status: 'sent', total: 58.9 },
+  ]
+  const STATUS: Record<string, string> = { pack: 'To pack', packed: 'Packed', sent: 'Sent' }
+
+  /** Filter a list: the orders follow the filters, and a set of filters can be kept as a view. */
+  async function setUpFilterList(filters: FilterBuilder) {
+    const example = exampleOf(filters)
+    const [group] = await parts<ButtonGroup>(example, 'c2-button-group')
+    const [table] = await parts<Table>(example, 'c2-table')
+    const save = example.querySelector<Button>('.filter-builder-save')!
+    const views = new Map<string, FilterGroup>([['all', { op: 'and', rules: [] }]])
+    const show = () => {
+      const found = filtered(ORDERS, filters.value)
+      table.rows = found.map((order) => ({ ...order, status: STATUS[order.status] }))
+      outputOf(filters).textContent = `${found.length} of ${ORDERS.length} orders.`
+      // The view stays the chosen one while its filters change: until it is saved as another.
+      save.disabled = JSON.stringify(filters.value) === JSON.stringify(views.get(group.value))
+    }
+    filters.addEventListener('filter-change', show)
+    group.addEventListener('change', () => {
+      filters.value = structuredClone(views.get(group.value) ?? filters.value)
+      show()
+    })
+    save.addEventListener('click', () => {
+      const first = filters.value.rules.find((rule) => 'field' in rule && typeof rule.value === 'string')
+      const word = first && 'value' in first ? String(first.value) : ''
+      const name = STATUS[word] ?? (word || 'My view')
+      const same = [...group.querySelectorAll('c2-button')].filter((button) => button.textContent!.replace(/ \d+$/, '') === name).length
+      const button = document.createElement('c2-button')
+      button.value = `view-${views.size}`
+      button.textContent = same ? `${name} ${same + 1}` : name
+      views.set(button.value, structuredClone(filters.value))
+      group.append(button)
+      void button.updateComplete.then(() => {
+        group.value = button.value
+        show()
+      })
+    })
+    show()
+  }
+
+  /** Default: what was chosen, in words. */
+  function setUpFilterSentence(filters: FilterBuilder) {
+    filters.addEventListener('filter-change', async () => {
+      const sentence = await filters.describe()
+      outputOf(filters).textContent = sentence ? `${sentence}.` : 'Nothing chosen.'
+    })
+  }
+
+  /** Nothing chosen: 31 orders, as many of each status and country as the lists say. */
+  function setUpFilterCount(filters: FilterBuilder) {
+    const spread = (counts: Record<string, number>) => Object.entries(counts).flatMap(([value, count]) => Array<string>(count).fill(value))
+    const countries = spread({ no: 18, de: 8, fr: 5 })
+    const orders = spread({ pack: 12, packed: 7, sent: 12 }).map((status, index) => ({ status, country: countries[(index * 7) % 31] }))
+    filters.addEventListener('filter-change', () => {
+      const found = filtered(orders, filters.value).length
+      outputOf(filters).textContent = found === orders.length ? 'All 31 orders.' : `${found} of 31 orders.`
+    })
+  }
+
+  const LOG = [
+    ['10:41:02', 'web', '200', 'GET /products'],
+    ['10:41:03', 'api', '201', 'POST /cart/items'],
+    ['10:41:05', 'web', '304', 'GET /assets/shop.css'],
+    ['10:41:08', 'billing', '502', 'POST /charge, no answer from the card provider'],
+    ['10:41:09', 'api', '500', 'POST /checkout, the payment did not go through'],
+    ['10:41:12', 'web', '200', 'GET /products/moss-cup'],
+    ['10:41:15', 'api', '200', 'GET /orders/A-1042'],
+    ['10:41:16', 'web', '404', 'GET /products/old-cup'],
+  ].map(([timestamp, service, status, message]) => ({ timestamp, service, status, message }))
+
+  /** Whether a line of the log passes one term of the query. */
+  function passes(line: Record<string, string>, { key, value, comparator, negated }: QueryTerm): boolean {
+    const actual = key === null ? Object.values(line).join(' ') : line[key]
+    const found = () => {
+      if (actual === undefined) return false
+      if (key === null) return actual.toLowerCase().includes(value.toLowerCase())
+      if (comparator === '>') return Number(actual) > Number(value)
+      if (comparator === '>=') return Number(actual) >= Number(value)
+      if (comparator === '<') return Number(actual) < Number(value)
+      if (comparator === '<=') return Number(actual) <= Number(value)
+      return actual === value
+    }
+    return found() !== negated
+  }
+
+  /** Search the log: the lines that pass every term that is switched on. */
+  async function setUpQueryLog(query: QueryInput) {
+    const [viewer] = await parts<LogViewer>(exampleOf(query), 'c2-log-viewer')
+    const phone = matchMedia('(max-width: 600px)')
+    const fit = () => (viewer.columns = phone.matches ? ['service', 'status', 'message'] : ['timestamp', 'service', 'status', 'message'])
+    fit()
+    phone.addEventListener('change', fit)
+    const show = () => {
+      const found = LOG.filter((line) => query.terms.every((term) => passes(line, term)))
+      viewer.clear()
+      viewer.appendEntries(found)
+      viewer.scrollToStart()
+      const chips = query.filters.length ? 'Press a chip to switch it off.' : 'Type service: or status: to filter.'
+      outputOf(query).textContent = `${found.length} of ${LOG.length} lines. ${chips}`
+    }
+    query.addEventListener('search', show)
+    show()
+  }
+
+  /** Unknown key: the sentence names the field that does not exist, and goes once it is gone. */
+  async function setUpQueryUnknown(field: HTMLElement & { errorText: string }) {
+    const [query] = await parts<QueryInput>(field, 'c2-query-input')
+    const show = () => {
+      const unknown = query.terms.find(({ key }) => key !== null && !query.fields.some((known) => known.key === key))
+      field.errorText = unknown ? `No field is called ${unknown.key}.` : ''
+    }
+    query.addEventListener('search', show)
+    query.addEventListener('change', show)
+  }
+
+  const ENV = `# The shop
+API_URL=https://api.example.com
+LOG_LEVEL=info
+CURRENCY="EUR"`
+  const COUNTS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine']
+
+  /** Paste a file: how many variables came with it, by hand or from the button. */
+  async function setUpEnvPaste(editor: KeyValueEditor) {
+    const { parseEnv } = await import('@c2n/components/key-value-editor')
+    const said = (added: number) => `${COUNTS[added] ?? added} ${added === 1 ? 'variable' : 'variables'} added.`
+    const named = () => editor.entries.filter(({ key }) => key).length
+    let before = named()
+    const show = () => {
+      const added = named() - before
+      before += added
+      // One is a variable somebody types.
+      if (added > 1) outputOf(editor).textContent = said(added)
+      else if (added < 0) outputOf(editor).textContent = ''
+    }
+    editor.addEventListener('input', show)
+    editor.querySelector('c2-button')!.addEventListener('click', () => {
+      const pasted = parseEnv(ENV) ?? []
+      editor.entries = [...editor.entries.filter(({ key }) => key && !pasted.some((entry) => entry.key === key)), ...pasted]
+      outputOf(editor).textContent = said(named() - before)
+      before = named()
+    })
+  }
+
+  const SETUP: Record<string, (element: never) => void | Promise<void>> = {
+    send: setUpSend,
+    saved: setUpSaved,
+    errors: setUpErrors,
+    stay: setUpStay,
+    order: setUpOrder,
+    save: setUpSave,
+    'builder-rule': (builder: FormBuilder) => choose(builder, 'why'),
+    'builder-problems': setUpBuilderProblems,
+    'builder-types': setUpBuilderTypes,
+    'schema-steps': setUpSchemaSteps,
+    'schema-value': setUpSchemaValue,
+    'schema-orders': setUpSchemaOrders,
+    answers: readAnswers,
+    chat: setUpChat,
+    pictures: setUpPictures,
+    finished: setUpFinished,
+    unanswered: setUpUnanswered,
+    'filter-sentence': setUpFilterSentence,
+    'filter-list': setUpFilterList,
+    'filter-count': setUpFilterCount,
+    'query-log': setUpQueryLog,
+    'query-unknown': setUpQueryUnknown,
+    'env-paste': setUpEnvPaste,
+  }
+
+  const done = new WeakSet<Element>()
+
+  function setUp() {
+    for (const element of document.querySelectorAll<HTMLElement>('[data-form-example]')) {
+      if (done.has(element)) continue
+      done.add(element)
+      // Once its island has hydrated, so the first client render matches the server's.
+      void settled(element).then(() => SETUP[element.dataset.formExample!]?.(element as never))
+    }
+  }
+
+  setUp()
+  new MutationObserver(setUp).observe(document.documentElement, { childList: true, subtree: true })
+  document.addEventListener('astro:page-load', setUp)
+</script>

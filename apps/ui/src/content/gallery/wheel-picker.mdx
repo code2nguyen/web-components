@@ -1,39 +1,146 @@
+---
+title: 'Wheel picker gallery'
+description: 'Short lists turned with a thumb: a time, a timer that counts down, a day of the week, and the settings of a phone.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import SettingExamplesRuntime from '../../components/SettingExamplesRuntime.astro'
 
+import { Accordion } from '@c2n/components/accordion'
+import { Button } from '@c2n/components/button'
+import { FormField } from '@c2n/components/form-field'
 import { WheelPicker } from '@c2n/components/wheel-picker'
 
-## Presets
-
-Looks for `c2-wheel-picker`. The band, the row height and the number of rows set the style.
-
-<GalleryGrid>
+<GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-wheel-picker label="Height" value="5;10" columns='[{"label":"Feet","suffix":"ft","options":["4","5","6","7"]},{"label":"Inches","suffix":"in","options":["0","1","2","3","4","5","6","7","8","9","10","11"]}]'></c2-wheel-picker>
+<c2-form-field label="Breakfast at">
+  <c2-wheel-picker
+    value="07;30"
+    columns='[{"label":"Hour","options":["06","07","08","09","10","11"]},{"label":"Minute","options":["00","05","10","15","20","25","30","35","40","45","50","55"]}]'
+  ></c2-wheel-picker>
+</c2-form-field>
 ```
 
-```html tag=MdxCodeBlock,label=Compact
+```html tag=MdxCodeBlock,label=Timer
 <style>
-  .wheel-compact {
+  .wheel-picker-timer {
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+    --c2-button__container--height: 32px;
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--background-color: transparent;
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  .wheel-picker-timer strong {
+    margin-bottom: -8px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+  .wheel-picker-timer div {
+    display: grid;
+    place-items: center;
+    height: 180px;
+  }
+  .wheel-picker-timer output {
+    font-size: 32px;
+    font-weight: 500;
+    line-height: 40px;
+    font-variant-numeric: tabular-nums;
+  }
+  .wheel-picker-timer output[hidden] {
+    display: none;
+  }
+  .wheel-picker-timer c2-button {
+    width: 112px;
+  }
+</style>
+<div class="wheel-picker-timer" data-setting-example="timer">
+  <strong>Tea timer</strong>
+  <div>
+    <c2-wheel-picker
+      label="Time for the tea"
+      value="4;30"
+      columns='[{"label":"Minutes","suffix":"min","options":["0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15"]},{"label":"Seconds","suffix":"s","options":["0","5","10","15","20","25","30","35","40","45","50","55"]}]'
+    ></c2-wheel-picker>
+    <output hidden></output>
+  </div>
+  <c2-button>Start</c2-button>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=One wheel
+<style>
+  .wheel-picker-day output {
+    display: block;
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+</style>
+<div class="wheel-picker-day" data-setting-example="day">
+  <c2-form-field label="Collect it on">
+    <c2-wheel-picker value="Friday" options='["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday",{"value":"Sunday","disabled":true}]'></c2-wheel-picker>
+  </c2-form-field>
+  <output>Ready from 10:00, closed on Sunday</output>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=In a list,bare=true
+<style>
+  .wheel-picker-stay {
+    font-size: 14px;
+    line-height: 20px;
+    --c2-accordion--border-width: 0px;
+    --c2-details__header--font-weight: 400;
     --c2-wheel-picker--visible-rows: 3;
-    --c2-wheel-picker__row--height: 32px;
-    --c2-wheel-picker--font-size: 17px;
+  }
+  .wheel-picker-stay c2-details + c2-details {
+    box-shadow: 0 -1px var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .wheel-picker-stay span {
+    flex: 1;
+    display: flex;
+    justify-content: space-between;
+  }
+  .wheel-picker-stay output {
+    color: var(--c2-theme--color-primary, #0265dc);
+    font-variant-numeric: tabular-nums;
+  }
+  .wheel-picker-stay c2-wheel-picker {
+    display: block;
   }
 </style>
-<c2-wheel-picker class="wheel-compact" label="Weight" value="68;.4" columns='[{"label":"Kilograms","options":["60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75"]},{"label":"Tenths","suffix":"kg","options":[".0",".1",".2",".3",".4",".5",".6",".7",".8",".9"]}]'></c2-wheel-picker>
-```
-
-```html tag=MdxCodeBlock,label=Soft accent
-<style>
-  .wheel-soft {
-    --c2-wheel-picker__band--background: light-dark(#ecfdf5, #0f2a1d);
-    --c2-wheel-picker--color: light-dark(#047857, #6ee7b7);
-    --c2-wheel-picker__band--border-radius: 999px;
-    --c2-wheel-picker__row__selected--font-weight: 600;
-  }
-</style>
-<c2-wheel-picker class="wheel-soft" label="Reminder time" value="7;30;AM" columns='[{"label":"Hour","options":["1","2","3","4","5","6","7","8","9","10","11","12"]},{"label":"Minute","options":["00","05","10","15","20","25","30","35","40","45","50","55"]},{"label":"Period","options":["AM","PM"]}]'></c2-wheel-picker>
+<div class="wheel-picker-stay" data-setting-example="stay">
+  <c2-accordion client:only="lit">
+    <c2-details expanded>
+      <span slot="title">Arrive <output>15:00</output></span>
+      <c2-wheel-picker label="Arrive" value="15;00" columns='[{"label":"Hour","options":["14","15","16","17","18","19","20","21","22"]},{"label":"Minute","options":["00","15","30","45"]}]'></c2-wheel-picker>
+    </c2-details>
+    <c2-details>
+      <span slot="title">Leave <output>11:00</output></span>
+      <c2-wheel-picker label="Leave" value="11;00" columns='[{"label":"Hour","options":["07","08","09","10","11","12"]},{"label":"Minute","options":["00","15","30","45"]}]'></c2-wheel-picker>
+    </c2-details>
+    <c2-details>
+      <span slot="title">Breakfast <output>07:30</output></span>
+      <c2-wheel-picker label="Breakfast" value="07;30" columns='[{"label":"Hour","options":["06","07","08","09","10","11"]},{"label":"Minute","options":["00","05","10","15","20","25","30","35","40","45","50","55"]}]'></c2-wheel-picker>
+    </c2-details>
+    <c2-details>
+      <span slot="title">Guests <output>3</output></span>
+      <c2-wheel-picker label="Guests" value="3" options="1;2;3;4;5;6"></c2-wheel-picker>
+    </c2-details>
+  </c2-accordion>
+</div>
 ```
 
 </GalleryGrid>
+
+<ExampleModules />
+<SettingExamplesRuntime />

@@ -1,5 +1,5 @@
 ---
-title: 'Form Builder'
+title: 'Form builder'
 description: 'A builder where people make their own forms: add questions, order them, write the options and choose when each one shows. It reads and writes JSON Schema.'
 category: 'Inputs'
 keywords: ['form designer', 'form editor', 'survey builder', 'form creator', 'drag and drop form', 'visual form editor']
@@ -14,7 +14,6 @@ import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 
 import { FormBuilder } from '@c2n/components/form-builder'
-import { Button } from '@c2n/components/button'
 
 `c2-form-builder` is for the person who makes the form, not the one who fills it in. Field types are listed on the left, the form is laid out on a page in the middle, and the settings of the selected field are on the right. Below 760px of its own width, the types and the settings open as sheets instead.
 
@@ -32,31 +31,51 @@ import '@c2n/components/form-builder'
 
 ## Usage
 
-```html tag=UsageBlock,package=@c2n/form-builder
+```html tag=UsageBlock,package=@c2n/form-builder,columns=1
 <style>
-  .quiet {
-    --c2-button__container--background-color: transparent;
-    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
-  }
-  .form-title {
-    margin: 0;
-    font-size: 20px;
-    line-height: 28px;
+  .form-builder-docs {
+    --c2-form-builder--height: 520px;
+    --c2-form-builder__palette--width: 168px;
+    --c2-form-builder__settings--width: 232px;
   }
 </style>
 <div data-label="Empty">
-  <c2-form-builder></c2-form-builder>
+  <c2-form-builder class="form-builder-docs" label="A new form"></c2-form-builder>
 </div>
-<div data-label="Existing form">
-  <c2-form-builder schema='{"type":"object","required":["name","email","attend"],"properties":{"name":{"type":"string","title":"Full name"},"email":{"type":"string","format":"email","title":"Work email","description":"We send the ticket to this address."},"attend":{"type":"string","title":"How will you attend?","enum":["In person","Online"]},"diet":{"type":"array","title":"Dietary needs","uniqueItems":true,"items":{"type":"string","enum":["Vegetarian","Vegan","Gluten free"]}},"notes":{"type":"string","title":"Anything we should know?"}}}' ui-schema='{"type":"VerticalLayout","elements":[{"type":"Control","scope":"#/properties/name"},{"type":"Control","scope":"#/properties/email"},{"type":"Control","scope":"#/properties/attend"},{"type":"Control","scope":"#/properties/diet","rule":{"effect":"SHOW","condition":{"scope":"#/properties/attend","schema":{"const":"In person"}}}},{"type":"Control","scope":"#/properties/notes","options":{"widget":"textarea"}}]}'>
-    <h2 slot="header" class="form-title">Spring conference</h2>
-    <c2-button slot="actions" class="quiet">Discard</c2-button>
-    <c2-button slot="actions">Publish</c2-button>
-  </c2-form-builder>
-</div>
-<div data-label="Preview">
-  <c2-form-builder mode="preview" schema='{"type":"object","required":["name","email","attend"],"properties":{"name":{"type":"string","title":"Full name"},"email":{"type":"string","format":"email","title":"Work email","description":"We send the ticket to this address."},"attend":{"type":"string","title":"How will you attend?","enum":["In person","Online"]},"diet":{"type":"array","title":"Dietary needs","uniqueItems":true,"items":{"type":"string","enum":["Vegetarian","Vegan","Gluten free"]}},"notes":{"type":"string","title":"Anything we should know?"}}}' ui-schema='{"type":"VerticalLayout","elements":[{"type":"Control","scope":"#/properties/name"},{"type":"Control","scope":"#/properties/email"},{"type":"Control","scope":"#/properties/attend"},{"type":"Control","scope":"#/properties/diet","rule":{"effect":"SHOW","condition":{"scope":"#/properties/attend","schema":{"const":"In person"}}}},{"type":"Control","scope":"#/properties/notes","options":{"widget":"textarea"}}]}'></c2-form-builder>
+<div data-label="With a form">
+<c2-form-builder class="form-builder-docs" label="Your stay"
+  schema='{
+  "type": "object",
+  "required": ["rating", "email"],
+  "properties": {
+    "rating": { "type": "string", "title": "How was your stay?", "enum": ["Great", "Fine", "Poor"] },
+    "why": { "type": "string", "title": "What went wrong?" },
+    "again": {
+      "type": "boolean",
+      "title": "Would you come back?",
+      "oneOf": [{ "const": true, "title": "Yes" }, { "const": false, "title": "No" }]
+    },
+    "name": { "type": "string", "title": "Your name" },
+    "email": { "type": "string", "format": "email", "title": "Email", "description": "For one answer, never for news." }
+  }
+}'
+  ui-schema='{
+  "type": "VerticalLayout",
+  "elements": [
+    { "type": "Label", "text": "Your stay", "options": { "heading": true } },
+    { "type": "Control", "scope": "#/properties/rating" },
+    {
+      "type": "Control",
+      "scope": "#/properties/why",
+      "options": { "widget": "textarea" },
+      "rule": { "effect": "SHOW", "condition": { "scope": "#/properties/rating", "schema": { "const": "Poor" } } }
+    },
+    { "type": "Control", "scope": "#/properties/again" },
+    { "type": "Control", "scope": "#/properties/name" },
+    { "type": "Control", "scope": "#/properties/email" }
+  ]
+}'
+></c2-form-builder>
 </div>
 ```
 

@@ -1,250 +1,271 @@
 ---
-description: 'Playful, production-shaped questionnaire flows with single choice, multiple choice, custom item renderers, a completed answer summary and inline agent questions.'
+title: 'Questionnaire gallery'
+description: 'Questions one at a time: a survey after a stay, several answers, a question inside a chat, answers with pictures and the end of the survey.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import QuestionnaireExamplesRuntime from '../../components/QuestionnaireExamplesRuntime.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import FormExamplesRuntime from '../../components/FormExamplesRuntime.astro'
 
-import { Questionnaire } from '@c2n/components/questionnaire'
 import { Button } from '@c2n/components/button'
+import { ChatMessage } from '@c2n/components/chat-message'
+import { Questionnaire } from '@c2n/components/questionnaire'
 
-## Guided flows
+<GalleryGrid columns="2">
 
-Each example gets a full row so the question, options and navigation can breathe. The flows use different data, states and themes; two also assign a custom `questionItemRender` callback.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Default
+```html tag=MdxCodeBlock,label=Default,fields=true
 <c2-questionnaire
-  questions='[{"id":"goal","title":"What are we shipping this week?","description":"Pick the outcome that would make Friday feel successful.","otherPlaceholder":"Describe another win…","options":[{"value":"onboarding","label":"A smoother onboarding","description":"Help new users reach their first success faster."},{"value":"performance","label":"A faster experience","description":"Remove the slow moments people notice most."},{"value":"delight","label":"One memorable detail","description":"Polish a small interaction until it feels exceptional."}]},{"id":"signals","title":"How will we know it worked?","description":"Select every signal the team should watch.","type":"choice","skippable":true,"options":[{"value":"activation","label":"Activation rate"},{"value":"speed","label":"Page speed"},{"value":"feedback","label":"Customer feedback"},{"value":"confetti","label":"Spontaneous confetti"}]},{"id":"celebrate","title":"How should the team celebrate?","options":[{"value":"pastries","label":"Breakfast pastries"},{"value":"playlist","label":"A victory playlist"},{"value":"early","label":"Finish early on Friday"}]}]'
+  questions='[
+  {
+    "id": "why",
+    "title": "What did you come for?",
+    "otherPlaceholder": "Something else",
+    "options": [
+      { "value": "harbour", "label": "The harbour" },
+      { "value": "quiet", "label": "A quiet week" },
+      { "value": "work", "label": "Work" }
+    ]
+  },
+  {
+    "id": "good",
+    "title": "What was good?",
+    "description": "Choose as many as you like.",
+    "type": "choice",
+    "skippable": true,
+    "options": [
+      { "value": "view", "label": "The view" },
+      { "value": "breakfast", "label": "The breakfast basket" },
+      { "value": "bikes", "label": "The bikes" }
+    ]
+  },
+  {
+    "id": "again",
+    "title": "Would you come back?",
+    "options": [
+      { "value": "yes", "label": "Yes" },
+      { "value": "maybe", "label": "Maybe" },
+      { "value": "no", "label": "No" }
+    ]
+  }
+]'
 ></c2-questionnaire>
 ```
 
-```html tag=MdxCodeBlock,label=Choose a superpower
-<style>
-  .superpower-quiz {
-    --c2-questionnaire--max-width: 620px;
-    --c2-questionnaire--color: color-mix(in srgb, #6b21a8 55%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-questionnaire__option--border: 1px solid #e9d5ff;
-    --c2-questionnaire__option--border-radius: 18px;
-    --c2-questionnaire__option--background-color: color-mix(in srgb, #9333ea 4%, var(--c2-theme--color-surface, #ffffff));
-    --c2-questionnaire__option__hover--border: 1px solid #c084fc;
-    --c2-questionnaire__option__selected--border: 1px solid #9333ea;
-    --c2-questionnaire__option__selected--background-color: color-mix(in srgb, #9333ea 10%, var(--c2-theme--color-surface, #ffffff));
-    --c2-questionnaire__control__selected--background-color: #9333ea;
-    --c2-questionnaire__primary-action--background-color: #7e22ce;
-    --c2-questionnaire__primary-action--color: var(--c2-theme--color-on-fill, #ffffff);
+```html tag=MdxCodeBlock,label=Choose several,fields=true
+<c2-questionnaire current="1" data-form-example="answers" data-answers='{"why":"harbour","good":["view","bikes"]}'
+  questions='[
+  {
+    "id": "why",
+    "title": "What did you come for?",
+    "otherPlaceholder": "Something else",
+    "options": [
+      { "value": "harbour", "label": "The harbour" },
+      { "value": "quiet", "label": "A quiet week" },
+      { "value": "work", "label": "Work" }
+    ]
+  },
+  {
+    "id": "good",
+    "title": "What was good?",
+    "description": "Choose as many as you like.",
+    "type": "choice",
+    "skippable": true,
+    "options": [
+      { "value": "view", "label": "The view" },
+      { "value": "breakfast", "label": "The breakfast basket" },
+      { "value": "bikes", "label": "The bikes" }
+    ]
+  },
+  {
+    "id": "again",
+    "title": "Would you come back?",
+    "options": [
+      { "value": "yes", "label": "Yes" },
+      { "value": "maybe", "label": "Maybe" },
+      { "value": "no", "label": "No" }
+    ]
   }
-</style>
-<c2-questionnaire
-  client:only="lit"
-  class="superpower-quiz"
-  data-questionnaire-render="superpower"
-  next-label="Reveal next question"
-  complete-label="Claim my power"
-  questions='[{"id":"power","title":"Choose your everyday superpower","description":"Use the letter shortcuts if your secret identity is in a hurry.","type":"select","options":[{"value":"teleport","label":"Teleport anywhere","description":"Commutes become a thing of the past."},{"value":"pause","label":"Pause time","description":"Finally finish a coffee while it is hot."},{"value":"translate","label":"Speak every language","description":"Including octopus, obviously."},{"value":"snacks","label":"Summon perfect snacks","description":"Exactly what you want, exactly when you want it."}]},{"id":"sidekick","title":"Pick a loyal sidekick","options":[{"value":"raccoon","label":"A resourceful raccoon"},{"value":"robot","label":"A tiny optimistic robot"},{"value":"dragon","label":"A pocket-sized dragon"}]},{"id":"mission","title":"Choose your first mission","options":[{"value":"mondays","label":"Make Mondays optional"},{"value":"socks","label":"Recover every missing sock"},{"value":"meetings","label":"Shorten every meeting"}]}]'
+]'
 ></c2-questionnaire>
 ```
 
-```html tag=MdxCodeBlock,label=Build an ice-cream masterpiece
+```html tag=MdxCodeBlock,label=Inside a chat,wide=true
 <style>
-  .sundae-builder {
-    --c2-questionnaire--max-width: 620px;
-    --c2-questionnaire__option--padding: 14px 16px;
-    --c2-questionnaire__option--border: 1px solid #fed7aa;
-    --c2-questionnaire__option--border-radius: 14px;
-    --c2-questionnaire__option--background-color: color-mix(in srgb, #ea580c 4%, var(--c2-theme--color-surface, #ffffff));
-    --c2-questionnaire__option__hover--border: 1px solid #fb923c;
-    --c2-questionnaire__option__selected--border: 1px solid #ea580c;
-    --c2-questionnaire__option__selected--background-color: color-mix(in srgb, #ea580c 10%, var(--c2-theme--color-surface, #ffffff));
-    --c2-questionnaire__control__selected--background-color: #ea580c;
-    --c2-questionnaire__primary-action--background-color: #c2410c;
-    --c2-questionnaire__primary-action--color: var(--c2-theme--color-on-fill, #ffffff);
+  .questionnaire-chat {
+    display: grid;
+    gap: 16px;
+    width: 100%;
+    max-width: 480px;
+    --c2-questionnaire--max-width: none;
+  }
+  .questionnaire-chat [hidden] {
+    display: none;
   }
 </style>
-<c2-questionnaire
-  client:only="lit"
-  class="sundae-builder"
-  current="1"
-  data-questionnaire-render="sundae"
-  complete-label="Place delicious order"
-  questions='[{"id":"base","title":"Start with a scoop","options":[{"value":"vanilla","label":"Vanilla cloud"},{"value":"pistachio","label":"Pistachio dream"},{"value":"mango","label":"Mango sunshine"}]},{"id":"toppings","title":"Now make it spectacular","description":"Choose as many toppings as your heart demands.","type":"choice","options":[{"value":"chocolate","label":"Chocolate river","description":"A generous warm drizzle."},{"value":"berries","label":"Berry parade","description":"Strawberries, raspberries and blueberries."},{"value":"sprinkles","label":"Cosmic sprinkles","description":"Tiny, colourful and scientifically joyful."},{"value":"cherry","label":"The essential cherry","description":"A classic finale on top."}]},{"id":"delivery","title":"Where should it land?","options":[{"value":"table","label":"At my table"},{"value":"garden","label":"In the sunny garden"},{"value":"moon","label":"On the moon, please"}]}]'
+<div class="questionnaire-chat" data-form-example="chat">
+  <c2-chat-message>
+    <span slot="title">Mira</span>
+    Please send A-1041.
+  </c2-chat-message>
+  <c2-chat-message>
+    <span slot="title">Acme</span>
+    I can send A-1041 today. Two questions first.
+  </c2-chat-message>
+  <c2-questionnaire client:only="lit" inline completed data-answers='{"carrier":"post"}'
+  questions='[
+  {
+    "id": "carrier",
+    "title": "Which carrier?",
+    "options": [{ "value": "post", "label": "Post" }, { "value": "courier", "label": "Courier" }]
+  }
+]'
+></c2-questionnaire>
+  <c2-questionnaire inline complete-label="Answer"
+  questions='[
+  {
+    "id": "day",
+    "title": "When should it leave?",
+    "options": [
+      { "value": "today", "label": "Today" },
+      { "value": "tomorrow", "label": "Tomorrow" },
+      { "value": "on Monday", "label": "Monday" }
+    ]
+  }
+]'
+></c2-questionnaire>
+  <c2-chat-message hidden>
+    <span slot="title">Acme</span>
+    <output></output>
+  </c2-chat-message>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=With pictures,fields=true
+<c2-questionnaire client:only="lit" inline complete-label="Choose" data-form-example="pictures"
+  questions='[
+  {
+    "id": "cup",
+    "title": "Which cup is yours?",
+    "options": [
+      { "value": "moss", "label": "Moss", "description": "400 ml, €20" },
+      { "value": "plum", "label": "Plum", "description": "400 ml, €20" },
+      { "value": "clay", "label": "Clay", "description": "300 ml, €18" }
+    ]
+  }
+]'
 ></c2-questionnaire>
 ```
 
-```html tag=MdxCodeBlock,label=Adventure confirmed
+```html tag=MdxCodeBlock,label=Finished,fields=true
 <style>
-  .adventure-summary {
-    --c2-questionnaire--max-width: 620px;
-    --c2-questionnaire__primary-action--background-color: #0f766e;
-    --c2-questionnaire__primary-action--color: var(--c2-theme--color-on-fill, #ffffff);
+  .questionnaire-thanks {
+    display: grid;
+    justify-items: start;
+    gap: 16px;
+    font-size: 14px;
+    line-height: 20px;
   }
-  .trip-ticket {
-    border: 1px dashed #0f766e;
-    border-radius: 18px;
-    padding: 24px;
-    color: color-mix(in srgb, #0f766e 65%, var(--c2-theme--color-on-surface, #18181b));
-    background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 3%, var(--c2-theme--color-surface, #ffffff));
+  .questionnaire-thanks strong {
+    font-size: 16px;
+    font-weight: 600;
   }
-  .trip-ticket p {
-    margin: 8px 0 0;
-    color: color-mix(in srgb, #0f766e 75%, var(--c2-theme--color-on-surface, #18181b));
+  .questionnaire-thanks dl {
+    width: 100%;
+    margin: 0;
+  }
+  .questionnaire-thanks dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .questionnaire-thanks dt {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .questionnaire-thanks dd {
+    margin: 0;
+    text-align: end;
+  }
+  .questionnaire-thanks c2-button {
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<c2-questionnaire
-  client:only="lit"
-  class="adventure-summary"
-  completed
-  data-questionnaire-answers='{"destination":"forest","pace":["hike","picnic"],"companion":"dog"}'
-  questions='[{"id":"destination","title":"Where are we escaping to?","options":[{"value":"forest","label":"Misty forest"},{"value":"coast","label":"Wild coast"},{"value":"city","label":"A new city"}]},{"id":"pace","title":"What belongs in the itinerary?","type":"choice","options":[{"value":"hike","label":"A sunrise hike"},{"value":"picnic","label":"An unnecessarily fancy picnic"},{"value":"nap","label":"A world-class nap"}]},{"id":"companion","title":"Who gets the spare ticket?","options":[{"value":"dog","label":"The dog"},{"value":"friend","label":"My funniest friend"},{"value":"book","label":"A very long book"}]}]'
+<c2-questionnaire client:only="lit" completed data-form-example="finished" data-answers='{"why":"harbour","good":["view","bikes"],"again":"yes"}'
+  questions='[
+  {
+    "id": "why",
+    "title": "What did you come for?",
+    "otherPlaceholder": "Something else",
+    "options": [
+      { "value": "harbour", "label": "The harbour" },
+      { "value": "quiet", "label": "A quiet week" },
+      { "value": "work", "label": "Work" }
+    ]
+  },
+  {
+    "id": "good",
+    "title": "What was good?",
+    "description": "Choose as many as you like.",
+    "type": "choice",
+    "skippable": true,
+    "options": [
+      { "value": "view", "label": "The view" },
+      { "value": "breakfast", "label": "The breakfast basket" },
+      { "value": "bikes", "label": "The bikes" }
+    ]
+  },
+  {
+    "id": "again",
+    "title": "Would you come back?",
+    "options": [
+      { "value": "yes", "label": "Yes" },
+      { "value": "maybe", "label": "Maybe" },
+      { "value": "no", "label": "No" }
+    ]
+  }
+]'
 >
-  <section slot="summary" class="trip-ticket">
-    <strong>🎫 Your tiny adventure is booked!</strong>
-    <p>Misty forest · Sunrise hike + fancy picnic · The dog has the spare ticket.</p>
+  <section slot="summary" class="questionnaire-thanks">
+    <strong>Thank you, Mira.</strong>
+    <dl>
+      <div><dt>What did you come for?</dt><dd>The harbour</dd></div>
+      <div><dt>What was good?</dt><dd>The view, the bikes</dd></div>
+      <div><dt>Would you come back?</dt><dd>Yes</dd></div>
+    </dl>
+    <c2-button>Change my answers</c2-button>
   </section>
 </c2-questionnaire>
 ```
 
 </GalleryGrid>
 
-<QuestionnaireExamplesRuntime />
-
-## Inline questions
-
-With `inline`, the questionnaire asks a single question in place, as an agent does inside a chat thread: no progress line and no Previous, Submit (`complete-label`) or Skip completes it, and it collapses to the question and the chosen answer. Every word it shows comes from the question data and the label attributes.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Agent question
-<style>
-  .agent-question {
-    --c2-questionnaire__option--padding: 8px 12px;
-    --c2-questionnaire__title--font-size: 15px;
-  }
-</style>
-<c2-questionnaire
-  class="agent-question"
-  inline
-  complete-label="Submit"
-  questions='[{"id":"storage","title":"Where should the session store its cache?","description":"The agent will configure the build to match.","otherPlaceholder":"Somewhere else…","options":[{"value":"disk","label":"On disk","description":"Survives restarts; uses about 2 GB."},{"value":"memory","label":"In memory","description":"Fastest, cleared when the session ends."},{"value":"none","label":"No cache"}]}]'
-></c2-questionnaire>
-```
-
-```html tag=MdxCodeBlock,label=Answered
-<style>
-  .agent-answered {
-    --c2-questionnaire__answer--border: 1px solid #0f766e;
-    --c2-questionnaire__answer--border-radius: 14px;
-    --c2-questionnaire__answer--padding: 12px 16px;
-    --c2-questionnaire__answer--background-color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 3%, var(--c2-theme--color-surface, #ffffff));
-    --c2-questionnaire__answer-value--font-weight: 600;
-  }
-</style>
-<c2-questionnaire
-  client:only="lit"
-  class="agent-answered"
-  inline
-  completed
-  data-questionnaire-answers='{"storage":"memory"}'
-  questions='[{"id":"storage","title":"Where should the session store its cache?","options":[{"value":"disk","label":"On disk"},{"value":"memory","label":"In memory"},{"value":"none","label":"No cache"}]}]'
-></c2-questionnaire>
-```
-
-```html tag=MdxCodeBlock,label=Pick several
-<style>
-  .agent-checks {
-    --c2-questionnaire__options--gap: 4px;
-    --c2-questionnaire__option--padding: 6px 10px;
-    --c2-questionnaire__option--border-radius: 6px;
-    --c2-questionnaire__action--border-radius: 999px;
-  }
-</style>
-<c2-questionnaire
-  class="agent-checks"
-  inline
-  complete-label="Run checks"
-  skip-label="Not now"
-  questions='[{"id":"checks","title":"Which checks should run before the commit?","type":"choice","skippable":true,"options":[{"value":"lint","label":"Lint"},{"value":"types","label":"Type-check"},{"value":"tests","label":"Unit tests"},{"value":"e2e","label":"Browser tests"}]}]'
-></c2-questionnaire>
-```
-
-```html tag=MdxCodeBlock,label=Question en français
-<style>
-  .agent-question-fr {
-    width: min(100%, 448px);
-  }
-</style>
-<div class="agent-question-fr" lang="fr">
-  <c2-questionnaire
-    inline
-    complete-label="Envoyer"
-    questions='[{"id":"ton","title":"Quel ton pour la réponse ?","skippable":true,"otherPlaceholder":"Un autre ton…","options":[{"value":"bref","label":"Bref et direct"},{"value":"detaille","label":"Détaillé, avec des exemples"},{"value":"formel","label":"Formel"}]}]'
-  ></c2-questionnaire>
-</div>
-```
-
-</GalleryGrid>
-
-The French card sets only its own Submit label (`complete-label`); Skip, the validation message and the collapsed "Question passée" come from the questionnaire's messages, which an app translates once:
-
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({ fr: { questionnaire: { skip: 'Passer', skipped: 'Question passée', progress: 'Question {0} sur {1}' /* … */ } } })
-```
-
-## Custom option renderer
-
-The superpower and sundae examples assign `questionItemRender` as a JavaScript property. The questionnaire still owns selection, validation, keyboard shortcuts and navigation; the callback only supplies the expressive label area.
+Code for "With pictures". `questionItemRender` draws what stands beside the radio button:
 
 ```ts tag=CodeBlock
 import { html } from 'lit'
 
-const icons = {
-  teleport: '🚀',
-  pause: '⏸️',
-  translate: '🐙',
-  snacks: '🍕',
-}
-
-questionnaire.questionItemRender = ({ option, selected }) => html`
-  <span class="option-label">${icons[option.value]} ${option.label}</span>
-  <span class="option-description">${selected ? 'Excellent choice — locked in!' : option.description}</span>
+questionnaire.questionItemRender = ({ option }) => html`
+  <span style="display:flex;align-items:center;gap:12px">
+    <img src="/images/cup-${option.value}.svg" alt="" width="56" height="42" />
+    <span>${option.label}<br /><small>${option.description}</small></span>
+  </span>
 `
 ```
 
-## Slots
+Code for "Finished". The answers stay, so a guest can go back to them:
 
-`header` and `footer` frame the question, and the four button slots replace Previous, Skip, Next and Submit while keeping their behaviour. `empty` replaces the "No questions" message shown while `questions` holds nothing, for instance before the survey has loaded.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Slotted content
-<c2-questionnaire
-  questions='[{"id":"goal","title":"What are we shipping this week?","description":"Pick the outcome that would make Friday feel successful.","otherPlaceholder":"Describe another win…","options":[{"value":"onboarding","label":"A smoother onboarding","description":"Help new users reach their first success faster."},{"value":"performance","label":"A faster experience","description":"Remove the slow moments people notice most."},{"value":"delight","label":"One memorable detail","description":"Polish a small interaction until it feels exceptional."}]},{"id":"signals","title":"How will we know it worked?","description":"Select every signal the team should watch.","type":"choice","skippable":true,"options":[{"value":"activation","label":"Activation rate"},{"value":"speed","label":"Page speed"},{"value":"feedback","label":"Customer feedback"},{"value":"confetti","label":"Spontaneous confetti"}]},{"id":"celebrate","title":"How should the team celebrate?","options":[{"value":"pastries","label":"Breakfast pastries"},{"value":"playlist","label":"A victory playlist"},{"value":"early","label":"Finish early on Friday"}]}]'
->
-  <strong slot="header">Customer survey</strong>
-  <small slot="footer">Takes about two minutes.</small>
-  <c2-button slot="next-button">Continue</c2-button>
-  <c2-button slot="previous-button">Back</c2-button>
-</c2-questionnaire>
+```ts tag=CodeBlock
+change.addEventListener('click', () => {
+  questionnaire.completed = false
+  questionnaire.current = 0
+})
 ```
 
-```html tag=MdxCodeBlock,label=Skip and submit controls
-<c2-questionnaire
-  questions='[{"id":"goal","title":"What are we shipping this week?","description":"Pick the outcome that would make Friday feel successful.","otherPlaceholder":"Describe another win…","options":[{"value":"onboarding","label":"A smoother onboarding","description":"Help new users reach their first success faster."},{"value":"performance","label":"A faster experience","description":"Remove the slow moments people notice most."},{"value":"delight","label":"One memorable detail","description":"Polish a small interaction until it feels exceptional."}]},{"id":"signals","title":"How will we know it worked?","description":"Select every signal the team should watch.","type":"choice","skippable":true,"options":[{"value":"activation","label":"Activation rate"},{"value":"speed","label":"Page speed"},{"value":"feedback","label":"Customer feedback"},{"value":"confetti","label":"Spontaneous confetti"}]},{"id":"celebrate","title":"How should the team celebrate?","options":[{"value":"pastries","label":"Breakfast pastries"},{"value":"playlist","label":"A victory playlist"},{"value":"early","label":"Finish early on Friday"}]}]'
->
-  <c2-button slot="skip-button">Not now</c2-button>
-  <c2-button slot="submit-button">Send answers</c2-button>
-</c2-questionnaire>
-```
-
-```html tag=MdxCodeBlock,label=Empty state
-<c2-questionnaire>
-  <span slot="empty">This survey has no questions yet. Add one in the survey builder.</span>
-</c2-questionnaire>
-```
-
-</GalleryGrid>
+<ExampleModules />
+<FormExamplesRuntime />

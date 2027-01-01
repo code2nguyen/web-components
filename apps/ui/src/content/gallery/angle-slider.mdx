@@ -1,75 +1,172 @@
+---
+title: 'Angle slider gallery'
+description: 'A direction or a value set on a round dial: the light of a room, a thermostat, a compass, and the gradient of a banner.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
+import SettingExamplesRuntime from '../../components/SettingExamplesRuntime.astro'
 
 import { AngleSlider } from '@c2n/components/angle-slider'
-
-## Presets
-
-Looks for `c2-angle-slider`. The ring's thickness, the sweep of the arc and the handle set the style.
+import { ColorSelect } from '@c2n/components/color-select'
+import { FormField } from '@c2n/components/form-field'
 
 <GalleryGrid>
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-angle-slider label="Gradient angle" value="135"></c2-angle-slider>
+<c2-form-field label="Direction of the light">
+  <c2-angle-slider value="135"></c2-angle-slider>
+</c2-form-field>
 ```
 
 ```html tag=MdxCodeBlock,label=Thermostat
 <style>
-  .angle-thermostat {
-    --c2-angle-slider--size: 190px;
+  .angle-slider-thermostat {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    justify-items: center;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-angle-slider--size: 184px;
     --c2-angle-slider__arc--sweep: 260;
-    --c2-angle-slider__track--width: 14px;
-    --c2-angle-slider__fill--color: #f97316;
-    --c2-angle-slider__thumb--size: 26px;
-    --c2-angle-slider__thumb--border: 4px solid #f97316;
-    --c2-angle-slider__thumb__active--box-shadow: 0 0 0 10px rgba(249, 115, 22, 0.2);
-    --c2-angle-slider__value--font-size: 40px;
+    --c2-angle-slider__value--font-size: 20px;
+  }
+  .angle-slider-thermostat strong {
+    grid-column: 1 / -1;
+    margin-bottom: 12px;
+    font-weight: 500;
+    color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .angle-slider-thermostat c2-angle-slider {
+    grid-column: 1 / -1;
+    margin-bottom: -16px;
   }
 </style>
-<c2-angle-slider class="angle-thermostat" label="Temperature" mode="arc" min="16" max="28" step="0.5" value="21.5"></c2-angle-slider>
+<div class="angle-slider-thermostat">
+  <strong>Living room</strong>
+  <c2-angle-slider label="Living room" mode="arc" min="16" max="28" step="0.5" value="21.5" data-setting-example="follow" data-format="degrees"></c2-angle-slider>
+  <span>16</span><span>18.5 °C now</span><span>28</span>
+</div>
 ```
 
 ```html tag=MdxCodeBlock,label=Compass
 <style>
-  .angle-compass {
+  .angle-slider-compass {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    place-items: center;
+    gap: 4px 8px;
+    font-size: 13px;
+    line-height: 16px;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-angle-slider--size: 128px;
     --c2-angle-slider__track--width: 2px;
-    --c2-angle-slider__track--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 30%, var(--c2-theme--color-surface, #ffffff));
-    --c2-angle-slider__needle--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-angle-slider__needle--width: 3px;
-    --c2-angle-slider__thumb--size: 14px;
-    --c2-angle-slider__thumb--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-angle-slider__thumb--border: 0;
-    --c2-angle-slider__value--font-size: 18px;
-    --c2-angle-slider__value--font-weight: 500;
+    --c2-angle-slider__value--font-size: 20px;
+  }
+  .angle-slider-compass :is(strong, output, .is-alone) {
+    grid-column: 1 / -1;
+  }
+  .angle-slider-compass :is(strong, output) {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .angle-slider-compass output {
+    margin-top: 8px;
+  }
+  .angle-slider-compass strong {
+    margin-bottom: 4px;
+    font-weight: 500;
+    color: var(--c2-theme--color-on-surface, #18181b);
   }
 </style>
-<c2-angle-slider class="angle-compass" label="Wind direction" value="225" step="5"></c2-angle-slider>
-```
-
-```html tag=MdxCodeBlock,label=Volume knob
-<style>
-  .angle-volume {
-    --c2-angle-slider--size: 112px;
-    --c2-angle-slider__arc--sweep: 300;
-    --c2-angle-slider__track--width: 6px;
-    --c2-angle-slider__fill--color: #7c3aed;
-    --c2-angle-slider__thumb--size: 16px;
-    --c2-angle-slider__thumb--border: 3px solid #7c3aed;
-    --c2-angle-slider__value--font-size: 18px;
-  }
-</style>
-<c2-angle-slider class="angle-volume" label="Volume" mode="arc" min="0" max="11" value="7"></c2-angle-slider>
-```
-
-```html tag=MdxCodeBlock,label=No value
-<style>
-  .angle-quiet {
-    --c2-angle-slider--size: 96px;
-    --c2-angle-slider__track--width: 10px;
-    --c2-angle-slider__value--display: none;
-  }
-</style>
-<c2-angle-slider class="angle-quiet" label="Rotation" value="60" step="15"></c2-angle-slider>
+<div class="angle-slider-compass" data-setting-example="compass">
+  <strong>The terrace looks</strong>
+  <span class="is-alone">N</span>
+  <span>W</span><c2-angle-slider label="The terrace looks" step="45" value="225"><span>SW</span></c2-angle-slider><span>E</span>
+  <span class="is-alone">S</span>
+  <output>South-west, sun from noon</output>
+</div>
 ```
 
 </GalleryGrid>
+
+<GalleryGrid columns="1">
+
+```html tag=MdxCodeBlock,label=Gradient,bare=true
+<style>
+  .angle-slider-gradient {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .angle-slider-banner {
+    flex: 1 1 320px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 240px;
+    box-sizing: border-box;
+    padding: 24px clamp(16px, 5vw, 64px);
+    background: linear-gradient(135deg, #1f5c4d, #3b6ea5);
+    color: #ffffff;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .angle-slider-banner strong {
+    display: block;
+    font-size: clamp(24px, 3vw, 36px);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .angle-slider-banner img {
+    width: 40%;
+    max-width: 220px;
+    border-radius: 12px;
+  }
+  .angle-slider-tools {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    box-sizing: border-box;
+    padding: 24px;
+    font-size: 14px;
+    line-height: 20px;
+    --c2-angle-slider--size: 128px;
+    --c2-color-select--width: 32px;
+    --c2-color-select--height: 32px;
+    --c2-color-select--border-top-left-radius: 8px;
+    --c2-color-select--border-top-right-radius: 8px;
+    --c2-color-select--border-bottom-left-radius: 8px;
+    --c2-color-select--border-bottom-right-radius: 8px;
+  }
+  .angle-slider-tools div {
+    display: grid;
+    gap: 16px;
+  }
+  @media (max-width: 1000px) {
+    .angle-slider-tools {
+      flex: 1;
+    }
+  }
+</style>
+<div class="angle-slider-gradient" data-setting-example="gradient">
+  <div class="angle-slider-banner">
+    <div>New in the shop<strong>The Moss cup</strong>€20.00</div>
+    <img src="/web-components/images/cup-moss.svg" alt="A green cup" />
+  </div>
+  <div class="angle-slider-tools">
+    <c2-angle-slider label="Direction" step="5" value="135"></c2-angle-slider>
+    <div>
+      <c2-form-field label="From"><c2-color-select color="#1f5c4d"></c2-color-select></c2-form-field>
+      <c2-form-field label="To"><c2-color-select color="#3b6ea5"></c2-color-select></c2-form-field>
+    </div>
+  </div>
+</div>
+<output>linear-gradient(135deg, #1f5c4d, #3b6ea5)</output>
+```
+
+</GalleryGrid>
+
+<SettingExamplesRuntime />

@@ -1,301 +1,405 @@
 ---
 title: 'Form gallery'
+description: 'Fields that belong together: a message, a form with errors, a booking with every kind of input, the lines of an order, unsaved changes and a form that is locked.'
 ---
 
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import FormListExamplesRuntime from '../../components/FormListExamplesRuntime.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import FormExamplesRuntime from '../../components/FormExamplesRuntime.astro'
+import { Button } from '@c2n/components/button'
+import { Checkbox, CheckboxGroup } from '@c2n/components/checkbox'
+import { DateInput } from '@c2n/components/date-input'
 import { Form, FormList } from '@c2n/components/form'
 import { FormField } from '@c2n/components/form-field'
+import { ListItem } from '@c2n/components/list-item'
+import { NumberInput } from '@c2n/components/number-input'
+import { PhoneInput } from '@c2n/components/phone-input'
+import { Radio, RadioGroup } from '@c2n/components/radio'
+import { Select } from '@c2n/components/select'
+import { Switch } from '@c2n/components/switch'
 import { TextField } from '@c2n/components/text-field'
-import { Button } from '@c2n/components/button'
+import { Textarea } from '@c2n/components/textarea'
 
 <GalleryGrid columns="2">
 
-```html tag=MdxCodeBlock,label=Default
-<c2-form>
+```html tag=MdxCodeBlock,label=Default,fields=true
+<c2-form data-form-example="send">
   <form>
-    <c2-form-list client:only="lit" name="emails" min="1">
+    <c2-form-field label="Name">
+      <c2-text-field name="name" autocomplete="name" required></c2-text-field>
+    </c2-form-field>
+    <c2-form-field label="Email" hint="We answer within a day.">
+      <c2-text-field name="email" type="email" autocomplete="email" required></c2-text-field>
+    </c2-form-field>
+    <c2-form-field label="Message">
+      <c2-textarea name="message" rows="9" required></c2-textarea>
+    </c2-form-field>
+    <c2-button type="submit">Send</c2-button>
+  </form>
+</c2-form>
+<output></output>
+```
+
+```html tag=MdxCodeBlock,label=With errors,fields=true
+<c2-form data-form-example="errors">
+  <form>
+    <c2-form-field label="Name">
+      <c2-text-field name="name" autocomplete="name" required></c2-text-field>
+      <span slot="error">Enter your name.</span>
+    </c2-form-field>
+    <c2-form-field label="Email">
+      <c2-text-field name="email" type="email" value="mira@example" autocomplete="email" required></c2-text-field>
+    </c2-form-field>
+    <c2-form-field label="Order number" necessity="optional" hint="On your receipt.">
+      <c2-text-field name="order" value="A-1042"></c2-text-field>
+    </c2-form-field>
+    <c2-button type="submit">Send</c2-button>
+  </form>
+</c2-form>
+<output></output>
+```
+
+```html tag=MdxCodeBlock,label=Book a stay,wide=true
+<style>
+  .form-stay {
+    width: 100%;
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 14px;
+    line-height: 20px;
+    --c2-form--columns: minmax(0, 1fr) 304px;
+    --c2-form--column-gap: 48px;
+  }
+  .form-stay-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 20px 16px;
+  }
+  .form-stay strong {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .form-stay-fields strong,
+  .form-stay-wide {
+    grid-column: 1 / -1;
+  }
+  .form-stay-fields * ~ strong {
+    margin-top: 12px;
+  }
+  .form-stay img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    margin-bottom: 16px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+  .form-stay p,
+  .form-stay dt,
+  .form-stay aside output {
+    margin: 0;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .form-stay dl {
+    display: grid;
+    gap: 8px;
+    margin: 16px 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    font-variant-numeric: tabular-nums;
+  }
+  .form-stay dl div {
+    display: flex;
+    justify-content: space-between;
+  }
+  .form-stay dl div[hidden] {
+    display: none;
+  }
+  .form-stay dd {
+    margin: 0;
+  }
+  .form-stay dl div:last-child > * {
+    color: inherit;
+    font-weight: 600;
+  }
+  .form-stay aside c2-button {
+    --c2-button__container--width: 100%;
+  }
+  .form-stay aside output {
+    display: block;
+    margin-top: 12px;
+    font-size: 13px;
+    text-align: center;
+  }
+  @media (max-width: 860px) {
+    .form-stay {
+      --c2-form--columns: minmax(0, 1fr);
+      --c2-form--gap: 32px;
+    }
+  }
+  @media (max-width: 560px) {
+    .form-stay-fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
+<c2-form class="form-stay" necessity="none" data-form-example="stay">
+  <form>
+    <div class="form-stay-fields">
+      <strong>Your stay</strong>
+      <c2-form-field label="Arrival" hint="From 15:00.">
+        <c2-date-input name="from" data-example-today="2027-02-24" value="2027-03-12" required></c2-date-input>
+      </c2-form-field>
+      <c2-form-field label="Departure" hint="Until 11:00.">
+        <c2-date-input name="to" data-example-today="2027-02-24" value="2027-03-15" required></c2-date-input>
+      </c2-form-field>
+      <c2-form-field label="Guests">
+        <c2-number-input name="guests" min="1" max="4" value="2" required></c2-number-input>
+      </c2-form-field>
+      <c2-form-field label="You arrive">
+        <c2-select name="time" value="evening">
+          <c2-list-item value="day">Between 15:00 and 18:00</c2-list-item>
+          <c2-list-item value="evening">Between 18:00 and 21:00</c2-list-item>
+          <c2-list-item value="late">After 21:00</c2-list-item>
+        </c2-select>
+      </c2-form-field>
+      <c2-form-field class="form-stay-wide" label="Extras">
+        <c2-checkbox-group name="extras" value="breakfast">
+          <c2-checkbox value="breakfast">Breakfast basket<span slot="description">At the door by 8:00. €6 a day for each guest</span></c2-checkbox>
+          <c2-checkbox value="bikes">Two bikes<span slot="description">For the whole stay. €48</span></c2-checkbox>
+        </c2-checkbox-group>
+      </c2-form-field>
+      <strong>Who is coming</strong>
+      <c2-form-field label="Name">
+        <c2-text-field name="name" value="Mira Olsen" autocomplete="name" required></c2-text-field>
+      </c2-form-field>
+      <c2-form-field label="Email">
+        <c2-text-field name="email" type="email" value="mira@example.com" autocomplete="email" required></c2-text-field>
+      </c2-form-field>
+      <c2-form-field label="Phone" hint="For the day you arrive.">
+        <c2-phone-input name="phone" value="+4741234567"></c2-phone-input>
+      </c2-form-field>
+      <c2-form-field label="Payment">
+        <c2-radio-group name="payment" value="card">
+          <c2-radio value="card">By card, now</c2-radio>
+          <c2-radio value="house">At the house</c2-radio>
+        </c2-radio-group>
+      </c2-form-field>
+      <c2-form-field class="form-stay-wide" label="A note for the house" necessity="optional">
+        <c2-textarea name="note" rows="2" placeholder="A cot, an early key, a birthday"></c2-textarea>
+      </c2-form-field>
+    </div>
+    <aside>
+      <img src="/web-components/media/quay-house-poster.jpg" alt="Coloured houses along the harbour" />
+      <strong>Quay House</strong>
+      <p data-stay="when">12 to 15 March, 2 guests</p>
+      <dl>
+        <div><dt data-stay="nights">3 nights at €140</dt><dd data-stay="rooms">€420</dd></div>
+        <div data-stay="breakfast-row"><dt>Breakfast basket</dt><dd data-stay="breakfast">€36</dd></div>
+        <div data-stay="bikes-row" hidden><dt>Two bikes</dt><dd>€48</dd></div>
+        <div><dt>Total</dt><dd data-stay="total">€456</dd></div>
+      </dl>
+      <c2-button type="submit">Book for €456</c2-button>
+      <output>Free to cancel until 5 March.</output>
+    </aside>
+  </form>
+</c2-form>
+```
+
+```html tag=MdxCodeBlock,label=Order lines,wide=true
+<style>
+  .form-order {
+    width: 100%;
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    --c2-form--gap: 8px;
+    --c2-form-list--gap: 8px;
+  }
+  .form-order-head,
+  .form-order-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 120px 88px 96px 32px;
+    align-items: center;
+    gap: 12px;
+  }
+  .form-order-head {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-size: 13px;
+  }
+  .form-order-head :nth-child(n + 3),
+  .form-order-line span {
+    text-align: end;
+  }
+  .form-order-line c2-select,
+  .form-order-line c2-number-input {
+    width: 100%;
+    min-width: 0;
+  }
+  .form-order c2-icon-button {
+    --c2-icon-button__state-layer--size: 32px;
+    --c2-icon-button__icon--width: 16px;
+    --c2-icon-button__icon--height: 16px;
+  }
+  .form-order-foot {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    margin: 8px 44px 0 0;
+    font-weight: 600;
+  }
+  .form-order-foot output {
+    display: inline-block;
+    min-width: 96px;
+    text-align: end;
+  }
+  .form-order-foot c2-button {
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  @media (max-width: 700px) {
+    .form-order-head,
+    .form-order-line span {
+      display: none;
+    }
+    .form-order-line {
+      grid-template-columns: minmax(0, 1fr) 88px 32px;
+      gap: 8px;
+    }
+    .form-order-foot {
+      margin-inline-end: 0;
+    }
+  }
+</style>
+<c2-form class="form-order" data-form-example="order">
+  <form>
+    <div class="form-order-head"><span>Product</span><span>Quantity</span><span>Price</span><span>Sum</span></div>
+    <c2-form-list client:only="lit" name="lines" min="1">
       <template>
-        <div>
-          <c2-form-field label="Email"><c2-text-field name="email" type="email"></c2-text-field></c2-form-field>
-          <c2-button data-action="remove">Remove</c2-button>
+        <div class="form-order-line">
+          <c2-select name="cup" value="clay" aria-label="Product">
+            <c2-list-item value="clay">Clay cup, 300 ml</c2-list-item>
+            <c2-list-item value="moss">Moss cup, 400 ml</c2-list-item>
+            <c2-list-item value="plum">Plum cup, 400 ml</c2-list-item>
+          </c2-select>
+          <c2-number-input name="quantity" min="1" value="1" aria-label="Quantity"></c2-number-input>
+          <span data-line="price"></span>
+          <span data-line="sum"></span>
+          <c2-icon-button data-action="remove" aria-label="Remove the line"><c2-feather-x></c2-feather-x></c2-icon-button>
         </div>
       </template>
+      <div slot="footer" class="form-order-foot">
+        <c2-button data-action="add">Add a line</c2-button>
+        <span>Total <output>€116.00</output></span>
+      </div>
     </c2-form-list>
   </form>
 </c2-form>
 ```
 
-```html tag=MdxCodeBlock,label=Repeating contacts
+```html tag=MdxCodeBlock,label=Unsaved changes,fields=true
 <style>
-  .contacts { width: 100%; }
-  .contacts .contact {
-    display: grid;
-    gap: 10px;
-    min-width: 0;
-    margin: 0;
-    padding: 12px 14px 14px;
-    border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    border-radius: 8px;
+  .form-save {
+    font-size: 14px;
   }
-  .contacts legend {
-    padding: 0 4px;
+  .form-save-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .form-save-actions output {
+    flex: 1;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
     font-size: 13px;
-    font-weight: 600;
-    color: var(--c2-theme--color-on-surface, #18181b);
   }
-  .contacts .row-actions { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
-  .contacts .row-actions c2-button {
+  .form-save-actions [type='reset'] {
     --c2-button__container--background-color: transparent;
     --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<c2-form class="contacts">
+<c2-form class="form-save" necessity="none" data-form-example="save">
   <form>
-    <c2-form-list client:only="lit" name="contacts" min="1" max="3">
-      <template>
-        <fieldset class="contact">
-          <legend>Contact <span data-row-number></span></legend>
-          <c2-form-field label="Name"><c2-text-field name="name" required></c2-text-field></c2-form-field>
-          <c2-form-field label="Phone" necessity="optional"><c2-text-field name="phone" type="tel"></c2-text-field></c2-form-field>
-          <div class="row-actions">
-            <c2-button data-action="move-up">Up</c2-button>
-            <c2-button data-action="move-down">Down</c2-button>
-            <c2-button data-action="duplicate">Copy</c2-button>
-            <c2-button data-action="remove">Remove</c2-button>
-          </div>
-        </fieldset>
-      </template>
-    </c2-form-list>
+    <c2-form-field label="Shop name">
+      <c2-text-field name="shop" value="Acme" required></c2-text-field>
+    </c2-form-field>
+    <c2-form-field label="Reply to" hint="Customers answer to this address.">
+      <c2-text-field name="reply" type="email" value="hello@example.com" required></c2-text-field>
+    </c2-form-field>
+    <c2-switch name="receipt" checked>Send a receipt<span slot="description">By email, when the order is paid.</span></c2-switch>
+    <div class="form-save-actions">
+      <output>Everything is saved.</output>
+      <c2-button type="reset">Discard</c2-button>
+      <c2-button type="submit">Save</c2-button>
+    </div>
   </form>
 </c2-form>
 ```
 
-```html tag=MdxCodeBlock,label=Compact rows
+```html tag=MdxCodeBlock,label=Locked,fields=true
 <style>
-  .skills c2-form-field,
-  .skills c2-text-field {
-    width: 100%;
+  .form-locked fieldset {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 16px;
     min-width: 0;
-  }
-  .skills { width: 100%; --c2-form-list--gap: 6px; }
-  .skills .skill { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
-  .skills .number {
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 60%, var(--c2-theme--color-surface, #ffffff));
-    text-align: end;
-  }
-</style>
-<c2-form-list client:only="lit" class="skills" name="skills" max="5" add-label="Add a skill">
-  <template>
-    <div class="skill">
-      <span class="number" data-row-number></span>
-      <c2-text-field name="skill" aria-label="Skill" placeholder="e.g. TypeScript"></c2-text-field>
-      <c2-icon-button data-action="remove" aria-label="Remove skill"><c2-feather-x></c2-feather-x></c2-icon-button>
-    </div>
-  </template>
-  <div class="skill">
-    <span class="number" data-row-number></span>
-    <c2-text-field name="skill" aria-label="Skill" value="Accessibility"></c2-text-field>
-    <c2-icon-button data-action="remove" aria-label="Remove skill"><c2-feather-x></c2-feather-x></c2-icon-button>
-  </div>
-  <div class="skill">
-    <span class="number" data-row-number></span>
-    <c2-text-field name="skill" aria-label="Skill" value="Design systems"></c2-text-field>
-    <c2-icon-button data-action="remove" aria-label="Remove skill"><c2-feather-x></c2-feather-x></c2-icon-button>
-  </div>
-</c2-form-list>
-```
-
-```html tag=MdxCodeBlock,label=No plus icon
-<style>
-  .no-plus {
-    width: 100%;
-  }
-  .no-plus::part(add-icon) {
-    display: none;
-  }
-  .no-plus-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-</style>
-<c2-form-list client:only="lit" class="no-plus" name="tags" max="5" add-label="Add a tag">
-  <template>
-    <div class="no-plus-row">
-      <c2-text-field name="tag" aria-label="Tag" placeholder="e.g. urgent"></c2-text-field>
-      <c2-icon-button data-action="remove" aria-label="Remove tag"><c2-feather-x></c2-feather-x></c2-icon-button>
-    </div>
-  </template>
-  <div class="no-plus-row">
-    <c2-text-field name="tag" aria-label="Tag" value="billing"></c2-text-field>
-    <c2-icon-button data-action="remove" aria-label="Remove tag"><c2-feather-x></c2-feather-x></c2-icon-button>
-  </div>
-</c2-form-list>
-```
-
-```html tag=MdxCodeBlock,label=Empty state and own footer
-<style>
-  .guests c2-form-field,
-  .guests c2-text-field {
-    width: 100%;
-    min-width: 0;
-  }
-  .guests { width: 100%; }
-  .guests .guest { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
-  .guests .empty-note {
     margin: 0;
-    padding: 14px;
-    border: 1px dashed var(--c2-theme--color-outline, #d4d4d8);
-    border-radius: 8px;
+    padding: 0;
+    border: 0;
+  }
+  .form-locked-wide {
+    grid-column: 1 / -1;
+  }
+  .form-locked p {
+    margin: 0;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
     font-size: 14px;
-    text-align: center;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 60%, var(--c2-theme--color-surface, #ffffff));
-  }
-  .guests .footer { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 13px; }
-</style>
-<c2-form-list client:only="lit" class="guests" name="guests" max="4">
-  <template>
-    <div class="guest">
-      <c2-form-field label="Guest name"><c2-text-field name="name"></c2-text-field></c2-form-field>
-      <c2-icon-button data-action="remove" aria-label="Remove"><c2-feather-x></c2-feather-x></c2-icon-button>
-    </div>
-  </template>
-  <p slot="empty" class="empty-note">No guests yet. You can bring up to four.</p>
-  <div slot="footer" class="footer">
-    <c2-button data-action="add">Add a guest</c2-button>
-    <span>Up to four guests</span>
-  </div>
-</c2-form-list>
-```
-
-```html tag=MdxCodeBlock,label=Rows from data
-<style>
-  .lines c2-form-field,
-  .lines c2-text-field {
-    width: 100%;
-    min-width: 0;
-  }
-  .lines { width: 100%; }
-  .lines .line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
-  .lines .item { --c2-form-field--grid-column: 1 / -1; }
-  .lines output {
-    display: block;
-    font: 12px/1.5 ui-monospace, monospace;
-    overflow-wrap: anywhere;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 70%, var(--c2-theme--color-surface, #ffffff));
+    line-height: 20px;
   }
 </style>
-<div class="lines">
-  <c2-form-list client:only="lit" name="lines" min="1" data-form-list-example="value" add-label="Add a line">
-    <template>
-      <div class="line">
-        <c2-form-field class="item" label="Item"><c2-text-field name="item"></c2-text-field></c2-form-field>
-        <c2-form-field label="Hours"><c2-text-field name="hours" inputmode="decimal"></c2-text-field></c2-form-field>
-        <c2-icon-button data-action="remove" aria-label="Remove"><c2-feather-x></c2-feather-x></c2-icon-button>
-      </div>
-    </template>
-  </c2-form-list>
-  <output data-form-list-output></output>
-</div>
-```
-
-```html tag=MdxCodeBlock,label=French
-<style>
-  .fr-list c2-form-field,
-  .fr-list c2-text-field {
-    width: 100%;
-    min-width: 0;
-  }
-  .fr-list { width: 100%; }
-  .fr-list .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
-</style>
-<div lang="fr" class="fr-list">
-  <c2-form-list client:only="lit" name="enfants" min="1">
-    <template>
-      <div class="row">
-        <c2-form-field label="Prénom"><c2-text-field name="prenom"></c2-text-field></c2-form-field>
-        <c2-icon-button data-action="remove" aria-label="Supprimer"><c2-feather-x></c2-feather-x></c2-icon-button>
-      </div>
-    </template>
-  </c2-form-list>
-</div>
+<c2-form class="form-locked" client:only="lit">
+  <form>
+    <p>A-1038 was sent on Friday. The address is final.</p>
+    <fieldset disabled>
+      <c2-form-field class="form-locked-wide" label="Name"><c2-text-field name="name" value="Elif Demir"></c2-text-field></c2-form-field>
+      <c2-form-field class="form-locked-wide" label="Street"><c2-text-field name="street" value="14 Mill Lane"></c2-text-field></c2-form-field>
+      <c2-form-field label="Postcode"><c2-text-field name="postcode" value="5003"></c2-text-field></c2-form-field>
+      <c2-form-field label="City"><c2-text-field name="city" value="Bergen"></c2-text-field></c2-form-field>
+    </fieldset>
+  </form>
+</c2-form>
 ```
 
 </GalleryGrid>
 
-<FormListExamplesRuntime />
-
-The rows of the "Rows from data" card are set from script; `rows-change` reports each add, remove and move:
+Code for "With errors", where a server answered, and for "Unsaved changes":
 
 ```ts tag=CodeBlock
-const lines = document.querySelector('c2-form-list')!
-lines.value = [
-  { item: 'Design review', hours: '6' },
-  { item: 'Component build', hours: '18' },
+// On the fields, until the reader edits them.
+form.setErrors({ email: 'Enter a full email address, like mira@example.com.' })
+
+form.addEventListener('dirty-change', (event) => (save.disabled = !event.detail.dirty))
+
+// The button turns until the promise settles. Then these values are the saved ones.
+form.addEventListener('valid-submit', (event) => event.detail.waitUntil(api.save(event.detail.values)))
+```
+
+Code for "Order lines". `rows-change` tells when a line comes or goes, `change` when a field in it changes:
+
+```ts tag=CodeBlock
+list.value = [
+  { cup: 'clay', quantity: '2' },
+  { cup: 'moss', quantity: '1' },
 ]
-lines.addEventListener('rows-change', (event) => save(event.detail.value))
+list.addEventListener('rows-change', showTotal)
+list.addEventListener('change', showTotal)
 ```
 
-The French card's "Ajouter" and its screen-reader announcements come from the app's translations:
-
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
-
-addTranslations({
-  fr: {
-    'form-list': { add: 'Ajouter', added: 'Ligne {0} ajoutée', removed: 'Ligne {0} supprimée', moved: 'Ligne déplacée en position {0} sur {1}' },
-  },
-})
-```
-
-## Slots
-
-`error-summary-heading` replaces the heading of the error summary ("There are 2 problems with this form"). The summary appears above the form after a submit attempt that finds two or more errors, or a message whose name no field has (any single error with `error-summary="always"`): press Create account to see it.
-
-A message in `errors` or `setErrors()` whose name no field has shows without a submit, as "No seats left" does in the second card; one that names a field shows on it.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Error summary heading
-<style>
-  .signup .actions {
-    display: flex;
-    justify-content: flex-end;
-  }
-</style>
-<c2-form class="signup">
-  <span slot="error-summary-heading">We could not create your account yet</span>
-  <form>
-    <c2-form-field label="Full name"><c2-text-field name="fullName" required></c2-text-field></c2-form-field>
-    <c2-form-field label="Email"><c2-text-field name="email" type="email" required></c2-text-field></c2-form-field>
-    <div class="actions">
-      <c2-button type="submit">Create account</c2-button>
-    </div>
-  </form>
-</c2-form>
-```
-
-```html tag=MdxCodeBlock,label=Server errors
-<style>
-  .invite .actions {
-    display: flex;
-    justify-content: flex-end;
-  }
-</style>
-<c2-form class="invite" errors='{"email":"Already a member.","plan":"No seats left on this plan."}'>
-  <form>
-    <c2-form-field label="Email"><c2-text-field name="email" type="email" value="ada@example.com"></c2-text-field></c2-form-field>
-    <div class="actions">
-      <c2-button type="submit">Invite</c2-button>
-    </div>
-  </form>
-</c2-form>
-```
-
-</GalleryGrid>
+<ExampleModules />
+<FormExamplesRuntime />

@@ -1,288 +1,282 @@
+---
+title: 'Slider gallery'
+description: 'One value set by dragging: a volume, the size of a text, a photo that changes, four lamps, and a day of a camera with its events.'
+---
+
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
-import CodeBlock from '../../components/CodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
-import SliderExamplesRuntime from '../../components/SliderExamplesRuntime.astro'
+import SettingExamplesRuntime from '../../components/SettingExamplesRuntime.astro'
 
+import { IconButton } from '@c2n/components/icon-button'
 import { Slider } from '@c2n/components/slider'
-import { Button } from '@c2n/components/button'
-
-<SliderExamplesRuntime />
-
-## Presets
-
-Curated looks for `c2-slider`. Open any card in the studio to start from it. The track, fill, thumb, ticks and bubble are each a small group of variables, so most looks are a handful of lines.
+import { Switch } from '@c2n/components/switch'
+import { FeatherPauseIcon as FeatherPause } from '@c2n/feather-icons/icons/pause.js'
+import { FeatherPlayIcon as FeatherPlay } from '@c2n/feather-icons/icons/play.js'
+import { FeatherSkipBackIcon as FeatherSkipBack } from '@c2n/feather-icons/icons/skip-back.js'
+import { FeatherSkipForwardIcon as FeatherSkipForward } from '@c2n/feather-icons/icons/skip-forward.js'
+import { FeatherVideoIcon as FeatherVideo } from '@c2n/feather-icons/icons/video.js'
 
 <GalleryGrid>
 
-```html tag=MdxCodeBlock,label=Default
-<c2-slider value="40" style="width: 220px" aria-label="Default"></c2-slider>
+```html tag=MdxCodeBlock,label=Default,fields=true
+<div class="setting">
+  <span>Volume</span>
+  <output>40%</output>
+  <c2-slider aria-label="Volume" value="40" data-setting-example="follow" data-format="percent"></c2-slider>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Thick
+```html tag=MdxCodeBlock,label=Steps,fields=true
 <style>
-  .thick {
-    width: 220px;
-    --c2-slider__track--height: 8px;
-    --c2-slider__thumb--size: 22px;
-    --c2-slider__thumb--border: 3px solid var(--c2-theme--color-primary, #0265dc);
+  .slider-text p {
+    min-height: 56px;
+    margin: 0 0 8px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-size: 18px;
+    line-height: 28px;
+    text-wrap: pretty;
+  }
+  .slider-text div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    line-height: 1;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .slider-text small {
+    font-size: 13px;
+  }
+  .slider-text b {
+    font-size: 20px;
+    font-weight: 400;
+  }
+  .slider-text c2-slider {
+    --c2-slider__tick--size: 8px;
+    --c2-slider__tick--color: var(--c2-theme--color-outline, #a1a1aa);
+    --c2-slider__tick__filled--color: var(--c2-theme--color-primary, #0265dc);
   }
 </style>
-<c2-slider class="thick" value="55" aria-label="Thick"></c2-slider>
+<div class="slider-text" data-setting-example="text">
+  <p>The key is in the grey box beside the door.</p>
+  <div>
+    <small aria-hidden="true">A</small>
+    <c2-slider aria-label="Text size" min="1" max="5" value="4" ticks data-format="size"></c2-slider>
+    <b aria-hidden="true">A</b>
+  </div>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Flat thumb
+```html tag=MdxCodeBlock,label=Disabled,fields=true
 <style>
-  .flat {
-    width: 220px;
-    --c2-slider__thumb--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-slider__thumb--border: none;
-    --c2-slider__thumb--box-shadow: none;
-    --c2-slider__thumb--size: 14px;
+  .slider-heating {
+    --c2-switch__container--flex-direction: row-reverse;
+    --c2-switch__container--justify-content: space-between;
   }
 </style>
-<c2-slider class="flat" value="35" aria-label="Flat thumb"></c2-slider>
+<c2-switch class="slider-heating" checked>Automatic heating</c2-switch>
+<div class="setting">
+  <span>Living room</span>
+  <output>21 °C</output>
+  <c2-slider aria-label="Living room" min="15" max="25" value="21" disabled data-setting-example="heating" data-format="degrees"></c2-slider>
+</div>
 ```
 
-```html tag=MdxCodeBlock,label=Bar
+</GalleryGrid>
+
+<GalleryGrid columns="2">
+
+```html tag=MdxCodeBlock,label=Edit a photo,bare=true
 <style>
-  .bar {
-    width: 220px;
-    --c2-slider__track--height: 24px;
-    --c2-slider__track--border-radius: 6px;
-    --c2-slider__track--color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 5%, var(--c2-theme--color-surface, #ffffff));
-    --c2-slider__fill--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-slider__thumb--size: 8px;
-    --c2-slider__thumb--border-radius: 2px;
-    --c2-slider__thumb--color: var(--c2-theme--color-on-primary, #ffffff);
-    --c2-slider__thumb--border: none;
-    --c2-slider__thumb--box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1);
-    --c2-slider__thumb__hover--box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
-    --c2-slider__thumb__active--box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+  .slider-photo {
+    font-size: 14px;
+    line-height: 20px;
+    --c2-slider__fill--color: transparent;
+    --c2-slider__marker--size: 2px;
+    --c2-slider__marker--color: var(--c2-theme--color-outline, #a1a1aa);
+    --c2-slider__marker__filled--color: var(--c2-theme--color-outline, #a1a1aa);
+  }
+  .slider-photo img {
+    display: block;
+    width: 100%;
+    height: 280px;
+    object-fit: cover;
+    object-position: 50% 76%;
+    filter: brightness(1.08) contrast(0.94) saturate(1.22);
+  }
+  .slider-photo div {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr) 32px;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 16px;
+  }
+  .slider-photo img + div {
+    padding-top: 16px;
+  }
+  .slider-photo div:last-child {
+    padding-bottom: 16px;
+  }
+  .slider-photo output {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .slider-photo c2-slider::part(marker) {
+    height: 12px;
   }
 </style>
-<c2-slider class="bar" value="60" show-value aria-label="Bar"></c2-slider>
-```
-
-```html tag=MdxCodeBlock,label=Ticks
-<c2-slider min="0" max="10" step="1" value="6" ticks show-value style="width: 220px" aria-label="Ticks"></c2-slider>
-```
-
-```html tag=MdxCodeBlock,label=Always visible value
-<style>
-  .readout {
-    width: 220px;
-    margin-top: 20px;
-    --c2-slider__value--opacity: 1;
-    --c2-slider__value--background: #0265dc;
-    --c2-slider__value--color: var(--c2-theme--color-on-fill, #ffffff);
-    --c2-slider__value--border-radius: 999px;
-  }
-</style>
-<c2-slider class="readout" value="72" show-value aria-label="Readout"></c2-slider>
-```
-
-```html tag=MdxCodeBlock,label=Success
-<style>
-  .success {
-    width: 220px;
-    --c2-slider__fill--color: #16a34a;
-    --c2-slider__thumb--border: 2px solid #16a34a;
-    --c2-slider__thumb__hover--box-shadow: 0 0 0 6px rgba(22, 163, 74, 0.12);
-    --c2-slider__thumb__active--box-shadow: 0 0 0 8px rgba(22, 163, 74, 0.18);
-    --c2-slider__thumb__focus--outline: 2px solid rgba(22, 163, 74, 0.4);
-  }
-</style>
-<c2-slider class="success" value="80" aria-label="Success"></c2-slider>
-```
-
-```html tag=MdxCodeBlock,label=Warm gradient
-<style>
-  .warm {
-    width: 220px;
-    --c2-slider__track--height: 6px;
-    --c2-slider__track--color: light-dark(#fee2e2, #401416);
-    --c2-slider__fill--color: linear-gradient(90deg, #f59e0b, var(--c2-theme--color-error, #dc2626));
-    --c2-slider__thumb--border: 2px solid var(--c2-theme--color-error, #dc2626);
-    --c2-slider__thumb__hover--box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.12);
-    --c2-slider__thumb__active--box-shadow: 0 0 0 8px rgba(220, 38, 38, 0.18);
-    --c2-slider__thumb__focus--outline: 2px solid rgba(220, 38, 38, 0.4);
-  }
-</style>
-<c2-slider class="warm" value="70" aria-label="Heat"></c2-slider>
+<div class="slider-photo" data-setting-example="photo">
+  <img src="/web-components/images/image-harbour-boats.svg" alt="The harbour with a sailing boat" />
+  <div><span>Brightness</span><c2-slider aria-label="Brightness" min="-50" max="50" value="8" markers='[{"value":0}]' data-format="signed"></c2-slider><output>+8</output></div>
+  <div><span>Contrast</span><c2-slider aria-label="Contrast" min="-50" max="50" value="-6" markers='[{"value":0}]' data-format="signed"></c2-slider><output>−6</output></div>
+  <div><span>Colour</span><c2-slider aria-label="Colour" min="-50" max="50" value="22" markers='[{"value":0}]' data-format="signed"></c2-slider><output>+22</output></div>
+</div>
 ```
 
 ```html tag=MdxCodeBlock,label=Vertical
 <style>
-  .vertical-row {
+  .slider-lamps {
     display: flex;
-    gap: 24px;
+    gap: clamp(16px, 4vw, 36px);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .slider-lamps div {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+  }
+  .slider-lamps output {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-variant-numeric: tabular-nums;
+  }
+  .slider-lamps c2-slider {
+    --c2-slider__container--height: 64px;
+    --c2-slider__container--length: 232px;
+    --c2-slider__track--height: 64px;
+    --c2-slider__track--border-radius: 18px;
+    --c2-slider__track--color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-slider__fill--color: light-dark(#fbbf24, #e0a526);
+    --c2-slider__thumb--size: 12px;
+    --c2-slider__thumb__focus--outline-offset: 1px;
+  }
+  .slider-lamps c2-slider::part(track) {
+    overflow: clip;
+  }
+  .slider-lamps c2-slider::part(fill) {
+    border-radius: 0;
+  }
+  .slider-lamps c2-slider::part(thumb) {
+    width: 24px;
+    height: 4px;
+    border: 0;
+    background: #ffffff;
+    box-shadow: 0 0 2px rgb(0 0 0 / 40%);
   }
 </style>
-<div class="vertical-row">
-  <c2-slider orientation="vertical" value="40" show-value aria-label="Bass"></c2-slider>
-  <c2-slider orientation="vertical" value="65" show-value aria-label="Mid"></c2-slider>
-  <c2-slider orientation="vertical" value="30" show-value aria-label="Treble"></c2-slider>
+<div class="slider-lamps" data-setting-example="follow">
+  <div><output>80%</output><c2-slider aria-label="Kitchen" orientation="vertical" value="80" data-format="percent"></c2-slider><span>Kitchen</span></div>
+  <div><output>55%</output><c2-slider aria-label="Table" orientation="vertical" value="55" data-format="percent"></c2-slider><span>Table</span></div>
+  <div><output>90%</output><c2-slider aria-label="Desk" orientation="vertical" value="90" data-format="percent"></c2-slider><span>Desk</span></div>
+  <div><output>25%</output><c2-slider aria-label="Porch" orientation="vertical" value="25" data-format="percent"></c2-slider><span>Porch</span></div>
 </div>
 ```
 
-</GalleryGrid>
-
-## Markers
-
-`markers` draws points of interest on the track: the events of a replay, the chapters of a recording, the readings of a log. They are decoration: the slider still selects any value on its step grid, and a thumb resting on a marker adds its `label` to what assistive technology reads. Each marker's `kind` becomes a `marker-<kind>` part, so a page colours each kind with `::part()`.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Event markers
+```html tag=MdxCodeBlock,label=Markers,bare=true,wide=true
 <style>
-  .events {
-    width: 260px;
-    --c2-slider__marker--size: 10px;
+  .slider-camera {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 16px;
+    padding-bottom: 12px;
+    --c2-slider__track--height: 6px;
+    --c2-slider__marker--size: 12px;
     --c2-slider__marker--border: 2px solid var(--c2-theme--color-surface, #ffffff);
+    --c2-slider__marker--color: var(--c2-theme--color-on-surface-variant, #52525b);
+    --c2-slider__marker__filled--color: var(--c2-theme--color-primary, #0265dc);
+    --c2-icon-button__state-layer--size: 32px;
+    --c2-icon-button__icon--width: 18px;
+    --c2-icon-button__icon--height: 18px;
   }
-  .events::part(marker-stop) {
-    background: #0d9488;
+  .slider-camera img {
+    display: block;
+    width: 100%;
+    height: clamp(200px, 30vw, 336px);
+    margin-bottom: 12px;
+    object-fit: cover;
   }
-  .events::part(marker-alert) {
-    background: #dc2626;
-  }
-  .events::part(marker-note) {
-    background: #d97706;
-  }
-</style>
-<c2-slider
-  class="events"
-  min="0"
-  max="600"
-  value="300"
-  aria-label="Route replay"
-  markers='[{"value":45,"label":"Stop, depot","kind":"stop"},{"value":190,"label":"Harsh braking","kind":"alert"},{"value":320,"label":"Door opened","kind":"note"},{"value":410,"label":"Stop, customer","kind":"stop"},{"value":530,"label":"Speeding","kind":"alert"}]'
-></c2-slider>
-```
-
-```html tag=MdxCodeBlock,label=Time scrubber
-<style>
-  .scrubber {
-    display: grid;
-    gap: 6px;
-    width: 220px;
-    max-width: 100%;
-  }
-  .scrubber .transport {
+  .slider-camera p {
+    position: absolute;
+    top: 16px;
+    left: 16px;
     display: flex;
     align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgb(9 9 11 / 72%);
+    color: #ffffff;
+    font-size: 13px;
+    line-height: 20px;
+    --c2-feather-icon--size: 16px;
+  }
+  .slider-camera-buttons {
+    display: flex;
     gap: 4px;
-    --c2-button__container--height: 28px;
-    --c2-button__container--padding-left: 10px;
-    --c2-button__container--padding-right: 10px;
-    --c2-button__container--font-size: 12px;
+    margin-bottom: 20px;
+    padding-left: 12px;
   }
-  .scrubber output {
-    margin-inline-start: auto;
+  .slider-camera-day {
+    flex: 1 1 320px;
+    padding: 0 16px;
+  }
+  .slider-camera-day div {
+    display: flex;
+    justify-content: space-between;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
     font-size: 12px;
+    line-height: 16px;
     font-variant-numeric: tabular-nums;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
   }
-  .scrubber c2-slider {
-    --c2-slider__marker--size: 10px;
-    --c2-slider__marker--border: 2px solid var(--c2-theme--color-surface, #ffffff);
+  .slider-camera + output strong {
+    margin-right: 4px;
+    color: var(--c2-theme--color-on-surface, #18181b);
+    font-variant-numeric: tabular-nums;
   }
-  .scrubber c2-slider::part(marker-alert) {
-    background: #dc2626;
+  @media (max-width: 600px) {
+    .slider-camera-buttons {
+      order: 1;
+      margin: 8px auto 0;
+      padding: 0;
+    }
   }
 </style>
-<div class="scrubber" data-slider-example="scrubber">
-  <c2-slider
-    min="0"
-    max="600"
-    value="0"
-    aria-label="Replay time"
-    markers='[{"value":45,"label":"Stop, depot"},{"value":190,"label":"Harsh braking","kind":"alert"},{"value":410,"label":"Stop, customer"},{"value":530,"label":"Speeding","kind":"alert"}]'
-  ></c2-slider>
-  <div class="transport">
-    <c2-button data-action="previous" aria-label="Previous event">Prev</c2-button>
-    <c2-button data-action="play" toggle>Play</c2-button>
-    <c2-button data-action="next" aria-label="Next event">Next</c2-button>
+<div class="slider-camera" data-setting-example="camera">
+  <img src="/web-components/images/image-harbour.svg" alt="The harbour, seen from Quay House" />
+  <p><c2-feather-video></c2-feather-video> Harbour camera</p>
+  <div class="slider-camera-buttons">
+    <c2-icon-button aria-label="Earlier event"><c2-feather-skip-back></c2-feather-skip-back></c2-icon-button>
+    <c2-icon-button aria-label="Play"><c2-feather-play></c2-feather-play><c2-feather-pause hidden></c2-feather-pause></c2-icon-button>
+    <c2-icon-button aria-label="Later event"><c2-feather-skip-forward></c2-feather-skip-forward></c2-icon-button>
   </div>
-  <div class="transport">
-    <c2-button data-action="speed" aria-label="Speed 1×">1×</c2-button>
-    <output>0:00 / 10:00</output>
+  <div class="slider-camera-day">
+    <c2-slider
+      aria-label="Time of day"
+      min="0"
+      max="1440"
+      step="5"
+      value="635"
+      markers='[{"value":490,"label":"The ferry comes in"},{"value":635,"label":"Somebody at the door"},{"value":860,"label":"A parcel is left"},{"value":1115,"label":"Mira arrives"}]'
+    ></c2-slider>
+    <div aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
   </div>
 </div>
-```
-
-```html tag=MdxCodeBlock,label=Marker content
-<style>
-  .chapters {
-    width: 260px;
-    --c2-slider__track--height: 6px;
-    --c2-slider__marker--size: 16px;
-    --c2-slider__marker--color: var(--c2-theme--color-surface, #ffffff);
-    --c2-slider__marker__filled--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-slider__marker--border: 2px solid var(--c2-theme--color-primary, #0265dc);
-  }
-  .chapters::part(marker) {
-    font-size: 10px;
-    font-weight: 600;
-    color: var(--c2-theme--color-primary, #0265dc);
-  }
-  .chapters::part(marker-filled) {
-    color: var(--c2-theme--color-on-primary, #ffffff);
-  }
-</style>
-<c2-slider
-  class="chapters"
-  data-slider-example="chapters"
-  min="0"
-  max="100"
-  value="48"
-  aria-label="Lesson progress"
-  markers='[{"value":12,"label":"Chapter 1, Setup"},{"value":40,"label":"Chapter 2, Layout"},{"value":68,"label":"Chapter 3, Data"},{"value":90,"label":"Chapter 4, Ship it"}]'
-></c2-slider>
+<output aria-live="off"><strong>10:35</strong> <span>Somebody at the door</span></output>
 ```
 
 </GalleryGrid>
 
-The two property-only parts, the time format and the marker content, and the transport around the scrubber are the application's code. Play, pause and speed are a timer that moves `value`; Previous and Next call `seekMarker()`:
-
-```ts tag=CodeBlock
-import type { Slider } from '@c2n/components/slider'
-import type { Button } from '@c2n/components/button'
-
-const scrubber = document.querySelector('.scrubber')!
-const slider = scrubber.querySelector<Slider>('c2-slider')!
-const button = (action: string) => scrubber.querySelector<Button>(`[data-action="${action}"]`)!
-
-const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-slider.formatValue = clock
-
-// Play is a toggle button driving a timer that moves `value`; the speed button changes the step.
-let speed = 1
-let timer: ReturnType<typeof setInterval> | undefined
-const stop = () => {
-  clearInterval(timer)
-  timer = undefined
-  button('play').selected = false
-}
-button('play').addEventListener('click', () => {
-  if (timer) return stop()
-  if (slider.value >= slider.max) slider.value = slider.min
-  timer = setInterval(() => {
-    slider.value = Math.min(slider.max, slider.value + speed)
-    if (slider.value >= slider.max) stop()
-  }, 250)
-  button('play').selected = true
-})
-button('speed').addEventListener('click', () => {
-  speed = speed === 4 ? 1 : speed * 2
-  button('speed').textContent = `${speed}×`
-  button('speed').setAttribute('aria-label', `Speed ${speed}×`)
-})
-
-// Previous and Next jump between the markers.
-button('previous').addEventListener('click', () => slider.seekMarker(-1))
-button('next').addEventListener('click', () => slider.seekMarker(1))
-
-// Marker content: the chapter number inside each dot.
-document.querySelector<Slider>('.chapters')!.renderMarker = ({ index }) => String(index + 1)
-```
+<SettingExamplesRuntime />

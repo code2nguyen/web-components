@@ -1,6 +1,6 @@
 ---
-title: 'Range Slider'
-description: 'A slider with two thumbs that select an interval, such as a minimum and a maximum price.'
+title: 'Range slider'
+description: 'Set a from and a to on one scale: a price filter, opening hours, the part of a film to keep.'
 category: 'Inputs'
 package: '@c2n/slider'
 tag: 'c2-range-slider'
@@ -15,14 +15,16 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import SettingExamplesRuntime from '../../components/SettingExamplesRuntime.astro'
 
 import { RangeSlider } from '@c2n/components/slider/range-slider'
 
-`c2-range-slider` selects an interval. Two thumbs edit `value-start` and `value-end` (`valueStart` and `valueEnd`). The
+`c2-range-slider` sets a from and a to with two thumbs, `value-start` and `value-end` (`valueStart` and `valueEnd`). The
 thumbs cannot cross, and a press on the track moves the nearer one.
 
-It is a [`c2-slider`](../slider) with two thumbs: it has the same `min`, `max`, `step`, `ticks`, `show-value`,
-`formatValue`, `markers` and `orientation`, and the same `--c2-slider__*` variables. For a single value, use that element.
+It is a [Slider](/web-components/components/slider) with two thumbs: it has the same `min`, `max`, `step`, `ticks`,
+`show-value`, `formatValue`, `markers` and `orientation`, and the same `--c2-slider__*` variables. For one value, take
+that one. For two dates, take [Date input](/web-components/components/date-input).
 
 ## Import
 
@@ -34,30 +36,54 @@ import '@c2n/components/slider/range-slider'
 
 ```html tag=UsageBlock,package=@c2n/slider
 <style>
-  .stack {
+  .range-row {
     display: grid;
-    gap: 20px;
-    width: 260px;
-    max-width: 100%;
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+    width: 240px;
+    font-size: 14px;
+    line-height: 20px;
   }
-  .wide {
-    width: 260px;
-    max-width: 100%;
+  .range-row output {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+    font-variant-numeric: tabular-nums;
+  }
+  .range-row c2-range-slider {
+    grid-column: 1 / -1;
+  }
+  .range-row.is-vertical {
+    grid-template-columns: auto;
+    justify-items: center;
+    width: auto;
+  }
+  .range-row.is-vertical c2-range-slider {
+    --c2-slider__container--length: 96px;
   }
 </style>
 <div data-label="Default">
-  <c2-range-slider class="wide" value-start="20" value-end="80" show-value aria-label="Price"></c2-range-slider>
+  <div class="range-row">
+    <span>Price</span><output>€15 to €35</output>
+    <c2-range-slider aria-label="Price" max="50" value-start="15" value-end="35" data-setting-example="follow" data-format="euros"></c2-range-slider>
+  </div>
 </div>
-<div data-label="Steps and ticks">
-  <div class="stack">
-    <c2-range-slider min="0" max="10" step="1" value-start="3" value-end="7" ticks aria-label="Rating"></c2-range-slider>
+<div data-label="Steps">
+  <div class="range-row">
+    <span>Monday</span><output>09:00 to 17:00</output>
+    <c2-range-slider aria-label="Monday" start-label="Opens" end-label="Closes" max="24" value-start="9" value-end="17" ticks data-setting-example="follow" data-format="hour"></c2-range-slider>
   </div>
 </div>
 <div data-label="Vertical">
-  <c2-range-slider orientation="vertical" value-start="30" value-end="70" show-value aria-label="Level"></c2-range-slider>
+  <div class="range-row is-vertical">
+    <output>17 °C to 22 °C</output>
+    <c2-range-slider aria-label="Living room" orientation="vertical" min="15" max="25" value-start="17" value-end="22" data-setting-example="follow" data-format="degrees"></c2-range-slider>
+    <span>Living room</span>
+  </div>
 </div>
 <div data-label="Disabled">
-  <c2-range-slider class="wide" value-start="30" value-end="60" disabled aria-label="Disabled"></c2-range-slider>
+  <div class="range-row">
+    <span>Price</span><output>€15 to €35</output>
+    <c2-range-slider aria-label="Price" max="50" value-start="15" value-end="35" disabled></c2-range-slider>
+  </div>
 </div>
 ```
 
@@ -70,6 +96,32 @@ price.addEventListener('change', () => search({ min: price.valueStart, max: pric
 ```
 
 If the application sets a start above the end, the two are swapped.
+
+## Typed ends
+
+A handle is hard to put on an exact price. Put two fields beside the slider, as in
+[Price filter](/web-components/components/range-slider/gallery), and keep both in step. `amount` of a
+[Money input](/web-components/components/money-input) is in euros, its `value` in cents:
+
+```ts tag=CodeBlock
+const show = () => {
+  from.amount = range.valueStart
+  to.amount = range.valueEnd
+}
+range.addEventListener('input', show)
+
+// A typed price stays on its side of the other one. The slider puts it on its steps, so the field shows what it kept.
+from.addEventListener('change', async () => {
+  range.valueStart = Math.min(from.value ? from.amount : range.min, range.valueEnd)
+  await range.updateComplete
+  show()
+})
+to.addEventListener('change', async () => {
+  range.valueEnd = Math.max(to.value ? to.amount : range.max, range.valueStart)
+  await range.updateComplete
+  show()
+})
+```
 
 ## In a form
 
@@ -85,7 +137,22 @@ Vue's `v-model` bind one value, so with a range bind `valueStart` and `valueEnd`
 ## Accessibility
 
 Each thumb is a `slider` of its own. Its name is the `aria-label` followed by "Minimum" or "Maximum": "Price, Minimum". Set
-`start-label` and `end-label` to change those words for one slider. To translate them for the application, see
-[Language](/web-components/components/range-slider/gallery#language) in the gallery.
+`start-label` and `end-label` to change those words for one slider ("Opens" and "Closes").
 
 The arrow keys, Page Up, Page Down, Home and End move the focused thumb. It stops at the other one.
+
+## Languages
+
+The names of the two thumbs are messages under `range-slider`. They follow the nearest `lang`:
+
+```ts tag=CodeBlock
+import { addTranslations } from '@c2n/core/localize.js'
+
+addTranslations({
+  fr: {
+    'range-slider': { start: 'Minimum', end: 'Maximum', thumb: '{0} : {1}' },
+  },
+})
+```
+
+<SettingExamplesRuntime />

@@ -1,734 +1,401 @@
 ---
-description: 'Ready-made looks for c2-select: trigger variants, sizes, icons, dropdown and option styling, multiple selection. Open any card in the studio to start from it.'
+title: 'Select gallery'
+description: 'One choice, or a few, from a list that opens under the field: the delivery of an order, a status changed in its row, how a list is sorted, a country found by typing, and the colour of a cup.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import SelectExamplesRuntime from '../../components/SelectExamplesRuntime.astro'
+import ListExamplesRuntime from '../../components/ListExamplesRuntime.astro'
+import OpenExamplesRuntime from '../../components/OpenExamplesRuntime.astro'
 
 import { Select } from '@c2n/components/select'
 import { ListItem } from '@c2n/components/list-item'
-import { Badge } from '@c2n/components/badge'
 import { Button } from '@c2n/components/button'
+import { FormField } from '@c2n/components/form-field'
 
-## Trigger
+<GalleryGrid columns="2">
 
-The trigger is the `--c2-select__button--*` family: a border per side, radius per corner, and `__hover`, `__open`, `__focus` states. Every card below keeps the default dropdown.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=Default
-<style>
-  .default {
-    width: 190px;
-  }
-</style>
-<c2-select value="FR" placeholder="Country" class="default" client:only="lit"><c2-list-item value="US">United States</c2-list-item><c2-list-item value="FR">France</c2-list-item><c2-list-item value="VN">Vietnam</c2-list-item></c2-select>
+```html tag=MdxCodeBlock,label=Default,fields=true,open=true
+<c2-form-field label="Delivery">
+  <c2-select name="delivery" value="standard" data-example-open>
+    <c2-list-item value="standard" label="Standard">Standard<span slot="description">Two to four days</span><span slot="suffix-icon">€4.90</span></c2-list-item>
+    <c2-list-item value="express" label="Express">Express<span slot="description">Tomorrow before 12:00</span><span slot="suffix-icon">€9.90</span></c2-list-item>
+    <c2-list-item value="box" label="Parcel box">Parcel box<span slot="description">Open day and night</span><span slot="suffix-icon">€3.90</span></c2-list-item>
+    <c2-list-item value="shop" label="Collect in the shop">Collect in the shop<span slot="description">From 16:00 today</span><span slot="suffix-icon">Free</span></c2-list-item>
+  </c2-select>
+</c2-form-field>
 ```
 
-```html tag=MdxCodeBlock,label=Soft filled
+```html tag=MdxCodeBlock,label=In a form,fields=true
+<c2-form-field label="Country">
+  <c2-select name="country" value="no">
+    <c2-list-item value="no">Norway</c2-list-item>
+    <c2-list-item value="dk">Denmark</c2-list-item>
+    <c2-list-item value="de">Germany</c2-list-item>
+  </c2-select>
+</c2-form-field>
+<c2-form-field label="Delivery" error-text="Choose how to send the order." data-list-example="delivery">
+  <c2-select name="delivery" required placeholder="Choose one">
+    <c2-list-item value="standard">Standard</c2-list-item>
+    <c2-list-item value="express">Express</c2-list-item>
+    <c2-list-item value="shop">Collect in the shop</c2-list-item>
+  </c2-select>
+</c2-form-field>
+<c2-form-field label="Pick-up day" hint="Only when you collect in the shop.">
+  <c2-select name="day" disabled placeholder="Choose a day">
+    <c2-list-item value="thursday">Thursday</c2-list-item>
+    <c2-list-item value="friday">Friday</c2-list-item>
+    <c2-list-item value="saturday">Saturday</c2-list-item>
+  </c2-select>
+</c2-form-field>
+```
+
+```html tag=MdxCodeBlock,label=In a list,bare=true
 <style>
-  .soft-filled {
-    width: 190px;
-    --c2-select__button--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-select__button__hover--background: var(--c2-theme--color-outline-variant, #e4e4e7);
+  .select-orders strong {
+    font-weight: 500;
+  }
+  .select-orders li > span {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .select-status {
+    width: 144px;
+    margin-right: -8px;
+    --c2-select__button--min-height: 32px;
+    --c2-select__button--padding: 4px 8px;
+    --c2-select__button--background: transparent;
     --c2-select__button--border-top: 1px solid transparent;
     --c2-select__button--border-right: 1px solid transparent;
     --c2-select__button--border-bottom: 1px solid transparent;
     --c2-select__button--border-left: 1px solid transparent;
-    --c2-select__button__hover--border-top: 1px solid transparent;
-    --c2-select__button__hover--border-right: 1px solid transparent;
-    --c2-select__button__hover--border-bottom: 1px solid transparent;
-    --c2-select__button__hover--border-left: 1px solid transparent;
-    --c2-select__button__open--border-top: 1px solid transparent;
-    --c2-select__button__open--border-right: 1px solid transparent;
-    --c2-select__button__open--border-bottom: 1px solid transparent;
-    --c2-select__button__open--border-left: 1px solid transparent;
-    --c2-select__button--border-top-left-radius: 10px;
-    --c2-select__button--border-top-right-radius: 10px;
-    --c2-select__button--border-bottom-left-radius: 10px;
-    --c2-select__button--border-bottom-right-radius: 10px;
-    --c2-select__button--padding: 8px 12px 8px 12px;
+    --c2-list-item__selected--background: transparent;
+    --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
   }
-</style>
-<c2-select value="FR" placeholder="Country" class="soft-filled" client:only="lit"><c2-list-item value="US">United States</c2-list-item><c2-list-item value="FR">France</c2-list-item><c2-list-item value="VN">Vietnam</c2-list-item></c2-select>
-```
-
-```html tag=MdxCodeBlock,label=Pill
-<style>
-  .pill {
-    width: 190px;
-    --c2-select__button--border-top-left-radius: 999px;
-    --c2-select__button--border-top-right-radius: 999px;
-    --c2-select__button--border-bottom-left-radius: 999px;
-    --c2-select__button--border-bottom-right-radius: 999px;
-    --c2-select__button--padding: 8px 12px 8px 16px;
-    --c2-select__list--border-top-left-radius: 14px;
-    --c2-select__list--border-top-right-radius: 14px;
-    --c2-select__list--border-bottom-left-radius: 14px;
-    --c2-select__list--border-bottom-right-radius: 14px;
-    --c2-select__list--padding-top: 6px;
-    --c2-select__list--padding-right: 6px;
-    --c2-select__list--padding-bottom: 6px;
-    --c2-select__list--padding-left: 6px;
-    --c2-list-item--border-top-left-radius: 999px;
-    --c2-list-item--border-top-right-radius: 999px;
-    --c2-list-item--border-bottom-left-radius: 999px;
-    --c2-list-item--border-bottom-right-radius: 999px;
-    --c2-list-item--padding-left: 14px;
+  .select-status c2-list-item {
+    position: relative;
   }
-</style>
-<c2-select value="FR" placeholder="Country" class="pill" client:only="lit"><c2-list-item value="US">United States</c2-list-item><c2-list-item value="FR">France</c2-list-item><c2-list-item value="VN">Vietnam</c2-list-item></c2-select>
-```
-
-```html tag=MdxCodeBlock,label=Underline
-<style>
-  .underline {
-    width: 190px;
-    --c2-select__button--background: transparent;
-    --c2-select__button__hover--background: transparent;
-    --c2-select__button--padding: 8px 4px 8px 4px;
-    --c2-select__button--border-top: 0px solid transparent;
-    --c2-select__button--border-right: 0px solid transparent;
-    --c2-select__button--border-left: 0px solid transparent;
-    --c2-select__button--border-bottom: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-    --c2-select__button__hover--border-top: 0px solid transparent;
-    --c2-select__button__hover--border-right: 0px solid transparent;
-    --c2-select__button__hover--border-left: 0px solid transparent;
-    --c2-select__button__hover--border-bottom: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 60%, var(--c2-theme--color-surface, #ffffff));
-    --c2-select__button__open--border-top: 0px solid transparent;
-    --c2-select__button__open--border-right: 0px solid transparent;
-    --c2-select__button__open--border-left: 0px solid transparent;
-    --c2-select__button__open--border-bottom: 2px solid #476ef9;
-    --c2-select__button--border-top-left-radius: 0px;
-    --c2-select__button--border-top-right-radius: 0px;
-    --c2-select__button--border-bottom-left-radius: 0px;
-    --c2-select__button--border-bottom-right-radius: 0px;
-    --c2-select__button__focus--outline: 0px solid transparent;
+  .select-status c2-list-item[selected]::after {
+    content: '';
+    box-sizing: border-box;
+    position: absolute;
+    top: 11px;
+    right: 16px;
+    width: 7px;
+    height: 12px;
+    border: solid var(--c2-theme--color-primary, #0265dc);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
   }
-</style>
-<c2-select value="FR" placeholder="Country" class="underline" client:only="lit"><c2-list-item value="US">United States</c2-list-item><c2-list-item value="FR">France</c2-list-item><c2-list-item value="VN">Vietnam</c2-list-item></c2-select>
-```
-
-```html tag=MdxCodeBlock,label=Brand outline
-<style>
-  .brand-outline {
-    width: 190px;
-    --c2-select__button--color: color-mix(in srgb, #7c3aed 75%, var(--c2-theme--color-on-surface, #18181b));
-    --c2-select__button__hover--color: light-dark(#6d28d9, #9c6fe3);
-    --c2-select__button__suffix-icon--color: light-dark(#7c3aed, #9a69ef);
-    --c2-select__button--border-top: 1px solid #7c3aed;
-    --c2-select__button--border-right: 1px solid #7c3aed;
-    --c2-select__button--border-bottom: 1px solid #7c3aed;
-    --c2-select__button--border-left: 1px solid #7c3aed;
-    --c2-select__button__hover--border-top: 1px solid #6d28d9;
-    --c2-select__button__hover--border-right: 1px solid #6d28d9;
-    --c2-select__button__hover--border-bottom: 1px solid #6d28d9;
-    --c2-select__button__hover--border-left: 1px solid #6d28d9;
-    --c2-select__button__hover--background: light-dark(#f5f3ff, #1a1536);
-    --c2-select__button__open--border-top: 1px solid #6d28d9;
-    --c2-select__button__open--border-right: 1px solid #6d28d9;
-    --c2-select__button__open--border-bottom: 1px solid #6d28d9;
-    --c2-select__button__open--border-left: 1px solid #6d28d9;
-    --c2-select__button__focus--outline: 2px solid rgba(124, 58, 237, 0.35);
-    --c2-list-item__selected--background: light-dark(#f5f3ff, #1a1536);
-    --c2-list-item__selected--color: light-dark(#6d28d9, #9c6fe3);
-    --c2-list-item__selected__hover--background: light-dark(#ede9fe, #1b1539);
-  }
-</style>
-<c2-select value="FR" placeholder="Country" class="brand-outline" client:only="lit"><c2-list-item value="US">United States</c2-list-item><c2-list-item value="FR">France</c2-list-item><c2-list-item value="VN">Vietnam</c2-list-item></c2-select>
-```
-
-```html tag=MdxCodeBlock,label=Compact
-<style>
-  .compact {
-    width: 150px;
-    --c2-select__button--min-height: 28px;
-    --c2-select__button--font-size: 13px;
-    --c2-select__button--padding: 3px 6px 3px 8px;
-    --c2-select__button--gap: 4px;
-    --c2-select__button__suffix-icon--width: 14px;
-    --c2-select__button__suffix-icon--height: 14px;
-    --c2-select__button--border-top-left-radius: 4px;
-    --c2-select__button--border-top-right-radius: 4px;
-    --c2-select__button--border-bottom-left-radius: 4px;
-    --c2-select__button--border-bottom-right-radius: 4px;
-    --c2-select__list--border-top-left-radius: 6px;
-    --c2-select__list--border-top-right-radius: 6px;
-    --c2-select__list--border-bottom-left-radius: 6px;
-    --c2-select__list--border-bottom-right-radius: 6px;
-    --c2-list-item--min-height: 28px;
-    --c2-list-item--font-size: 13px;
-    --c2-list-item--padding-top: 3px;
-    --c2-list-item--padding-bottom: 3px;
-    --c2-list-item--padding-left: 8px;
-    --c2-list-item--padding-right: 8px;
-    --c2-list-item--border-top-left-radius: 4px;
-    --c2-list-item--border-top-right-radius: 4px;
-    --c2-list-item--border-bottom-left-radius: 4px;
-    --c2-list-item--border-bottom-right-radius: 4px;
-  }
-</style>
-<c2-select value="FR" placeholder="Country" class="compact" client:only="lit"><c2-list-item value="US">United States</c2-list-item><c2-list-item value="FR">France</c2-list-item><c2-list-item value="VN">Vietnam</c2-list-item></c2-select>
-```
-
-```html tag=MdxCodeBlock,label=Large
-<style>
-  .large {
-    width: 220px;
-    --c2-select__button--min-height: 44px;
-    --c2-select__button--font-size: 16px;
-    --c2-select__button--padding: 10px 12px 10px 16px;
-    --c2-select__button__suffix-icon--width: 20px;
-    --c2-select__button__suffix-icon--height: 20px;
-    --c2-select__button--border-top-left-radius: 10px;
-    --c2-select__button--border-top-right-radius: 10px;
-    --c2-select__button--border-bottom-left-radius: 10px;
-    --c2-select__button--border-bottom-right-radius: 10px;
-    --c2-select__list--border-top-left-radius: 12px;
-    --c2-select__list--border-top-right-radius: 12px;
-    --c2-select__list--border-bottom-left-radius: 12px;
-    --c2-select__list--border-bottom-right-radius: 12px;
-    --c2-list-item--min-height: 42px;
-    --c2-list-item--font-size: 16px;
-    --c2-list-item--padding-left: 14px;
-    --c2-list-item--padding-right: 14px;
-    --c2-list-item--border-top-left-radius: 8px;
-    --c2-list-item--border-top-right-radius: 8px;
-    --c2-list-item--border-bottom-left-radius: 8px;
-    --c2-list-item--border-bottom-right-radius: 8px;
-  }
-</style>
-<c2-select value="FR" placeholder="Country" class="large" client:only="lit"><c2-list-item value="US">United States</c2-list-item><c2-list-item value="FR">France</c2-list-item><c2-list-item value="VN">Vietnam</c2-list-item></c2-select>
-```
-
-</GalleryGrid>
-
-## Icons
-
-`button-prefix-icon` and `button-suffix-icon` take any inline SVG or icon component; the default chevron flips while the dropdown is open. A `hidden` element in `button-suffix-icon` removes the arrow.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=Prefix icon
-<style>
-  .prefix-icon {
-    width: 190px;
-    --c2-select__button__prefix-icon--color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-</style>
-<c2-select placeholder="Language" class="prefix-icon" client:only="lit">
-  <svg slot="button-prefix-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="12" cy="12" r="10"></circle>
-    <line x1="2" y1="12" x2="22" y2="12"></line>
-    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-  </svg>
-  <c2-list-item value="en">English</c2-list-item>
-  <c2-list-item value="fr">Français</c2-list-item>
-  <c2-list-item value="vi">Tiếng Việt</c2-list-item>
-</c2-select>
-```
-
-```html tag=MdxCodeBlock,label=Chevrons
-<style>
-  .chevrons {
-    width: 190px;
-    --c2-select__button__suffix-icon--width: 14px;
-    --c2-select__button__suffix-icon--height: 14px;
-  }
-</style>
-<c2-select value="light" class="chevrons" client:only="lit">
-  <svg slot="button-suffix-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="m7 15 5 5 5-5"></path>
-    <path d="m7 9 5-5 5 5"></path>
-  </svg>
-  <c2-list-item value="light">Light</c2-list-item>
-  <c2-list-item value="dark">Dark</c2-list-item>
-  <c2-list-item value="system">System</c2-list-item>
-</c2-select>
-```
-
-```html tag=MdxCodeBlock,label=No arrow
-<style>
-  .no-arrow {
-    width: 190px;
-  }
-</style>
-<c2-select value="light" class="no-arrow" client:only="lit">
-  <span slot="button-suffix-icon" hidden></span>
-  <c2-list-item value="light">Light</c2-list-item>
-  <c2-list-item value="dark">Dark</c2-list-item>
-  <c2-list-item value="system">System</c2-list-item>
-</c2-select>
-```
-
-```html tag=MdxCodeBlock,label=Icon only trigger
-<style>
-  .icon-only {
-    width: 40px;
-    --c2-select__button--padding: 6px 6px 6px 6px;
-    --c2-select__button--gap: 0px;
-    --c2-select__button__prefix-icon--width: 18px;
-    --c2-select__button__prefix-icon--height: 18px;
-    --c2-select__button__suffix-icon--width: 0px;
-    --c2-select__button--border-top-left-radius: 999px;
-    --c2-select__button--border-top-right-radius: 999px;
-    --c2-select__button--border-bottom-left-radius: 999px;
-    --c2-select__button--border-bottom-right-radius: 999px;
-    --c2-list-item--min-height: 34px;
-  }
-  .icon-only .empty {
-    display: none;
-  }
-</style>
-<c2-select value="system" class="icon-only" client:only="lit">
-  <svg slot="button-prefix-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="12" cy="12" r="5"></circle>
-    <line x1="12" y1="1" x2="12" y2="3"></line>
-    <line x1="12" y1="21" x2="12" y2="23"></line>
-    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-    <line x1="1" y1="12" x2="3" y2="12"></line>
-    <line x1="21" y1="12" x2="23" y2="12"></line>
-    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-  </svg>
-  <span slot="button-content" class="empty"></span>
-  <c2-list-item value="light">Light</c2-list-item>
-  <c2-list-item value="dark">Dark</c2-list-item>
-  <c2-list-item value="system">System</c2-list-item>
-</c2-select>
-```
-
-</GalleryGrid>
-
-## Options
-
-The rows are your own `c2-list-item` children: style them with `--c2-list-item--*` on the select, add icons through their slots, and use `label` to keep the trigger text short.
-
-<GalleryGrid>
-
-```html tag=MdxCodeBlock,label=Status dots
-<style>
-  .status {
-    width: 190px;
-  }
-  .status .dot {
+  .select-dot {
+    flex: none;
     width: 8px;
     height: 8px;
-    border-radius: 999px;
+    border-radius: 50%;
+    background: light-dark(#d97706, #fbbf24);
   }
-  .status .dot--green {
-    background: #16a34a;
+  .select-dot.is-sent {
+    background: light-dark(#2563eb, #60a5fa);
   }
-  .status .dot--amber {
-    background: #f59e0b;
+  .select-dot.is-delivered {
+    background: light-dark(#16a34a, #4ade80);
   }
-  .status .dot--red {
-    background: #dc2626;
+  .select-dot.is-returned {
+    background: light-dark(#71717a, #a1a1aa);
   }
 </style>
-<c2-select value="active" class="status" client:only="lit">
-  <c2-list-item value="active"><span slot="prefix-icon" class="dot dot--green"></span>Active</c2-list-item>
-  <c2-list-item value="pending"><span slot="prefix-icon" class="dot dot--amber"></span>Pending</c2-list-item>
-  <c2-list-item value="blocked"><span slot="prefix-icon" class="dot dot--red"></span>Blocked</c2-list-item>
-</c2-select>
+<ul class="rows select-orders" aria-label="Orders" data-list-example="status">
+  <li>
+    <strong>A-1042</strong><span>Mira Olsen</span>
+    <c2-select class="select-status" value="pack" aria-label="Status of A-1042">
+      <span slot="button-prefix-icon" class="select-dot is-pack"></span>
+      <c2-list-item value="pack"><span slot="prefix-icon" class="select-dot is-pack"></span>To pack</c2-list-item>
+      <c2-list-item value="sent"><span slot="prefix-icon" class="select-dot is-sent"></span>Sent</c2-list-item>
+      <c2-list-item value="delivered"><span slot="prefix-icon" class="select-dot is-delivered"></span>Delivered</c2-list-item>
+      <c2-list-item value="returned"><span slot="prefix-icon" class="select-dot is-returned"></span>Returned</c2-list-item>
+    </c2-select>
+  </li>
+  <li>
+    <strong>A-1041</strong><span>Jonas Reyes</span>
+    <c2-select class="select-status" value="pack" aria-label="Status of A-1041">
+      <span slot="button-prefix-icon" class="select-dot is-pack"></span>
+      <c2-list-item value="pack"><span slot="prefix-icon" class="select-dot is-pack"></span>To pack</c2-list-item>
+      <c2-list-item value="sent"><span slot="prefix-icon" class="select-dot is-sent"></span>Sent</c2-list-item>
+      <c2-list-item value="delivered"><span slot="prefix-icon" class="select-dot is-delivered"></span>Delivered</c2-list-item>
+      <c2-list-item value="returned"><span slot="prefix-icon" class="select-dot is-returned"></span>Returned</c2-list-item>
+    </c2-select>
+  </li>
+  <li>
+    <strong>A-1040</strong><span>Amara Lind</span>
+    <c2-select class="select-status" value="sent" aria-label="Status of A-1040">
+      <span slot="button-prefix-icon" class="select-dot is-sent"></span>
+      <c2-list-item value="pack"><span slot="prefix-icon" class="select-dot is-pack"></span>To pack</c2-list-item>
+      <c2-list-item value="sent"><span slot="prefix-icon" class="select-dot is-sent"></span>Sent</c2-list-item>
+      <c2-list-item value="delivered"><span slot="prefix-icon" class="select-dot is-delivered"></span>Delivered</c2-list-item>
+      <c2-list-item value="returned"><span slot="prefix-icon" class="select-dot is-returned"></span>Returned</c2-list-item>
+    </c2-select>
+  </li>
+  <li>
+    <strong>A-1039</strong><span>Noor Haddad</span>
+    <c2-select class="select-status" value="delivered" aria-label="Status of A-1039">
+      <span slot="button-prefix-icon" class="select-dot is-delivered"></span>
+      <c2-list-item value="pack"><span slot="prefix-icon" class="select-dot is-pack"></span>To pack</c2-list-item>
+      <c2-list-item value="sent"><span slot="prefix-icon" class="select-dot is-sent"></span>Sent</c2-list-item>
+      <c2-list-item value="delivered"><span slot="prefix-icon" class="select-dot is-delivered"></span>Delivered</c2-list-item>
+      <c2-list-item value="returned"><span slot="prefix-icon" class="select-dot is-returned"></span>Returned</c2-list-item>
+    </c2-select>
+  </li>
+  <li>
+    <strong>A-1038</strong><span>Elif Demir</span>
+    <c2-select class="select-status" value="returned" aria-label="Status of A-1038">
+      <span slot="button-prefix-icon" class="select-dot is-returned"></span>
+      <c2-list-item value="pack"><span slot="prefix-icon" class="select-dot is-pack"></span>To pack</c2-list-item>
+      <c2-list-item value="sent"><span slot="prefix-icon" class="select-dot is-sent"></span>Sent</c2-list-item>
+      <c2-list-item value="delivered"><span slot="prefix-icon" class="select-dot is-delivered"></span>Delivered</c2-list-item>
+      <c2-list-item value="returned"><span slot="prefix-icon" class="select-dot is-returned"></span>Returned</c2-list-item>
+    </c2-select>
+  </li>
+</ul>
+<output>Click a status to change it.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Check indicator
+```html tag=MdxCodeBlock,label=Sort by,bare=true
 <style>
-  .check {
-    width: 190px;
+  .select-sort-bar {
+    justify-content: space-between;
+    font-size: 14px;
+  }
+  .select-sort-bar > span {
+    margin-left: 4px;
+  }
+  .select-sort-bar span,
+  .select-sort li > span {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+  .select-sort-bar c2-select {
+    width: 176px;
+    margin-right: 4px;
+    --c2-select__button--min-height: 32px;
+    --c2-select__button--padding: 4px 8px 4px 12px;
     --c2-list-item__selected--background: transparent;
-    --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
     --c2-list-item__selected__hover--background: var(--c2-theme--color-surface-container, #f4f4f5);
-    --c2-list-item__icon--color: #476ef9;
-  }
-  .check c2-list-item:not([selected]) .tick {
-    visibility: hidden;
-  }
-</style>
-<c2-select value="FR" class="check" client:only="lit">
-  <c2-list-item value="US">United States<svg slot="suffix-icon" class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></c2-list-item>
-  <c2-list-item value="FR">France<svg slot="suffix-icon" class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></c2-list-item>
-  <c2-list-item value="VN">Vietnam<svg slot="suffix-icon" class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></c2-list-item>
-</c2-select>
-```
-
-```html tag=MdxCodeBlock,label=Icon options
-<style>
-  .icon-options {
-    width: 190px;
-    --c2-list-item__icon--color: var(--c2-theme--color-on-surface-variant, #71717a);
-    --c2-list-item--gap: 10px;
-  }
-</style>
-<c2-select value="light" class="icon-options" client:only="lit">
-  <c2-list-item value="light">
-    <svg slot="prefix-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-    Light
-  </c2-list-item>
-  <c2-list-item value="dark">
-    <svg slot="prefix-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-    Dark
-  </c2-list-item>
-  <c2-list-item value="system">
-    <svg slot="prefix-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
-    System
-  </c2-list-item>
-</c2-select>
-```
-
-```html tag=MdxCodeBlock,label=Two-line options
-<style>
-  .two-line {
-    width: 220px;
-    --c2-list-item--padding-top: 8px;
-    --c2-list-item--padding-bottom: 8px;
-    --c2-list-item--line-height: 18px;
-  }
-  .two-line small {
-    display: block;
-    font-size: 12px;
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-  .two-line c2-list-item[selected] small {
-    color: inherit;
-    opacity: 0.8;
-  }
-</style>
-<c2-select value="pro" class="two-line" client:only="lit">
-  <c2-list-item value="free" label="Free">Free<small>1 project, community support</small></c2-list-item>
-  <c2-list-item value="pro" label="Pro">Pro<small>Unlimited projects, priority support</small></c2-list-item>
-  <c2-list-item value="team" label="Team">Team<small>Everything in Pro, plus SSO</small></c2-list-item>
-</c2-select>
-```
-
-```html tag=MdxCodeBlock,label=Multiple
-<style>
-  .multiple {
-    width: 220px;
-  }
-</style>
-<c2-select multiple value="design;engineering" placeholder="Teams" class="multiple" client:only="lit"><c2-list-item value="design">Design</c2-list-item><c2-list-item value="engineering">Engineering</c2-list-item><c2-list-item value="marketing">Marketing</c2-list-item><c2-list-item value="sales">Sales</c2-list-item></c2-select>
-```
-
-```html tag=MdxCodeBlock,label=Checkbox multiple
-<style>
-  .checkbox-multiple {
-    width: 220px;
-    --c2-list-item--gap: 10px;
-    --c2-list-item__selected--background: transparent;
     --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-list-item__selected__hover--background: var(--c2-theme--color-surface-container, #f4f4f5);
   }
-  .checkbox-multiple .box {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+  .select-sort-bar c2-list-item {
+    position: relative;
+  }
+  .select-sort-bar c2-list-item[selected]::after {
+    content: '';
     box-sizing: border-box;
-    width: 16px;
-    height: 16px;
-    border: 1px solid color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 28%, var(--c2-theme--color-surface, #ffffff));
-    border-radius: 4px;
-    color: var(--c2-theme--color-on-primary, #ffffff);
-    transition:
-      background 120ms ease,
-      border-color 120ms ease;
-  }
-  .checkbox-multiple .box svg {
-    width: 12px;
+    position: absolute;
+    top: 11px;
+    right: 16px;
+    width: 7px;
     height: 12px;
-    visibility: hidden;
+    border: solid var(--c2-theme--color-primary, #0265dc);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
   }
-  .checkbox-multiple c2-list-item[selected] .box {
-    background: #476ef9;
-    border-color: #476ef9;
+  .select-sort strong {
+    font-weight: 500;
   }
-  .checkbox-multiple c2-list-item[selected] .box svg {
-    visibility: visible;
-  }
-</style>
-<c2-select multiple value="design;engineering" placeholder="Teams" class="checkbox-multiple" client:only="lit">
-  <c2-list-item value="design"><span slot="prefix-icon" class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>Design</c2-list-item>
-  <c2-list-item value="engineering"><span slot="prefix-icon" class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>Engineering</c2-list-item>
-  <c2-list-item value="marketing"><span slot="prefix-icon" class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>Marketing</c2-list-item>
-  <c2-list-item value="sales"><span slot="prefix-icon" class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>Sales</c2-list-item>
-</c2-select>
-```
-
-```html tag=MdxCodeBlock,label=Flat rows
-<style>
-  .flat {
-    width: 190px;
-    --c2-select__list--padding-top: 0px;
-    --c2-select__list--padding-right: 0px;
-    --c2-select__list--padding-bottom: 0px;
-    --c2-select__list--padding-left: 0px;
-    --c2-select__list--border-top-left-radius: 6px;
-    --c2-select__list--border-top-right-radius: 6px;
-    --c2-select__list--border-bottom-left-radius: 6px;
-    --c2-select__list--border-bottom-right-radius: 6px;
-    --c2-list-item--border-top-left-radius: 0px;
-    --c2-list-item--border-top-right-radius: 0px;
-    --c2-list-item--border-bottom-left-radius: 0px;
-    --c2-list-item--border-bottom-right-radius: 0px;
-    --c2-list-item--padding-left: 12px;
-    --c2-list-item--border-left: 3px solid transparent;
-    --c2-list-item__selected--border-left: 3px solid #476ef9;
-    --c2-list-item__selected--background: var(--c2-theme--color-surface-container-low, #fafafa);
-    --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
+  .select-sort img {
+    width: 44px;
+    height: 33px;
+    border-radius: 6px;
+    object-fit: cover;
   }
 </style>
-<c2-select value="FR" placeholder="Country" class="flat" client:only="lit"><c2-list-item value="US">United States</c2-list-item><c2-list-item value="FR">France</c2-list-item><c2-list-item value="VN">Vietnam</c2-list-item></c2-select>
+<div class="select-sort-bar" role="toolbar" aria-label="Cups" data-list-example="sort">
+  <span>5 cups</span>
+  <c2-select value="few" aria-label="Sort by">
+    <c2-list-item value="few">Fewest in stock</c2-list-item>
+    <c2-list-item value="most">Most in stock</c2-list-item>
+    <c2-list-item value="name">Name</c2-list-item>
+  </c2-select>
+</div>
+<ul class="rows select-sort" aria-label="Cups">
+  <li><img src="/web-components/images/cup-chalk.svg" alt="" /><strong>Chalk cup</strong><span>Sold out</span></li>
+  <li><img src="/web-components/images/cup-plum.svg" alt="" /><strong>Plum cup</strong><span>5 in stock</span></li>
+  <li><img src="/web-components/images/cup-moss.svg" alt="" /><strong>Moss cup</strong><span>8 in stock</span></li>
+  <li><img src="/web-components/images/cup-sea.svg" alt="" /><strong>Sea cup</strong><span>12 in stock</span></li>
+  <li><img src="/web-components/images/cup-clay.svg" alt="" /><strong>Clay cup</strong><span>24 in stock</span></li>
+</ul>
 ```
 
 </GalleryGrid>
-
-## Keyboard interaction
-
-Tab to either trigger. In the single select, type `ch` to select Chicago while the dropdown stays closed. Pause between searches, then repeat `c` to cycle through matching cities or type `zur` to select Zürich. In the multiple select, type `p` to open the list on Product, then press Space to toggle it.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Closed typeahead
-<style>
-  .keyboard-select {
-    width: 220px;
-  }
-</style>
-<c2-select class="keyboard-select" aria-label="City" value="amsterdam" client:only="lit">
-  <c2-list-item value="amsterdam">Amsterdam</c2-list-item>
-  <c2-list-item value="cadiz" disabled>Cádiz</c2-list-item>
-  <c2-list-item value="cairo">Cairo</c2-list-item>
-  <c2-list-item value="cape-town">Cape Town</c2-list-item>
-  <c2-list-item value="chicago">Chicago</c2-list-item>
-  <c2-list-item value="zurich">Zürich</c2-list-item>
-</c2-select>
-```
-
-```html tag=MdxCodeBlock,label=Multiple typeahead
-<style>
-  .keyboard-select {
-    width: 220px;
-  }
-</style>
-<c2-select class="keyboard-select" aria-label="Teams" multiple value="engineering" client:only="lit">
-  <c2-list-item value="design">Design</c2-list-item>
-  <c2-list-item value="engineering">Engineering</c2-list-item>
-  <c2-list-item value="product">Product</c2-list-item>
-</c2-select>
-```
-
-</GalleryGrid>
-
-## Search, groups and actions
-
-`searchable` puts a filter field above the options, headings and dividers among the options group them, `creatable` offers to create the option a search did not find, and the `footer` slot holds the panel's own actions. Open a card or type directly on a searchable trigger to try it. The search field takes focus, ArrowDown moves to the first match and Enter picks it.
-
-<SelectExamplesRuntime />
 
 <GalleryGrid>
 
-```html tag=MdxCodeBlock,label=Searchable
+```html tag=MdxCodeBlock,label=Search,fields=true
 <style>
-  .searchable {
-    width: 220px;
+  .select-search {
+    --c2-list-item__selected--background: transparent;
+    --c2-list-item__selected__hover--background: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .select-search c2-list-item {
+    position: relative;
+  }
+  .select-search c2-list-item[selected]::after {
+    content: '';
+    box-sizing: border-box;
+    position: absolute;
+    top: 11px;
+    right: 16px;
+    width: 7px;
+    height: 12px;
+    border: solid var(--c2-theme--color-primary, #0265dc);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
   }
 </style>
-<c2-select searchable placeholder="Time zone" class="searchable" client:only="lit">
-  <c2-list-item value="-8">Los Angeles (UTC−8)</c2-list-item>
-  <c2-list-item value="-5">New York (UTC−5)</c2-list-item>
-  <c2-list-item value="-3">São Paulo (UTC−3)</c2-list-item>
-  <c2-list-item value="0">London (UTC+0)</c2-list-item>
-  <c2-list-item value="1">Paris (UTC+1)</c2-list-item>
-  <c2-list-item value="2">Cairo (UTC+2)</c2-list-item>
-  <c2-list-item value="5.5">Mumbai (UTC+5:30)</c2-list-item>
-  <c2-list-item value="7">Hanoi (UTC+7)</c2-list-item>
-  <c2-list-item value="9">Tokyo (UTC+9)</c2-list-item>
-  <c2-list-item value="10">Sydney (UTC+10)</c2-list-item>
-</c2-select>
+<c2-form-field label="Ship to">
+  <c2-select class="select-search" name="country" value="norway" searchable search-placeholder="Search 27 countries">
+    <h3>Nearby</h3>
+    <c2-list-item value="norway">Norway</c2-list-item>
+    <c2-list-item value="denmark">Denmark</c2-list-item>
+    <c2-list-item value="sweden">Sweden</c2-list-item>
+    <h3>Europe</h3>
+    <c2-list-item value="austria">Austria</c2-list-item>
+    <c2-list-item value="belgium">Belgium</c2-list-item>
+    <c2-list-item value="bulgaria">Bulgaria</c2-list-item>
+    <c2-list-item value="croatia">Croatia</c2-list-item>
+    <c2-list-item value="cyprus">Cyprus</c2-list-item>
+    <c2-list-item value="czechia">Czechia</c2-list-item>
+    <c2-list-item value="estonia">Estonia</c2-list-item>
+    <c2-list-item value="finland">Finland</c2-list-item>
+    <c2-list-item value="france">France</c2-list-item>
+    <c2-list-item value="germany">Germany</c2-list-item>
+    <c2-list-item value="greece">Greece</c2-list-item>
+    <c2-list-item value="hungary">Hungary</c2-list-item>
+    <c2-list-item value="iceland">Iceland</c2-list-item>
+    <c2-list-item value="ireland">Ireland</c2-list-item>
+    <c2-list-item value="italy">Italy</c2-list-item>
+    <c2-list-item value="latvia">Latvia</c2-list-item>
+    <c2-list-item value="lithuania">Lithuania</c2-list-item>
+    <c2-list-item value="luxembourg">Luxembourg</c2-list-item>
+    <c2-list-item value="malta">Malta</c2-list-item>
+    <c2-list-item value="netherlands">Netherlands</c2-list-item>
+    <c2-list-item value="poland">Poland</c2-list-item>
+    <c2-list-item value="portugal">Portugal</c2-list-item>
+    <c2-list-item value="spain">Spain</c2-list-item>
+    <c2-list-item value="switzerland">Switzerland</c2-list-item>
+    <span slot="empty">We do not ship there yet.</span>
+  </c2-select>
+</c2-form-field>
 ```
 
-```html tag=MdxCodeBlock,label=Option groups
+```html tag=MdxCodeBlock,label=Several,fields=true
 <style>
-  .groups {
-    width: 220px;
+  .select-several {
+    --c2-list-item--padding-left: 36px;
+    --c2-list-item__selected--background: transparent;
+    --c2-list-item__selected__hover--background: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
   }
-</style>
-<c2-select searchable value="paris" placeholder="Office" class="groups" client:only="lit">
-  <h3>Americas</h3>
-  <c2-list-item value="nyc">New York</c2-list-item>
-  <c2-list-item value="sao">São Paulo</c2-list-item>
-  <h3>Europe</h3>
-  <c2-list-item value="london">London</c2-list-item>
-  <c2-list-item value="paris">Paris</c2-list-item>
-  <h3>Asia Pacific</h3>
-  <c2-list-item value="hanoi">Hanoi</c2-list-item>
-  <c2-list-item value="tokyo">Tokyo</c2-list-item>
-  <c2-list-item value="sydney">Sydney</c2-list-item>
-</c2-select>
-```
-
-```html tag=MdxCodeBlock,label=Status with stages
-<style>
-  .status-stages {
-    width: 200px;
-    --c2-list-item--gap: 0px;
+  .select-several c2-list-item {
+    position: relative;
   }
-</style>
-<c2-select searchable creatable value="doing" placeholder="Status" class="status-stages" data-select-example="status" client:only="lit">
-  <h3>Not started</h3>
-  <c2-list-item value="backlog"><c2-badge tone="neutral">Backlog</c2-badge></c2-list-item>
-  <c2-list-item value="todo"><c2-badge tone="neutral">To do</c2-badge></c2-list-item>
-  <h3>In progress</h3>
-  <c2-list-item value="doing"><c2-badge tone="primary">Doing</c2-badge></c2-list-item>
-  <c2-list-item value="review"><c2-badge tone="warning">In review</c2-badge></c2-list-item>
-  <hr />
-  <h3>Complete</h3>
-  <c2-list-item value="done"><c2-badge tone="success">Done</c2-badge></c2-list-item>
-  <c2-list-item value="cancelled"><c2-badge tone="danger">Cancelled</c2-badge></c2-list-item>
-</c2-select>
-```
-
-```html tag=MdxCodeBlock,label=Label picker with actions
-<style>
-  .label-picker {
-    width: 240px;
-    --c2-select__list--min-width: 260px;
+  .select-several c2-list-item::before {
+    content: '';
+    box-sizing: border-box;
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--c2-theme--color-outline, #bcbcc6);
+    border-radius: 4px;
   }
-  .label-picker .swatch {
-    width: 10px;
+  .select-several c2-list-item[selected]::before {
+    border: none;
+    background: var(--c2-theme--color-primary, #0265dc);
+  }
+  .select-several c2-list-item[selected]::after {
+    content: '';
+    box-sizing: border-box;
+    position: absolute;
+    top: 12px;
+    left: 15px;
+    width: 6px;
     height: 10px;
-    border-radius: 999px;
+    border: solid var(--c2-theme--color-on-primary, #ffffff);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
   }
-  .label-picker .swatch--bug {
-    background: #dc2626;
+  .select-several c2-button {
+    --c2-button__container--height: 32px;
   }
-  .label-picker .swatch--feature {
-    background: #2563eb;
-  }
-  .label-picker .swatch--docs {
-    background: #0891b2;
-  }
-  .label-picker .swatch--perf {
-    background: #d97706;
-  }
-  .label-picker .swatch--a11y {
-    background: #7c3aed;
-  }
-  .label-picker c2-button {
-    --c2-button__container--height: 30px;
-  }
-  .label-picker c2-button.quiet {
+  .select-several c2-button[data-list-action='clear'] {
     --c2-button__container--background-color: transparent;
     --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
-    --c2-button__container--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-button__container__active--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<c2-select multiple searchable value="bug;a11y" placeholder="Labels" class="label-picker" data-select-example="actions" client:only="lit">
-  <c2-list-item value="bug"><span slot="prefix-icon" class="swatch swatch--bug"></span>bug</c2-list-item>
-  <c2-list-item value="feature"><span slot="prefix-icon" class="swatch swatch--feature"></span>feature</c2-list-item>
-  <c2-list-item value="docs"><span slot="prefix-icon" class="swatch swatch--docs"></span>documentation</c2-list-item>
-  <c2-list-item value="perf"><span slot="prefix-icon" class="swatch swatch--perf"></span>performance</c2-list-item>
-  <c2-list-item value="a11y"><span slot="prefix-icon" class="swatch swatch--a11y"></span>accessibility</c2-list-item>
-  <c2-button slot="footer" class="quiet" data-action="clear">Clear</c2-button>
-  <c2-button slot="footer" data-action="apply">Apply</c2-button>
-</c2-select>
-```
-
-```html tag=MdxCodeBlock,label=Server search
-<style>
-  .remote {
-    width: 220px;
-  }
-</style>
-<c2-select searchable placeholder="Assignee" search-placeholder="Search people…" class="remote" data-select-example="remote" client:only="lit"></c2-select>
-```
-
-```html tag=MdxCodeBlock,label=Custom empty state
-<style>
-  .custom-empty {
-    width: 220px;
-    --c2-select__search--background: var(--c2-theme--color-surface-container-low, #fafafa);
-    --c2-select__status--padding: 14px 12px;
-  }
-  .custom-empty .empty-hint {
-    display: grid;
-    gap: 2px;
-  }
-  .custom-empty .empty-hint strong {
-    color: var(--c2-theme--color-on-surface, #18181b);
-    font-weight: 600;
-  }
-</style>
-<c2-select searchable placeholder="Fruit" class="custom-empty" client:only="lit">
-  <c2-list-item value="apple">Apple</c2-list-item>
-  <c2-list-item value="banana">Banana</c2-list-item>
-  <c2-list-item value="cherry">Cherry</c2-list-item>
-  <span slot="empty" class="empty-hint"><strong>No fruit found</strong>Check the spelling, or try a shorter word.</span>
-</c2-select>
-```
-
-```html tag=MdxCodeBlock,label=En français
-<style>
-  .french {
-    width: 220px;
-  }
-</style>
-<div lang="fr">
-  <c2-select searchable creatable placeholder="Statut" class="french" client:only="lit">
-    <c2-list-item value="todo">À faire</c2-list-item>
-    <c2-list-item value="doing">En cours</c2-list-item>
-    <c2-list-item value="done">Terminé</c2-list-item>
+<c2-form-field label="Show this cup in">
+  <c2-select class="select-several" name="shelves" multiple value="tableware;gifts" placeholder="Nowhere yet">
+    <c2-list-item value="tableware">Tableware</c2-list-item>
+    <c2-list-item value="gifts">Gifts</c2-list-item>
+    <c2-list-item value="new">New this spring</c2-list-item>
+    <c2-list-item value="last">Last pieces</c2-list-item>
+    <c2-button slot="footer" data-list-action="clear">Clear</c2-button>
+    <c2-button slot="footer" data-list-action="done">Done</c2-button>
   </c2-select>
-</div>
+</c2-form-field>
+```
+
+```html tag=MdxCodeBlock,label=With pictures,fields=true
+<style>
+  .select-cups {
+    --c2-select__button--min-height: 52px;
+    --c2-select__list--max-height: 300px;
+    --c2-list-item--min-height: 52px;
+    --c2-list-item--gap: 12px;
+    --c2-list-item__selected--background: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-list-item__selected__hover--background: var(--c2-theme--color-surface-container, #f4f4f5);
+    --c2-list-item__selected--color: var(--c2-theme--color-on-surface, #18181b);
+  }
+  .select-cups img {
+    width: 44px;
+    height: 33px;
+    border-radius: 6px;
+    object-fit: cover;
+  }
+  .select-cups-chosen {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+  }
+  .select-cups-chosen :last-child,
+  .select-cups [slot='suffix-icon'] {
+    margin-left: auto;
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
+  }
+</style>
+<c2-form-field label="Colour">
+  <c2-select class="select-cups" name="cup" value="moss" aria-label="Colour: Moss" data-list-example="cup">
+    <span slot="button-content" class="select-cups-chosen"><img src="/web-components/images/cup-moss.svg" alt="" /><span>Moss</span><span>€20.00</span></span>
+    <c2-list-item value="clay" label="Clay"><img slot="prefix-icon" src="/web-components/images/cup-clay.svg" alt="" />Clay<span slot="description">300 ml</span><span slot="suffix-icon">€18.00</span></c2-list-item>
+    <c2-list-item value="sea" label="Sea"><img slot="prefix-icon" src="/web-components/images/cup-sea.svg" alt="" />Sea<span slot="description">300 ml</span><span slot="suffix-icon">€18.00</span></c2-list-item>
+    <c2-list-item value="moss" label="Moss"><img slot="prefix-icon" src="/web-components/images/cup-moss.svg" alt="" />Moss<span slot="description">400 ml</span><span slot="suffix-icon">€20.00</span></c2-list-item>
+    <c2-list-item value="plum" label="Plum"><img slot="prefix-icon" src="/web-components/images/cup-plum.svg" alt="" />Plum<span slot="description">400 ml</span><span slot="suffix-icon">€20.00</span></c2-list-item>
+    <c2-list-item value="corn" label="Corn"><img slot="prefix-icon" src="/web-components/images/cup-corn.svg" alt="" />Corn<span slot="description">250 ml</span><span slot="suffix-icon">€18.00</span></c2-list-item>
+  </c2-select>
+</c2-form-field>
 ```
 
 </GalleryGrid>
 
-The status, label and server cards are wired by the page, as an application would: the select fires events and never adds, removes or fetches an option itself.
+Code for "Several": the two buttons under the list are yours.
 
 ```ts tag=CodeBlock
-// Footer actions: the app's own buttons.
-clearButton.addEventListener('click', () => (select.value = []))
-applyButton.addEventListener('click', () => (select.open = false))
-
-// "Create": add the option and select it.
-select.addEventListener('create-option', (event) => {
-  const item = document.createElement('c2-list-item')
-  item.value = slugify(event.detail.label)
-  item.textContent = event.detail.label
-  select.append(item)
-  select.value = [item.value]
-})
-
-// Server search: cancel the built-in filter, show the loading state, replace the options.
-select.addEventListener('search-change', async (event) => {
-  event.preventDefault()
-  select.loading = true
-  const people = await searchPeople(event.detail.query)
-  select.replaceChildren(...people.map(toListItem))
-  select.loading = false
-})
+clear.addEventListener('click', () => (select.value = []))
+done.addEventListener('click', () => (select.open = false))
 ```
 
-## Slots
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Loading state
-<style>
-  .select-states { display: grid; gap: 12px; width: 100%; }
-</style>
-<div class="select-states">
-  <c2-select value="FR" placeholder="Country" class="default" client:only="lit" loading>
-    <c2-list-item value="US">United States</c2-list-item><c2-list-item value="FR">France</c2-list-item><c2-list-item value="VN">Vietnam</c2-list-item>
-    <div slot="loading">Fetching shipping options…</div>
-  </c2-select>
-</div>
-```
-
-</GalleryGrid>
+<ListExamplesRuntime />
+<OpenExamplesRuntime />

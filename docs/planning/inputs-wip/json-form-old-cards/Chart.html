@@ -1,0 +1,12 @@
+<style>
+  .broker-chart {
+    width: 100%;
+    min-width: 0;
+  }
+</style>
+<c2-json-form
+  class="c2-json-form-compact broker-chart"
+  schema='{"type":"object","required":["value"],"properties":{"value":{"type":"array","minItems":2,"maxItems":2,"prefixItems":[{"title":"Placed","type":"array","minItems":3,"maxItems":3,"prefixItems":[{"type":"integer","title":"Mon","minimum":0},{"type":"integer","title":"Tue","minimum":0},{"type":"integer","title":"Wed","minimum":0}]},{"title":"Filled","type":"array","minItems":3,"maxItems":3,"prefixItems":[{"type":"integer","title":"Mon","minimum":0},{"type":"integer","title":"Tue","minimum":0},{"type":"integer","title":"Wed","minimum":0}]}],"title":"Orders"}}}'
+  value='{"type":"chart","title":"Orders","columns":["Mon","Tue","Wed"],"series":["Placed","Filled"],"referenceLines":[{"value":10,"value2":18,"tone":"success"},{"value":18,"value2":20,"tone":"warning"},{"value":20,"label":"Target","tone":"info"}],"value":[[14,21,17],[9,15,16]]}'
+  ui-schema='{"type":"Control","scope":"value","options":{"arrayLayout":"table"}}'
+></c2-json-form>

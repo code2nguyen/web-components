@@ -1,6 +1,6 @@
 ---
 title: 'Slider'
-description: 'Range input with a themeable track, thumb, step ticks and value bubble.'
+description: 'Set one value by dragging, when seeing the result matters more than the exact number.'
 category: 'Inputs'
 apiTags: ['c2-slider']
 keywords: ['range input', 'volume', 'drag value']
@@ -13,10 +13,13 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import SettingExamplesRuntime from '../../components/SettingExamplesRuntime.astro'
 
 import { Slider } from '@c2n/components/slider'
 
-`c2-slider` wraps a native `<input type="range">`, so dragging, keyboard steps (Arrow keys, Page Up/Down, Home and End), right-to-left layouts and the `slider` role all come from the browser. The component draws the track, the filled part, the thumb, optional step `ticks` and a value bubble that `show-value` reveals while hovering, dragging or focused. `value`, `min`, `max` and `step` behave like the native attributes; `input` fires on every step of a drag and `change` when the value is committed. Add `name` to submit the current value through `FormData(form)`; form reset, fieldset disabling and the standard constraint-validation methods are supported. Set the `formatValue` property to format the bubble and `aria-valuetext` together. `markers` draws points of interest on the track, such as the events of a replay, and `seekMarker()` jumps between them. To select an interval with two thumbs, use [`c2-range-slider`](../range-slider). {/* c2n-ignore: prose naming a native element in inline code, not markup */}
+`c2-slider` sets one value between two ends: a volume, a brightness, the size of a text. It wraps a native `<input type="range">`, so dragging, the keyboard (Arrow keys, Page Up and Down, Home and End), right-to-left layouts and the `slider` role come from the browser. Set the scale with `min`, `max` and `step`. `input` fires on every step of a drag, and `change` when the value is committed. {/* c2n-ignore: prose naming a native element in inline code, not markup */}
+
+Take a neighbour for an exact amount ([Number input](/web-components/components/number-input)), for a from and a to ([Range slider](/web-components/components/range-slider)), and for a direction or a round dial ([Angle slider](/web-components/components/angle-slider)).
 
 ## Import
 
@@ -28,80 +31,133 @@ import '@c2n/components/slider'
 
 ```html tag=UsageBlock,package=@c2n/slider
 <style>
-  .field {
+  .slider-row {
     display: grid;
+    grid-template-columns: 1fr auto;
     gap: 4px;
-    width: 260px;
-    max-width: 100%;
+    width: 240px;
+    font-size: 14px;
+    line-height: 20px;
   }
-  .field header {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    color: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 82%, var(--c2-theme--color-surface, #ffffff));
-  }
-  .field header span:last-child {
-    color: var(--c2-theme--color-on-surface-variant, #71717a);
+  .slider-row output {
+    color: var(--c2-theme--color-on-surface-variant, #52525b);
     font-variant-numeric: tabular-nums;
   }
-  .wide {
-    width: 260px;
-    max-width: 100%;
+  .slider-row c2-slider {
+    grid-column: 1 / -1;
   }
-  .stack {
-    display: grid;
-    gap: 20px;
+  .slider-row.has-bubble {
+    row-gap: 24px;
+    --c2-slider__value--opacity: 1;
   }
-  .success {
-    --c2-slider__fill--color: #16a34a;
-    --c2-slider__thumb--border: 2px solid #16a34a;
-    --c2-slider__thumb__hover--box-shadow: 0 0 0 6px rgba(22, 163, 74, 0.12);
-    --c2-slider__thumb__active--box-shadow: 0 0 0 8px rgba(22, 163, 74, 0.18);
-    --c2-slider__thumb__focus--outline: 2px solid rgba(22, 163, 74, 0.4);
+  .slider-row.has-markers {
+    --c2-slider__marker--size: 12px;
+    --c2-slider__marker--border: 2px solid var(--c2-theme--color-surface, #ffffff);
+    --c2-slider__marker__filled--color: var(--c2-theme--color-primary, #0265dc);
+  }
+  .slider-row.is-vertical {
+    grid-template-columns: auto;
+    justify-items: center;
+    width: auto;
+  }
+  .slider-row.is-vertical c2-slider {
+    --c2-slider__container--length: 96px;
   }
 </style>
 <div data-label="Default">
-  <div class="field">
-    <header><span id="volume-label">Volume</span><span>40</span></header>
-    <c2-slider value="40" aria-labelledby="volume-label"></c2-slider>
+  <div class="slider-row">
+    <span>Volume</span><output>40%</output>
+    <c2-slider aria-label="Volume" value="40" data-setting-example="follow" data-format="percent"></c2-slider>
   </div>
 </div>
-<div data-label="Value bubble">
-  <div class="stack wide">
-    <c2-slider value="65" show-value aria-label="Opacity"></c2-slider>
-    <c2-slider value="25" show-value style="--c2-slider__value--opacity: 1; margin-top: 16px" aria-label="Always visible"></c2-slider>
+<div data-label="Value on the thumb">
+  <div class="slider-row has-bubble">
+    <span>Brightness</span>
+    <c2-slider aria-label="Brightness" value="65" show-value data-setting-example="follow" data-format="percent"></c2-slider>
   </div>
 </div>
-<div data-label="Steps and ticks">
-  <div class="stack wide">
-    <c2-slider min="0" max="10" step="1" value="6" ticks show-value aria-label="Rating"></c2-slider>
-    <c2-slider min="0" max="1" step="0.25" value="0.5" ticks show-value aria-label="Quarter steps"></c2-slider>
+<div data-label="Steps">
+  <div class="slider-row">
+    <span>Cups a day</span><output>3</output>
+    <c2-slider aria-label="Cups a day" min="0" max="8" value="3" ticks data-setting-example="follow" data-format="number"></c2-slider>
+  </div>
+</div>
+<div data-label="Markers">
+  <div class="slider-row has-markers">
+    <span>The harbour camera</span><output>10:35</output>
+    <c2-slider
+      aria-label="Time of day"
+      min="0"
+      max="1440"
+      step="5"
+      value="635"
+      markers='[{"value":490,"label":"The ferry comes in"},{"value":860,"label":"A parcel is left"},{"value":1115,"label":"Mira arrives"}]'
+      data-setting-example="follow"
+      data-format="clock"
+    ></c2-slider>
+  </div>
+</div>
+<div data-label="Vertical">
+  <div class="slider-row is-vertical">
+    <output>80%</output>
+    <c2-slider aria-label="Kitchen" orientation="vertical" value="80" data-setting-example="follow" data-format="percent"></c2-slider>
+    <span>Kitchen</span>
+  </div>
+  <div class="slider-row is-vertical">
+    <output>25%</output>
+    <c2-slider aria-label="Porch" orientation="vertical" value="25" data-setting-example="follow" data-format="percent"></c2-slider>
+    <span>Porch</span>
   </div>
 </div>
 <div data-label="Disabled">
-  <c2-slider class="wide" value="30" disabled aria-label="Disabled"></c2-slider>
-</div>
-<div data-label="Vertical">
-  <c2-slider orientation="vertical" value="40" show-value aria-label="Level"></c2-slider>
-  <c2-slider orientation="vertical" value="70" ticks step="10" style="--c2-slider__container--length: 120px" aria-label="Level with ticks"></c2-slider>
-</div>
-<div data-label="Markers">
-  <c2-slider
-    class="wide"
-    min="0"
-    max="600"
-    value="240"
-    aria-label="Route replay"
-    markers='[{"value":45,"label":"Stop, depot"},{"value":190,"label":"Harsh braking"},{"value":410,"label":"Stop, customer"},{"value":530,"label":"Speeding"}]'
-  ></c2-slider>
-</div>
-<div data-label="Themed">
-  <c2-slider class="wide success" value="80" show-value aria-label="Progress"></c2-slider>
+  <div class="slider-row">
+    <span>Living room</span><output>21 °C</output>
+    <c2-slider aria-label="Living room" min="15" max="25" value="21" disabled></c2-slider>
+  </div>
 </div>
 ```
 
-Label the slider with `aria-label` or point `aria-labelledby` at a visible label, as in the Default row; the value itself is announced through `aria-valuetext`, which uses the same `formatValue` as the bubble. A horizontal slider fills the width of its container, so size it from the outside; a vertical one is an inline box whose height is `--c2-slider__container--length`.
+A horizontal slider fills the width of its container, so size it from the outside. A vertical one is as tall as `--c2-slider__container--length`.
 
-Because the native input owns the interaction, the thumb you see is a drawing: the invisible native thumb has the same size, so a press lands where the visual thumb sits. Theme the drawing with `--c2-slider__track--*`, `--c2-slider__fill--color` and `--c2-slider__thumb--*`; the thumb has hover and active halos (`__hover--box-shadow`, `__active--box-shadow`) and a focus ring. Tick marks pick a different colour on the filled part (`--c2-slider__tick__filled--color`), and the bubble is themed with `--c2-slider__value--*`, including a resting `--c2-slider__value--opacity` for an always-visible readout.
+### Label and value
 
-Markers come from the `markers` property or its JSON attribute: each has a `value`, an optional `label` and an optional `kind`. They are drawn as dots over the track (`--c2-slider__marker--*`, with `__filled--color` for those on the filled part) and do not restrict the value. While a thumb rests on a marker, its label follows the value in `aria-valuetext` ("3:10, Harsh braking"). A marker's `kind` is added to its parts as `marker-<kind>`, so `c2-slider::part(marker-alert)` colours one kind, and the `renderMarker` property draws content inside each dot. `seekMarker(1)` and `seekMarker(-1)` move the value to the next or previous marker and return it, for an application's step buttons; like setting `value`, they fire no event. A time scrubber is a slider with markers plus the application's own transport: play, pause and speed are a timer that moves `value` (see the Time scrubber card in the gallery).
+A slider has no text of its own. Name it with `aria-label`, with `aria-labelledby` and the id of a visible label, or with a `c2-form-field` around it. Show its value beside the name, and give `formatValue` the same words: a screen reader and the bubble of `show-value` say them too.
+
+```ts tag=CodeBlock
+volume.formatValue = (value) => `${value}%`
+volume.addEventListener('input', () => (output.textContent = volume.formatValue(volume.value)))
+```
+
+### Markers
+
+`markers` draws points on the track, such as the events of a recording. Each has a `value`, an optional `label` and an optional `kind`. They do not restrict the value: the slider still takes every step. When the thumb rests on a marker, its label follows the value for a screen reader ("10:35, Somebody at the door").
+
+A `kind` is added to the parts of its marker, so `c2-slider::part(marker-alert)` colours one kind. The `renderMarker` property draws something inside each dot.
+
+`seekMarker(1)` and `seekMarker(-1)` move the value to the next or the previous marker and return it. Like setting `value`, they fire no event. With them and a timer, a slider becomes the track of a player, as in [Markers](/web-components/components/slider/gallery) in the gallery:
+
+```ts tag=CodeBlock
+const show = () => (output.textContent = slider.formatValue(slider.value))
+
+next.addEventListener('click', () => {
+  slider.seekMarker(1)
+  show()
+})
+play.addEventListener('click', () => {
+  const timer = setInterval(() => {
+    slider.value += slider.step
+    show()
+    if (slider.value >= slider.max) clearInterval(timer)
+  }, 60)
+})
+```
+
+### In a form
+
+With a `name`, the form receives the value. A form reset, a disabled `<fieldset>` and the constraint validation methods work as on a native control.
+
+### Look
+
+The thumb you see is a drawing over the invisible native one, which has the same size, so a press lands where the thumb stands. Theme it with `--c2-slider__track--*`, `--c2-slider__fill--color` and `--c2-slider__thumb--*`. Steps and markers on the filled part have a colour of their own (`--c2-slider__tick__filled--color`, `--c2-slider__marker__filled--color`). The bubble always stays when `--c2-slider__value--opacity` is `1`.
+
+<SettingExamplesRuntime />

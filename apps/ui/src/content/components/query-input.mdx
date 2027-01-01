@@ -1,12 +1,12 @@
 ---
-title: 'Query Input'
-description: 'A key:value query field whose filters are chips you can switch off or remove, with syntax highlighting and field and value suggestions, as in Datadog, GitHub and Sentry.'
+title: 'Query input'
+description: 'Filters people type, as key:value. Each one becomes a chip to switch off or remove, and fields and values are suggested.'
 category: 'Inputs'
 intents:
   - 'Filter results by typing field:value expressions.'
   - 'Suggest field names and values while a query is typed.'
   - 'Turn filters into chips that can be toggled or removed.'
-  - 'Build a log or issue search box like GitHub or Datadog.'
+  - 'Build a search box for a log or a list of issues.'
 ---
 
 import UsageBlock from '../../components/UsageBlock.astro'
@@ -14,7 +14,7 @@ import CodeBlock from '../../components/CodeBlock.astro'
 
 import { QueryInput } from '@c2n/components/query-input'
 
-`c2-query-input` is the search bar of a log explorer or an issue tracker: `key:value` terms such as `service:web -status:>=500 "timed out"`. Each term that stands on its own is a `c2-chip` in front of the text. **Click** a chip (or press Enter or Space on it) to switch it off: it stays in the field, struck through and dashed, but drops out of the query until you switch it back on. Its **cross** (or Backspace / Delete on the chip) removes it. **Backspace** at the start of the text puts the last chip back into the text for editing, and **ArrowLeft** there walks the chips.
+`c2-query-input` is for people who search all day, in a log or a list of orders. To choose filters with the mouse, use [Filter builder](/web-components/components/filter-builder/). A query is made of `key:value` terms such as `service:web -status:>=500 "timed out"`. Each term that stands on its own is a `c2-chip` in front of the text. **Click** a chip (or press Enter or Space on it) to switch it off: it stays in the field, struck through and dashed, but drops out of the query until you switch it back on. Its **cross** (or Backspace / Delete on the chip) removes it. **Backspace** at the start of the text puts the last chip back into the text for editing, and **ArrowLeft** there walks the chips.
 
 A term becomes a chip when you pick its value from the suggestions, when **Enter** runs the query, when focus leaves the field, and when `value` is set. Terms joined by `AND` or `OR`, after `NOT`, or inside parentheses stay text, since they cannot be switched off alone. The text is coloured as it is typed: keys, values, comparators (`>`, `>=`, `<`, `<=`), the boolean operators, negations (`-` or `!` before a term), parentheses and quoted phrases each get their own colour.
 
@@ -36,25 +36,33 @@ import '@c2n/components/query-input'
 
 ```html tag=UsageBlock,package=@c2n/query-input
 <style>
-  .query {
-    width: 420px;
-    max-width: 100%;
+  .query-input-docs {
+    display: grid;
+    width: 360px;
   }
 </style>
-<div data-label="Chips and text">
-  <c2-query-input class="query" value='service:web -status:>=500 (env:prod OR env:staging) "timed out"' aria-label="Log query"></c2-query-input>
+<div data-label="Chips and text" class="query-input-docs">
+  <c2-query-input value='service:web -status:>=500 "timed out"' aria-label="Search the log"></c2-query-input>
 </div>
-<div data-label="Suggestions">
+<div data-label="Suggestions" class="query-input-docs">
   <c2-query-input
-    class="query"
-    placeholder="Filter issues, e.g. is:open label:bug"
-    fields='[{"key":"is","label":"State","values":["open","closed","draft"]},{"key":"label","label":"Label","values":["bug","docs","enhancement","good first issue"]},{"key":"author","label":"Author","values":["ana","ben","carla"]},{"key":"sort","label":"Sort","values":[{"value":"updated","description":"Recently updated"},{"value":"created","description":"Newest"},{"value":"comments","description":"Most commented"}]}]'
+    placeholder="Status, customer or total"
+    aria-label="Find orders"
+    fields='[
+  { "key": "status", "values": ["to pack", "packed", "sent"] },
+  { "key": "customer", "values": ["Mira Olsen", "Jonas Reyes", "Amara Lind"] },
+  {
+    "key": "total",
+    "label": "Total in EUR",
+    "values": [{ "value": ">50", "description": "over 50" }, { "value": ">100", "description": "over 100" }]
+  }
+]'
   ></c2-query-input>
 </div>
-<div data-label="Unknown key">
-  <c2-query-input class="query" value="is:open priority:high" fields='[{"key":"is"},{"key":"label"}]' aria-label="Issue query"></c2-query-input>
+<div data-label="Unknown key" class="query-input-docs">
+  <c2-query-input value="status:sent colour:clay" aria-label="Find orders" fields='[{ "key": "status" }, { "key": "customer" }]'></c2-query-input>
 </div>
-<div data-label="Disabled">
-  <c2-query-input class="query" value="env:prod" disabled aria-label="Disabled query"></c2-query-input>
+<div data-label="Disabled" class="query-input-docs">
+  <c2-query-input value="env:prod" disabled aria-label="Filter of the report"></c2-query-input>
 </div>
 ```

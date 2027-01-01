@@ -1,6 +1,6 @@
 ---
-title: 'Wheel Picker'
-description: 'iOS-style scroll wheels to pick a time, a height, a weight or any value from a short list, by swipe, scroll, click or keys.'
+title: 'Wheel picker'
+description: 'Turn short lists with a thumb, as on a phone: a time, a timer, a day of the week.'
 category: 'Inputs'
 intents:
   - 'Pick a value by swiping a scroll wheel like on iPhone.'
@@ -12,9 +12,12 @@ intents:
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
 
+import { FormField } from '@c2n/components/form-field'
 import { WheelPicker } from '@c2n/components/wheel-picker'
 
-`c2-wheel-picker` is the picker of iOS and of fitness apps: each wheel is a column of rows that scrolls and snaps, and the row in the band across the middle is its value. It suits short lists picked with a thumb, such as a time, a height, a weight or a size.
+`c2-wheel-picker` is for short lists that are picked with a thumb, such as a time, a timer or a day. Each wheel is a column of rows that scrolls and snaps, and the row in the band across the middle is its value.
+
+On a desktop form, or for a long list, take a [Time input](/web-components/components/time-input) or a [Select](/web-components/components/select).
 
 ## Import
 
@@ -25,24 +28,35 @@ import '@c2n/components/wheel-picker'
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/wheel-picker
-<div data-label="Height">
-  <c2-wheel-picker label="Height" value="5;10" columns='[{"label":"Feet","suffix":"ft","options":["4","5","6","7"]},{"label":"Inches","suffix":"in","options":["0","1","2","3","4","5","6","7","8","9","10","11"]}]'></c2-wheel-picker>
-</div>
 <div data-label="Time">
-  <c2-wheel-picker label="Reminder time" value="7;30;AM" columns='[{"label":"Hour","options":["1","2","3","4","5","6","7","8","9","10","11","12"]},{"label":"Minute","options":["00","05","10","15","20","25","30","35","40","45","50","55"]},{"label":"Period","options":["AM","PM"]}]'></c2-wheel-picker>
+  <c2-form-field label="Breakfast at">
+    <c2-wheel-picker value="07;30" columns='[{"label":"Hour","options":["06","07","08","09","10","11"]},{"label":"Minute","options":["00","05","10","15","20","25","30","35","40","45","50","55"]}]'></c2-wheel-picker>
+  </c2-form-field>
 </div>
 <div data-label="One wheel">
-  <c2-wheel-picker label="Size" value="M" options="XS;S;M;L;XL"></c2-wheel-picker>
+  <c2-form-field label="Size">
+    <c2-wheel-picker value="M" options="XS;S;M;L;XL"></c2-wheel-picker>
+  </c2-form-field>
+</div>
+<div data-label="Three wheels">
+  <c2-form-field label="Bake for">
+    <c2-wheel-picker value="1;20;0" columns='[{"label":"Hours","suffix":"h","options":["0","1","2","3"]},{"label":"Minutes","suffix":"min","options":["0","5","10","15","20","25","30","35","40","45","50","55"]},{"label":"Seconds","suffix":"s","options":["0","15","30","45"]}]'></c2-wheel-picker>
+  </c2-form-field>
+</div>
+<div data-label="Disabled">
+  <c2-form-field label="Collect it on">
+    <c2-wheel-picker value="Friday" options="Wednesday;Thursday;Friday;Saturday" disabled></c2-wheel-picker>
+  </c2-form-field>
 </div>
 ```
 
 ### Wheels
 
-`columns` lists the wheels, as a JSON attribute or a property. Each has `options` (strings, or `{ value, label?, disabled? }`), a `label` that names it for screen readers, and an optional `suffix` shown after it ("ft", "kg") and read with its value. For a single wheel, `options` alone is enough: a JSON array, or a `;`-separated list.
+`columns` lists the wheels, as a JSON attribute or a property. Each has `options` (strings, or `{ value, label?, disabled? }`), a `label` that names it for screen readers, and an optional `suffix` shown after it ("min", "kg") and read with its value. For a single wheel, `options` alone is enough: a JSON array, or a `;`-separated list.
 
 ### Value
 
-`value` holds one value per wheel; as an attribute, the values are separated by `;` (`value="5;10"`). A wheel without a value starts on its first enabled row, so the picker always has a value.
+`value` holds one value per wheel; as an attribute, the values are separated by `;` (`value="07;30"`). A wheel without a value starts on its first enabled row, so the picker always has a value.
 
 When the user turns a wheel, the row it settles on becomes its value, and `input` then `change` fire. A swipe, the mouse wheel and a click on a row all turn it. A disabled row is skipped: a wheel that settles on one moves on to the nearest enabled row. Setting `value` turns the wheels without firing events.
 

@@ -1,0 +1,12 @@
+<style>
+  .broker-lf {
+    width: 100%;
+    min-width: 0;
+  }
+</style>
+<c2-json-form
+  class="c2-json-form-compact broker-lf"
+  schema='{"type":"object","required":["type","title","side","size","level","time","status"],"properties":{"type":{"const":"LF"},"title":{"type":"string","minLength":1},"side":{"type":"string","enum":["Treasury buys","Treasury sells"]},"size":{"type":"string","minLength":1},"level":{"type":"string","minLength":1},"time":{"type":"string","format":"time"},"status":{"type":"string","enum":["Open","Filled","Expired"]},"link":{"type":"object","properties":{"label":{"type":"string"},"href":{"type":"string","format":"uri"}}}}}'
+  value='{"type":"LF","title":"ACOSS · EUR 5M","size":"25m","level":"3.08%","time":"14:54","side":"Treasury buys","status":"Filled","link":{"label":"desk’s 5M · 14:49","href":"https://www.ecb.europa.eu/stats/financial_markets_and_interest_rates/euro_area_yield_curves/html/index.en.html"}}'
+  ui-schema='{"type":"GridLayout","options":{"columns":{"small":1,"medium":2,"large":3},"breakpoints":{"medium":380,"large":560}},"elements":[{"type":"Control","scope":"title"},{"type":"Control","scope":"side","options":{"widget":"select"}},{"type":"Control","scope":"size"},{"type":"Control","scope":"level"},{"type":"Control","scope":"time"},{"type":"Control","scope":"status","options":{"widget":"select"}},{"type":"Group","label":"Based on","options":{"collapsible":true,"expanded":false,"span":3},"elements":[{"type":"Control","scope":"link.label","label":"Link text"},{"type":"Control","scope":"link.href","label":"URL"}]}]}'
+></c2-json-form>

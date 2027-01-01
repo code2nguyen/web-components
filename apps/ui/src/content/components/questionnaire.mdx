@@ -1,6 +1,6 @@
 ---
 title: 'Questionnaire'
-description: 'A multi-step single- and multiple-choice flow with validation, shortcuts and form submission.'
+description: 'Questions one at a time, with answers to choose.'
 category: 'Inputs'
 intents:
   - 'Ask a series of questions one step at a time.'
@@ -11,10 +11,13 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import FormExamplesRuntime from '../../components/FormExamplesRuntime.astro'
 
 import { Questionnaire } from '@c2n/components/questionnaire'
 
-`c2-questionnaire` turns a question array into a complete guided flow, or with `inline` a single question asked inside a chat thread. It preserves answers between steps, supports single and multiple selection, optional free text and explicit skipping, validates before advancing, and emits `answer-change`, `step-change`, `skip` and `complete`. Give it a form `name` to submit the complete answer object as JSON.
+`c2-questionnaire` turns a question array into a complete guided flow, or with `inline` a single question asked inside a chat thread. It preserves answers between steps, supports single and multiple selection, optional free text and explicit skipping, validates before advancing, and emits `answer-change`, `step-change`, `skip` and `complete`. Give it a form `name` to submit the complete answer object as JSON. For names, addresses and other text, use [Form](/web-components/components/form/).
+
+The `header` and `footer` slots frame the question, and `empty` shows while `questions` holds nothing, for instance before the survey has loaded.
 
 ## Import
 
@@ -25,30 +28,175 @@ import '@c2n/components/questionnaire'
 ## Usage
 
 ```html tag=UsageBlock,package=@c2n/questionnaire
-<div data-label="Full flow — question 1">
+<style>
+  .questionnaire-docs {
+    display: grid;
+    align-content: start;
+    width: 360px;
+  }
+</style>
+<div data-label="One answer" class="questionnaire-docs">
   <c2-questionnaire
-    questions='[{"id":"direction","title":"What should the agent build next?","description":"Choose a direction or describe another task.","otherPlaceholder":"Describe another feature…","options":[{"value":"timeline","label":"Tool call timeline","description":"Show what the agent ran and what came back."},{"value":"approvals","label":"Approval checkpoints","description":"Ask before sensitive or destructive actions."},{"value":"handoffs","label":"Sub-agent handoffs","description":"Make delegated work and results easier to follow."}]},{"id":"updates","title":"What should every progress update include?","description":"Select all that apply, or skip this question.","type":"multiple","skippable":true,"options":[{"value":"progress","label":"Progress"},{"value":"decisions","label":"Decisions"},{"value":"risks","label":"Risks"},{"value":"next","label":"Next step"}]},{"id":"timing","title":"When should work begin?","description":"Choose when the agent should begin the work.","options":[{"value":"now","label":"Start now"},{"value":"cycle","label":"Next development cycle"},{"value":"backlog","label":"Add it to the backlog"}]}]'
-  ></c2-questionnaire>
+  questions='[
+  {
+    "id": "why",
+    "title": "What did you come for?",
+    "otherPlaceholder": "Something else",
+    "options": [
+      { "value": "harbour", "label": "The harbour" },
+      { "value": "quiet", "label": "A quiet week" },
+      { "value": "work", "label": "Work" }
+    ]
+  },
+  {
+    "id": "good",
+    "title": "What was good?",
+    "description": "Choose as many as you like.",
+    "type": "choice",
+    "skippable": true,
+    "options": [
+      { "value": "view", "label": "The view" },
+      { "value": "breakfast", "label": "The breakfast basket" },
+      { "value": "bikes", "label": "The bikes" }
+    ]
+  },
+  {
+    "id": "again",
+    "title": "Would you come back?",
+    "options": [
+      { "value": "yes", "label": "Yes" },
+      { "value": "maybe", "label": "Maybe" },
+      { "value": "no", "label": "No" }
+    ]
+  }
+]'
+></c2-questionnaire>
 </div>
-<div data-label="Full flow — question 2">
-  <c2-questionnaire
-    current="1"
-    questions='[{"id":"direction","title":"What should the agent build next?","description":"Choose a direction or describe another task.","otherPlaceholder":"Describe another feature…","options":[{"value":"timeline","label":"Tool call timeline","description":"Show what the agent ran and what came back."},{"value":"approvals","label":"Approval checkpoints","description":"Ask before sensitive or destructive actions."},{"value":"handoffs","label":"Sub-agent handoffs","description":"Make delegated work and results easier to follow."}]},{"id":"updates","title":"What should every progress update include?","description":"Select all that apply, or skip this question.","type":"multiple","skippable":true,"options":[{"value":"progress","label":"Progress"},{"value":"decisions","label":"Decisions"},{"value":"risks","label":"Risks"},{"value":"next","label":"Next step"}]},{"id":"timing","title":"When should work begin?","description":"Choose when the agent should begin the work.","options":[{"value":"now","label":"Start now"},{"value":"cycle","label":"Next development cycle"},{"value":"backlog","label":"Add it to the backlog"}]}]'
-  ></c2-questionnaire>
+<div data-label="Several answers" class="questionnaire-docs">
+  <c2-questionnaire current="1"
+  questions='[
+  {
+    "id": "why",
+    "title": "What did you come for?",
+    "otherPlaceholder": "Something else",
+    "options": [
+      { "value": "harbour", "label": "The harbour" },
+      { "value": "quiet", "label": "A quiet week" },
+      { "value": "work", "label": "Work" }
+    ]
+  },
+  {
+    "id": "good",
+    "title": "What was good?",
+    "description": "Choose as many as you like.",
+    "type": "choice",
+    "skippable": true,
+    "options": [
+      { "value": "view", "label": "The view" },
+      { "value": "breakfast", "label": "The breakfast basket" },
+      { "value": "bikes", "label": "The bikes" }
+    ]
+  },
+  {
+    "id": "again",
+    "title": "Would you come back?",
+    "options": [
+      { "value": "yes", "label": "Yes" },
+      { "value": "maybe", "label": "Maybe" },
+      { "value": "no", "label": "No" }
+    ]
+  }
+]'
+></c2-questionnaire>
 </div>
-<div data-label="Full flow — question 3 disabled">
-  <c2-questionnaire
-    current="2"
-    disabled
-    questions='[{"id":"direction","title":"What should the agent build next?","description":"Choose a direction or describe another task.","otherPlaceholder":"Describe another feature…","options":[{"value":"timeline","label":"Tool call timeline","description":"Show what the agent ran and what came back."},{"value":"approvals","label":"Approval checkpoints","description":"Ask before sensitive or destructive actions."},{"value":"handoffs","label":"Sub-agent handoffs","description":"Make delegated work and results easier to follow."}]},{"id":"updates","title":"What should every progress update include?","description":"Select all that apply, or skip this question.","type":"multiple","skippable":true,"options":[{"value":"progress","label":"Progress"},{"value":"decisions","label":"Decisions"},{"value":"risks","label":"Risks"},{"value":"next","label":"Next step"}]},{"id":"timing","title":"When should work begin?","description":"Choose when the agent should begin the work.","options":[{"value":"now","label":"Start now"},{"value":"cycle","label":"Next development cycle"},{"value":"backlog","label":"Add it to the backlog"}]}]'
-  ></c2-questionnaire>
+<div data-label="Error: Next without an answer" class="questionnaire-docs">
+  <c2-questionnaire current="2" data-form-example="unanswered"
+  questions='[
+  {
+    "id": "why",
+    "title": "What did you come for?",
+    "otherPlaceholder": "Something else",
+    "options": [
+      { "value": "harbour", "label": "The harbour" },
+      { "value": "quiet", "label": "A quiet week" },
+      { "value": "work", "label": "Work" }
+    ]
+  },
+  {
+    "id": "good",
+    "title": "What was good?",
+    "description": "Choose as many as you like.",
+    "type": "choice",
+    "skippable": true,
+    "options": [
+      { "value": "view", "label": "The view" },
+      { "value": "breakfast", "label": "The breakfast basket" },
+      { "value": "bikes", "label": "The bikes" }
+    ]
+  },
+  {
+    "id": "again",
+    "title": "Would you come back?",
+    "options": [
+      { "value": "yes", "label": "Yes" },
+      { "value": "maybe", "label": "Maybe" },
+      { "value": "no", "label": "No" }
+    ]
+  }
+]'
+></c2-questionnaire>
 </div>
-<div data-label="Inline agent question">
-  <c2-questionnaire
-    inline
-    complete-label="Submit"
-    questions='[{"id":"storage","title":"Where should the session store its cache?","otherPlaceholder":"Somewhere else…","options":[{"value":"disk","label":"On disk","description":"Survives restarts."},{"value":"memory","label":"In memory","description":"Cleared when the session ends."}]}]'
-  ></c2-questionnaire>
+<div data-label="Disabled" class="questionnaire-docs">
+  <c2-questionnaire current="2" disabled
+  questions='[
+  {
+    "id": "why",
+    "title": "What did you come for?",
+    "otherPlaceholder": "Something else",
+    "options": [
+      { "value": "harbour", "label": "The harbour" },
+      { "value": "quiet", "label": "A quiet week" },
+      { "value": "work", "label": "Work" }
+    ]
+  },
+  {
+    "id": "good",
+    "title": "What was good?",
+    "description": "Choose as many as you like.",
+    "type": "choice",
+    "skippable": true,
+    "options": [
+      { "value": "view", "label": "The view" },
+      { "value": "breakfast", "label": "The breakfast basket" },
+      { "value": "bikes", "label": "The bikes" }
+    ]
+  },
+  {
+    "id": "again",
+    "title": "Would you come back?",
+    "options": [
+      { "value": "yes", "label": "Yes" },
+      { "value": "maybe", "label": "Maybe" },
+      { "value": "no", "label": "No" }
+    ]
+  }
+]'
+></c2-questionnaire>
+</div>
+<div data-label="Inline" class="questionnaire-docs">
+  <c2-questionnaire inline complete-label="Answer"
+  questions='[
+  {
+    "id": "day",
+    "title": "When should it leave?",
+    "options": [
+      { "value": "today", "label": "Today" },
+      { "value": "tomorrow", "label": "Tomorrow" },
+      { "value": "on Monday", "label": "Monday" }
+    ]
+  }
+]'
+></c2-questionnaire>
 </div>
 ```
 
@@ -121,3 +269,5 @@ questionnaire.questionItemRender = ({ option, selected }) => html`
 ```
 
 The four button slots replace the complete interactive control, but their clicks still run the questionnaire's built-in navigation and validation. After a successful submit, `completed` becomes true and the component shows either its default answer list or the custom `summary` slot. Call `reset()` to clear the answers and return to the questions.
+
+<FormExamplesRuntime />

@@ -1,197 +1,138 @@
 ---
-description: 'Ready-made looks for c2-key-value-editor: environment variables, HTTP headers, a compact settings list, a read-only settings view and an accent add button. Open any card in the studio to start from it.'
+title: 'Key value editor gallery'
+description: 'Names and values in rows: the variables of an app, secrets, a .env file pasted in, keys to correct, the headers of a request and a list to read.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import KeyValueEditorExamplesRuntime from '../../components/KeyValueEditorExamplesRuntime.astro'
+import FormExamplesRuntime from '../../components/FormExamplesRuntime.astro'
 
-import { KeyValueEditor } from '@c2n/components/key-value-editor'
 import { Button } from '@c2n/components/button'
-
-## Presets
-
-The key and value columns share one grid with the headers, so `--c2-key-value-editor--key-width` and `--value-width` resize both. The `__field` variables style every input and `__header--display: none` drops the column headers.
+import { KeyValueEditor } from '@c2n/components/key-value-editor'
 
 <GalleryGrid columns="2">
 
 ```html tag=MdxCodeBlock,label=Default
-<c2-key-value-editor label="Environment variables" entries='[{"key":"API_URL","value":"https://api.example.com"},{"key":"LOG_LEVEL","value":"info"}]'></c2-key-value-editor>
+<c2-key-value-editor label="Variables of the shop"
+  entries='[
+  { "key": "API_URL", "value": "https://api.example.com" },
+  { "key": "LOG_LEVEL", "value": "info" },
+  { "key": "CURRENCY", "value": "EUR" }
+]'
+></c2-key-value-editor>
 ```
 
 ```html tag=MdxCodeBlock,label=Secrets
 <style>
-  .secrets {
+  .key-value-wide {
     width: 100%;
-    --c2-key-value-editor--key-width: minmax(0, 1fr);
-    --c2-key-value-editor--value-width: minmax(0, 1fr);
-    --c2-key-value-editor__field--border-radius: 8px;
-    --c2-key-value-editor__field--height: 36px;
-    --c2-key-value-editor__button--size: 36px;
-    --c2-key-value-editor__button--border-radius: 8px;
   }
 </style>
-<c2-key-value-editor
-  class="secrets"
-  label="Secrets"
-  masked
-  entries='[{"key":"DATABASE_URL","value":"postgres://app:secret@db/app"},{"key":"STRIPE_SECRET_KEY","value":"sk_live_51Hx"}]'
+<c2-key-value-editor class="key-value-wide" label="Secrets of the shop" masked
+  entries='[
+  { "key": "DATABASE_URL", "value": "postgres://shop:moss-and-clay@db/shop" },
+  { "key": "PAYMENT_KEY", "value": "key_example_7f31c2" },
+  { "key": "NODE_ENV", "value": "production", "masked": false }
+]'
 ></c2-key-value-editor>
 ```
 
-```html tag=MdxCodeBlock,label=HTTP headers
+```html tag=MdxCodeBlock,label=Paste a file
 <style>
-  .headers {
+  .key-value-paste {
     width: 100%;
-    --c2-key-value-editor__field--font-family: inherit;
-    --c2-key-value-editor__field--font-size: 13px;
-    --c2-key-value-editor__field--border-radius: 4px;
-    --c2-key-value-editor__field--height: 30px;
-    --c2-key-value-editor__button--size: 30px;
+    font-size: 14px;
+  }
+  .key-value-paste c2-button {
+    --c2-button__container--height: 32px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
+  }
+  .key-value-paste output {
+    display: block;
+    min-height: 20px;
+    margin-top: 12px;
   }
 </style>
-<c2-key-value-editor
-  class="headers"
-  label="Headers"
+<div class="key-value-paste">
+  <c2-key-value-editor client:only="lit" label="Variables of the shop" data-form-example="env-paste">
+    <span slot="hint">Paste a .env file into the first field.</span>
+    <c2-button slot="actions">Paste an example</c2-button>
+  </c2-key-value-editor>
+  <output></output>
+</div>
+```
+
+```html tag=MdxCodeBlock,label=Headers
+<style>
+  .key-value-wide {
+    width: 100%;
+  }
+</style>
+<c2-key-value-editor class="key-value-wide"
+  label="Headers of the request"
   key-label="Header"
   key-placeholder="Header"
   value-placeholder="Value"
-  add-label="Add header"
-  entries='[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer eyJhbGciOi","masked":true}]'
+  add-label="Add a header"
+  entries='[
+  { "key": "Accept", "value": "application/json" },
+  { "key": "Authorization", "value": "Bearer example-7f31c2", "masked": true }
+]'
 ></c2-key-value-editor>
 ```
 
-```html tag=MdxCodeBlock,label=Compact
+```html tag=MdxCodeBlock,label=With errors
 <style>
-  .compact {
+  .key-value-wide {
     width: 100%;
-    --c2-key-value-editor--row-gap: 4px;
-    --c2-key-value-editor--column-gap: 4px;
-    --c2-key-value-editor__header--display: none;
-    --c2-key-value-editor__field--height: 26px;
-    --c2-key-value-editor__field--font-size: 12px;
-    --c2-key-value-editor__field--border-radius: 4px;
-    --c2-key-value-editor__button--size: 26px;
-    --c2-key-value-editor__button__icon--size: 14px;
   }
 </style>
-<c2-key-value-editor class="compact" label="Labels" entries='[{"key":"team","value":"payments"},{"key":"tier","value":"gold"},{"key":"region","value":"eu"}]'></c2-key-value-editor>
-```
-
-```html tag=MdxCodeBlock,label=Borderless fields
-<style>
-  .borderless {
-    width: 100%;
-    --c2-key-value-editor__field--border: 1px solid transparent;
-    --c2-key-value-editor__field__hover--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
-    --c2-key-value-editor__field--background: color-mix(in srgb, var(--c2-theme--color-on-surface, #18181b) 4%, var(--c2-theme--color-surface, #ffffff));
-  }
-</style>
-<c2-key-value-editor class="borderless" label="Variables" entries='[{"key":"FEATURE_FLAGS","value":"beta,search"},{"key":"CACHE_TTL","value":"3600"}]'></c2-key-value-editor>
-```
-
-```html tag=MdxCodeBlock,label=Accent add button
-<style>
-  .accent {
-    width: 100%;
-    --c2-key-value-editor__add--color: light-dark(#7e22ce, #a76cdc);
-    --c2-key-value-editor__field__focus--border: 1px solid #9333ea;
-    --c2-key-value-editor__header--font-weight: 600;
-  }
-</style>
-<c2-key-value-editor class="accent" label="Variables" add-label="New variable" entries='[{"key":"APP_NAME","value":"Orbit"}]'>
-  <span slot="hint">Paste a .env file into a key field to import it.</span>
-</c2-key-value-editor>
-```
-
-```html tag=MdxCodeBlock,label=Settings view
-<style>
-  .settings-view {
-    width: 100%;
-    --c2-key-value-editor__header--display: none;
-    --c2-key-value-editor__item--padding-block: 10px;
-    --c2-key-value-editor__item-key--font-weight: 600;
-    --c2-key-value-editor__item-value--color: var(--c2-theme--color-on-surface-variant, #71717a);
-  }
-</style>
-<c2-key-value-editor
-  class="settings-view"
-  label="Production"
-  mode="view"
-  masked
-  entries='[{"key":"REGION","value":"eu-west-1","masked":false},{"key":"DATABASE_URL","value":"postgres://app@db/app"},{"key":"LOG_LEVEL","value":"info","masked":false}]'
+<c2-key-value-editor class="key-value-wide"
+  label="Variables of the shop"
+  key-pattern="[A-Z_][A-Z0-9_]*"
+  pattern-message="Use capital letters, digits and _."
+  duplicate-message="API_URL is here twice. Keep one."
+  entries='[
+  { "key": "API_URL", "value": "https://api.example.com" },
+  { "key": "API_URL", "value": "https://test.example.com" },
+  { "key": "api-key", "value": "7f31c2" }
+]'
 ></c2-key-value-editor>
 ```
 
-</GalleryGrid>
-
-## Slots
-
-`actions` adds controls next to the add button, and the icon slots replace the plus, the cross and the two eyes. `empty` replaces the "No variables" message shown when there is no row to show, in `mode="view"` or with `lock-keys` (the edit mode without `lock-keys` shows a blank row instead).
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=Custom icons and slotted content
-<c2-key-value-editor label="Environment variables" entries='[{"key":"API_URL","value":"https://api.example.com"},{"key":"LOG_LEVEL","value":"info"}]'>
-  <c2-button slot="actions">Import .env</c2-button>
-  <svg slot="add-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-  <svg slot="remove-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-  <svg slot="show-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-  <svg slot="hide-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 20C5 20 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/></svg>
-</c2-key-value-editor>
-```
-
-```html tag=MdxCodeBlock,label=Empty state
-<c2-key-value-editor label="Environment variables" mode="view">
-  <span slot="empty">No variables are set for this environment.</span>
-</c2-key-value-editor>
-```
-
-</GalleryGrid>
-
-## Language
-
-<KeyValueEditorExamplesRuntime />
-
-The column headings, the placeholders, the add button, the empty state and the validation messages are message tokens: an app translates them once with `addTranslations`, and each editor speaks the language of its nearest `lang`. The `*-label`, `*-placeholder` and `*-message` attributes still override one instance.
-
-<GalleryGrid columns="2">
-
-```html tag=MdxCodeBlock,label=En français,description=The headings and placeholders and messages in the language of the page,useWhen=The application is translated
-<div lang="fr">
-  <c2-key-value-editor
-    client:only="lit"
-    label="Variables d'environnement"
-    entries='[{"key":"API_URL","value":"https://api.example.com"},{"key":"API_URL","value":"https://api.example.fr"},{"key":"","value":""}]'
-  ></c2-key-value-editor>
+```html tag=MdxCodeBlock,label=Read only,bare=true
+<style>
+  .key-value-view {
+    box-sizing: border-box;
+    padding: 20px 16px 12px;
+  }
+</style>
+<div class="key-value-view">
+  <c2-key-value-editor label="Variables of the shop" mode="view" masked
+  entries='[
+  { "key": "API_URL", "value": "https://api.example.com", "masked": false },
+  { "key": "CURRENCY", "value": "EUR", "masked": false },
+  { "key": "DATABASE_URL", "value": "postgres://shop:moss-and-clay@db/shop" },
+  { "key": "LOG_LEVEL", "value": "info", "masked": false },
+  { "key": "NODE_ENV", "value": "production", "masked": false },
+  { "key": "PAYMENT_KEY", "value": "key_example_7f31c2" }
+]'
+></c2-key-value-editor>
 </div>
 ```
 
 </GalleryGrid>
 
-```ts tag=CodeBlock
-import { addTranslations } from '@c2n/core/localize.js'
+Code for "Paste a file". A file that is pasted by hand needs none of it. For one that comes from a button or a file picker:
 
-addTranslations({
-  fr: {
-    'key-value-editor': {
-      show: 'Afficher {0}',
-      hide: 'Masquer {0}',
-      remove: 'Retirer {0}',
-      removeRow: 'Retirer la ligne {0}',
-      valueMissing: 'Ajoutez au moins une variable.',
-      key: 'Clé',
-      value: 'Valeur',
-      field: '{0} {1}',
-      keyPlaceholder: 'CLÉ',
-      valuePlaceholder: 'valeur',
-      add: 'Ajouter une ligne',
-      duplicate: 'Cette clé est déjà utilisée.',
-      pattern: "Cette clé n'est pas valide.",
-      empty: 'Aucune variable',
-      hiddenValue: 'Valeur masquée',
-    },
-  },
-})
+```ts tag=CodeBlock
+import { parseEnv } from '@c2n/components/key-value-editor'
+
+editor.entries = parseEnv(await file.text()) ?? []
 ```
+
+<FormExamplesRuntime />

@@ -1,6 +1,6 @@
 ---
 title: 'Select'
-description: 'Dropdown that pairs a themeable trigger with an anchored list of c2-list-item options.'
+description: 'One choice, or a few, from a list that opens under the field.'
 category: 'Inputs'
 apiTags: ['c2-select']
 keywords: ['dropdown', 'picker', 'combo box', 'option list']
@@ -14,9 +14,13 @@ intents:
 
 import UsageBlock from '../../components/UsageBlock.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import ListExamplesRuntime from '../../components/ListExamplesRuntime.astro'
 
 import { Select } from '@c2n/components/select'
 import { ListItem } from '@c2n/components/list-item'
+import { FormField } from '@c2n/components/form-field'
+
+Use a select for one of about five to fifteen known options, or a few of them; from fifteen on, add `searchable`. To find one record among hundreds, use [`c2-autocomplete`](../autocomplete); for a place in a hierarchy, [`c2-tree-select`](../tree-select); for a path read level by level, [`c2-cascader`](../cascader). Up to five answers that are all worth reading stand better in view, as a [`c2-radio-group`](../radio).
 
 `c2-select` is a trigger button plus a popover. Use `searchable` to filter a long list. For remote results, call `event.preventDefault()` in the `search-change` listener and fetch matches for `event.detail.query`. Keep the visible trigger text in its accessible name. For example, change `aria-label="All lenders"` to `aria-label="Musée Nord, lender"` when the button displays “Musée Nord”.
 
@@ -44,148 +48,74 @@ Put one `c2-list-item` per option in the default slot and read the selection fro
 
 ```html tag=UsageBlock,package=@c2n/select
 <style>
-  .country {
-    width: 200px;
-  }
-  .team {
-    width: 240px;
-  }
-  .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 999px;
-  }
-  .dot--green {
-    background: #16a34a;
-  }
-  .dot--amber {
-    background: #f59e0b;
-  }
-  .dot--zinc {
-    background: var(--c2-theme--color-outline-strong, #a1a1aa);
-  }
-  .scrolling {
-    width: 200px;
-    --c2-select__list--max-height: 160px;
+  .field {
+    width: 320px;
+    max-width: 100%;
   }
 </style>
-<div data-label="Default">
-  <c2-select client:only="lit" placeholder="Select a country" class="country">
-    <c2-list-item value="US">United States</c2-list-item>
-    <c2-list-item value="CA">Canada</c2-list-item>
-    <c2-list-item value="FR">France</c2-list-item>
-    <c2-list-item value="DE">Germany</c2-list-item>
-    <c2-list-item value="VN">Vietnam</c2-list-item>
-  </c2-select>
+<div data-label="One">
+  <c2-form-field class="field" label="Delivery">
+    <c2-select name="delivery" value="standard">
+      <c2-list-item value="standard">Standard</c2-list-item>
+      <c2-list-item value="express">Express</c2-list-item>
+      <c2-list-item value="shop">Collect in the shop</c2-list-item>
+    </c2-select>
+  </c2-form-field>
 </div>
-<div data-label="Preselected">
-  <c2-select client:only="lit" value="FR" class="country">
-    <c2-list-item value="US">United States</c2-list-item>
-    <c2-list-item value="CA">Canada</c2-list-item>
-    <c2-list-item value="FR">France</c2-list-item>
-    <c2-list-item value="DE">Germany</c2-list-item>
-    <c2-list-item value="VN">Vietnam</c2-list-item>
-  </c2-select>
+<div data-label="Several">
+  <c2-form-field class="field" label="Show this cup in">
+    <c2-select name="shelves" multiple value="tableware;gifts" placeholder="Nowhere yet">
+      <c2-list-item value="tableware">Tableware</c2-list-item>
+      <c2-list-item value="gifts">Gifts</c2-list-item>
+      <c2-list-item value="new">New this spring</c2-list-item>
+    </c2-select>
+  </c2-form-field>
 </div>
-<div data-label="Multiple">
-  <c2-select client:only="lit" multiple value="design;engineering" placeholder="Teams" class="team">
-    <c2-list-item value="design">Design</c2-list-item>
-    <c2-list-item value="engineering">Engineering</c2-list-item>
-    <c2-list-item value="marketing">Marketing</c2-list-item>
-    <c2-list-item value="sales">Sales</c2-list-item>
-  </c2-select>
+<div data-label="Search">
+  <c2-form-field class="field" label="Ship to">
+    <c2-select name="country" searchable placeholder="Choose a country">
+      <h3>Nearby</h3>
+      <c2-list-item value="no">Norway</c2-list-item>
+      <c2-list-item value="dk">Denmark</c2-list-item>
+      <c2-list-item value="se">Sweden</c2-list-item>
+      <h3>Europe</h3>
+      <c2-list-item value="fr">France</c2-list-item>
+      <c2-list-item value="de">Germany</c2-list-item>
+      <c2-list-item value="it">Italy</c2-list-item>
+      <c2-list-item value="es">Spain</c2-list-item>
+    </c2-select>
+  </c2-form-field>
 </div>
-<div data-label="Required">
-  <c2-select client:only="lit" required value="CA" class="country">
-    <c2-list-item value="US">United States</c2-list-item>
-    <c2-list-item value="CA">Canada</c2-list-item>
-    <c2-list-item value="FR">France</c2-list-item>
-  </c2-select>
+<div data-label="Create">
+  <c2-form-field class="field" label="Supplier" hint="Type a new name to add it.">
+    <c2-select name="supplier" searchable creatable placeholder="Choose or add one" data-list-example="create">
+      <c2-list-item value="harbour">Harbour Clay</c2-list-item>
+      <c2-list-item value="mill">Mill Lane Glazes</c2-list-item>
+    </c2-select>
+  </c2-form-field>
 </div>
-<div data-label="States">
-  <c2-select client:only="lit" disabled placeholder="Disabled" class="country">
-    <c2-list-item value="US">United States</c2-list-item>
-  </c2-select>
-  <c2-select client:only="lit" disabled value="FR" class="country">
-    <c2-list-item value="FR">France</c2-list-item>
-  </c2-select>
-  <c2-select client:only="lit" readonly value="CA" class="country">
-    <c2-list-item value="CA">Canada</c2-list-item>
-  </c2-select>
+<div data-label="Read only">
+  <c2-form-field class="field" label="Country" hint="Set by your address.">
+    <c2-select readonly value="no">
+      <c2-list-item value="no">Norway</c2-list-item>
+    </c2-select>
+  </c2-form-field>
 </div>
-<div data-label="Disabled options">
-  <c2-select client:only="lit" placeholder="Pick a plan" class="country">
-    <c2-list-item value="free">Free</c2-list-item>
-    <c2-list-item value="pro">Pro</c2-list-item>
-    <c2-list-item value="team" disabled>Team (coming soon)</c2-list-item>
-    <c2-list-item value="enterprise" disabled>Enterprise (contact us)</c2-list-item>
-  </c2-select>
+<div data-label="Disabled">
+  <c2-form-field class="field" label="Pick-up day" hint="Only when you collect in the shop.">
+    <c2-select disabled placeholder="Choose a day">
+      <c2-list-item value="friday">Friday</c2-list-item>
+    </c2-select>
+  </c2-form-field>
 </div>
-<div data-label="Prefix icon">
-  <c2-select client:only="lit" placeholder="Language" class="country">
-    <svg slot="button-prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="10"></circle>
-      <line x1="2" y1="12" x2="22" y2="12"></line>
-      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-    </svg>
-    <c2-list-item value="en">English</c2-list-item>
-    <c2-list-item value="fr">Français</c2-list-item>
-    <c2-list-item value="vi">Tiếng Việt</c2-list-item>
-  </c2-select>
-</div>
-<div data-label="Suffix icon">
-  <c2-select client:only="lit" value="light" class="country">
-    <svg slot="button-suffix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="m7 15 5 5 5-5"></path>
-      <path d="m7 9 5-5 5 5"></path>
-    </svg>
-    <c2-list-item value="light">Light</c2-list-item>
-    <c2-list-item value="dark">Dark</c2-list-item>
-    <c2-list-item value="system">System</c2-list-item>
-  </c2-select>
-</div>
-<div data-label="Rich options">
-  <c2-select client:only="lit" value="active" class="country">
-    <c2-list-item value="active"><span slot="prefix-icon" class="dot dot--green"></span>Active</c2-list-item>
-    <c2-list-item value="pending"><span slot="prefix-icon" class="dot dot--amber"></span>Pending</c2-list-item>
-    <c2-list-item value="archived"><span slot="prefix-icon" class="dot dot--zinc"></span>Archived</c2-list-item>
-  </c2-select>
-</div>
-<div data-label="Short labels">
-  <c2-select client:only="lit" value="US" class="country">
-    <c2-list-item value="US" label="USA">United States of America</c2-list-item>
-    <c2-list-item value="GB" label="UK">United Kingdom of Great Britain</c2-list-item>
-    <c2-list-item value="AE" label="UAE">United Arab Emirates</c2-list-item>
-  </c2-select>
-</div>
-<div data-label="Scrolling">
-  <c2-select client:only="lit" placeholder="Time zone" class="scrolling">
-    <c2-list-item value="-8">Pacific (UTC−8)</c2-list-item>
-    <c2-list-item value="-5">Eastern (UTC−5)</c2-list-item>
-    <c2-list-item value="0">London (UTC+0)</c2-list-item>
-    <c2-list-item value="1">Paris (UTC+1)</c2-list-item>
-    <c2-list-item value="3">Moscow (UTC+3)</c2-list-item>
-    <c2-list-item value="5.5">Mumbai (UTC+5:30)</c2-list-item>
-    <c2-list-item value="7">Hanoi (UTC+7)</c2-list-item>
-    <c2-list-item value="9">Tokyo (UTC+9)</c2-list-item>
-    <c2-list-item value="10">Sydney (UTC+10)</c2-list-item>
-  </c2-select>
-</div>
-<div data-label="Searchable">
-  <c2-select client:only="lit" searchable placeholder="Office" class="team">
-    <h3>Europe</h3>
-    <c2-list-item value="london">London</c2-list-item>
-    <c2-list-item value="paris">Paris</c2-list-item>
-    <h3>Asia Pacific</h3>
-    <c2-list-item value="hanoi">Hanoi</c2-list-item>
-    <c2-list-item value="tokyo">Tokyo</c2-list-item>
-  </c2-select>
-</div>
-<div data-label="Fit size">
-  <c2-select client:only="lit" fit-size placeholder="Wraps long options" class="country">
-    <c2-list-item value="1">A very long option that wraps inside the trigger width</c2-list-item>
-    <c2-list-item value="2">Short</c2-list-item>
-  </c2-select>
+<div data-label="An option that is off">
+  <c2-form-field class="field" label="Size">
+    <c2-select name="size" value="400">
+      <c2-list-item value="250" disabled>250 ml, sold out</c2-list-item>
+      <c2-list-item value="300">300 ml</c2-list-item>
+      <c2-list-item value="400">400 ml</c2-list-item>
+    </c2-select>
+  </c2-form-field>
 </div>
 ```
 
@@ -264,7 +194,17 @@ select.addEventListener('create-option', (event) => {
 })
 ```
 
-The Gallery tab has a status select with coloured badges in stages, a label picker with Clear and Apply, and a server search.
+For a server search:
+
+```ts tag=CodeBlock
+select.addEventListener('search-change', async (event) => {
+  event.preventDefault()
+  select.loading = true
+  const cups = await searchCups(event.detail.query)
+  select.replaceChildren(...cups.map(toListItem))
+  select.loading = false
+})
+```
 
 ## Theming
 
@@ -287,4 +227,30 @@ c2-select.brand {
 }
 ```
 
-Every variable, with its default, is listed on the API tab, and the Gallery tab has ready-made looks to start from.
+A selected option is tinted. To mark it with a tick instead, as in "Sort by" on the Gallery tab, take the tint away and draw the tick on the option; the card "Several" draws a box the same way.
+
+```css tag=CodeBlock
+c2-select.tick {
+  --c2-list-item__selected--background: transparent;
+  --c2-list-item__selected--color: var(--c2-theme--color-on-surface);
+}
+.tick c2-list-item {
+  position: relative;
+}
+.tick c2-list-item[selected]::after {
+  content: '';
+  box-sizing: border-box;
+  position: absolute;
+  top: 11px;
+  right: 16px;
+  width: 7px;
+  height: 12px;
+  border: solid var(--c2-theme--color-primary);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+```
+
+Every variable, with its default, is listed on the API tab.
+
+<ListExamplesRuntime />

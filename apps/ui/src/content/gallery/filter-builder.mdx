@@ -1,139 +1,305 @@
 ---
-description: 'Looks for c2-filter-builder: the default pill bar, square chips, soft filled chips, a dense bar, and the rule builder of nested AND/OR groups with an automation rule. Open any card in the studio to start from it.'
+title: 'Filter builder gallery'
+description: 'Filters chosen with the mouse: two conditions, a list they filter with a view to keep, a rule with groups, nothing chosen yet and the same on a phone.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
+import ExampleModules from '../../components/ExampleModules.astro'
+import FormExamplesRuntime from '../../components/FormExamplesRuntime.astro'
 
 import { Button } from '@c2n/components/button'
+import { ButtonGroup } from '@c2n/components/button-group'
+import { Checkbox } from '@c2n/components/checkbox'
 import { FilterBuilder } from '@c2n/components/filter-builder'
+import { Table, TableColumn } from '@c2n/components/table'
 
-## Presets
+<GalleryGrid columns="2">
 
-Most of the look comes from the chip variables (`--c2-filter-builder__chip--*`), the colours of the three parts (`__field--color`, `__operator--color`, `__value--color`) and the add button (`__add-button--*`).
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Default
-<c2-filter-builder fields='[{"id":"status","label":"Status","type":"enum","options":[{"value":"todo","label":"To do","color":"#a1a1aa","count":120},{"value":"doing","label":"In progress","color":"#0265dc","count":41},{"value":"review","label":"In review","color":"#d97706","count":9},{"value":"done","label":"Done","color":"#16a34a","count":142}]},{"id":"assignee","label":"Assignee","type":"person","summary":{"one":"person","other":"people"},"options":[{"value":"ana","label":"Ana Ng"},{"value":"ben","label":"Ben Kowalski"},{"value":"carla","label":"Carla Ruiz"}]},{"id":"labels","label":"Labels","type":"multi","options":[{"value":"bug","label":"Bug","color":"#dc2626"},{"value":"feature","label":"Feature","color":"#7c3aed"},{"value":"regression","label":"Regression","color":"#ea580c"}]},{"id":"title","label":"Title","type":"text"},{"id":"estimate","label":"Estimate","type":"number","unit":"pts"},{"id":"due","label":"Due","type":"date"},{"id":"blocked","label":"Blocked","type":"boolean"}]' value='{"op":"and","rules":[{"field":"status","operator":"eq","value":"doing"},{"field":"labels","operator":"has_any","value":["bug","regression"]}]}'></c2-filter-builder>
-```
-
-```html tag=MdxCodeBlock,label=Square chips
-<style>
-  .square {
-    --c2-filter-builder__chip--border-radius: 6px;
-    --c2-filter-builder__add-button--border-radius: 6px;
-    --c2-filter-builder__add-button--border: 1px solid var(--c2-theme--color-outline, #d4d4d8);
-    --c2-filter-builder__value--font-weight: 600;
+```html tag=MdxCodeBlock,label=Default,bare=true,wide=true
+<div role="toolbar" aria-label="Filters">
+  <c2-filter-builder client:only="lit" data-form-example="filter-sentence"
+  fields='[
+  {
+    "id": "status",
+    "label": "Status",
+    "type": "enum",
+    "options": [
+      { "value": "pack", "label": "To pack", "color": "#d97706" },
+      { "value": "packed", "label": "Packed", "color": "#2563eb" },
+      { "value": "sent", "label": "Sent", "color": "#16a34a" }
+    ]
+  },
+  {
+    "id": "customer",
+    "label": "Customer",
+    "type": "person",
+    "summary": { "one": "customer", "other": "customers" },
+    "options": [
+      { "value": "Mira Olsen", "label": "Mira Olsen" },
+      { "value": "Jonas Reyes", "label": "Jonas Reyes" },
+      { "value": "Amara Lind", "label": "Amara Lind" }
+    ]
+  },
+  {
+    "id": "total",
+    "label": "Total",
+    "type": "number",
+    "unit": "EUR",
+    "operators": [{ "id": "gt", "label": "is over" }, { "id": "lt", "label": "is under" }]
   }
-</style>
-<c2-filter-builder class="square" fields='[{"id":"status","label":"Status","type":"enum","options":[{"value":"todo","label":"To do","color":"#a1a1aa","count":120},{"value":"doing","label":"In progress","color":"#0265dc","count":41},{"value":"review","label":"In review","color":"#d97706","count":9},{"value":"done","label":"Done","color":"#16a34a","count":142}]},{"id":"assignee","label":"Assignee","type":"person","summary":{"one":"person","other":"people"},"options":[{"value":"ana","label":"Ana Ng"},{"value":"ben","label":"Ben Kowalski"},{"value":"carla","label":"Carla Ruiz"}]},{"id":"labels","label":"Labels","type":"multi","options":[{"value":"bug","label":"Bug","color":"#dc2626"},{"value":"feature","label":"Feature","color":"#7c3aed"},{"value":"regression","label":"Regression","color":"#ea580c"}]},{"id":"title","label":"Title","type":"text"},{"id":"estimate","label":"Estimate","type":"number","unit":"pts"},{"id":"due","label":"Due","type":"date"},{"id":"blocked","label":"Blocked","type":"boolean"}]' value='{"op":"and","rules":[{"field":"status","operator":"eq","value":"doing"},{"field":"labels","operator":"has_any","value":["bug","regression"]}]}'></c2-filter-builder>
+]'
+  value='{
+  "op": "and",
+  "rules": [
+    { "field": "status", "operator": "eq", "value": "pack" },
+    { "field": "total", "operator": "gt", "value": 50 }
+  ]
+}'
+></c2-filter-builder>
+</div>
+<output>Status is To pack and Total is over 50 EUR.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Soft
+```html tag=MdxCodeBlock,label=Filter a list,bare=true,wide=true
 <style>
-  .soft {
-    --c2-filter-builder__chip--border: 1px solid transparent;
-    --c2-filter-builder__chip--background-color: var(--c2-theme--color-primary-container, #edf1fe);
-    --c2-filter-builder__field--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-filter-builder__operator--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-filter-builder__value--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-filter-builder__add-button--border: 1px solid transparent;
-    --c2-filter-builder__add-button--color: var(--c2-theme--color-primary, #0265dc);
-  }
-</style>
-<c2-filter-builder class="soft" fields='[{"id":"status","label":"Status","type":"enum","options":[{"value":"todo","label":"To do","color":"#a1a1aa","count":120},{"value":"doing","label":"In progress","color":"#0265dc","count":41},{"value":"review","label":"In review","color":"#d97706","count":9},{"value":"done","label":"Done","color":"#16a34a","count":142}]},{"id":"assignee","label":"Assignee","type":"person","summary":{"one":"person","other":"people"},"options":[{"value":"ana","label":"Ana Ng"},{"value":"ben","label":"Ben Kowalski"},{"value":"carla","label":"Carla Ruiz"}]},{"id":"labels","label":"Labels","type":"multi","options":[{"value":"bug","label":"Bug","color":"#dc2626"},{"value":"feature","label":"Feature","color":"#7c3aed"},{"value":"regression","label":"Regression","color":"#ea580c"}]},{"id":"title","label":"Title","type":"text"},{"id":"estimate","label":"Estimate","type":"number","unit":"pts"},{"id":"due","label":"Due","type":"date"},{"id":"blocked","label":"Blocked","type":"boolean"}]' value='{"op":"and","rules":[{"field":"status","operator":"eq","value":"doing"},{"field":"labels","operator":"has_any","value":["bug","regression"]}]}'></c2-filter-builder>
-```
-
-```html tag=MdxCodeBlock,label=Dense
-<style>
-  .dense {
-    --c2-filter-builder--gap: 4px;
-    --c2-filter-builder__chip--height: 24px;
-    --c2-filter-builder__chip--font-size: 12px;
-    --c2-filter-builder__icon--size: 14px;
-    --c2-filter-builder__dot--size: 6px;
-  }
-</style>
-<c2-filter-builder class="dense" fields='[{"id":"status","label":"Status","type":"enum","options":[{"value":"todo","label":"To do","color":"#a1a1aa","count":120},{"value":"doing","label":"In progress","color":"#0265dc","count":41},{"value":"review","label":"In review","color":"#d97706","count":9},{"value":"done","label":"Done","color":"#16a34a","count":142}]},{"id":"assignee","label":"Assignee","type":"person","summary":{"one":"person","other":"people"},"options":[{"value":"ana","label":"Ana Ng"},{"value":"ben","label":"Ben Kowalski"},{"value":"carla","label":"Carla Ruiz"}]},{"id":"labels","label":"Labels","type":"multi","options":[{"value":"bug","label":"Bug","color":"#dc2626"},{"value":"feature","label":"Feature","color":"#7c3aed"},{"value":"regression","label":"Regression","color":"#ea580c"}]},{"id":"title","label":"Title","type":"text"},{"id":"estimate","label":"Estimate","type":"number","unit":"pts"},{"id":"due","label":"Due","type":"date"},{"id":"blocked","label":"Blocked","type":"boolean"}]' value='{"op":"and","rules":[{"field":"status","operator":"eq","value":"doing"},{"field":"labels","operator":"has_any","value":["bug","regression"]}]}'></c2-filter-builder>
-```
-
-</GalleryGrid>
-
-## Rule builder
-
-With `groups`, the same fields and editors are laid out as a tree of AND/OR groups, loaded the first time a builder sets it. A group can be negated, nested and removed; drag a row by its handle, or press the arrow keys on the handle, to move it into, within and out of a group. The tree reads as a sentence below it, and the `then` slot holds the actions of an automation rule. Restyle the groups with `--c2-filter-builder__group--*`, the connector column with `__joiner--*` and the sentence with `__sentence--*`.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Nested groups
-<c2-filter-builder groups fields='[{"id":"status","label":"Status","type":"enum","options":[{"value":"todo","label":"To do","color":"#a1a1aa"},{"value":"doing","label":"In progress","color":"#0265dc"},{"value":"review","label":"In review","color":"#d97706"},{"value":"done","label":"Done","color":"#16a34a"}]},{"id":"assignee","label":"Assignee","type":"person","options":[{"value":"ana","label":"Ana Ng"},{"value":"ben","label":"Ben Kowalski"},{"value":"carla","label":"Carla Ruiz"}]},{"id":"labels","label":"Labels","type":"multi","options":[{"value":"bug","label":"Bug","color":"#dc2626"},{"value":"feature","label":"Feature","color":"#7c3aed"},{"value":"regression","label":"Regression","color":"#ea580c"}]},{"id":"title","label":"Title","type":"text"},{"id":"estimate","label":"Estimate","type":"number","unit":"pts"},{"id":"blocked","label":"Blocked","type":"boolean"}]' value='{"op":"and","rules":[{"field":"status","operator":"in","value":["doing","review"]},{"op":"or","rules":[{"field":"labels","operator":"has_any","value":["bug","regression"]},{"field":"estimate","operator":"gt","value":5}]},{"op":"and","not":true,"rules":[{"field":"assignee","operator":"eq","value":"ana"},{"field":"blocked","operator":"is_true"}]}]}'></c2-filter-builder>
-```
-
-```html tag=MdxCodeBlock,label=Automation rule
-<style>
-  .automation-rule {
-    width: 100%;
-  }
-  .automation-actions {
+  .filter-builder-list header {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+  }
+  .filter-builder-list c2-filter-builder {
+    width: 100%;
+  }
+  .filter-builder-save {
+    --c2-button__container--height: 32px;
+    --c2-button__container--background-color: transparent;
+    --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
+    --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
 </style>
-<c2-filter-builder class="automation-rule" groups fields='[{"id":"status","label":"Status","type":"enum","options":[{"value":"todo","label":"To do","color":"#a1a1aa"},{"value":"doing","label":"In progress","color":"#0265dc"},{"value":"review","label":"In review","color":"#d97706"},{"value":"done","label":"Done","color":"#16a34a"}]},{"id":"assignee","label":"Assignee","type":"person","options":[{"value":"ana","label":"Ana Ng"},{"value":"ben","label":"Ben Kowalski"},{"value":"carla","label":"Carla Ruiz"}]},{"id":"labels","label":"Labels","type":"multi","options":[{"value":"bug","label":"Bug","color":"#dc2626"},{"value":"feature","label":"Feature","color":"#7c3aed"},{"value":"regression","label":"Regression","color":"#ea580c"}]},{"id":"title","label":"Title","type":"text"},{"id":"estimate","label":"Estimate","type":"number","unit":"pts"},{"id":"blocked","label":"Blocked","type":"boolean"}]' value='{"op":"and","rules":[{"field":"labels","operator":"has_any","value":["bug"]},{"op":"or","rules":[{"field":"status","operator":"eq","value":"todo"},{"field":"estimate","operator":"gte","value":8}]}]}'>
-  <div slot="then" class="automation-actions">
-    <c2-button>Assign to Triage</c2-button>
-    <c2-button>Post in #bugs</c2-button>
+<div class="filter-builder-list">
+  <header>
+    <c2-button-group client:only="lit" selection="single" value="all" appearance="segmented" size="s" aria-label="Views">
+      <c2-button value="all">All orders</c2-button>
+    </c2-button-group>
+    <c2-button class="filter-builder-save">Save view</c2-button>
+    <c2-filter-builder client:only="lit" data-form-example="filter-list"
+  fields='[
+  {
+    "id": "status",
+    "label": "Status",
+    "type": "enum",
+    "options": [
+      { "value": "pack", "label": "To pack", "color": "#d97706" },
+      { "value": "packed", "label": "Packed", "color": "#2563eb" },
+      { "value": "sent", "label": "Sent", "color": "#16a34a" }
+    ]
+  },
+  {
+    "id": "customer",
+    "label": "Customer",
+    "type": "person",
+    "summary": { "one": "customer", "other": "customers" },
+    "options": [
+      { "value": "Mira Olsen", "label": "Mira Olsen" },
+      { "value": "Jonas Reyes", "label": "Jonas Reyes" },
+      { "value": "Amara Lind", "label": "Amara Lind" }
+    ]
+  },
+  {
+    "id": "total",
+    "label": "Total",
+    "type": "number",
+    "unit": "EUR",
+    "operators": [{ "id": "gt", "label": "is over" }, { "id": "lt", "label": "is under" }]
+  }
+]'
+  value='{
+  "op": "and",
+  "rules": [
+    { "field": "status", "operator": "eq", "value": "pack" },
+    { "field": "total", "operator": "gt", "value": 50 }
+  ]
+}'
+></c2-filter-builder>
+  </header>
+  <c2-table client:only="lit" row-key="id" aria-label="Orders" rows='[
+  { "id": "A-1042", "customer": "Mira Olsen", "status": "To pack", "total": 184.5 },
+  { "id": "A-1040", "customer": "Amara Lind", "status": "To pack", "total": 310.2 }
+]'>
+  <c2-table-column field="id" header="Order" width="84px"></c2-table-column>
+  <c2-table-column field="customer" header="Customer" width="1fr" min-width="104"></c2-table-column>
+  <c2-table-column field="status" header="Status" width="82px"></c2-table-column>
+  <c2-table-column field="total" header="Total" width="84px" align="end" format="currency" currency="EUR" locale="en-GB"></c2-table-column>
+  </c2-table>
+</div>
+<output>2 of 5 orders.</output>
+```
+
+```html tag=MdxCodeBlock,label=A rule,wide=true
+<style>
+  .filter-builder-rule {
+    width: 100%;
+  }
+  .filter-builder-rule [slot='then'] {
+    display: grid;
+    gap: 4px;
+    font-size: 14px;
+  }
+</style>
+<c2-filter-builder client:only="lit" class="filter-builder-rule" groups
+  fields='[
+  {
+    "id": "status",
+    "label": "Status",
+    "type": "enum",
+    "options": [
+      { "value": "paid", "label": "Paid", "color": "#d97706" },
+      { "value": "packed", "label": "Packed", "color": "#2563eb" },
+      { "value": "sent", "label": "Sent", "color": "#16a34a" }
+    ]
+  },
+  {
+    "id": "country",
+    "label": "Country",
+    "type": "enum",
+    "options": [
+      { "value": "no", "label": "Norway" },
+      { "value": "de", "label": "Germany" },
+      { "value": "fr", "label": "France" }
+    ]
+  },
+  {
+    "id": "total",
+    "label": "Total",
+    "type": "number",
+    "unit": "EUR",
+    "operators": [{ "id": "gt", "label": "is over" }, { "id": "lt", "label": "is under" }]
+  }
+]'
+  value='{
+  "op": "and",
+  "rules": [
+    { "field": "status", "operator": "eq", "value": "paid" },
+    {
+      "op": "or",
+      "rules": [
+        { "field": "country", "operator": "eq", "value": "no" },
+        { "field": "total", "operator": "gt", "value": 100 }
+      ]
+    }
+  ]
+}'
+>
+  <div slot="then">
+    <c2-checkbox checked>Tell Amara</c2-checkbox>
+    <c2-checkbox checked>Put a thank-you card in the parcel</c2-checkbox>
   </div>
 </c2-filter-builder>
 ```
 
-```html tag=MdxCodeBlock,label=Outlined groups
-<style>
-  .outlined-groups {
-    --c2-filter-builder__group--background-color: transparent;
-    --c2-filter-builder__group--border: 1px dashed var(--c2-theme--color-outline, #d4d4d8);
-    --c2-filter-builder__group--border-radius: 4px;
-    --c2-filter-builder__group--padding: 8px 8px 8px 0;
-    --c2-filter-builder__joiner--width: 56px;
-    --c2-filter-builder__joiner--color: var(--c2-theme--color-primary, #0265dc);
-    --c2-filter-builder__sentence--font-size: 12px;
+```html tag=MdxCodeBlock,label=Nothing chosen,fields=true
+<c2-filter-builder client:only="lit" compact-below="0" data-form-example="filter-count"
+  fields='[
+  {
+    "id": "status",
+    "label": "Status",
+    "type": "enum",
+    "options": [
+      { "value": "pack", "label": "To pack", "color": "#d97706", "count": 12 },
+      { "value": "packed", "label": "Packed", "color": "#2563eb", "count": 7 },
+      { "value": "sent", "label": "Sent", "color": "#16a34a", "count": 12 }
+    ]
+  },
+  {
+    "id": "country",
+    "label": "Country",
+    "type": "enum",
+    "options": [
+      { "value": "no", "label": "Norway", "count": 18 },
+      { "value": "de", "label": "Germany", "count": 8 },
+      { "value": "fr", "label": "France", "count": 5 }
+    ]
   }
-</style>
-<c2-filter-builder class="outlined-groups" groups fields='[{"id":"status","label":"Status","type":"enum","options":[{"value":"todo","label":"To do","color":"#a1a1aa"},{"value":"doing","label":"In progress","color":"#0265dc"},{"value":"review","label":"In review","color":"#d97706"},{"value":"done","label":"Done","color":"#16a34a"}]},{"id":"assignee","label":"Assignee","type":"person","options":[{"value":"ana","label":"Ana Ng"},{"value":"ben","label":"Ben Kowalski"},{"value":"carla","label":"Carla Ruiz"}]},{"id":"labels","label":"Labels","type":"multi","options":[{"value":"bug","label":"Bug","color":"#dc2626"},{"value":"feature","label":"Feature","color":"#7c3aed"},{"value":"regression","label":"Regression","color":"#ea580c"}]},{"id":"title","label":"Title","type":"text"},{"id":"estimate","label":"Estimate","type":"number","unit":"pts"},{"id":"blocked","label":"Blocked","type":"boolean"}]' value='{"op":"and","rules":[{"field":"status","operator":"in","value":["doing","review"]},{"op":"or","rules":[{"field":"labels","operator":"has_any","value":["bug","regression"]},{"field":"estimate","operator":"gt","value":5}]},{"op":"and","not":true,"rules":[{"field":"assignee","operator":"eq","value":"ana"},{"field":"blocked","operator":"is_true"}]}]}'></c2-filter-builder>
+]'
+></c2-filter-builder>
+<output>All 31 orders.</output>
 ```
 
-```html tag=MdxCodeBlock,label=No drag handle or plus icon
+```html tag=MdxCodeBlock,label=On a phone,fields=true
 <style>
-  .plain-rules::part(handle),
-  .plain-rules::part(add-icon) {
-    display: none;
+  .filter-builder-phone {
+    width: 360px;
   }
 </style>
-<c2-filter-builder class="plain-rules" groups fields='[{"id":"status","label":"Status","type":"enum","options":[{"value":"todo","label":"To do","color":"#a1a1aa"},{"value":"doing","label":"In progress","color":"#0265dc"},{"value":"review","label":"In review","color":"#d97706"},{"value":"done","label":"Done","color":"#16a34a"}]},{"id":"assignee","label":"Assignee","type":"person","options":[{"value":"ana","label":"Ana Ng"},{"value":"ben","label":"Ben Kowalski"},{"value":"carla","label":"Carla Ruiz"}]},{"id":"labels","label":"Labels","type":"multi","options":[{"value":"bug","label":"Bug","color":"#dc2626"},{"value":"feature","label":"Feature","color":"#7c3aed"},{"value":"regression","label":"Regression","color":"#ea580c"}]},{"id":"title","label":"Title","type":"text"},{"id":"estimate","label":"Estimate","type":"number","unit":"pts"},{"id":"blocked","label":"Blocked","type":"boolean"}]' value='{"op":"and","rules":[{"field":"status","operator":"in","value":["doing","review"]},{"op":"or","rules":[{"field":"labels","operator":"has_any","value":["bug","regression"]},{"field":"estimate","operator":"gt","value":5}]},{"op":"and","not":true,"rules":[{"field":"assignee","operator":"eq","value":"ana"},{"field":"blocked","operator":"is_true"}]}]}'></c2-filter-builder>
+<c2-filter-builder client:only="lit" class="filter-builder-phone"
+  fields='[
+  {
+    "id": "status",
+    "label": "Status",
+    "type": "enum",
+    "options": [
+      { "value": "pack", "label": "To pack", "color": "#d97706" },
+      { "value": "packed", "label": "Packed", "color": "#2563eb" },
+      { "value": "sent", "label": "Sent", "color": "#16a34a" }
+    ]
+  },
+  {
+    "id": "customer",
+    "label": "Customer",
+    "type": "person",
+    "summary": { "one": "customer", "other": "customers" },
+    "options": [
+      { "value": "Mira Olsen", "label": "Mira Olsen" },
+      { "value": "Jonas Reyes", "label": "Jonas Reyes" },
+      { "value": "Amara Lind", "label": "Amara Lind" }
+    ]
+  },
+  {
+    "id": "total",
+    "label": "Total",
+    "type": "number",
+    "unit": "EUR",
+    "operators": [{ "id": "gt", "label": "is over" }, { "id": "lt", "label": "is under" }]
+  }
+]'
+  value='{
+  "op": "and",
+  "rules": [
+    { "field": "status", "operator": "eq", "value": "pack" },
+    { "field": "total", "operator": "gt", "value": 50 }
+  ]
+}'
+></c2-filter-builder>
 ```
 
 </GalleryGrid>
 
-`describe()` returns the sentence for any tree, and `filter-change` reports the tree with its groups, a negated group carrying `not: true`:
+Code for "Filter a list". The component filters nothing by itself: it tells what was chosen, and `value` is also the view to keep:
 
 ```ts tag=CodeBlock
-const rule = document.querySelector('c2-filter-builder')!
+filters.addEventListener('filter-change', async (event) => {
+  table.rows = await api.orders({ filter: event.detail.value })
+})
+
+save.addEventListener('click', () => api.saveView({ name: 'To pack', filter: filters.value }))
+view.addEventListener('click', () => (filters.value = view.filter))
+```
+
+Code for "A rule". `describe()` returns the sentence under the groups:
+
+```ts tag=CodeBlock
 rule.addEventListener('filter-change', async (event) => {
-  await save({ when: event.detail.value, summary: await rule.describe() })
+  await api.saveRule({ when: event.detail.value, summary: await rule.describe() })
 })
 ```
 
-## Slots
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Slotted content
-<c2-filter-builder fields='[{"id":"status","label":"Status","type":"enum","options":[{"value":"todo","label":"To do","color":"#a1a1aa","count":120},{"value":"doing","label":"In progress","color":"#0265dc","count":41},{"value":"review","label":"In review","color":"#d97706","count":9},{"value":"done","label":"Done","color":"#16a34a","count":142}]},{"id":"assignee","label":"Assignee","type":"person","summary":{"one":"person","other":"people"},"options":[{"value":"ana","label":"Ana Ng"},{"value":"ben","label":"Ben Kowalski"},{"value":"carla","label":"Carla Ruiz"}]},{"id":"labels","label":"Labels","type":"multi","options":[{"value":"bug","label":"Bug","color":"#dc2626"},{"value":"feature","label":"Feature","color":"#7c3aed"},{"value":"regression","label":"Regression","color":"#ea580c"}]},{"id":"title","label":"Title","type":"text"},{"id":"estimate","label":"Estimate","type":"number","unit":"pts"},{"id":"due","label":"Due","type":"date"},{"id":"blocked","label":"Blocked","type":"boolean"}]' value='{"op":"and","rules":[{"field":"status","operator":"eq","value":"doing"},{"field":"labels","operator":"has_any","value":["bug","regression"]}]}'>
-  <c2-button slot="end">Save view</c2-button>
-</c2-filter-builder>
-```
-
-</GalleryGrid>
+<ExampleModules />
+<FormExamplesRuntime />

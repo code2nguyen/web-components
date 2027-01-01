@@ -1,133 +1,211 @@
 ---
-description: 'c2-form-builder: a registration form, an empty form, a phone layout, conditions, problems to fix, field types of your own and other looks. Open any card in the studio to start from it.'
+title: 'Form builder gallery'
+description: 'Your user writes a form: the questions of a guest house, a question for one answer only, problems to fix before it goes out, an empty start, the preview and a field of your own.'
 ---
 
 import MdxCodeBlock from '../../components/MdxCodeBlock.astro'
 import GalleryGrid from '../../components/GalleryGrid.astro'
 import CodeBlock from '../../components/CodeBlock.astro'
-import FormBuilderExamplesRuntime from '../../components/FormBuilderExamplesRuntime.astro'
+import FormExamplesRuntime from '../../components/FormExamplesRuntime.astro'
 
-import { FormBuilder } from '@c2n/components/form-builder'
 import { Button } from '@c2n/components/button'
-import { IconButton } from '@c2n/components/icon-button'
-import { Menu } from '@c2n/components/menu'
-import { MenuItem } from '@c2n/components/menu/menu-item'
+import { FormBuilder } from '@c2n/components/form-builder'
 
-## Presets
+<GalleryGrid columns="2">
 
-`--c2-form-builder--height` sets how tall the builder is; its three columns scroll. `__palette--width` and `__settings--width` size the sides, and `__canvas--background` and `__page--*` style the page.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Default
-<c2-form-builder schema='{"type":"object","required":["name","email","attend"],"properties":{"name":{"type":"string","title":"Full name"},"email":{"type":"string","format":"email","title":"Work email","description":"We send the ticket to this address."},"attend":{"type":"string","title":"How will you attend?","enum":["In person","Online"]},"diet":{"type":"array","title":"Dietary needs","uniqueItems":true,"items":{"type":"string","enum":["Vegetarian","Vegan","Gluten free"]}},"notes":{"type":"string","title":"Anything we should know?"}}}' ui-schema='{"type":"VerticalLayout","elements":[{"type":"Control","scope":"#/properties/name"},{"type":"Control","scope":"#/properties/email"},{"type":"Control","scope":"#/properties/attend"},{"type":"Control","scope":"#/properties/diet","rule":{"effect":"SHOW","condition":{"scope":"#/properties/attend","schema":{"const":"In person"}}}},{"type":"Control","scope":"#/properties/notes","options":{"widget":"textarea"}}]}'></c2-form-builder>
+```html tag=MdxCodeBlock,label=Default,bare=true,wide=true
+<c2-form-builder label="Your stay"
+  schema='{
+  "type": "object",
+  "required": ["rating", "email"],
+  "properties": {
+    "rating": { "type": "string", "title": "How was your stay?", "enum": ["Great", "Fine", "Poor"] },
+    "why": { "type": "string", "title": "What went wrong?" },
+    "again": {
+      "type": "boolean",
+      "title": "Would you come back?",
+      "oneOf": [{ "const": true, "title": "Yes" }, { "const": false, "title": "No" }]
+    },
+    "name": { "type": "string", "title": "Your name" },
+    "email": { "type": "string", "format": "email", "title": "Email", "description": "For one answer, never for news." }
+  }
+}'
+  ui-schema='{
+  "type": "VerticalLayout",
+  "elements": [
+    { "type": "Label", "text": "Your stay", "options": { "heading": true } },
+    { "type": "Control", "scope": "#/properties/rating" },
+    {
+      "type": "Control",
+      "scope": "#/properties/why",
+      "options": { "widget": "textarea" },
+      "rule": { "effect": "SHOW", "condition": { "scope": "#/properties/rating", "schema": { "const": "Poor" } } }
+    },
+    { "type": "Control", "scope": "#/properties/again" },
+    { "type": "Control", "scope": "#/properties/name" },
+    { "type": "Control", "scope": "#/properties/email" }
+  ]
+}'
+></c2-form-builder>
 ```
 
-```html tag=MdxCodeBlock,label=Title and actions
+```html tag=MdxCodeBlock,label=Shown for one answer,bare=true,wide=true
 <style>
-  .quiet {
+  .form-builder-rule {
+    --c2-form-builder--height: 560px;
+  }
+</style>
+<c2-form-builder class="form-builder-rule" label="Your stay" data-form-example="builder-rule"
+  schema='{
+  "type": "object",
+  "required": ["rating", "email"],
+  "properties": {
+    "rating": { "type": "string", "title": "How was your stay?", "enum": ["Great", "Fine", "Poor"] },
+    "why": { "type": "string", "title": "What went wrong?" },
+    "again": {
+      "type": "boolean",
+      "title": "Would you come back?",
+      "oneOf": [{ "const": true, "title": "Yes" }, { "const": false, "title": "No" }]
+    },
+    "name": { "type": "string", "title": "Your name" },
+    "email": { "type": "string", "format": "email", "title": "Email", "description": "For one answer, never for news." }
+  }
+}'
+  ui-schema='{
+  "type": "VerticalLayout",
+  "elements": [
+    { "type": "Label", "text": "Your stay", "options": { "heading": true } },
+    { "type": "Control", "scope": "#/properties/rating" },
+    {
+      "type": "Control",
+      "scope": "#/properties/why",
+      "options": { "widget": "textarea" },
+      "rule": { "effect": "SHOW", "condition": { "scope": "#/properties/rating", "schema": { "const": "Poor" } } }
+    },
+    { "type": "Control", "scope": "#/properties/again" },
+    { "type": "Control", "scope": "#/properties/name" },
+    { "type": "Control", "scope": "#/properties/email" }
+  ]
+}'
+></c2-form-builder>
+```
+
+```html tag=MdxCodeBlock,label=Problems to fix,bare=true,wide=true
+<style>
+  .form-builder-problems {
+    --c2-form-builder--height: 560px;
+  }
+  .form-builder-problems [data-action='discard'] {
     --c2-button__container--background-color: transparent;
     --c2-button__container--color: var(--c2-theme--color-on-surface, #18181b);
+    --c2-button__container--border: 1px solid var(--c2-theme--color-outline-variant, #e4e4e7);
     --c2-button__container__hover--background-color: var(--c2-theme--color-surface-container, #f4f4f5);
   }
-  .form-title {
-    margin: 0;
-    font-size: 20px;
-    line-height: 28px;
-  }
 </style>
-<c2-form-builder schema='{"type":"object","required":["name","email","attend"],"properties":{"name":{"type":"string","title":"Full name"},"email":{"type":"string","format":"email","title":"Work email","description":"We send the ticket to this address."},"attend":{"type":"string","title":"How will you attend?","enum":["In person","Online"]},"diet":{"type":"array","title":"Dietary needs","uniqueItems":true,"items":{"type":"string","enum":["Vegetarian","Vegan","Gluten free"]}},"notes":{"type":"string","title":"Anything we should know?"}}}' ui-schema='{"type":"VerticalLayout","elements":[{"type":"Control","scope":"#/properties/name"},{"type":"Control","scope":"#/properties/email"},{"type":"Control","scope":"#/properties/attend"},{"type":"Control","scope":"#/properties/diet","rule":{"effect":"SHOW","condition":{"scope":"#/properties/attend","schema":{"const":"In person"}}}},{"type":"Control","scope":"#/properties/notes","options":{"widget":"textarea"}}]}'>
-  <h2 slot="header" class="form-title">Spring conference</h2>
-  <c2-button slot="actions" class="quiet">Discard</c2-button>
-  <c2-button slot="actions">Publish</c2-button>
+<c2-form-builder class="form-builder-problems" label="Your stay" data-form-example="builder-problems"
+  schema='{
+  "type": "object",
+  "properties": {
+    "rating": { "type": "string", "title": "How was your stay?", "enum": ["Great", "Fine", "Poor"] },
+    "trip": { "type": "string", "title": "" },
+    "found": { "type": "string", "title": "How did you find us?", "enum": ["A friend", "A map", "A friend"] }
+  }
+}'
+>
+  <c2-button slot="actions" data-action="discard">Discard</c2-button>
+  <c2-button slot="actions" data-action="publish">Publish</c2-button>
 </c2-form-builder>
+<output>2 things to fix before you publish.</output>
 ```
 
-```html tag=MdxCodeBlock,label=Flat
+```html tag=MdxCodeBlock,label=Start empty,bare=true
 <style>
-  .flat {
-    --c2-form-builder--border-radius: 0;
-    --c2-form-builder__canvas--background: transparent;
-    --c2-form-builder__page--border: 1px solid transparent;
-    --c2-form-builder__page--max-width: 640px;
-    --c2-form-builder__field--border-radius: 4px;
-    --c2-form-builder__control--border-radius: 2px;
+  .form-builder-empty {
+    --c2-form-builder--height: 520px;
   }
 </style>
-<c2-form-builder class="flat" schema='{"type":"object","properties":{"rating":{"type":"string","title":"How was your stay?","enum":["Great","Fine","Poor"]},"why":{"type":"string","title":"What went wrong?"},"again":{"type":"boolean","title":"Would you come back?","oneOf":[{"const":true,"title":"Yes"},{"const":false,"title":"No"}]}}}' ui-schema='{"type":"VerticalLayout","elements":[{"type":"Label","text":"Your stay","options":{"heading":true}},{"type":"Control","scope":"#/properties/rating"},{"type":"Control","scope":"#/properties/why","options":{"widget":"textarea"},"rule":{"effect":"SHOW","condition":{"scope":"#/properties/rating","schema":{"const":"Poor"}}}},{"type":"Control","scope":"#/properties/again"}]}'></c2-form-builder>
+<c2-form-builder class="form-builder-empty" label="A new form"></c2-form-builder>
 ```
 
-</GalleryGrid>
-
-## Building
-
-Press a field type to add it, or drag it onto the page. Drag a field by its grip, or focus the grip and press the arrow keys.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Empty form
-<c2-form-builder></c2-form-builder>
-```
-
-```html tag=MdxCodeBlock,label=Shown for one answer
-<c2-form-builder data-form-builder-example="condition" schema='{"type":"object","properties":{"rating":{"type":"string","title":"How was your stay?","enum":["Great","Fine","Poor"]},"why":{"type":"string","title":"What went wrong?"},"again":{"type":"boolean","title":"Would you come back?","oneOf":[{"const":true,"title":"Yes"},{"const":false,"title":"No"}]}}}' ui-schema='{"type":"VerticalLayout","elements":[{"type":"Label","text":"Your stay","options":{"heading":true}},{"type":"Control","scope":"#/properties/rating"},{"type":"Control","scope":"#/properties/why","options":{"widget":"textarea"},"rule":{"effect":"SHOW","condition":{"scope":"#/properties/rating","schema":{"const":"Poor"}}}},{"type":"Control","scope":"#/properties/again"}]}'></c2-form-builder>
-```
-
-```html tag=MdxCodeBlock,label=Problems to fix
-<c2-form-builder data-form-builder-example="problems" schema='{"type":"object","properties":{"visit":{"type":"string","title":"Purpose of the visit","enum":["Meeting","Delivery"]},"host":{"type":"string","title":""},"badge":{"type":"string","title":"Badge colour","enum":["Blue","Green","Blue"]}}}'></c2-form-builder>
-```
-
-```html tag=MdxCodeBlock,label=Preview
-<c2-form-builder mode="preview" schema='{"type":"object","properties":{"rating":{"type":"string","title":"How was your stay?","enum":["Great","Fine","Poor"]},"why":{"type":"string","title":"What went wrong?"},"again":{"type":"boolean","title":"Would you come back?","oneOf":[{"const":true,"title":"Yes"},{"const":false,"title":"No"}]}}}' ui-schema='{"type":"VerticalLayout","elements":[{"type":"Label","text":"Your stay","options":{"heading":true}},{"type":"Control","scope":"#/properties/rating"},{"type":"Control","scope":"#/properties/why","options":{"widget":"textarea"},"rule":{"effect":"SHOW","condition":{"scope":"#/properties/rating","schema":{"const":"Poor"}}}},{"type":"Control","scope":"#/properties/again"}]}'></c2-form-builder>
-```
-
-</GalleryGrid>
-
-## Narrow
-
-Below 760px of its own width, the field types and the settings open as sheets from the bottom of the screen.
-
-<GalleryGrid min={360}>
-
-```html tag=MdxCodeBlock,label=Phone
+```html tag=MdxCodeBlock,label=Preview,bare=true
 <style>
-  .phone {
-    width: 360px;
-    max-width: 100%;
-    --c2-form-builder--height: 620px;
-    --c2-icon-button__state-layer--size: 36px;
+  .form-builder-preview {
+    --c2-form-builder--height: 520px;
   }
 </style>
-<c2-form-builder class="phone" schema='{"type":"object","required":["name","email","attend"],"properties":{"name":{"type":"string","title":"Full name"},"email":{"type":"string","format":"email","title":"Work email","description":"We send the ticket to this address."},"attend":{"type":"string","title":"How will you attend?","enum":["In person","Online"]},"diet":{"type":"array","title":"Dietary needs","uniqueItems":true,"items":{"type":"string","enum":["Vegetarian","Vegan","Gluten free"]}},"notes":{"type":"string","title":"Anything we should know?"}}}' ui-schema='{"type":"VerticalLayout","elements":[{"type":"Control","scope":"#/properties/name"},{"type":"Control","scope":"#/properties/email"},{"type":"Control","scope":"#/properties/attend"},{"type":"Control","scope":"#/properties/diet","rule":{"effect":"SHOW","condition":{"scope":"#/properties/attend","schema":{"const":"In person"}}}},{"type":"Control","scope":"#/properties/notes","options":{"widget":"textarea"}}]}'>
-  <c2-menu slot="actions" placement="bottom-end" aria-label="More">
-    <c2-icon-button slot="trigger" aria-label="More">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
-    </c2-icon-button>
-    <c2-menu-item>Discard</c2-menu-item>
-  </c2-menu>
-  <c2-button slot="actions">Publish</c2-button>
-</c2-form-builder>
+<c2-form-builder class="form-builder-preview" label="Your stay" mode="preview"
+  schema='{
+  "type": "object",
+  "required": ["rating", "email"],
+  "properties": {
+    "rating": { "type": "string", "title": "How was your stay?", "enum": ["Great", "Fine", "Poor"] },
+    "why": { "type": "string", "title": "What went wrong?" },
+    "again": {
+      "type": "boolean",
+      "title": "Would you come back?",
+      "oneOf": [{ "const": true, "title": "Yes" }, { "const": false, "title": "No" }]
+    },
+    "name": { "type": "string", "title": "Your name" },
+    "email": { "type": "string", "format": "email", "title": "Email", "description": "For one answer, never for news." }
+  }
+}'
+  ui-schema='{
+  "type": "VerticalLayout",
+  "elements": [
+    { "type": "Label", "text": "Your stay", "options": { "heading": true } },
+    { "type": "Control", "scope": "#/properties/rating" },
+    {
+      "type": "Control",
+      "scope": "#/properties/why",
+      "options": { "widget": "textarea" },
+      "rule": { "effect": "SHOW", "condition": { "scope": "#/properties/rating", "schema": { "const": "Poor" } } }
+    },
+    { "type": "Control", "scope": "#/properties/again" },
+    { "type": "Control", "scope": "#/properties/name" },
+    { "type": "Control", "scope": "#/properties/email" }
+  ]
+}'
+></c2-form-builder>
+```
+
+```html tag=MdxCodeBlock,label=Your own field,bare=true,wide=true
+<style>
+  .form-builder-scale {
+    --c2-form-builder--height: 560px;
+  }
+</style>
+<c2-form-builder class="form-builder-scale" label="Your stay" data-form-example="builder-types"
+  schema='{
+  "type": "object",
+  "properties": {
+    "score": { "type": "integer", "title": "How was your stay?", "description": "10 is the best.", "minimum": 1, "maximum": 10 },
+    "best": { "type": "string", "title": "What did you like best?" },
+    "name": { "type": "string", "title": "Your name" }
+  }
+}'
+  ui-schema='{
+  "type": "VerticalLayout",
+  "elements": [
+    { "type": "Label", "text": "Your stay", "options": { "heading": true } },
+    { "type": "Control", "scope": "#/properties/score", "options": { "widget": "slider" } },
+    { "type": "Control", "scope": "#/properties/best", "options": { "widget": "textarea" } },
+    { "type": "Control", "scope": "#/properties/name" }
+  ]
+}'
+></c2-form-builder>
 ```
 
 </GalleryGrid>
 
-## Field types of your own
+Code for "Problems to fix". `reportProblems()` goes to the first one and answers `true` when there is none:
 
-The app adds a **Satisfaction** type with an icon, draws it on the page and gives it a setting for the highest score. The empty state is the app's own too.
-
-<GalleryGrid columns="1">
-
-```html tag=MdxCodeBlock,label=Added field type
-<c2-form-builder data-form-builder-example="types" schema='{"type":"object","properties":{"rating":{"type":"string","title":"How was your stay?","enum":["Great","Fine","Poor"]},"why":{"type":"string","title":"What went wrong?"},"again":{"type":"boolean","title":"Would you come back?","oneOf":[{"const":true,"title":"Yes"},{"const":false,"title":"No"}]}}}' ui-schema='{"type":"VerticalLayout","elements":[{"type":"Label","text":"Your stay","options":{"heading":true}},{"type":"Control","scope":"#/properties/rating"},{"type":"Control","scope":"#/properties/why","options":{"widget":"textarea"},"rule":{"effect":"SHOW","condition":{"scope":"#/properties/rating","schema":{"const":"Poor"}}}},{"type":"Control","scope":"#/properties/again"}]}'></c2-form-builder>
+```ts tag=CodeBlock
+publish.addEventListener('click', () => {
+  if (builder.reportProblems()) api.publish(id, { schema: builder.schema, uiSchema: builder.uiSchema })
+})
 ```
 
-```html tag=MdxCodeBlock,label=Own empty state
-<c2-form-builder data-form-builder-example="few">
-  <span slot="empty">Start with a question your guests can answer in one tap.</span>
-</c2-form-builder>
-```
-
-</GalleryGrid>
+Code for "Your own field", a scale from 1 to 10:
 
 ```ts tag=CodeBlock
 import { formBuilderFieldTypes } from '@c2n/components/form-builder'
@@ -142,7 +220,7 @@ builder.fieldTypes = [
     uiSchema: { options: { widget: 'slider' } },
   },
 ]
-builder.renderFieldControl = ({ type }) => (type === 'satisfaction' ? html`<my-scale></my-scale>` : undefined)
+builder.renderFieldControl = ({ type, schema }) => (type === 'satisfaction' ? html`<my-scale .max=${schema.maximum}></my-scale>` : undefined)
 builder.renderFieldSettings = ({ type, schema, update }) =>
   type === 'satisfaction'
     ? html`<c2-switch .checked=${schema.maximum === 5} @change=${(e) => update({ schema: { maximum: e.currentTarget.checked ? 5 : 10 } })}>
@@ -151,4 +229,4 @@ builder.renderFieldSettings = ({ type, schema, update }) =>
     : undefined
 ```
 
-<FormBuilderExamplesRuntime />
+<FormExamplesRuntime />
