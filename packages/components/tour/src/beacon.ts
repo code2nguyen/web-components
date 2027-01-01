@@ -30,6 +30,11 @@ interface Dot {
   target: HTMLElement
   /** Stops following the target. */
   stop: () => void
+  /** Hidden since a pinned bar is over the target. */
+  covered?: boolean
+  /** Looks again for a bar over the target. */
+  recheck?: ReturnType<typeof setTimeout>
+  stopped?: boolean
 }
 
 /**
@@ -39,10 +44,11 @@ interface Dot {
  *
  * Each tip is a `c2-tour-step` child naming its `target` (a CSS selector), a `heading` and the explanation as its
  * content, as in a tour. Its dot sits on the target's top end corner (`--c2-beacon__dot--translate` moves it) and
- * follows it as the page scrolls; a target that is not rendered or scrolled out of view shows no dot, and a target
- * added to the page later gets its dot then. Clicking the dot opens the tip in the tour's panel, beside a ring around
- * the target. "Got it" dismisses the tip: its dot goes away and focus moves to the target. The close button, Escape, a
- * click outside and a second click on the dot close the tip and keep the dot.
+ * scrolls with the page, or follows the target inside a scrolling panel. A target that is not rendered or is scrolled out
+ * of view shows no dot, nor does one under a sticky or fixed bar, unless its tip is open or its dot has the focus; a
+ * target added to the page later gets its dot then. Clicking the dot opens the tip in the tour's panel, beside a ring
+ * around the target. "Got it" dismisses the tip: its dot goes away and focus moves to the target. The close button,
+ * Escape, a click outside and a second click on the dot close the tip and keep the dot.
  *
  * With a `storage-key`, the dismissed tips are remembered in `localStorage` (`{ "dismissed": ["tip-export", "2"] }`),
  * so a dot dismissed once never comes back on that browser; `reset()` forgets them. A tip is remembered by its step's
@@ -203,7 +209,18 @@ export class Beacon extends Tour {
     const others = [...this.renderRoot.querySelectorAll<HTMLElement>('.beacon:popover-open:not([data-hidden])')].filter(
       (dot) => Number(dot.dataset.index) !== index,
     )
-    return others.find((dot) => Number(dot.dataset.index) > index) ?? others[0] ?? null
+    const next = others.find((dot) => Number(dot.dataset.index) > index) ?? others[0]
+    if (next) return next
+    // Only dots under a bar are left: in use, one shows over it.
+    const covered = [...this.dots.values()].find((dot) => dot.covered && Number(dot.element.dataset.index) !== index)?.element
+    covered?.removeAttribute('data-hidden')
+    return covered ?? null
+  }
+
+  /** To the tip's own dot, the page stays where the user scrolled it; another one is brought into view. */
+  protected override focusBack(element: HTMLElement) {
+    const own = this.currentStep && this.dots.get(this.currentStep)?.element === element
+    element.focus({ preventScroll: !!own })
   }
 
   /** A click anywhere but the tip and the dots closes the tip, as a popup would. */
@@ -214,6 +231,11 @@ export class Beacon extends Tour {
   private clearDots() {
     for (const dot of this.dots.values()) removeDot(dot)
     this.dots.clear()
+  }
+
+  /** A dot kept over a bar while it was in use hides once it is not: its tip closed, another opened, or it lost the focus. */
+  private placeDots = () => {
+    for (const dot of this.dots.values()) void placeDot(dot)
   }
 
   /** Shows a dot on each target found and follows it, and keeps looking for the targets that are missing. */
@@ -238,7 +260,14 @@ export class Beacon extends Tour {
           return /* not connected */
         }
       }
-      this.dots.set(step, { element, target, stop: autoUpdate(target, element, () => void placeDot(target, element)) })
+      const shown: Dot = { element, target, stop: () => {} }
+      this.dots.set(step, shown)
+      const follow = autoUpdate(target, element, () => void placeDot(shown))
+      shown.stop = () => {
+        follow()
+        clearTimeout(shown.recheck)
+        shown.stopped = true
+      }
     })
     for (const [step, dot] of this.dots) {
       if (live.has(step)) continue
@@ -274,6 +303,7 @@ export class Beacon extends Tour {
     this.openedFrom = null
     if (this.open) document.addEventListener('pointerdown', this.handleOutsidePointer)
     else document.removeEventListener('pointerdown', this.handleOutsidePointer)
+    if (changed.has('open') || changed.has('current')) this.placeDots()
   }
 
   protected override renderFooter() {
@@ -302,7 +332,10 @@ export class Beacon extends Tour {
               aria-expanded=${open === index ? 'true' : 'false'}
               aria-label=${step.heading ? this.msg.t('beacon', step.heading) : this.msg.t('beaconUnnamed')}
               @click=${(event: Event) => this.toggleTip(index, event.currentTarget as HTMLElement)}
-            ></button>`,
+              @blur=${this.placeDots}
+            >
+              <span class="pulse"></span>
+            </button>`,
     )}`
   }
 }
@@ -316,16 +349,136 @@ function stepKey(step: TourStep, index: number) {
   return step.id || String(index)
 }
 
-/** Centres the dot on the target's top end corner, and hides it while the target is not rendered or clipped away. */
-async function placeDot(target: HTMLElement, dot: HTMLElement) {
-  const { x, y, middlewareData } = await computePosition(target, dot, {
+/**
+ * Centres the dot on the target's top end corner, and hides it while the target is not rendered, clipped away or under a
+ * pinned bar. The dot is positioned in the page, so it scrolls with the target instead of catching up with it after
+ * each scroll event; beside a target that stays put while the page scrolls, it is fixed like it.
+ */
+async function placeDot(dot: Dot, settled = false) {
+  const { element, target } = dot
+  const { middlewareData } = await computePosition(target, element, {
     placement: 'top-end',
     strategy: 'fixed',
     middleware: [offset(({ rects }) => ({ mainAxis: -rects.floating.height / 2, alignmentAxis: -rects.floating.width / 2 })), hide()],
   })
-  dot.style.left = `${x}px`
-  dot.style.top = `${y}px`
-  dot.toggleAttribute('data-hidden', !target.isConnected || !target.getClientRects().length || !!middlewareData.hide?.referenceHidden)
+  if (dot.stopped) return
+  const path = new Set(flatAncestors(target))
+  const gone = !target.isConnected || !target.getClientRects().length || !!middlewareData.hide?.referenceHidden
+  const rect = target.getBoundingClientRect()
+  const rtl = getComputedStyle(element).direction === 'rtl'
+  const corner = rtl ? rect.left : rect.right
+  // A length written on it is multiplied by the CSS `zoom` around it; what is measured already is.
+  const zoom = zoomOf(element)
+  const half = element.offsetWidth / 2
+  const move = (position: string, left: number, top: number) =>
+    Object.assign(element.style, { position, left: `${left / zoom - half}px`, top: `${top / zoom - half}px` })
+  // Fixed first, to measure it where it is drawn (`--c2-beacon__dot--translate` moves it) and the page without it.
+  move('fixed', corner, rect.top)
+  const box = element.getBoundingClientRect()
+  // A dot in use keeps showing over the bar: hidden, it would lose the focus, or could not take it back from its tip.
+  const pinned = [...path].some(isPinned)
+  // Not `:focus`, which does not match while the window is in the background.
+  const inUse = element.ariaExpanded === 'true' || (element.getRootNode() as ShadowRoot).activeElement === element
+  const covered = !gone && !inUse && isCovered(dot, box, rtl, path)
+  dot.covered = covered
+  // A bar goes, or slides in and out, in many ways that no scroll tells: a banner accepted, a header that hides itself.
+  // So look again once the page has settled and, for as long as the target is in view, from time to time.
+  clearTimeout(dot.recheck)
+  if (!gone || !settled) dot.recheck = setTimeout(() => void placeDot(dot, true), covered || !settled ? 350 : 1000)
+  const hidden = gone || covered
+  element.toggleAttribute('data-hidden', hidden)
+
+  if (hidden || pinned) return
+  const { clientWidth, scrollHeight } = document.documentElement
+  // Past the edge of the page, it would make the page scroll further.
+  if (box.left + scrollX < 0 || box.right + scrollX > clientWidth || box.bottom + scrollY > scrollHeight) return
+  move('absolute', corner + scrollX, rect.top + scrollY)
+}
+
+/** The element and what it is drawn in, through slots and shadow roots. */
+function* flatAncestors(element: Element): Generator<Element> {
+  for (let node: Element | null | undefined = element; node; node = node.assignedSlot ?? node.parentElement ?? (node.getRootNode() as ShadowRoot).host)
+    yield node
+}
+
+/** The CSS `zoom` around the element. WebKit may have no number to give for the whole, and has each part of it. */
+function zoomOf(element: Element) {
+  return element.currentCSSZoom || [...flatAncestors(element)].reduce((zoom, node) => zoom * (parseFloat(getComputedStyle(node).zoom) || 1), 1)
+}
+
+/** Whether the element draws something of its own over what is behind it, itself or with a pseudo-element (a blurred header). */
+function paints(element: Element) {
+  if (element.matches('img, picture, video, canvas, iframe')) return true
+  return ['', '::before', '::after'].some((pseudo) => {
+    const { content, width, height, backgroundColor, backgroundImage, backdropFilter } = getComputedStyle(element, pseudo)
+    if (pseudo) {
+      if (content === 'none' || content === 'normal') return false
+      // A divider or a badge is not the background of the bar.
+      if (!(parseFloat(width) >= element.clientWidth * 0.9 && parseFloat(height) >= element.clientHeight * 0.9)) return false
+    }
+    const clear = backgroundColor === 'transparent' || /^rgba\(.*, 0\)$|\/ 0\)$/.test(backgroundColor)
+    return !clear || backgroundImage !== 'none' || (backdropFilter || 'none') !== 'none'
+  })
+}
+
+/** Whether the element can stay in place while the page scrolls. */
+function isPinned(element: Element) {
+  const { position } = getComputedStyle(element)
+  return position === 'fixed' || position === 'sticky'
+}
+
+/** What is drawn at a point, from the front, down into the shadow roots. */
+function* hitsAt(root: Document | ShadowRoot, x: number, y: number): Generator<Element> {
+  for (const element of root.elementsFromPoint(x, y)) {
+    // A shadow root may answer with what is around it too.
+    if (element.getRootNode() !== root) continue
+    // A component is hit through what it draws, which leads back to it: on its own only when it draws nothing there.
+    const inner = element.shadowRoot ? [...hitsAt(element.shadowRoot, x, y)] : []
+    if (inner.length) yield* inner
+    else yield element
+  }
+}
+
+/**
+ * Whether the target's corner, where the dot is, went under something pinned, such as a sticky header: the dot is in the
+ * top layer, so it would show above it. What is drawn first there decides, so a link stretched over a card does not hide the card's dot.
+ * Popups do not count, the dot among them (they come and go without the page scrolling), nor does a bar faded out, the
+ * empty part of one that has no background, or a backdrop behind the page.
+ */
+function isCovered({ target, covered = false }: Dot, box: DOMRect, rtl: boolean, path: Set<Element>) {
+  // Inert (beside an open drawer), nothing of it or of the bar is hit: as it was.
+  if ([...path].some((node) => node.hasAttribute('inert'))) return covered
+  const { left, right, top, bottom, width, height } = target.getBoundingClientRect()
+  const style = getComputedStyle(target)
+  const radius = rtl ? style.borderTopLeftRadius : style.borderTopRightRadius
+  const round = (parseFloat(radius) || 0) * (radius.includes('%') ? Math.min(width, height) / 100 : 1)
+  // Just inside the corner, past its rounding: outside, what is behind the target would be hit.
+  const inset = 1 + Math.min(round, width / 2, height / 2) * 0.3
+  // Where the dot is, kept within the target.
+  const x = Math.min(Math.max((box.left + box.right) / 2, left + inset), right - inset)
+  // Above the viewport it is under what is at its top: nothing is hit outside.
+  const y = Math.max(Math.min(Math.max((box.top + box.bottom) / 2, top + inset), bottom - inset), 0)
+  hits: for (const hit of hitsAt(document, x, y)) {
+    let pinned = false
+    let painted = false
+    for (const node of flatAncestors(hit)) {
+      // Its own sticky part, such as the header row of a table, does not cover it.
+      if (node === target) return false
+      if (path.has(node)) break
+      const { opacity, zIndex } = getComputedStyle(node)
+      // An open dialog makes the page inert too.
+      if (node.matches(':modal')) return covered
+      if (node.matches(':popover-open') || opacity === '0') continue hits
+      painted ||= !pinned && paints(node)
+      if (isPinned(node)) {
+        if (Number(zIndex) < 0) continue hits
+        pinned = true
+      }
+    }
+    if (pinned && !painted) continue
+    return pinned
+  }
+  return false
 }
 
 declare global {

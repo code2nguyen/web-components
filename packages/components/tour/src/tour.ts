@@ -508,9 +508,14 @@ export class Tour extends LitElement {
     } catch {
       /* already hidden */
     }
-    if (hadFocus || document.activeElement === document.body) this.returnFocus?.focus()
+    if (this.returnFocus && (hadFocus || document.activeElement === document.body)) this.focusBack(this.returnFocus)
     this.returnFocus = null
     this.dispatchEvent(new Event('hide'))
+  }
+
+  /** Gives the focus back when the panel closes. */
+  protected focusBack(element: HTMLElement) {
+    element.focus()
   }
 
   override updated(changed: PropertyValues<this>) {
