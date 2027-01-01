@@ -54,10 +54,35 @@ export interface FormFieldControl extends HTMLElement {
   updateComplete?: Promise<unknown>
 }
 
+let firstInvalid: FormFieldControl | null = null
+
+/**
+ * Gives the focus to the first invalid control of a report, as the browser does for one it may show a bubble on. Once the
+ * report is over: it fires `invalid` on every control first, in their order.
+ */
+function focusFirstInvalid(control: FormFieldControl | null): void {
+  if (firstInvalid) return
+  firstInvalid = control
+  const activeIn = (element: Element) => (element.getRootNode() as Document | ShadowRoot).activeElement
+  const before = control && activeIn(control)
+  setTimeout(() => {
+    const first = firstInvalid
+    firstInvalid = null
+    if (!first?.isConnected) return
+    const active = activeIn(first)
+    // The focus has moved since: the app went to its summary or a dialog, or the browser to a control without a field,
+    // whose bubble is open. Only from one of those that comes after this field does the focus come back to it.
+    const later = active?.matches(':invalid') && !!(first.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING)
+    if (active === before || later) first.focus()
+  })
+}
+
 /** Defaults a field inherits from the `c2-form` around it. Read by duck type, so this package does not import the form. */
 interface FieldDefaults {
   necessity?: FormFieldNecessity
   validateOn?: FormFieldValidateOn
+  /** Tells the form that the field has its control, and can show an error the server gave for it. */
+  fieldReady?(field: HTMLElement): void
 }
 
 const NOT_RENDERED = new Set(['style', 'script', 'template', 'link', 'meta'])
@@ -381,6 +406,7 @@ export class FormField extends LitElement {
         )
       }
       this.applyCustomError()
+      ;(this.closest('c2-form') as FieldDefaults | null)?.fieldReady?.(this)
     }
     this.requestUpdate()
   }
@@ -421,9 +447,15 @@ export class FormField extends LitElement {
 
   /** A page's silent `form.checkValidity()` fires `invalid` too: only a submit attempt or a report shows the error. */
   private handleInvalid = (event: Event) => {
+    // `c2-form` has answered it already.
+    const answered = event.defaultPrevented
     onReportedInvalid(event, () => {
       this.showErrors = true
       void this.refresh()
+      if (answered || this.disabled) return
+      // The message is in the field: no bubble of the browser over it, which would also have taken the focus here.
+      event.preventDefault()
+      focusFirstInvalid(this.control)
     })
   }
 

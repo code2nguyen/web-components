@@ -781,3 +781,55 @@ test('a control wider than a narrow stacked field shrinks with it instead of sti
   const last = (await page.locator('c2-otp-input .cell').last().boundingBox())!
   expect(last.x + last.width).toBeLessThanOrEqual(column.x + column.width + 0.5)
 })
+
+test('a plain form shows its errors in the fields alone, without the bubble of the browser, and goes to the first', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<form><c2-form-field label="Name"><c2-text-field name="name" value="Mira"></c2-text-field></c2-form-field>
+      <c2-form-field label="Email"><c2-text-field name="email" required></c2-text-field></c2-form-field>
+      <c2-form-field label="City"><input name="city" required /></c2-form-field><button>Save</button></form>`,
+  )
+  await page.locator('form').evaluate((form) => {
+    const bubbles: string[] = []
+    form.addEventListener('invalid', (event) => event.defaultPrevented || bubbles.push((event.target as HTMLInputElement).name), true)
+    addEventListener('invalid', (event) => setTimeout(() => event.defaultPrevented && form.toggleAttribute('data-quiet', true)), true)
+    Object.assign(window, { bubbles })
+  })
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(field(page).nth(1)).toHaveState('user-invalid')
+  await expect(field(page).nth(2)).toHaveState('user-invalid')
+  await expect(page.getByRole('textbox', { name: 'Email' })).toBeFocused()
+  await expect(page.locator('form')).toHaveAttribute('data-quiet', '')
+})
+
+test('a control without a field before the others keeps the focus the browser gives it', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<form><input aria-label="Code" required /><c2-form-field label="Email"><c2-text-field name="email" required></c2-text-field></c2-form-field><button>Save</button></form>`,
+  )
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(field(page)).toHaveState('user-invalid')
+  await page.evaluate(() => new Promise((done) => setTimeout(done)))
+  await expect(page.getByRole('textbox', { name: 'Code' })).toBeFocused()
+})
+
+test('an app that moves the focus after a report keeps it where it put it', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<p tabindex="-1" id="summary">Two fields need you.</p><form><c2-form-field label="Email"><c2-text-field name="email" required></c2-text-field></c2-form-field><button type="button">Next</button></form>`,
+  )
+  await page.locator('form button').evaluate((button: HTMLButtonElement) =>
+    button.addEventListener('click', () => {
+      if (!button.form!.reportValidity()) document.querySelector<HTMLElement>('#summary')!.focus()
+    }),
+  )
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(field(page)).toHaveState('user-invalid')
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 20)))
+  await expect(page.locator('#summary')).toBeFocused()
+})
+
+test('a field goes before an invalid control without one that comes after it', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<form><c2-form-field label="Email"><c2-text-field name="email" required></c2-text-field></c2-form-field><input aria-label="Code" required /><button>Save</button></form>`,
+  )
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('textbox', { name: 'Email' })).toBeFocused()
+})
