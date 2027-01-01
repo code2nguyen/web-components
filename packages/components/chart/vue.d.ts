@@ -74,7 +74,6 @@ declare module 'vue' {
         'lazy-render'?: unknown
         'area-select'?: unknown
         'area-select-trigger'?: unknown
-        onTooltipChange?: (event: EventOf<AreaChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<AreaChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<AreaChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<AreaChart, 'points-select'>) => void
@@ -83,6 +82,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<AreaChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<AreaChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<AreaChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<AreaChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<AreaChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<AreaChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<AreaChart, 'point-click'>) => void
@@ -108,7 +108,6 @@ declare module 'vue' {
         'area-select'?: unknown
         'area-select-trigger'?: unknown
         onChartError?: (event: EventOf<BarChart, 'chart-error'>) => void
-        onTooltipChange?: (event: EventOf<BarChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<BarChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<BarChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<BarChart, 'points-select'>) => void
@@ -116,6 +115,7 @@ declare module 'vue' {
         onChartReady?: (event: EventOf<BarChart, 'chart-ready'>) => void
         onRangeChange?: (event: EventOf<BarChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<BarChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<BarChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<BarChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<BarChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<BarChart, 'point-click'>) => void
@@ -135,7 +135,6 @@ declare module 'vue' {
         'lazy-render'?: unknown
         'area-select'?: unknown
         'area-select-trigger'?: unknown
-        onTooltipChange?: (event: EventOf<BoxplotChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<BoxplotChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<BoxplotChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<BoxplotChart, 'points-select'>) => void
@@ -144,6 +143,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<BoxplotChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<BoxplotChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<BoxplotChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<BoxplotChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<BoxplotChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<BoxplotChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<BoxplotChart, 'point-click'>) => void
@@ -172,7 +172,6 @@ declare module 'vue' {
         'lazy-render'?: unknown
         'area-select'?: unknown
         'area-select-trigger'?: unknown
-        onTooltipChange?: (event: EventOf<BubbleChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<BubbleChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<BubbleChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<BubbleChart, 'points-select'>) => void
@@ -181,6 +180,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<BubbleChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<BubbleChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<BubbleChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<BubbleChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<BubbleChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<BubbleChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<BubbleChart, 'point-click'>) => void
@@ -206,7 +206,6 @@ declare module 'vue' {
         'lazy-render'?: unknown
         'area-select'?: unknown
         'area-select-trigger'?: unknown
-        onTooltipChange?: (event: EventOf<BulletChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<BulletChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<BulletChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<BulletChart, 'points-select'>) => void
@@ -215,6 +214,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<BulletChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<BulletChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<BulletChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<BulletChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<BulletChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<BulletChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<BulletChart, 'point-click'>) => void
@@ -232,7 +232,6 @@ declare module 'vue' {
         'lazy-render'?: unknown
         'area-select'?: unknown
         'area-select-trigger'?: unknown
-        onTooltipChange?: (event: EventOf<ButterflyChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<ButterflyChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<ButterflyChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<ButterflyChart, 'points-select'>) => void
@@ -241,6 +240,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<ButterflyChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<ButterflyChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<ButterflyChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<ButterflyChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<ButterflyChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<ButterflyChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<ButterflyChart, 'point-click'>) => void
@@ -262,7 +262,6 @@ declare module 'vue' {
         'lazy-render'?: unknown
         'area-select'?: unknown
         'area-select-trigger'?: unknown
-        onTooltipChange?: (event: EventOf<CandlestickChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<CandlestickChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<CandlestickChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<CandlestickChart, 'points-select'>) => void
@@ -271,6 +270,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<CandlestickChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<CandlestickChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<CandlestickChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<CandlestickChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<CandlestickChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<CandlestickChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<CandlestickChart, 'point-click'>) => void
@@ -304,7 +304,6 @@ declare module 'vue' {
         onRibbonHover?: (event: EventOf<ChordChart, 'ribbon-hover'>) => void
         onRibbonClick?: (event: EventOf<ChordChart, 'ribbon-click'>) => void
         onGroupClick?: (event: EventOf<ChordChart, 'group-click'>) => void
-        onTooltipChange?: (event: EventOf<ChordChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<ChordChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<ChordChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<ChordChart, 'points-select'>) => void
@@ -313,6 +312,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<ChordChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<ChordChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<ChordChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<ChordChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<ChordChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<ChordChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<ChordChart, 'point-click'>) => void
@@ -344,7 +344,6 @@ declare module 'vue' {
         'area-select-trigger'?: unknown
         onPriceSelect?: (event: EventOf<DepthChart, 'price-select'>) => void
         onRangeChange?: (event: EventOf<DepthChart, 'range-change'>) => void
-        onTooltipChange?: (event: EventOf<DepthChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<DepthChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<DepthChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<DepthChart, 'points-select'>) => void
@@ -352,6 +351,7 @@ declare module 'vue' {
         onChartReady?: (event: EventOf<DepthChart, 'chart-ready'>) => void
         onChartError?: (event: EventOf<DepthChart, 'chart-error'>) => void
         onPointHover?: (event: EventOf<DepthChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<DepthChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<DepthChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<DepthChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<DepthChart, 'point-click'>) => void
@@ -377,7 +377,6 @@ declare module 'vue' {
         'lazy-render'?: unknown
         'area-select'?: unknown
         'area-select-trigger'?: unknown
-        onTooltipChange?: (event: EventOf<GaugeChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<GaugeChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<GaugeChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<GaugeChart, 'points-select'>) => void
@@ -386,6 +385,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<GaugeChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<GaugeChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<GaugeChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<GaugeChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<GaugeChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<GaugeChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<GaugeChart, 'point-click'>) => void
@@ -428,7 +428,6 @@ declare module 'vue' {
         onCellHover?: (event: EventOf<HeatmapChart, 'cell-hover'>) => void
         onCellClick?: (event: EventOf<HeatmapChart, 'cell-click'>) => void
         onScaleFilterChange?: (event: EventOf<HeatmapChart, 'scale-filter-change'>) => void
-        onTooltipChange?: (event: EventOf<HeatmapChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<HeatmapChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<HeatmapChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<HeatmapChart, 'points-select'>) => void
@@ -437,6 +436,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<HeatmapChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<HeatmapChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<HeatmapChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<HeatmapChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<HeatmapChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<HeatmapChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<HeatmapChart, 'point-click'>) => void
@@ -470,7 +470,6 @@ declare module 'vue' {
         'area-select'?: unknown
         'area-select-trigger'?: unknown
         onChartError?: (event: EventOf<HistogramChart, 'chart-error'>) => void
-        onTooltipChange?: (event: EventOf<HistogramChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<HistogramChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<HistogramChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<HistogramChart, 'points-select'>) => void
@@ -478,6 +477,7 @@ declare module 'vue' {
         onChartReady?: (event: EventOf<HistogramChart, 'chart-ready'>) => void
         onRangeChange?: (event: EventOf<HistogramChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<HistogramChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<HistogramChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<HistogramChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<HistogramChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<HistogramChart, 'point-click'>) => void
@@ -500,7 +500,6 @@ declare module 'vue' {
         'lazy-render'?: unknown
         'area-select'?: unknown
         'area-select-trigger'?: unknown
-        onTooltipChange?: (event: EventOf<LineChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<LineChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<LineChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<LineChart, 'points-select'>) => void
@@ -509,6 +508,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<LineChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<LineChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<LineChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<LineChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<LineChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<LineChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<LineChart, 'point-click'>) => void
@@ -538,7 +538,6 @@ declare module 'vue' {
         onSelectionChange?: (event: EventOf<MapChart, 'selection-change'>) => void
         onInput?: (event: EventOf<MapChart, 'input'>) => void
         onChange?: (event: EventOf<MapChart, 'change'>) => void
-        onTooltipChange?: (event: EventOf<MapChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<MapChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<MapChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<MapChart, 'points-select'>) => void
@@ -547,6 +546,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<MapChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<MapChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<MapChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<MapChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<MapChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<MapChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<MapChart, 'point-click'>) => void
@@ -587,7 +587,6 @@ declare module 'vue' {
         onRegionClick?: (event: EventOf<OverlapChart, 'region-click'>) => void
         onSelectionChange?: (event: EventOf<OverlapChart, 'selection-change'>) => void
         onSetClick?: (event: EventOf<OverlapChart, 'set-click'>) => void
-        onTooltipChange?: (event: EventOf<OverlapChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<OverlapChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<OverlapChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<OverlapChart, 'points-select'>) => void
@@ -596,6 +595,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<OverlapChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<OverlapChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<OverlapChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<OverlapChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<OverlapChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<OverlapChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<OverlapChart, 'point-click'>) => void
@@ -617,7 +617,6 @@ declare module 'vue' {
         'lazy-render'?: unknown
         'area-select'?: unknown
         'area-select-trigger'?: unknown
-        onTooltipChange?: (event: EventOf<PieChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<PieChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<PieChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<PieChart, 'points-select'>) => void
@@ -626,6 +625,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<PieChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<PieChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<PieChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<PieChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<PieChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<PieChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<PieChart, 'point-click'>) => void
@@ -644,7 +644,6 @@ declare module 'vue' {
         'lazy-render'?: unknown
         'area-select'?: unknown
         'area-select-trigger'?: unknown
-        onTooltipChange?: (event: EventOf<PyramidChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<PyramidChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<PyramidChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<PyramidChart, 'points-select'>) => void
@@ -653,6 +652,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<PyramidChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<PyramidChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<PyramidChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<PyramidChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<PyramidChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<PyramidChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<PyramidChart, 'point-click'>) => void
@@ -673,7 +673,6 @@ declare module 'vue' {
         'lazy-render'?: unknown
         'area-select'?: unknown
         'area-select-trigger'?: unknown
-        onTooltipChange?: (event: EventOf<RadarChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<RadarChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<RadarChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<RadarChart, 'points-select'>) => void
@@ -682,6 +681,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<RadarChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<RadarChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<RadarChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<RadarChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<RadarChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<RadarChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<RadarChart, 'point-click'>) => void
@@ -703,7 +703,6 @@ declare module 'vue' {
         'lazy-render'?: unknown
         'area-select'?: unknown
         'area-select-trigger'?: unknown
-        onTooltipChange?: (event: EventOf<RadialBarChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<RadialBarChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<RadialBarChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<RadialBarChart, 'points-select'>) => void
@@ -712,6 +711,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<RadialBarChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<RadialBarChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<RadialBarChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<RadialBarChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<RadialBarChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<RadialBarChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<RadialBarChart, 'point-click'>) => void
@@ -738,7 +738,6 @@ declare module 'vue' {
         onLinkHover?: (event: EventOf<SankeyChart, 'link-hover'>) => void
         onLinkClick?: (event: EventOf<SankeyChart, 'link-click'>) => void
         onNodeClick?: (event: EventOf<SankeyChart, 'node-click'>) => void
-        onTooltipChange?: (event: EventOf<SankeyChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<SankeyChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<SankeyChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<SankeyChart, 'points-select'>) => void
@@ -747,6 +746,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<SankeyChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<SankeyChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<SankeyChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<SankeyChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<SankeyChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<SankeyChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<SankeyChart, 'point-click'>) => void
@@ -766,7 +766,6 @@ declare module 'vue' {
         'lazy-render'?: unknown
         'area-select'?: unknown
         'area-select-trigger'?: unknown
-        onTooltipChange?: (event: EventOf<ScatterChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<ScatterChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<ScatterChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<ScatterChart, 'points-select'>) => void
@@ -775,6 +774,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<ScatterChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<ScatterChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<ScatterChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<ScatterChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<ScatterChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<ScatterChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<ScatterChart, 'point-click'>) => void
@@ -796,7 +796,6 @@ declare module 'vue' {
         'lazy-render'?: unknown
         'area-select'?: unknown
         'area-select-trigger'?: unknown
-        onTooltipChange?: (event: EventOf<Sparkline, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<Sparkline, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<Sparkline, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<Sparkline, 'points-select'>) => void
@@ -805,6 +804,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<Sparkline, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<Sparkline, 'range-change'>) => void
         onPointHover?: (event: EventOf<Sparkline, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<Sparkline, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<Sparkline, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<Sparkline, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<Sparkline, 'point-click'>) => void
@@ -831,7 +831,6 @@ declare module 'vue' {
         'area-select'?: unknown
         'area-select-trigger'?: unknown
         onZoomChange?: (event: EventOf<SunburstChart, 'zoom-change'>) => void
-        onTooltipChange?: (event: EventOf<SunburstChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<SunburstChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<SunburstChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<SunburstChart, 'points-select'>) => void
@@ -840,6 +839,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<SunburstChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<SunburstChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<SunburstChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<SunburstChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<SunburstChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<SunburstChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<SunburstChart, 'point-click'>) => void
@@ -864,7 +864,6 @@ declare module 'vue' {
         'lazy-render'?: unknown
         'area-select'?: unknown
         'area-select-trigger'?: unknown
-        onTooltipChange?: (event: EventOf<TreemapChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<TreemapChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<TreemapChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<TreemapChart, 'points-select'>) => void
@@ -873,6 +872,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<TreemapChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<TreemapChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<TreemapChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<TreemapChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<TreemapChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<TreemapChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<TreemapChart, 'point-click'>) => void
@@ -893,7 +893,6 @@ declare module 'vue' {
         'lazy-render'?: unknown
         'area-select'?: unknown
         'area-select-trigger'?: unknown
-        onTooltipChange?: (event: EventOf<WaterfallChart, 'tooltip-change'>) => void
         onSeriesToggle?: (event: EventOf<WaterfallChart, 'series-toggle'>) => void
         onSeriesHighlight?: (event: EventOf<WaterfallChart, 'series-highlight'>) => void
         onPointsSelect?: (event: EventOf<WaterfallChart, 'points-select'>) => void
@@ -902,6 +901,7 @@ declare module 'vue' {
         onChartError?: (event: EventOf<WaterfallChart, 'chart-error'>) => void
         onRangeChange?: (event: EventOf<WaterfallChart, 'range-change'>) => void
         onPointHover?: (event: EventOf<WaterfallChart, 'point-hover'>) => void
+        onTooltipChange?: (event: EventOf<WaterfallChart, 'tooltip-change'>) => void
         onAnnotationClick?: (event: EventOf<WaterfallChart, 'annotation-click'>) => void
         onDataStateChange?: (event: EventOf<WaterfallChart, 'data-state-change'>) => void
         onPointClick?: (event: EventOf<WaterfallChart, 'point-click'>) => void

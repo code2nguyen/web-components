@@ -29,7 +29,7 @@
   display: none;
 }
 
-// A finger rests on the plot, and two lines show where a rectangle would start.
+// A finger rests on the plot, and two lines show where a rectangle would start; or a box scrolled the point out of sight.
 :host(:state(aside)) {
   visibility: hidden;
 }

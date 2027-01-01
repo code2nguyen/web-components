@@ -19,7 +19,7 @@ import styles from './chart.scss?inline'
 import { ChartFrameBuilder, columnValue, type NormalizeContext } from './chart-data.js'
 import { firstEntry, humanize, inferFields } from './chart-fields.js'
 import { isChartFrame } from './chart-types.js'
-import { ChartThemeController, PROBE_COLORS, type ChartTheme } from './chart-theme.js'
+import { ChartThemeController, parentOf, PROBE_COLORS, type ChartTheme } from './chart-theme.js'
 import type { ChartAdapter, ChartBuildContext, ChartEngineName } from './chart-adapter.js'
 import { AreaSelect } from './chart-area-select.js'
 import { SERIES_CHANGE_EVENT, SERIES_TAG, type ChartSeries } from './chart-series.js'
@@ -41,7 +41,7 @@ import type {
   ChartTooltipContext,
   ChartTooltipEntry,
 } from './chart-types.js'
-import { placeTooltip, saysTheSame } from './chart-tooltip-place.js'
+import { near, saysTheSame, TooltipPlace, zoomOf } from './chart-tooltip-place.js'
 import { dateTimeFormat, numberFormat } from './chart-format.js'
 import type { ChartTooltipPresenter } from './chart-link.js'
 
@@ -574,8 +574,162 @@ export abstract class ChartBase extends LitElement {
   #hovered = false
   #legendPresenters = new Set<HTMLElement>()
   #tooltipPresenters = new Set<ChartTooltipPresenter>()
-  #handleViewportChange = (): void => {
-    if (this.hoverContext) this.#positionTooltip(this.#latest ?? this.hoverContext)
+  readonly #tooltipPlace = new TooltipPlace()
+  #tooltipSize?: ResizeObserver
+  #handleViewportChange = (event: Event): void => {
+    const context = this.#tooltipContext
+    if (!context) return
+    if (this.hoverContext) {
+      const { left, top } = this.getPlotBounds()
+      const { scrollX, scrollY } = window
+      const before = this.#plotAt
+      // Moved in the page: a box scrolled it, or the page did and the chart stayed in the window. It stays so: where a box took
+      // the bubble may be past the edge of the page, which would grow for it.
+      if (!near(left + scrollX, before.left + before.scrollX) || !near(top + scrollY, before.top + before.scrollY)) this.#inPage = false
+      this.#positionTooltip(this.#latest ?? this.hoverContext)
+    }
+    for (const presenter of this.#tooltipPresenters) presenter.follow?.(context)
+    this.#scrolled = true
+    this.#hoveredSince = false
+    if (this.#outOfSight || this.#isAround(event.target)) this.#lookForPoint()
+  }
+
+  /** The window, or a box the chart is in. What scrolls beside the chart, or the page itself, clips nothing of it. */
+  #isAround(target: EventTarget | null): boolean {
+    if (target === window) return true
+    for (let node: Element | null = this.plotElement ?? null; node; node = parentOf(node)) if (node === target) return true
+    return false
+  }
+
+  /**
+   * The page carries the chart as it scrolls, and a bubble laid out in the page along with it. In a box that scrolls, or in
+   * a panel that stays in the window, the bubble is laid out in the window.
+   */
+  #inPage = true
+  /** Where the plot was in the window when the tooltip was last placed, and how far the page had scrolled. */
+  #plotAt = { left: 0, top: 0, scrollX: 0, scrollY: 0 }
+  #scrollers?: AbortController
+  /** Something scrolled since the tooltip was placed. */
+  #scrolled = false
+  /** The reader has gone to a point since. */
+  #hoveredSince = false
+
+  /** Whether the engine tells of the pointer in the pixels the plot has without a `transform` around it, and not in those of the screen. */
+  protected readonly plotPixels: boolean = false
+  /**
+   * Where a mouse, or a tap, last was over the plot, from its corner on the screen. An engine tells of a large shape where the
+   * pointer came to it, and not as it moves on over it.
+   */
+  #pointerAt: { x: number; y: number } | null = null
+  #handlePointer = (event: MouseEvent): void => {
+    this.#keyed = false
+    // A finger that is down or moves may be scrolling, from anywhere on the plot.
+    if (event.type !== 'click' && (event as PointerEvent).pointerType === 'touch') return
+    const { left, top } = this.getPlotBounds()
+    this.#pointerAt = { x: event.clientX - left, y: event.clientY - top }
+  }
+  /** The last thing the plot had was a key, and whether it was when the point was reached: a mouse elsewhere on the plot says nothing of that one. */
+  #keyed = false
+  #reachedByKey = false
+  #handleKeyOnPlot = (): void => {
+    this.#keyed = true
+  }
+
+  /** A key that went to a point. Any other may be scrolling the page past the chart, or go from node to node without a tooltip. */
+  #handleKey = (event: KeyboardEvent): void => {
+    if (!event.defaultPrevented || !this.#hoveredSince) return
+    this.#placeAnew(event)
+  }
+
+  /**
+   * After a scroll, a mouse that moves on, a tap or a key wants the tooltip where it can be read, and an engine does not tell
+   * again of a shape that is hovered already. New rows want nothing: they leave it where it is.
+   */
+  #placeAnew = (event: Event): void => {
+    const context = this.#latest ?? this.#tooltipContext
+    if (!this.#scrolled || !context || (event.type === 'pointermove' && (event as PointerEvent).pointerType === 'touch')) return
+    if (this.#reachedByKey && event.type !== 'keydown') return
+    this.#scrolled = false
+    // What the reader acts on has its tooltip, wherever the boxes around it are.
+    this.#sight?.disconnect()
+    this.#setOutOfSight(false)
+    this.#tooltipPlace.clear()
+    this.#positionTooltip(context)
+    for (const presenter of this.#tooltipPresenters) presenter.follow?.(context, true)
+  }
+
+  /** A scroll inside a shadow root, such as an application shell's, is told to that root and not to the window. */
+  #followScrollers(): void {
+    if (this.#scrollers) return
+    this.#scrollers = new AbortController()
+    const options = { capture: true, passive: true, signal: this.#scrollers.signal }
+    this.#scrolled = false
+    this.plotElement?.addEventListener('pointermove', this.#placeAnew, options)
+    this.plotElement?.addEventListener('click', this.#placeAnew, options)
+    // Once the chart has handled it.
+    this.plotElement?.addEventListener('keydown', this.#handleKey, { signal: this.#scrollers.signal })
+    const roots = new Set<Node>()
+    this.#inPage = true
+    for (let node: Element | null = this.plotElement ?? null; node; node = parentOf(node)) {
+      roots.add(node.getRootNode())
+      const { position, top, bottom } = getComputedStyle(node)
+      if (position === 'fixed') this.#inPage = false
+      if (position !== 'sticky') continue
+      // Stuck to an edge now: the page scrolls and it does not.
+      const box = node.getBoundingClientRect()
+      if (near(box.top, parseFloat(top)) || near(window.innerHeight - box.bottom, parseFloat(bottom))) this.#inPage = false
+    }
+    // modern-web-ignore: scroll-listener-visual keeps the floating tooltip on its hovered point; anchor positioning would be a rewrite
+    for (const root of roots) if (root instanceof ShadowRoot) root.addEventListener('scroll', this.#handleViewportChange, options)
+  }
+
+  /** A box scrolled the point out of sight. Its tooltip, which no box clips, is hidden with it, and not closed: the hover goes on. */
+  #outOfSight = false
+  #sight?: IntersectionObserver
+
+  /**
+   * Asks once what part of the plot the boxes around it show: the browser knows of each that scrolls or clips. What is out
+   * of the window counts as shown, since the tooltip is out of it too. A point is in sight while a place where the pointer was
+   * on it is, or the mark the tooltip is beside.
+   */
+  #lookForPoint(): void {
+    this.#sight?.disconnect()
+    if (!this.#tooltipContext || !this.plotElement) return
+    this.#sight = new IntersectionObserver(
+      (entries, observer) => {
+        observer.disconnect()
+        const context = this.#tooltipContext
+        if (!context) return
+        const { boundingClientRect: plot, intersectionRect: seen, intersectionRatio, isIntersecting } = entries[entries.length - 1]
+        const inSight = ({ x, y, width = 0, height = 0 }: { x: number; y: number; width?: number; height?: number }, scale = 1) =>
+          plot.left + (x + width) * scale >= seen.left - 1 &&
+          plot.left + x * scale <= seen.right + 1 &&
+          plot.top + (y + height) * scale >= seen.top - 1 &&
+          plot.top + y * scale <= seen.bottom + 1
+        const scale = this.plotPixels ? plot.width / (this.plotElement?.offsetWidth || plot.width || 1) : 1
+        const pressed = this.#told ?? context
+        const seenPoint =
+          inSight({ x: pressed.px, y: pressed.py }, scale) ||
+          inSight(context.mark ?? { x: context.px, y: context.py }, scale) ||
+          (!this.#reachedByKey && this.#pointerAt && inSight(this.#pointerAt))
+        // A plot that is whole hides nothing, and may have another size than when it told of its point.
+        this.#setOutOfSight(!isIntersecting || (intersectionRatio < 0.99 && !seenPoint))
+      },
+      // Named, or a frame of another site would be seen through the window of the page around it, without the margin.
+      { root: document, rootMargin: '100000px' },
+    )
+    this.#sight.observe(this.plotElement)
+  }
+
+  #setOutOfSight(outOfSight: boolean): void {
+    if (this.#outOfSight === outOfSight) return
+    this.#outOfSight = outOfSight
+    if (this.tooltipElement) this.tooltipElement.style.visibility = outOfSight ? 'hidden' : ''
+    this.#moveTooltipsAside()
+  }
+
+  #moveTooltipsAside(): void {
+    for (const presenter of this.#tooltipPresenters) presenter.stepAside?.(this.#outOfSight || this.#areaSelect.resting)
   }
 
   /** A press outside the plot that has not ended yet, and the wait for its click. */
@@ -837,6 +991,9 @@ export abstract class ChartBase extends LitElement {
       if (this.validationError()) queueMicrotask(() => this.requestUpdate())
     }
     if (this.plotElement) this.#resizeObserver?.observe(this.plotElement)
+    for (const type of ['pointerdown', 'pointermove', 'click'] as const)
+      this.plotElement?.addEventListener(type, this.#handlePointer, { capture: true, passive: true })
+    this.plotElement?.addEventListener('keydown', this.#handleKeyOnPlot, { capture: true })
     // The canvas says nothing: the plot is one image, named in `#renderAccessibleView`. Set on the shadow node, never the host.
     if (this.usesSharedAccessibleView) this.plotElement?.setAttribute('role', 'img')
   }
@@ -846,6 +1003,7 @@ export abstract class ChartBase extends LitElement {
     this.removeEventListener(SERIES_CHANGE_EVENT, this.#handleSeriesChange)
     this.#resizeObserver?.disconnect()
     this.#intersectionObserver?.disconnect()
+    this.#tooltipSize?.disconnect()
     this.#areaSelect.cancel()
     clearTimeout(this.#accessibleViewTimer)
     this.#accessibleViewTimer = undefined
@@ -986,9 +1144,7 @@ export abstract class ChartBase extends LitElement {
       this.#updatingEngine = false
     }
     if (changed.has('tooltip') && this.tooltip === 'none') {
-      this.#tooltipContext = null
-      this.#setHover(null)
-      this.dispatchEvent(new CustomEvent<ChartTooltipContext | null>('tooltip-change', { detail: null }))
+      this.#closeTooltip()
     }
     this.#syncTooltipPopover()
     this.#renderLegendEntries()
@@ -1089,9 +1245,7 @@ export abstract class ChartBase extends LitElement {
     started: () => {
       if (this.#hovered) this.handleEngineHover(null)
     },
-    rested: () => {
-      for (const presenter of this.#tooltipPresenters) presenter.stepAside?.(this.#areaSelect.resting)
-    },
+    rested: () => this.#moveTooltipsAside(),
     selected: (area) => this.#announceArea(area),
   })
 
@@ -1161,6 +1315,7 @@ export abstract class ChartBase extends LitElement {
   registerTooltipPresenter(presenter: ChartTooltipPresenter): void {
     this.#tooltipPresenters.add(presenter)
     this.hasLinkedTooltip = this.#tooltipPresenters.size > 0
+    if (this.#outOfSight) presenter.stepAside?.(true)
   }
 
   /** Removes an external tooltip registration. */
@@ -1615,7 +1770,7 @@ export abstract class ChartBase extends LitElement {
   }
 
   /** What the engine last reported as hovered, and the tooltip model made of it. */
-  #told: { index: number; seriesIndex: number } | null = null
+  #told: { index: number; seriesIndex: number; px: number; py: number } | null = null
   #toldContext: ChartTooltipContext | null = null
   /** The chart puts its own marks right for a point the application has heard of, and tells it nothing. */
   #repeats = false
@@ -1645,18 +1800,23 @@ export abstract class ChartBase extends LitElement {
   ): void {
     this.#hovered = Boolean(detail && this.frame)
     if (!detail || !this.frame) {
-      this.#tooltipContext = null
-      this.#setHover(null)
-      this.dispatchEvent(new CustomEvent<ChartTooltipContext | null>('tooltip-change', { detail: null }))
+      this.#closeTooltip()
       this.dispatchEvent(new CustomEvent<ChartPointEventDetail | null>('point-hover', { detail: null }))
       return
     }
     const context = this.tooltipContextAt(detail)
     this.#told = detail
     this.#toldContext = context
+    if (!this.#repeats) {
+      this.#hoveredSince = true
+      this.#reachedByKey = this.#keyed
+    }
     const tooltipContext = this.tooltip === 'none' ? null : context
     this.#tooltipContext = tooltipContext
+    if (tooltipContext) this.#followScrollers()
     this.#setHover(this.hasLinkedTooltip ? null : tooltipContext)
+    // Another point may be in sight; the same one, told of again with new rows, is where it was.
+    if (this.#outOfSight) this.#lookForPoint()
     if (this.#repeats) {
       if (tooltipContext) for (const presenter of this.#tooltipPresenters) presenter.follow?.(tooltipContext)
       return
@@ -1666,11 +1826,23 @@ export abstract class ChartBase extends LitElement {
     if (point) this.dispatchEvent(new CustomEvent<ChartPointEventDetail>('point-hover', { detail: point }))
   }
 
+  #closeTooltip(): void {
+    this.#tooltipContext = null
+    this.#pointerAt = null
+    this.#sight?.disconnect()
+    this.#setOutOfSight(false)
+    this.#tooltipPlace.clear()
+    this.#scrollers?.abort()
+    this.#scrollers = undefined
+    this.#setHover(null)
+    this.dispatchEvent(new CustomEvent<ChartTooltipContext | null>('tooltip-change', { detail: null }))
+  }
+
   /** What is under the pointer now. `hoverContext` is what was rendered: its position is from when the pointer came to the datum. */
   #latest: ChartTooltipContext | null = null
 
   /**
-   * Positions the tooltip imperatively. A pointer move must not schedule a Lit update, so fixed coordinates
+   * Positions the tooltip imperatively. A pointer move must not schedule a Lit update, so coordinates
    * are written straight to the node; only a change of hovered index re-renders, and only when the body is
    * actually dynamic.
    */
@@ -1707,24 +1879,38 @@ export abstract class ChartBase extends LitElement {
       } catch {
         return
       }
+      // What the application puts in the slot may come later, and be wider than the room left beside the edge of the window.
+      this.#tooltipSize ??= new ResizeObserver(() => {
+        if (this.hoverContext) this.#positionTooltip(this.#latest ?? this.hoverContext)
+      })
+      this.#tooltipSize.observe(tooltip)
     } else if (!shouldShow && shown) {
       try {
         tooltip.hidePopover()
       } catch {
         // It may already have been dismissed while the chart was disconnecting.
       }
+      this.#tooltipSize?.disconnect()
       return
     }
     if (shouldShow && this.hoverContext) this.#positionTooltip(this.#latest ?? this.hoverContext)
   }
 
-  /** Places the top-layer bubble beside its datum, flipping and shifting it at viewport edges. */
+  /**
+   * Places the top-layer bubble beside its datum, flipping and shifting it at the edges of the window as the datum is hovered.
+   * Laid out in the page, a scroll moves both at once: one placed by a script comes a frame late and trembles.
+   */
   #positionTooltip(context: ChartTooltipContext): void {
     const tooltip = this.tooltipElement
     if (!tooltip?.matches(':popover-open')) return
-    const { left, top } = placeTooltip(this, context, tooltip.getBoundingClientRect(), this.tooltipPlacement)
-    tooltip.style.left = `${left}px`
-    tooltip.style.top = `${top}px`
+    const { left, top } = this.#tooltipPlace.of(this, context, tooltip.getBoundingClientRect(), this.tooltipPlacement)
+    const { scrollX, scrollY } = window
+    const plot = this.getPlotBounds()
+    this.#plotAt = { left: plot.left, top: plot.top, scrollX, scrollY }
+    tooltip.style.position = this.#inPage ? '' : 'fixed'
+    const zoom = zoomOf(tooltip)
+    tooltip.style.left = `${(left + (this.#inPage ? scrollX : 0)) / zoom}px`
+    tooltip.style.top = `${(top + (this.#inPage ? scrollY : 0)) / zoom}px`
   }
 
   /** The row of the frame that holds a series' value at an index of the engine. A chart that gives the engine other rows overrides it. */

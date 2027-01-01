@@ -1,9 +1,9 @@
-import { html, isServer, unsafeCSS, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit'
+import { html, unsafeCSS, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit'
 import { query } from 'lit/decorators.js'
 import { property } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
 import { ChartLinkedElement, type ChartLinkTarget } from './chart-link.js'
-import { placeTooltip, saysTheSame } from './chart-tooltip-place.js'
+import { saysTheSame, TooltipPlace, zoomOf } from './chart-tooltip-place.js'
 import type { ChartTooltipContext } from './chart-types.js'
 import styles from './chart-tooltip.scss?inline'
 
@@ -57,28 +57,13 @@ export class ChartTooltip extends ChartLinkedElement {
 
   @query('.bubble') private bubble?: HTMLElement
   #context: ChartTooltipContext | null = null
-  #handleViewportChange = (): void => this.#position()
-
-  override connectedCallback(): void {
-    super.connectedCallback()
-    if (isServer) return
-    window.addEventListener('resize', this.#handleViewportChange)
-    // modern-web-ignore: scroll-listener-visual keeps the floating tooltip on its hovered point; anchor positioning would be a rewrite
-    window.addEventListener('scroll', this.#handleViewportChange, true)
-  }
-
-  override disconnectedCallback(): void {
-    if (!isServer) {
-      window.removeEventListener('resize', this.#handleViewportChange)
-      window.removeEventListener('scroll', this.#handleViewportChange, true)
-    }
-    super.disconnectedCallback()
-  }
+  readonly #place = new TooltipPlace()
 
   #handleTooltipChange = (event: Event): void => {
     const next = (event as CustomEvent<ChartTooltipContext | null>).detail
     const contentChanged = !(this.#context && next ? saysTheSame(this.#context, next) : this.#context === next)
     this.#context = next
+    if (!next) this.#place.clear()
     this.#setOpen(!!next)
     if (contentChanged) this.requestUpdate()
     void this.updateComplete.then(() => this.#position())
@@ -94,6 +79,7 @@ export class ChartTooltip extends ChartLinkedElement {
     chart.removeEventListener('tooltip-change', this.#handleTooltipChange)
     chart.unregisterTooltipPresenter(this)
     this.#context = null
+    this.#place.clear()
     this.#setOpen(false)
     this.stepAside(false)
   }
@@ -104,8 +90,9 @@ export class ChartTooltip extends ChartLinkedElement {
     else this.internals.states.delete('aside')
   }
 
-  /** @internal The point it tells of moved. */
-  follow(context: ChartTooltipContext): void {
+  /** @internal The point it tells of moved: in the plot, or with it as something scrolls. */
+  follow(context: ChartTooltipContext, anew = false): void {
+    if (anew) this.#place.clear()
     this.#context = context
     this.#position()
   }
@@ -159,8 +146,9 @@ export class ChartTooltip extends ChartLinkedElement {
     const bubble = this.bubble
     if (!context || !chart || !bubble) return
 
-    const { left, top } = placeTooltip(chart, context, bubble.getBoundingClientRect(), this.placement)
-    bubble.style.translate = `${left}px ${top}px`
+    const { left, top } = this.#place.of(chart, context, bubble.getBoundingClientRect(), this.placement)
+    const zoom = zoomOf(bubble)
+    bubble.style.translate = `${left / zoom}px ${top / zoom}px`
   }
 }
 

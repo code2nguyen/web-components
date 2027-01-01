@@ -26,6 +26,8 @@ export function dimSeries(option: Record<string, unknown>, opacity: number): Rec
  * Defines no tag and is never registered.
  */
 export abstract class EchartsChartBase extends ChartBase {
+  protected override readonly plotPixels = true
+
   /**
    * An axis tick in the chart locale, with every decimal the tick itself has: ECharts places ticks on round steps
    * (0.001, 1.0855, 2500), so their own digits are what tells neighbours apart; the tooltip's two fraction digits would

@@ -57,6 +57,8 @@ export async function createUplotAdapter(
   let again = false
   /** Where the mouse is in the window, or `null` when a finger or a pen was the last on the plot. */
   let mouse: { x: number; y: number } | null = null
+  /** How far the mouse was from the cursor uPlot set for it, which it keeps within the size the plot has without a `transform`. */
+  let off: { event?: MouseEvent; left: number; top: number } = { left: 0, top: 0 }
   let awaiting: AbortController | undefined
   const replaced = new WeakSet<uPlot>()
   /** Where the press started, so the release of a drag-to-zoom is not also reported as a click. */
@@ -107,10 +109,13 @@ export async function createUplotAdapter(
           if (hitMode === 'band' && bandSeriesIndex >= 0) nearestSeriesIndex = bandSeriesIndex
           const picked = pick?.(self, index)
           if (picked !== undefined && picked >= 0) nearestSeriesIndex = picked
-          const pointer = self.cursor.event
-          const bounds = container?.getBoundingClientRect()
           const { left, top, width } = onScreen(self)
-          const px = pointer && bounds ? pointer.clientX - bounds.left : left + (self.cursor.left ?? 0)
+          const { event } = self.cursor
+          // A release moves no cursor, and is found here when new rows come, long after.
+          if (event?.type === 'mousemove' && event !== off.event) {
+            const over = self.over.getBoundingClientRect()
+            off = { event, left: event.clientX - over.left - (self.cursor.left ?? 0), top: event.clientY - over.top - cursorY }
+          }
           // A horizontal bar chart has its rows one below the other: the pointer is at the height of its row.
           const rowX = self.scales.x.ori === 1 ? undefined : left + (self.valToPos(data[0][index] as number, 'x') * width) / (self.over.clientWidth || 1)
           hovered = { index, seriesIndex: nearestSeriesIndex }
@@ -118,8 +123,9 @@ export async function createUplotAdapter(
             {
               index,
               seriesIndex: nearestSeriesIndex,
-              px,
-              py: pointer && bounds ? pointer.clientY - bounds.top : top + (self.cursor.top ?? 0),
+              // From the cursor, not from its event: new rows tell of it again, and the page may have scrolled since the event.
+              px: left + (self.cursor.left ?? 0) + off.left,
+              py: top + cursorY + off.top,
               rowX,
             },
             again,
@@ -153,6 +159,9 @@ export async function createUplotAdapter(
 
   const handlePointer = (event: PointerEvent) => {
     mouse = event.pointerType === 'mouse' ? { x: event.clientX, y: event.clientY } : null
+    // uPlot remembers where its plot is, and hears of no scroll inside a shadow root. The mouse event it listens to comes next.
+    // The native engine measures its own each time.
+    instance?.syncRect?.(true)
   }
 
   /**
@@ -186,6 +195,7 @@ export async function createUplotAdapter(
 
   const build = (options: Options, next: AlignedData) => {
     if (!container) return
+    off = { left: 0, top: 0 }
     instance = new UPlot(withHooks(options), next, container)
     instance.over.addEventListener('pointerdown', handlePress)
     for (const type of ['pointerdown', 'pointermove'] as const) instance.over.addEventListener(type, handlePointer)
@@ -285,9 +295,11 @@ export async function createUplotAdapter(
       const box = onScreen(instance)
       // Without a cursor from now on, nothing follows the pointer.
       if (show && left >= 0 && options.cursor?.show !== false) carried = { left: box.left + left, top: box.top + top }
+      const kept = off
       replaced.add(instance)
       instance.destroy()
       build(options, data)
+      if (carried) off = kept
       if (options.cursor?.show !== false || !hovered) return
       hovered = null
       events?.hover(null)
