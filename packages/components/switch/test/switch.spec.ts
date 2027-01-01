@@ -103,3 +103,21 @@ test('the required message follows the nearest lang', async ({ page, renderScena
   await page.locator('div[lang]').evaluate((el) => el.setAttribute('lang', 'de'))
   await expect(host).toHaveJSProperty('validationMessage', 'Please turn on this switch.')
 })
+
+test('a switch that is off stands out from the page at 3 to 1', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-switch>Low stock</c2-switch>')
+  const track = page.locator('c2-switch .c2-switch-track')
+  const contrast = () =>
+    track.evaluate((element) => {
+      const [red, green, blue] = getComputedStyle(element)
+        .backgroundColor.match(/\d+/g)!
+        .map((channel) => {
+          const value = Number(channel) / 255
+          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+        })
+      return 1.05 / (0.2126 * red + 0.7152 * green + 0.0722 * blue + 0.05)
+    })
+  await expect.poll(contrast).toBeGreaterThan(3)
+  await page.locator('c2-switch').hover()
+  await expect.poll(contrast).toBeGreaterThan(3.5)
+})

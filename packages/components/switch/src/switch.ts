@@ -55,8 +55,8 @@ export interface Switch {
  * @cssproperty {pixel} [--c2-switch__track--height=20px]
  * @cssproperty {border-radius} [--c2-switch__track--border-radius=999px]
  * @cssproperty {border} [--c2-switch__track--border=1px solid transparent] - Set a colour for an outlined switch.
- * @cssproperty {color} [--c2-switch__track--color=#e4e4e7] - Track fill while off.
- * @cssproperty {color} [--c2-switch__track__hover--color=#d4d4d8]
+ * @cssproperty {color} [--c2-switch__track--color=#8a8a92] - Track fill while off: 3:1 on a white page, so the switch is seen.
+ * @cssproperty {color} [--c2-switch__track__hover--color=#787880]
  * @cssproperty {color} [--c2-switch__track__checked--color=#0265dc] - Track fill while on.
  * @cssproperty {color} [--c2-switch__track__checked__hover--color=#0154b8]
  * @cssproperty {border} --c2-switch__track__checked--border

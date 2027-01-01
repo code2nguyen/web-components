@@ -685,8 +685,16 @@ export const overrides: Record<string, Override> = {
   // An exported signature goes on a white document, whatever the theme of the page it was drawn on.
   '--c2-signature-pad__export__stroke--color': { exclude: 'exported signatures stay dark for a white document' },
   '--c2-keypad__dot--border': { token: 'color-on-surface-variant', value: '2px solid var(--c2-theme--color-on-surface-variant, #71717a)' },
-  // Switch: hovered off-track uses the outline colour, the thumb is a surface.
-  '--c2-switch__track__hover--color': { token: 'color-outline' },
+  // Switch: the track of one that is off is a control to find, so it stands at 3:1 on the surface in both themes, which no
+  // outline colour does alone; the thumb is a surface.
+  '--c2-switch__track--color': {
+    token: 'color-outline-strong',
+    value: 'color-mix(in srgb, var(--c2-theme--color-outline-strong, #a1a1aa), var(--c2-theme--color-on-surface, #18181b) 18%)',
+  },
+  '--c2-switch__track__hover--color': {
+    token: 'color-outline-strong',
+    value: 'color-mix(in srgb, var(--c2-theme--color-outline-strong, #a1a1aa), var(--c2-theme--color-on-surface, #18181b) 32%)',
+  },
   '--c2-switch__thumb--color': { token: 'color-surface' },
   // Progress: the unfilled groove is the same hairline grey as the spinner's ring, which the background rule table
   // does not cover; the filled indicator maps to the accent on its own.
