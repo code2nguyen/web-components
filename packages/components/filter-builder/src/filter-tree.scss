@@ -1,5 +1,6 @@
 // Styles of the tree layout (`groups`), adopted by the lazy `filter-tree.ts` module the first time it renders. The
 // shared entries repeat the defaults of `filter-builder.scss`.
+@use '@c2n/sass/preferred-width';
 @use '@c2n/sass/css-variable' as css with (
   $prefix: c2-filter-builder,
   $theme: (
@@ -88,6 +89,23 @@
   justify-self: start;
 }
 
+// The container has no width of its own.
+:host {
+  @include preferred-width.preferred-width(560px);
+}
+
+.tree {
+  container: filter-tree / inline-size;
+}
+
+// On a phone a nested group goes under its connector and handle, and has the whole width for its conditions.
+@container filter-tree (width < 440px) {
+  .row > .group {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+  }
+}
+
 .joiner {
   flex: none;
   width: css.cssVar(joiner--width);
@@ -136,8 +154,9 @@
   --c2-button__container--padding-right: 8px;
   --c2-button__container--gap: 4px;
   --c2-button__container--background-color: transparent;
-  // A light wash of the text colour on hover, in either theme, and the text keeps its colour.
+  // A light wash of the text colour on hover, in either theme, and the text turns darker on it.
   --c2-button__container__hover--background-color: color-mix(in srgb, currentColor 8%, transparent);
+  --c2-button__container__active--background-color: color-mix(in srgb, currentColor 14%, transparent);
   --c2-button__icon--size: #{css.cssVar(icon--size)};
 }
 
@@ -154,7 +173,7 @@
   --c2-button__container--padding-right: 4px;
   --c2-button__container--border: 1px solid transparent;
   --c2-button__container--color: #{css.cssVar(muted--color)};
-  --c2-button__container__hover--color: #{css.cssVar(muted--color)};
+  --c2-button__container__hover--color: #{css.cssVar(value--color)};
 }
 
 .handle {
@@ -176,7 +195,7 @@
   --c2-button__container--border: #{css.cssVar(add-button--border)};
   --c2-button__container--border-radius: #{css.cssVar(add-button--border-radius)};
   --c2-button__container--color: #{css.cssVar(add-button--color)};
-  --c2-button__container__hover--color: #{css.cssVar(add-button--color)};
+  --c2-button__container__hover--color: #{css.cssVar(value--color)};
 }
 
 .not {

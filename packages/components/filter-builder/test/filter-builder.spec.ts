@@ -547,3 +547,51 @@ test('opening an editor far down a page leaves the page where it is', async ({ p
   await expect(search(page)).toBeFocused()
   expect(await page.evaluate(() => scrollY)).toBe(top)
 })
+
+test('the add and clear buttons stay readable under the pointer', async ({ page, scenario }) => {
+  await scenario('applied')
+  const host = page.locator('c2-filter-builder')
+  for (const name of ['add', 'clear']) {
+    const button = host.locator(`.${name} button`)
+    await button.hover()
+    await expect(button).toHaveCSS('color', 'rgb(24, 24, 27)')
+    // A light wash, not the full colour of a main button.
+    const alpha = () =>
+      button.evaluate((element) => {
+        const canvas = new OffscreenCanvas(1, 1).getContext('2d')!
+        canvas.fillStyle = getComputedStyle(element).backgroundColor
+        canvas.fillRect(0, 0, 1, 1)
+        return canvas.getImageData(0, 0, 1, 1).data[3] / 255
+      })
+    await expect.poll(alpha).toBeGreaterThan(0.05)
+    await expect.poll(alpha).toBeLessThan(0.2)
+  }
+})
+
+test('on a phone the value of a nested condition can be read, and a long one cuts the field first', async ({ page, scenario }) => {
+  await scenario('tree-group')
+  const host = page.locator('c2-filter-builder')
+  await host.evaluate((element) => ((element as HTMLElement).style.width = '326px'))
+  const value = host.locator('.group .group c2-chip-part.value').first()
+  const whole = (part: typeof value) => part.locator('.label').evaluate((label) => label.scrollWidth <= label.clientWidth)
+  await expect(value).toHaveText(/5/)
+  await expect.poll(() => whole(value)).toBe(true)
+  const inside = () =>
+    value.evaluate((part) => part.getBoundingClientRect().right <= part.closest('c2-chip')!.shadowRoot!.querySelector('.remove')!.getBoundingClientRect().left)
+  await expect.poll(inside).toBe(true)
+  await host.evaluate((element) => ((element as HTMLElement).style.width = '270px'))
+  await expect.poll(() => whole(host.locator('.group .group c2-chip-part.field').first())).toBe(false)
+  await expect.poll(() => whole(value)).toBe(true)
+})
+
+test('a tree of groups in a grid on a phone is as wide as the page', async ({ page, scenario }) => {
+  await scenario('tree-group')
+  await page.locator('main').evaluate((main) => {
+    main.style.cssText = 'display: grid; width: 326px; padding: 0'
+    const section = document.createElement('section')
+    section.append(main.querySelector('c2-filter-builder')!)
+    section.querySelector<HTMLElement>('c2-filter-builder')!.style.width = ''
+    main.prepend(section)
+  })
+  await expect.poll(() => page.locator('c2-filter-builder').evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(326)
+})

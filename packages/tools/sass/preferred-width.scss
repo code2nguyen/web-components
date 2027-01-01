@@ -1,0 +1,20 @@
+// A size container (`container-type: inline-size`) has no width of its own: where a page gives the element the width of
+// its content, in a flex row or a `fit-content` box, it would be 0 wide. Include this on an element around the container,
+// such as `:host`: it prefers `$width` there, and still shrinks to any narrower place. `contain-intrinsic-inline-size`
+// on the container does the first and not the second, as it sets the smallest width too.
+//
+// It draws two dots that take no room, with a space of that width between them, where the line may break.
+//
+//   :host { @include preferred-width.preferred-width(640px); }
+@mixin preferred-width($width) {
+  &::before {
+    display: block;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-size: 1px;
+    word-spacing: $width;
+    white-space: normal;
+    content: '. .' / '';
+  }
+}

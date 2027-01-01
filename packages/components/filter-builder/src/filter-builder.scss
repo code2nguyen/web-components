@@ -82,11 +82,19 @@
   --c2-chip-part__icon--size: #{css.cssVar(icon--size)};
 }
 
+// The narrow bar scrolls sideways: a condition keeps its width there.
+.bar.is-compact .chip {
+  max-width: none;
+}
+
 .chip.draft {
   --c2-chip__container--border: #{css.cssVar(chip__draft--border)};
 }
 
+// Where a condition is wider than its line, the name of the field gives way first: what is filtered is the value.
 .field {
+  flex: 0 1000 auto;
+  min-width: 4em;
   --c2-chip-part__container--color: #{css.cssVar(field--color)};
 }
 
@@ -95,6 +103,7 @@
 }
 
 .value {
+  flex: 0 1 auto;
   --c2-chip-part__container--color: #{css.cssVar(value--color)};
   --c2-chip-part__container--font-weight: #{css.cssVar(value--font-weight)};
 }
@@ -156,16 +165,27 @@
   --c2-button__icon--size: #{css.cssVar(icon--size)};
 }
 
+// A light wash of the text colour under the pointer and while the list is open, in either theme, and the text turns darker on it.
+.add,
+.clear,
+.back,
+.row-remove {
+  --c2-button__container__hover--background-color: color-mix(in srgb, currentColor 8%, transparent);
+  --c2-button__container__active--background-color: color-mix(in srgb, currentColor 14%, transparent);
+}
+
 .add {
   --c2-button__container--border: #{css.cssVar(add-button--border)};
   --c2-button__container--border-radius: #{css.cssVar(add-button--border-radius)};
   --c2-button__container--color: #{css.cssVar(add-button--color)};
+  --c2-button__container__hover--color: #{css.cssVar(value--color)};
   --c2-button__container--background-color: transparent;
 }
 
 .clear {
   --c2-button__container--border: 1px solid transparent;
   --c2-button__container--color: #{css.cssVar(clear-button--color)};
+  --c2-button__container__hover--color: #{css.cssVar(value--color)};
   --c2-button__container--background-color: transparent;
 }
 
@@ -320,6 +340,7 @@
   --c2-button__container--border: 1px solid transparent;
   --c2-button__container--background-color: transparent;
   --c2-button__container--color: #{css.cssVar(muted--color)};
+  --c2-button__container__hover--color: #{css.cssVar(value--color)};
 }
 
 .sheet-footer {
