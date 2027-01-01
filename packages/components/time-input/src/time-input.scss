@@ -243,6 +243,8 @@ input {
 }
 
 .column {
+  // `centerSelected()` reads where an option stands in its column.
+  position: relative;
   box-sizing: border-box;
   width: css.cssVar(picker-column--width);
   height: calc(css.cssVar(picker-option--height) * css.cssVar(picker-column--visible-rows));

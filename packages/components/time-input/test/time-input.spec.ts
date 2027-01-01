@@ -191,3 +191,17 @@ test('a server error arriving while read-only applies once editing resumes', asy
   await field.evaluate((node) => node.removeAttribute('readonly'))
   await expect(field).toHaveJSProperty('validationMessage', 'Refused by the server.')
 })
+
+test('the list opens with the chosen time in the middle of its column', async ({ page, renderScenario }) => {
+  await renderScenario('<c2-time-input aria-label="Opens" value="09:30"></c2-time-input>')
+  const host = page.locator('c2-time-input')
+  await page.getByRole('textbox', { name: 'Opens' }).press('Alt+ArrowDown')
+  const column = host.locator('.column').first()
+  const off = () =>
+    column.evaluate((element) => {
+      const [box, option] = [element.getBoundingClientRect(), element.querySelector('[aria-selected="true"]')!.getBoundingClientRect()]
+      return Math.abs(box.top + box.height / 2 - (option.top + option.height / 2))
+    })
+  await expect(column).toBeVisible()
+  await expect.poll(off).toBeLessThan(3)
+})
