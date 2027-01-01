@@ -282,3 +282,17 @@ test('the transcript button, its chevron and the play glyph hide through their p
   // No row is kept for the button: the player is as tall as one without a transcript.
   expect((await host.boundingBox())!.height).toBeCloseTo(plain, 1)
 })
+
+test('empty slots forwarded from a component around the player take no room and keep its text', async ({ page, renderScenario }) => {
+  await renderScenario('<div id="around"></div>')
+  await page.locator('#around').evaluate((around) => {
+    around.attachShadow({ mode: 'open' }).innerHTML =
+      '<c2-audio-player label="note" duration="12" transcript="See you at ten."><slot name="photo" slot="avatar"></slot><slot name="text" slot="transcript"></slot></c2-audio-player>'
+  })
+  const host = player(page)
+  await expect(host.locator('.avatar')).toBeHidden()
+  await host.getByRole('button', { name: 'Show transcript' }).click()
+  await expect(host.getByText('See you at ten.')).toBeVisible()
+  await page.locator('#around').evaluate((around) => around.insertAdjacentHTML('beforeend', '<span slot="photo">AR</span>'))
+  await expect(page.getByText('AR')).toBeVisible()
+})
