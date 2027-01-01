@@ -294,3 +294,16 @@ test('the default title follows the nearest lang', async ({ page, renderScenario
   await page.locator('div[lang]').evaluate((el) => el.setAttribute('lang', 'vi'))
   await expect(page.getByRole('navigation', { name: 'Trên trang này' })).toBeVisible()
 })
+
+test('the indicator sits on the current entry when the list is drawn scaled', async ({ page, renderScenario }) => {
+  await renderScenario(`<div style="scale: 0.5; width: 400px"><c2-table-of-contents></c2-table-of-contents></div>${article}<div style="height: 2000px"></div>`)
+  await link(page, 'Theming').click()
+  await expect(link(page, 'Theming')).toHaveAttribute('aria-current', 'true')
+  const gap = () =>
+    toc(page).evaluate((element) => {
+      const indicator = element.shadowRoot!.querySelector('.indicator')!.getBoundingClientRect()
+      const entry = element.shadowRoot!.querySelector('.link.active')!.getBoundingClientRect()
+      return Math.max(Math.abs(indicator.top - entry.top), Math.abs(indicator.bottom - entry.bottom))
+    })
+  await expect.poll(gap).toBeLessThan(0.6)
+})

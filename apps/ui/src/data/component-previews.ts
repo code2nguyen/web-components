@@ -23,10 +23,10 @@ export const componentPreviews: Record<string, string> = {
   <c2-angle-slider label="Volume" mode="arc" max="100" value="64" style="--c2-angle-slider--size:104px;--c2-angle-slider__value--font-size:18px"></c2-angle-slider>
 </div>`,
   'app-shell': `<div class="preview-app-shell">
-  <c2-app-shell scrolling="main" style="--c2-app-shell--height:110px;--c2-app-shell__navigation--width:76px;--c2-app-shell__navigation--background-color:var(--site-color-surface-container-3);--c2-app-shell__divider--color:var(--site-color-outline-variant)">
+  <c2-app-shell scrolling="main" style="--c2-app-shell--height:120px;--c2-app-shell__navigation--width:76px;--c2-app-shell__navigation--background-color:var(--site-color-surface-container-3);--c2-app-shell__divider--color:var(--site-color-outline-variant)">
     <div slot="header" style="padding:8px 10px;font-size:13px;font-weight:600;border-bottom:1px solid var(--site-color-outline-variant)">Ledgerline</div>
     <div slot="navigation" style="font-size:12px;line-height:1.9;padding-left:2px">Overview<br>Batches<br>Rules</div>
-    <div style="padding:10px;font-size:12px">Batches</div>
+    <div style="padding:8px 10px;font-size:12px;line-height:1.9">Batches</div>
   </c2-app-shell>
 </div>`,
   'area-chart': `<c2-area-chart style="width:280px;height:132px;--c2-chart--padding:8px" x-field="t" curve="smooth" fill-opacity="0.22" legend="none" data='[{"t":1,"sessions":420},{"t":2,"sessions":510},{"t":3,"sessions":486},{"t":4,"sessions":623},{"t":5,"sessions":712},{"t":6,"sessions":690},{"t":7,"sessions":804}]'><c2-chart-series field="sessions" label="Sessions"></c2-chart-series></c2-area-chart>`,
@@ -540,8 +540,8 @@ Checkout is **twice as fast**. See the [notes](https://example.com).
   <c2-kbd>?</c2-kbd>
 </div>`,
   'shortcut-sheet': `<c2-shortcut-sheet inline no-search no-bindings style="width:240px;--c2-shortcut-sheet__group--margin-bottom:0" shortcuts='[{"keys":"mod+k","description":"Search"},{"keys":"g i","description":"Go to inbox"},{"keys":"mod+b","description":"Bold"}]'></c2-shortcut-sheet>`,
-  'side-nav': `<div style="position:relative;width:240px;height:110px;border:1px solid var(--site-color-outline-variant);border-radius:8px;overflow:hidden">
-  <c2-side-nav opened style="height:100%;--c2-side-nav__open--width:88px;--c2-side-nav--padding-top:10px;--c2-side-nav--padding-right:8px;--c2-side-nav--padding-bottom:10px;--c2-side-nav--padding-left:8px;--c2-side-nav--background-color:var(--site-color-surface-container-3);--c2-side-nav__divider--color:var(--site-color-outline-variant)">
+  'side-nav': `<div style="position:relative;isolation:isolate;width:240px;height:110px;border:1px solid var(--site-color-outline-variant);border-radius:8px;overflow:hidden">
+  <c2-side-nav opened class="preview-side-nav" style="height:100%;--c2-side-nav__open--width:88px;--c2-side-nav--padding-top:10px;--c2-side-nav--padding-right:8px;--c2-side-nav--padding-bottom:10px;--c2-side-nav--padding-left:8px;--c2-side-nav--background-color:var(--site-color-surface-container-3);--c2-side-nav__divider--color:var(--site-color-outline-variant)">
     <div slot="side-nav-content" style="font-size:13px;line-height:1.9;padding-left:4px">Inbox<br>Drafts<br>Sent</div>
     <div style="padding:12px;font-size:13px">Main content</div>
   </c2-side-nav>
@@ -551,7 +551,7 @@ Checkout is **twice as fast**. See the [notes](https://example.com).
   <c2-skeleton variant="circle"></c2-skeleton>
   <c2-skeleton variant="text" lines="2" style="flex:1"></c2-skeleton>
 </div>`,
-  'skip-link': `<c2-skip-link class="preview-skip-link"></c2-skip-link>`,
+  'skip-link': `<div class="preview-row"><c2-skip-link class="preview-skip-link"></c2-skip-link></div>`,
   slider: `<div style="display:grid;gap:12px;width:220px">
   <c2-slider value="40"></c2-slider>
   <c2-slider value="60" ticks step="20"></c2-slider>
@@ -626,7 +626,7 @@ Checkout is **twice as fast**. See the [notes](https://example.com).
   <c2-tab href="#issues">Issues</c2-tab>
   <c2-tab href="#settings">Settings</c2-tab>
 </c2-tab-nav>`,
-  'table-pagination': `<c2-table-pagination total-items="100" page-size="10" page="3" style="--c2-pagination--section-gap:12px"></c2-table-pagination>`,
+  'table-pagination': `<c2-table-pagination total-items="100" page-size="10" page="3" page-size-label="Rows:" style="--c2-pagination--section-gap:12px"></c2-table-pagination>`,
   table: `<c2-table sortable stripe row-key="id" style="height:180px;width:100%" rows='[
   {"id":"1","name":"Ada Lovelace","team":"Analytics","score":128000},
   {"id":"2","name":"Grace Hopper","team":"Compilers","score":96500},
@@ -638,7 +638,7 @@ Checkout is **twice as fast**. See the [notes](https://example.com).
   <c2-table-column field="score" header="Score" width="90px" align="end" format="number" sortable></c2-table-column>
 </c2-table>`,
   'table-of-contents': `<c2-table-of-contents style="width:200px" label="On this page" items='[{"id":"preview-toc-a","label":"Overview","level":1},{"id":"preview-toc-b","label":"Installation","level":1},{"id":"preview-toc-c","label":"With npm","level":2},{"id":"preview-toc-d","label":"Theming","level":1}]'></c2-table-of-contents>`,
-  tabs: `<c2-tabs selected-tab="tab2" style="width:240px">
+  tabs: `<c2-tabs selected-tab="tab2" style="width:280px">
   <c2-tab label="Overview" for="tab1"></c2-tab>
   <c2-tab label="Activity" for="tab2"></c2-tab>
   <c2-tab label="Settings" for="tab3" disabled></c2-tab>

@@ -2,6 +2,7 @@ import { LitElement, html, nothing, unsafeCSS } from 'lit'
 import { state } from 'lit/decorators.js'
 import { property, jsonPropertyConverter } from '@c2n/core/lit-helper.js'
 import { customElement } from '@c2n/core/element-helper.js'
+import { drawnScale } from '@c2n/core/dom-helper.js'
 import { LocalizeController } from '@c2n/core/localize.js'
 import type { TypedAddEventListener, TypedRemoveEventListener } from '@c2n/core/event-helper.js'
 import { tableOfContentsMessages } from './messages'
@@ -358,7 +359,7 @@ export class TableOfContents extends LitElement {
     indicator.hidden = progress.hidden = !link
     if (!link) return
     // Written straight to the shadow elements: the position follows layout, not a property, so it is no render state.
-    const top = link.getBoundingClientRect().top - list.getBoundingClientRect().top
+    const top = (link.getBoundingClientRect().top - list.getBoundingClientRect().top) / drawnScale(list).y
     indicator.style.transform = `translateY(${top}px)`
     indicator.style.blockSize = `${link.offsetHeight}px`
     progress.style.blockSize = `${top + link.offsetHeight}px`

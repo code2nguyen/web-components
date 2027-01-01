@@ -24,8 +24,9 @@
   justify-content: flex-end;
 }
 
-// A manual popover in the top layer, so it shows above anything the target sits under; reset the UA popover box.
-// The button is the hit area; the dot and its pulse are drawn by the pseudo-elements, the pulse first so it stays behind.
+// A manual popover in the top layer, so nothing around the target clips it; reset the UA popover box. `placeDot` makes it
+// absolute, to scroll with the page, unless its target is pinned or the dot would reach past the edge of the page.
+// The button is the hit area; the dot is its pseudo-element, over the pulse, which is one of the span inside.
 .beacon {
   position: fixed;
   inset: auto;
@@ -39,10 +40,20 @@
   border-radius: 50%;
   background: transparent;
   overflow: visible;
+  contain: layout;
   translate: css.cssVar(dot--translate);
   cursor: pointer;
 
-  &::before,
+  // The pulse grows past the button: contained, it never makes the page scroll. Firefox does not contain what is
+  // positioned in the button itself, so the pulse is in a box of its own, in the flow.
+  .pulse {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .pulse::before,
   &::after {
     content: '';
     position: absolute;
@@ -57,7 +68,7 @@
     pointer-events: none;
   }
 
-  &::before {
+  .pulse::before {
     opacity: 0;
     animation: c2-beacon-pulse css.cssVar(pulse--duration) ease-out infinite;
   }
@@ -67,15 +78,15 @@
     box-shadow: css.cssVar(dot--box-shadow);
   }
 
-  &[aria-expanded='true']::before {
+  &[aria-expanded='true'] .pulse::before {
     animation: none;
   }
 
-  // Its target is not rendered, or scrolled out of view: no dot, and no pulse running unseen.
+  // Its target is not rendered, scrolled out of view or under a pinned bar: no dot, and no pulse running unseen.
   &[data-hidden] {
     visibility: hidden;
 
-    &::before {
+    .pulse::before {
       animation: none;
     }
   }
@@ -98,7 +109,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .beacon::before {
+  .beacon .pulse::before {
     animation: none;
   }
 }

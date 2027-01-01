@@ -25,9 +25,40 @@
   pointer-events: auto;
 }
 
+// Both navigations are a drawer that starts closed when there is little room (below 960px for the side nav, in a narrow
+// box for the shell), which would leave the card without it, and an open one would take the focus: the previews keep
+// the wide look.
 .preview-app-shell {
   width: 240px;
   border: 1px solid var(--site-color-outline-variant);
   border-radius: 8px;
   overflow: hidden;
+  // An overlay's layer, which would otherwise show above the site header.
+  isolation: isolate;
+
+  > c2-app-shell::part(navigation) {
+    grid-area: navigation;
+    position: relative;
+    width: var(--c2-app-shell__navigation--width);
+    border-inline-end: 1px solid var(--c2-app-shell__divider--color);
+    transform: none;
+    visibility: visible;
+  }
+  // The column of the navigation is 0 wide.
+  > c2-app-shell::part(main) {
+    margin-inline-start: var(--c2-app-shell__navigation--width);
+  }
+}
+@media (width < 960px) {
+  .preview-side-nav::part(drawer) {
+    position: relative;
+    width: var(--c2-side-nav__open--width);
+    height: auto;
+    transform: none;
+    visibility: visible;
+  }
+  .preview-side-nav::part(panel) {
+    border-inline-end: 1px solid var(--c2-side-nav__divider--color);
+    box-shadow: none;
+  }
 }
