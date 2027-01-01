@@ -308,7 +308,7 @@ export class ChoiceMatrix extends MatrixBase<ChoiceMatrixValue> {
                     <td class="corner"></td>
                     ${columns.map(
                       (column) =>
-                        html`<td class="cell">
+                        html`<td class="cell" data-column=${column.label}>
                           ${
                             useAll
                               ? this.renderUseAll(column, rows)
@@ -393,9 +393,11 @@ export class ChoiceMatrix extends MatrixBase<ChoiceMatrixValue> {
         // With content, the control and it form one label, so the content is a target too.
         return hasContent
           ? html`<td class="cell cell--content ${checked ? 'cell--checked' : ''}" part="cell">
-              <label class="cell-choice">${control}<span class="cell-content" part="cell-content" id=${contentId}>${content}</span></label>
+              <label class="cell-choice" data-column=${column.label}
+                >${control}<span class="cell-content" part="cell-content" id=${contentId}>${content}</span></label
+              >
             </td>`
-          : html`<td class="cell" part="cell">${control}</td>`
+          : html`<td class="cell" part="cell" data-column=${column.label}>${control}</td>`
       })}
       ${this.renderTrailing('row', row)}
     </tr>`

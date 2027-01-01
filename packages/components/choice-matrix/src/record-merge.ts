@@ -172,7 +172,7 @@ export class RecordMerge extends ChoiceMatrix {
     if (kind !== 'row' || !row) return html`<td class="result-gap"></td>`
     const field = this.#fieldOf(row)
     const record = this.#chosenRecord(field) ?? this.#primary()
-    return html`<td class="result" part="result">${this.#display(field, record?.values)}</td>`
+    return html`<td class="result" part="result" data-label=${this.mergeMsg.t('result')}>${this.#display(field, record?.values)}</td>`
   }
 
   /** A field's value in a record as a cell shows it: the app's `formatValue`, else text; "Empty" when there is none. */

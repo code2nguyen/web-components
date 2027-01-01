@@ -1,3 +1,4 @@
+@use '@c2n/sass/preferred-width';
 @use '@c2n/sass/css-variable' as css with (
   $prefix: c2-record-merge,
   $theme: (
@@ -18,6 +19,7 @@
 .result-header,
 .result {
   color: css.cssVar(result--color);
+  font-size: var(--c2-choice-matrix__cell-content--font-size, 14px);
   font-weight: css.cssVar(result--font-weight);
   line-height: normal;
   overflow-wrap: anywhere;
@@ -26,4 +28,144 @@
 .empty {
   color: css.cssVar(empty--color);
   font-style: italic;
+}
+
+// The container below has no width of its own.
+:host {
+  @include preferred-width.preferred-width(640px);
+}
+
+// Side by side, two values and the result need more room than a phone has. Below it each field is a block: its name, then
+// the values under each other, each with its record at the end of its line, then the result.
+.matrix {
+  container: record-merge / inline-size;
+}
+
+@container record-merge (width < 560px) {
+  $line: var(--c2-choice-matrix__row--border-bottom, 1px solid #e4e4e7);
+  $muted: var(--c2-choice-matrix__column-header--color, #71717a);
+
+  .table,
+  .table :is(thead, tbody, tr, th, td) {
+    display: block;
+    text-align: start;
+  }
+
+  .table :is(th, td) {
+    border-bottom: 0;
+  }
+
+  // The names of the records stand on the lines below; here they stay for a screen reader.
+  thead tr:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .toggle-row {
+    padding-block: 4px;
+    border-bottom: $line;
+  }
+
+  .toggle-row > .corner,
+  .toggle-row > .result-gap,
+  .group-header > :not(.group-title) {
+    display: none;
+  }
+
+  .toggle-row > .cell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 12px;
+    line-height: normal;
+
+    &::before {
+      color: $muted;
+      font-size: var(--c2-choice-matrix__column-header--font-size, 12px);
+      content: attr(data-column) / '';
+    }
+  }
+
+  .row {
+    padding-block: 12px;
+    border-bottom: $line;
+  }
+
+  .row:has(+ .row-detail-line) {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .row-detail-line {
+    border-bottom: $line;
+  }
+
+  .table .row > .row-header {
+    position: static;
+    padding: 0 12px 6px;
+    font-weight: 600;
+  }
+
+  .row > .cell {
+    padding: 0;
+  }
+
+  // A value the app writes as nothing leaves the control alone: it still says whose it is.
+  .row > .cell:not(.cell--content) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-sizing: border-box;
+    min-height: 40px;
+    padding: 8px 12px;
+    line-height: normal;
+
+    &::after {
+      color: $muted;
+      font-size: var(--c2-choice-matrix__column-header--font-size, 12px);
+      content: attr(data-column) / '';
+    }
+  }
+
+  .cell-choice {
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 40px;
+    padding: 8px 12px;
+
+    &::after {
+      flex: none;
+      max-width: 45%;
+      margin-inline-start: auto;
+      color: $muted;
+      font-size: var(--c2-choice-matrix__column-header--font-size, 12px);
+      text-align: end;
+      content: attr(data-column) / '';
+    }
+  }
+
+  .cell-content {
+    overflow-wrap: anywhere;
+  }
+
+  .table .row > .result {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+
+    &::after {
+      flex: none;
+      color: $muted;
+      font-size: var(--c2-choice-matrix__column-header--font-size, 12px);
+      font-weight: 400;
+      content: attr(data-label) / '';
+    }
+  }
 }

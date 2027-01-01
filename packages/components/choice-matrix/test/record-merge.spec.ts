@@ -95,3 +95,47 @@ test('a form reset and a change of primary keep every field on a record, and lis
   // Reset returns to the default captured before the records came: every field back on the primary.
   expect(await merge(page).evaluate((element: RecordMerge) => element.value)).toEqual({ name: 'a', tags: 'a' })
 })
+
+test('on a phone each field stacks its values, every one in view with its record, and the choice still works', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-record-merge style="width: 326px" preview records='${RECORDS}' fields='${FIELDS}'></c2-record-merge>`)
+  const row = merge(page).locator('tr.row').nth(1)
+  const boxes = await row.locator('th, td').evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().toJSON() as DOMRect))
+  expect(boxes).toHaveLength(4)
+  for (const [at, box] of boxes.entries()) {
+    expect(box.width).toBeLessThanOrEqual(326)
+    if (at > 0) expect(box.top).toBeGreaterThanOrEqual(boxes[at - 1].bottom - 1)
+  }
+  await expect
+    .poll(() =>
+      merge(page)
+        .locator('.matrix')
+        .evaluate((matrix) => matrix.scrollWidth <= matrix.clientWidth),
+    )
+    .toBe(true)
+  expect(
+    await row
+      .locator('.cell-choice')
+      .nth(1)
+      .evaluate((choice) => getComputedStyle(choice, '::after').content),
+  ).toContain('A. Lovelace (web form)')
+  await row.getByText('ada@analytical.org').click()
+  await expect(row.locator('.result')).toHaveText('ada@analytical.org')
+  await expect(page.getByRole('row')).not.toHaveCount(0)
+  await accessible(page)
+})
+
+test('in a grid on a phone it is as wide as the page, and has room of its own beside something else', async ({ page, renderScenario }) => {
+  const element = `<c2-record-merge preview records='${RECORDS}' fields='${FIELDS}'></c2-record-merge>`
+  await renderScenario(`<div style="display: grid; width: 326px"><section>${element}</section></div><div style="display: flex; width: 900px">${element}</div>`)
+  const widths = () => merge(page).evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().width)))
+  await expect.poll(async () => (await widths())[0]).toBe(326)
+  await expect.poll(async () => (await widths())[1]).toBeGreaterThan(600)
+})
+
+test('on a phone a value written as nothing still says which record its control belongs to', async ({ page, renderScenario }) => {
+  await renderScenario(`<c2-record-merge style="width: 326px" records='${RECORDS}' fields='${FIELDS}'></c2-record-merge>`)
+  await merge(page).evaluate((element: RecordMerge) => (element.formatValue = ({ value }) => value ?? ''))
+  const bare = merge(page).locator('tr.row').nth(2).locator('td.cell:not(.cell--content)')
+  await expect(bare).toHaveCount(1)
+  expect(await bare.evaluate((cell) => getComputedStyle(cell, '::after').content)).toContain('Ada Lovelace (CRM)')
+})
