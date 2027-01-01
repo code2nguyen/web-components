@@ -123,7 +123,8 @@
   }
 }
 
-.matrix--invalid .cell-control:not(:checked) {
+/* Only the rows that still need an answer. */
+.matrix--invalid .row:not(:has(.cell-control:checked)) .cell-control {
   border-color: css.cssVar(control__error--border-color);
 }
 

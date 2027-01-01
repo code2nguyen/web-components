@@ -98,3 +98,18 @@ test('required radio rows: an answered disabled row does not stand in for an una
   )
   expect(await matrix(page).evaluate((element: ChoiceMatrix) => element.checkValidity())).toBe(false)
 })
+
+test('an error marks the rows without an answer, not those that have one', async ({ page, renderScenario }) => {
+  await renderScenario(
+    `<c2-choice-matrix type="radio" value='{"a":"y"}' rows='[{"value":"a","label":"Clean"},{"value":"b","label":"Quiet"}]' columns='[{"value":"y","label":"Yes"},{"value":"n","label":"No"}]'></c2-choice-matrix>`,
+  )
+  // As an enclosing form field does.
+  await page.locator('c2-choice-matrix').evaluate((element) => {
+    const { field } = element as unknown as { field: object }
+    Object.defineProperty(field, 'invalid', { configurable: true, get: () => true })
+    ;(element as HTMLElement & { requestUpdate(): void }).requestUpdate()
+  })
+  const ring = (row: number) => page.locator('c2-choice-matrix tr.row').nth(row).locator('.cell-control').nth(1)
+  await expect(ring(1)).toHaveCSS('border-color', 'rgb(220, 38, 38)')
+  await expect(ring(0)).not.toHaveCSS('border-color', 'rgb(220, 38, 38)')
+})
