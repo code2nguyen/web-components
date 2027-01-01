@@ -5,10 +5,13 @@ import type { ChartTooltipContext } from './chart-types.js'
 
 /** An element that shows the chart's tooltip in its place. */
 export interface ChartTooltipPresenter extends HTMLElement {
-  /** The lines that show where a rectangle would start are on the plot, or no longer: what floats over it makes room. */
+  /**
+   * What floats over the page is hidden for a moment, or shown again: the lines that show where a rectangle would start are
+   * on the plot, or a box scrolled the point out of sight.
+   */
   stepAside?(aside: boolean): void
-  /** What it says still holds, at another place: the chart was built again. */
-  follow?(context: ChartTooltipContext): void
+  /** What it says still holds, at another place: the chart was built again, or moved in the window. `anew` places it as if it had just opened. */
+  follow?(context: ChartTooltipContext, anew?: boolean): void
 }
 
 /** The small public surface companion elements consume without depending on a concrete chart type. */

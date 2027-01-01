@@ -200,14 +200,15 @@
 }
 
 .tooltip {
-  position: fixed;
+  // In the top layer, so in the page and in no other box: it scrolls with the page, and the chart, without a script.
+  position: absolute;
   inset: auto;
   top: 0;
   left: 0;
   z-index: 2;
   box-sizing: border-box;
   width: max-content;
-  max-width: calc(100vw - 16px);
+  max-width: calc(100% - 16px);
   margin: 0;
   border: 0;
   pointer-events: none;

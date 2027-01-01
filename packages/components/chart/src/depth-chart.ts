@@ -426,7 +426,10 @@ export class DepthChart extends UplotChartBase {
     const readout = this.#readoutAt(point)
     const value = readout ? (this.unit === 'quote' ? readout.notional : readout.cumulative) : 0
     const { x, y } = this.#position(point.price, value) ?? { x: 0, y: 0 }
-    return { index, seriesIndex: point.side === 'ask' ? 1 : 0, px: x, py: y }
+    // In the pixels of the screen, as the engine does, and not of the plot in a chart drawn smaller.
+    const plot = this.plotElement
+    const scale = plot?.offsetWidth ? plot.getBoundingClientRect().width / plot.offsetWidth : 1
+    return { index, seriesIndex: point.side === 'ask' ? 1 : 0, px: x * scale, py: y * scale }
   }
 
   protected override handleEngineClick(detail: { index: number; seriesIndex: number }): void {

@@ -1176,7 +1176,9 @@ export class OverlapChart extends EchartsChartBase {
     if (!model || index < 0) return
     this.focusedMask = null
     this.focusedSet = key
-    this.handleEngineHover({ index, seriesIndex: SET_SERIES, px: 0, py: 0 })
+    const detail = { index, seriesIndex: SET_SERIES, px: 0, py: 0 }
+    const { px, py } = this.tooltipContextAt(detail)
+    this.handleEngineHover({ ...detail, px, py })
   }
 
   #handleKeydown = (event: KeyboardEvent): void => {

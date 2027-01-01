@@ -202,7 +202,7 @@ const THEME_CLASSES = ['c2-dark', 'c2-light']
 const hasClass = (value: string | null, name: string) => (value ?? '').split(/\s+/).includes(name)
 
 /** The element a node inherits its variables from: the slot it is shown in, its parent, or the host of its shadow root. */
-const parentOf = (node: Element): Element | null => node.assignedSlot ?? node.parentElement ?? ((node.parentNode as ShadowRoot | null)?.host || null)
+export const parentOf = (node: Element): Element | null => node.assignedSlot ?? node.parentElement ?? ((node.parentNode as ShadowRoot | null)?.host || null)
 
 /**
  * Resolves and caches the host's chart theme, and invalidates it whenever the page's colour scheme moves.
